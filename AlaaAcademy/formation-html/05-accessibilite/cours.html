@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Module 05 — Accessibilité HTML | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; flex-shrink: 0; background: var(--bg-2); border-right: 1px solid var(--border); padding: 1.4rem 0; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+    .sidebar-title { font-size: 0.70rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--faint); padding: 0 1.2rem 0.7rem; margin-bottom: 0.3rem; }
+    .nav-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.48rem 1.2rem; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: all 0.18s; border-left: 2px solid transparent; }
+    .nav-item:hover { color: var(--text); background: var(--glass-lite); }
+    .nav-item.active { color: var(--html); background: rgba(227,76,38,0.06); border-left-color: var(--html); }
+    .nav-item .nav-num { font-size: 0.68rem; font-family: 'Consolas', monospace; color: var(--faint); width: 18px; }
+    .content { flex: 1; min-width: 0; padding: 2.5rem 2rem; }
+    .content-inner { max-width: 860px; margin: 0 auto; }
+    .module-header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 2.4rem; padding-bottom: 1.6rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(227,76,38,0.10); color: var(--html); font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px solid rgba(227,76,38,0.25); font-family: 'Consolas', monospace; }
+    .module-title { font-size: 1.65rem; font-weight: 800; }
+    .module-meta { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .module-meta span { font-size: 0.79rem; color: var(--muted); }
+    .section { margin-bottom: 2.6rem; }
+    .section h2 { font-size: 1.18rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.55rem; }
+    .section h3 { font-size: 1rem; font-weight: 700; margin: 1.3rem 0 0.6rem; color: var(--html); }
+    .section p { margin-bottom: 0.9rem; line-height: 1.75; font-size: 0.93rem; }
+    .section ul, .section ol { margin: 0.6rem 0 0.9rem 1.5rem; }
+    .section li { margin-bottom: 0.4rem; font-size: 0.92rem; line-height: 1.6; }
+    .wcag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.85rem; margin: 1rem 0; }
+    .wcag-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+    .wcag-card .level { font-family: 'Consolas', monospace; font-size: 0.78rem; font-weight: 700; padding: 0.18rem 0.5rem; border-radius: 4px; display: inline-block; margin-bottom: 0.5rem; }
+    .level-a   { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.28); }
+    .level-aa  { background: rgba(121,192,255,0.12); color: var(--blue); border: 1px solid rgba(121,192,255,0.28); }
+    .level-aaa { background: rgba(210,168,255,0.12); color: var(--purple); border: 1px solid rgba(210,168,255,0.28); }
+    .wcag-card h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .wcag-card p { font-size: 0.78rem; color: var(--muted); margin: 0; }
+    .aria-table td code { font-family: 'Consolas', monospace; color: var(--html); }
+    .mini-projet-banner { background: linear-gradient(135deg, rgba(63,185,80,0.10), rgba(63,185,80,0.05)); border: 1px solid rgba(63,185,80,0.28); border-radius: var(--radius); padding: 1.3rem 1.5rem; margin: 2rem 0; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .mini-projet-banner h3 { font-size: 1rem; font-weight: 700; color: var(--green); margin-bottom: 0.25rem; }
+    .mini-projet-banner p { font-size: 0.84rem; color: var(--muted); margin: 0; }
+    .nav-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+    @media (max-width: 767px) { .sidebar { display: none; } .content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation HTML</div>
+    <div class="header-sub">Module 05 — Accessibilité</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Module 05</div>
+    <a href="#intro"     class="nav-item active"><span class="nav-num">01</span>Introduction</a>
+    <a href="#wcag"      class="nav-item"><span class="nav-num">02</span>WCAG</a>
+    <a href="#semantique"class="nav-item"><span class="nav-num">03</span>Sémantique & a11y</a>
+    <a href="#aria"      class="nav-item"><span class="nav-num">04</span>ARIA</a>
+    <a href="#focus"     class="nav-item"><span class="nav-num">05</span>Navigation clavier</a>
+    <a href="#images-a"  class="nav-item"><span class="nav-num">06</span>Images & médias</a>
+    <a href="#couleurs"  class="nav-item"><span class="nav-num">07</span>Contraste & couleurs</a>
+    <a href="#resume"    class="nav-item"><span class="nav-num">08</span>Résumé checklist</a>
+  </nav>
+
+  <main class="content">
+    <div class="content-inner">
+
+      <div class="module-header">
+        <span class="module-badge">H05</span>
+        <div>
+          <h1 class="module-title">Accessibilité HTML (a11y)</h1>
+          <div class="module-meta">
+            <span>⏱ 50 min</span>
+            <span>📚 8 sections</span>
+            <span>⭐ Premium</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 01 Introduction -->
+      <section class="section reveal" id="intro">
+        <h2>🎯 Introduction</h2>
+        <p>L'accessibilité web (a11y — "a" + 11 lettres + "y") consiste à rendre les sites utilisables par <strong>tous les utilisateurs</strong>, y compris les personnes avec des handicaps visuels, moteurs, cognitifs ou auditifs.</p>
+        <p>En France, la loi RGAA (Référentiel Général d'Amélioration de l'Accessibilité) rend l'accessibilité <strong>obligatoire</strong> pour les sites publics et grandes entreprises.</p>
+        <div class="info">
+          <strong>1 milliard de personnes</strong> dans le monde vivent avec un handicap. Un site accessible bénéficie également au SEO, à la performance et à l'expérience utilisateur de tous.
+        </div>
+      </section>
+
+      <!-- 02 WCAG -->
+      <section class="section reveal" id="wcag">
+        <h2>📋 Les critères WCAG</h2>
+        <p>Les <strong>Web Content Accessibility Guidelines (WCAG 2.2)</strong> définissent les standards internationaux d'accessibilité, organisés en 4 principes :</p>
+
+        <div class="wcag-grid">
+          <div class="wcag-card">
+            <span class="level level-a">Perceptible</span>
+            <h4>P — Perceptible</h4>
+            <p>L'information doit être présentée de façon perceptible pour tous les sens disponibles.</p>
+          </div>
+          <div class="wcag-card">
+            <span class="level level-a">Utilisable</span>
+            <h4>U — Utilisable</h4>
+            <p>Les composants d'interface doivent être utilisables (navigation clavier, pas de clignotements).</p>
+          </div>
+          <div class="wcag-card">
+            <span class="level level-aa">Compréhensible</span>
+            <h4>C — Compréhensible</h4>
+            <p>L'information et l'interface doivent être compréhensibles (lang, labels clairs).</p>
+          </div>
+          <div class="wcag-card">
+            <span class="level level-aaa">Robuste</span>
+            <h4>R — Robuste</h4>
+            <p>Le contenu doit être interprétable par les technologies d'assistance actuelles et futures.</p>
+          </div>
+        </div>
+
+        <p>Les niveaux de conformité :</p>
+        <ul>
+          <li><span class="badge level-a">A</span> — Minimum absolu (ex: texte alternatif images)</li>
+          <li><span class="badge level-aa">AA</span> — Standard légal en France/Europe (RGAA vise AA)</li>
+          <li><span class="badge level-aaa">AAA</span> — Optimal, difficile à atteindre partout</li>
+        </ul>
+      </section>
+
+      <!-- 03 Sémantique et a11y -->
+      <section class="section reveal" id="semantique">
+        <h2>🏗️ La sémantique HTML = accessibilité gratuite</h2>
+        <p>Utiliser les bons éléments HTML sémantiques donne des <strong>rôles ARIA implicites</strong> sans écrire une seule ligne d'ARIA :</p>
+
+        <pre><code><span class="cm">&lt;!-- ✅ Sémantique native : rôles ARIA implicites --&gt;</span>
+<span class="kw">&lt;header&gt;</span>          <span class="cm">&lt;!-- role="banner" --&gt;</span>
+<span class="kw">&lt;nav&gt;</span>             <span class="cm">&lt;!-- role="navigation" --&gt;</span>
+<span class="kw">&lt;main&gt;</span>            <span class="cm">&lt;!-- role="main" --&gt;</span>
+<span class="kw">&lt;aside&gt;</span>           <span class="cm">&lt;!-- role="complementary" --&gt;</span>
+<span class="kw">&lt;footer&gt;</span>          <span class="cm">&lt;!-- role="contentinfo" --&gt;</span>
+<span class="kw">&lt;button&gt;</span>          <span class="cm">&lt;!-- role="button" + clavier natif --&gt;</span>
+<span class="kw">&lt;a href="..."&gt;</span>    <span class="cm">&lt;!-- role="link" + clavier natif --&gt;</span>
+<span class="kw">&lt;ul&gt;</span>/<span class="kw">&lt;ol&gt;</span>          <span class="cm">&lt;!-- role="list" --&gt;</span>
+
+<span class="cm">&lt;!-- ❌ Div sans rôle : technologies d'assistance aveugles --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">onclick</span>=<span class="val">"..."</span><span class="kw">&gt;</span>Cliquer<span class="kw">&lt;/div&gt;</span>
+<span class="cm">&lt;!-- Pas focusable au clavier, pas de rôle, invisible au lecteur d'écran --&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="tip">
+          <strong>Règle d'or :</strong> Si un élément doit être cliquable, utilisez <code>&lt;button&gt;</code> (action) ou <code>&lt;a href&gt;</code> (navigation). Jamais un <code>&lt;div onclick&gt;</code>.
+        </div>
+      </section>
+
+      <!-- 04 ARIA -->
+      <section class="section reveal" id="aria">
+        <h2>🔖 ARIA — Accessible Rich Internet Applications</h2>
+        <p>ARIA ajoute des informations sémantiques quand le HTML natif ne suffit pas. Trois types d'attributs :</p>
+
+        <table class="aria-table">
+          <thead><tr><th>Type</th><th>Attribut</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td>Rôle</td><td><code>role="dialog"</code></td><td>Définit le type d'élément (dialog, alert, tab, menu...)</td></tr>
+            <tr><td>Propriété</td><td><code>aria-label="..."</code></td><td>Nom accessible quand pas de label visible</td></tr>
+            <tr><td>Propriété</td><td><code>aria-labelledby="id"</code></td><td>Lie l'élément à un titre existant</td></tr>
+            <tr><td>Propriété</td><td><code>aria-describedby="id"</code></td><td>Description supplémentaire (erreur, aide)</td></tr>
+            <tr><td>État</td><td><code>aria-expanded="true"</code></td><td>Menu/accordéon ouvert ou fermé</td></tr>
+            <tr><td>État</td><td><code>aria-hidden="true"</code></td><td>Masquer aux technologies d'assistance</td></tr>
+            <tr><td>État</td><td><code>aria-required="true"</code></td><td>Champ obligatoire</td></tr>
+            <tr><td>État</td><td><code>aria-live="polite"</code></td><td>Annoncer les mises à jour dynamiques</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Exemples concrets</h3>
+        <pre><code><span class="cm">&lt;!-- Bouton icône seul → aria-label obligatoire --&gt;</span>
+<span class="kw">&lt;button</span> <span class="attr">aria-label</span>=<span class="val">"Fermer la fenêtre"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;svg</span> <span class="attr">aria-hidden</span>=<span class="val">"true"</span><span class="kw">&gt;</span>...<span class="kw">&lt;/svg&gt;</span>
+<span class="kw">&lt;/button&gt;</span>
+
+<span class="cm">&lt;!-- Menu accordéon --&gt;</span>
+<span class="kw">&lt;button</span>
+  <span class="attr">aria-expanded</span>=<span class="val">"false"</span>
+  <span class="attr">aria-controls</span>=<span class="val">"menu-content"</span>
+<span class="kw">&gt;</span>Menu<span class="kw">&lt;/button&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">id</span>=<span class="val">"menu-content"</span> <span class="attr">hidden</span><span class="kw">&gt;</span>...<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- Zone de mise à jour dynamique --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">aria-live</span>=<span class="val">"polite"</span> <span class="attr">aria-atomic</span>=<span class="val">"true"</span><span class="kw">&gt;</span>
+  <span class="cm">&lt;!-- Les mises à jour ici sont annoncées --&gt;</span>
+<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- Décoratif : masquer du lecteur d'écran --&gt;</span>
+<span class="kw">&lt;span</span> <span class="attr">aria-hidden</span>=<span class="val">"true"</span><span class="kw">&gt;</span>✨<span class="kw">&lt;/span&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="warn">
+          <strong>Règle n°1 d'ARIA :</strong> Ne pas utiliser ARIA si un élément HTML natif peut faire le même travail. <code>role="button"</code> sur un <code>&lt;div&gt;</code> est toujours inférieur à un vrai <code>&lt;button&gt;</code>.
+        </div>
+      </section>
+
+      <!-- 05 Navigation clavier -->
+      <section class="section reveal" id="focus">
+        <h2>⌨️ Navigation clavier et focus</h2>
+        <p>Tout utilisateur ne peut pas utiliser une souris. La navigation au clavier doit être complète :</p>
+
+        <pre><code><span class="cm">&lt;!-- tabindex --&gt;</span>
+<span class="cm">&lt;!-- 0 : suit l'ordre naturel du DOM --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">tabindex</span>=<span class="val">"0"</span> <span class="attr">role</span>=<span class="val">"button"</span><span class="kw">&gt;</span>...<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- -1 : focusable par script uniquement --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">tabindex</span>=<span class="val">"-1"</span><span class="kw">&gt;</span>...<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- Lien skip navigation (premier élément de la page) --&gt;</span>
+<span class="kw">&lt;a</span> <span class="attr">href</span>=<span class="val">"#main-content"</span> <span class="attr">class</span>=<span class="val">"skip-link"</span><span class="kw">&gt;</span>
+  Aller au contenu principal
+<span class="kw">&lt;/a&gt;</span>
+<span class="kw">&lt;main</span> <span class="attr">id</span>=<span class="val">"main-content"</span><span class="kw">&gt;</span>...</code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <h3>Style de focus visible</h3>
+        <pre><code><span class="cm">/* Ne jamais supprimer outline sans alternative */</span>
+<span class="cm">/* ❌ */</span> * { outline: none; }
+
+<span class="cm">/* ✅ Focus visible personnalisé */</span>
+:focus-visible {
+  outline: 2px solid #e34c26;
+  outline-offset: 3px;
+  border-radius: 4px;
+}</code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="tip">
+          <strong>Tester au clavier :</strong> Naviguez sur votre site en utilisant uniquement Tab, Shift+Tab, Enter, Space et les flèches. Chaque fonctionnalité doit être accessible.
+        </div>
+      </section>
+
+      <!-- 06 Images et médias -->
+      <section class="section reveal" id="images-a">
+        <h2>🖼️ Images et médias accessibles</h2>
+
+        <h3>Textes alternatifs selon le contexte</h3>
+        <pre><code><span class="cm">&lt;!-- Image informative : décrire le contenu --&gt;</span>
+<span class="kw">&lt;img</span> <span class="attr">src</span>=<span class="val">"graph.png"</span>
+     <span class="attr">alt</span>=<span class="val">"Graphique montrant une hausse de 30% des ventes en 2026"</span><span class="kw">&gt;</span>
+
+<span class="cm">&lt;!-- Image décorative : alt vide --&gt;</span>
+<span class="kw">&lt;img</span> <span class="attr">src</span>=<span class="val">"decoration.svg"</span> <span class="attr">alt</span>=<span class="val">""</span><span class="kw">&gt;</span>
+
+<span class="cm">&lt;!-- Icône fonctionnelle : décrire l'action --&gt;</span>
+<span class="kw">&lt;button&gt;</span>
+  <span class="kw">&lt;img</span> <span class="attr">src</span>=<span class="val">"search.svg"</span> <span class="attr">alt</span>=<span class="val">"Rechercher"</span><span class="kw">&gt;</span>
+<span class="kw">&lt;/button&gt;</span>
+
+<span class="cm">&lt;!-- SVG inline : title + aria-labelledby --&gt;</span>
+<span class="kw">&lt;svg</span> <span class="attr">role</span>=<span class="val">"img"</span> <span class="attr">aria-labelledby</span>=<span class="val">"svg-title"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;title</span> <span class="attr">id</span>=<span class="val">"svg-title"</span><span class="kw">&gt;</span>Logo AlaaAcademy<span class="kw">&lt;/title&gt;</span>
+  ...
+<span class="kw">&lt;/svg&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <h3>Vidéo accessible</h3>
+        <ul>
+          <li>Toujours fournir des <strong>sous-titres</strong> (<code>&lt;track kind="subtitles"&gt;</code>)</li>
+          <li>Fournir une <strong>transcription textuelle</strong> pour les malentendants</li>
+          <li>Pas d'autoplay sauf si muted (ne pas surprendre l'utilisateur)</li>
+          <li>Pas de contenu clignotant à plus de 3 fois/seconde (risque épilepsie)</li>
+        </ul>
+      </section>
+
+      <!-- 07 Contraste -->
+      <section class="section reveal" id="couleurs">
+        <h2>🎨 Contraste et couleurs</h2>
+        <p>Le ratio de contraste entre texte et arrière-plan doit respecter les normes WCAG :</p>
+
+        <table>
+          <thead><tr><th>Niveau</th><th>Texte normal</th><th>Texte large (18pt+)</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge level-a">AA</span></td><td>Ratio ≥ 4.5:1</td><td>Ratio ≥ 3:1</td></tr>
+            <tr><td><span class="badge level-aaa">AAA</span></td><td>Ratio ≥ 7:1</td><td>Ratio ≥ 4.5:1</td></tr>
+          </tbody>
+        </table>
+
+        <pre><code><span class="cm">/* ✅ Bon contraste (ratio ~9:1) */</span>
+color: #e6edf3;       <span class="cm">/* Texte clair */</span>
+background: #0a0e1a;  <span class="cm">/* Fond sombre */</span>
+
+<span class="cm">/* ❌ Mauvais contraste */</span>
+color: #999;
+background: #fff;  <span class="cm">/* Ratio ~2.3:1 — insuffisant */</span>
+
+<span class="cm">/* Ne jamais transmettre de sens par couleur seule */</span>
+<span class="cm">/* ❌ Juste rouge = erreur */</span>
+<span class="cm">/* ✅ Icône + rouge + texte "Erreur" */</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="tip">
+          Outils de vérification : <strong>WebAIM Contrast Checker</strong>, l'extension <strong>axe DevTools</strong> (Chrome), et <strong>Lighthouse</strong> (onglet Accessibility dans DevTools).
+        </div>
+      </section>
+
+      <!-- 08 Résumé checklist -->
+      <section class="section reveal" id="resume">
+        <h2>✅ Checklist accessibilité</h2>
+        <table>
+          <thead><tr><th>Critère</th><th>Comment</th><th>Niveau</th></tr></thead>
+          <tbody>
+            <tr><td>Langue déclarée</td><td><code>&lt;html lang="fr"&gt;</code></td><td><span class="badge level-a">A</span></td></tr>
+            <tr><td>Alt sur images</td><td>Descriptif ou vide si décoratif</td><td><span class="badge level-a">A</span></td></tr>
+            <tr><td>Labels de formulaires</td><td><code>&lt;label for="..."&gt;</code></td><td><span class="badge level-a">A</span></td></tr>
+            <tr><td>Titre de page</td><td><code>&lt;title&gt;</code> unique et descriptif</td><td><span class="badge level-a">A</span></td></tr>
+            <tr><td>Navigation clavier</td><td>Tab, Enter, Espace fonctionnels</td><td><span class="badge level-a">A</span></td></tr>
+            <tr><td>Focus visible</td><td>outline:none interdit</td><td><span class="badge level-aa">AA</span></td></tr>
+            <tr><td>Contraste texte</td><td>≥ 4.5:1 (texte normal)</td><td><span class="badge level-aa">AA</span></td></tr>
+            <tr><td>Sous-titres vidéo</td><td><code>&lt;track kind="subtitles"&gt;</code></td><td><span class="badge level-aa">AA</span></td></tr>
+            <tr><td>Liens descriptifs</td><td>Pas de "cliquer ici"</td><td><span class="badge level-aa">AA</span></td></tr>
+            <tr><td>Skip navigation</td><td>Lien "aller au contenu"</td><td><span class="badge level-aa">AA</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="mini-projet-banner">
+        <div style="font-size:1.6rem">🛠️</div>
+        <div>
+          <h3>Mini-projet — Audit et correction d'accessibilité</h3>
+          <p>Corriger une page HTML fournie avec 10 erreurs d'accessibilité : alt manquants, labels absents, contraste insuffisant, div cliquables, focus supprimé.</p>
+        </div>
+        <a href="mini-projet/index.html" class="btn btn-green" style="margin-left:auto">Commencer →</a>
+      </div>
+
+      <div class="nav-footer">
+        <a href="../04-multimedia/cours.html" class="btn">← Module 04 : Multimédia</a>
+        <a href="../06-seo/cours.html" class="btn btn-html">Module 06 : SEO HTML →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation HTML · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script src="../shared.js"></script>
+</body>
+</html>

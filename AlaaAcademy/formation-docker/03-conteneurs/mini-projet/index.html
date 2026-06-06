@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D03 Mini-projet — Dashboard Conteneurs</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:1000px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:var(--docker);}
+
+    /* Toolbar */
+    .toolbar{display:flex;gap:0.7rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center;}
+    .btn{border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:700;cursor:pointer;border:1px solid transparent;transition:all 0.2s;}
+    .btn-run{background:rgba(63,185,80,0.12);color:#3fb950;border-color:rgba(63,185,80,0.3);}
+    .btn-run:hover{background:rgba(63,185,80,0.22);}
+    .btn-clear{background:rgba(248,81,73,0.08);color:#f85149;border-color:rgba(248,81,73,0.25);}
+    .search-input{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.45rem 0.8rem;color:#e6edf3;font-size:0.82rem;width:180px;}
+    .search-input:focus{outline:none;border-color:rgba(36,150,237,0.4);}
+
+    /* Container table */
+    .ct-table{width:100%;border-collapse:collapse;margin-bottom:1.5rem;}
+    .ct-table th{font-size:0.70rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#8b949e;padding:0.5rem 0.8rem;border-bottom:1px solid rgba(255,255,255,0.08);text-align:left;}
+    .ct-table td{padding:0.7rem 0.8rem;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.83rem;vertical-align:middle;}
+    .ct-table tr:hover td{background:rgba(36,150,237,0.03);}
+    .status-badge{display:inline-flex;align-items:center;gap:0.3rem;padding:0.18rem 0.55rem;border-radius:12px;font-size:0.72rem;font-weight:700;}
+    .status-badge.running{background:rgba(63,185,80,0.12);color:#3fb950;border:1px solid rgba(63,185,80,0.25);}
+    .status-badge.exited{background:rgba(248,81,73,0.10);color:#f85149;border:1px solid rgba(248,81,73,0.2);}
+    .status-badge.paused{background:rgba(210,153,34,0.12);color:#d29922;border:1px solid rgba(210,153,34,0.25);}
+    .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+    .ct-actions{display:flex;gap:0.35rem;}
+    .ct-btn{padding:0.2rem 0.45rem;border-radius:5px;border:none;font-size:0.70rem;font-weight:700;cursor:pointer;}
+    .ct-btn.stop{background:rgba(248,81,73,0.12);color:#f85149;}
+    .ct-btn.start{background:rgba(63,185,80,0.12);color:#3fb950;}
+    .ct-btn.logs{background:rgba(36,150,237,0.12);color:#2496ed;}
+    .ct-btn.remove{background:rgba(255,255,255,0.04);color:#8b949e;}
+
+    /* Logs panel */
+    .logs-panel{background:#0d1117;border:1px solid rgba(36,150,237,0.15);border-radius:12px;padding:1rem;font-family:monospace;font-size:0.78rem;height:180px;overflow-y:auto;margin-bottom:1.5rem;}
+    .log-line{line-height:1.6;color:#8b949e;}
+    .log-line .ts{color:#484f58;}
+    .log-line .ok{color:#3fb950;}
+    .log-line .err{color:#f85149;}
+    .log-line .docker{color:#2496ed;}
+
+    /* Stats */
+    .stats-row{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .stat-chip{background:rgba(22,27,34,0.8);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.5rem 1rem;flex:1;min-width:80px;text-align:center;}
+    .stat-chip .v{font-size:1.4rem;font-weight:700;color:var(--docker);}
+    .stat-chip .l{font-size:0.68rem;color:#8b949e;display:block;}
+
+    /* Create modal */
+    .create-form{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.2rem;margin-bottom:1.5rem;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.8rem;}
+    @media(max-width:700px){.form-row{grid-template-columns:1fr;}}
+    .form-group label{font-size:0.75rem;color:#8b949e;display:block;margin-bottom:0.3rem;}
+    .form-group input,.form-group select{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.7rem;color:#e6edf3;font-size:0.82rem;box-sizing:border-box;}
+    .form-group input:focus,.form-group select:focus{outline:none;border-color:rgba(36,150,237,0.5);}
+    .form-group select option{background:#0d1117;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D03</a>
+  <h1>📦 Dashboard Conteneurs Docker</h1>
+  <p class="subtitle">Simulateur Docker Desktop — gérez des conteneurs comme dans la vraie interface.</p>
+
+  <div class="stats-row">
+    <div class="stat-chip"><span class="v" id="s-run">0</span><span class="l">Running</span></div>
+    <div class="stat-chip"><span class="v" id="s-stop">0</span><span class="l">Stopped</span></div>
+    <div class="stat-chip"><span class="v" id="s-total">0</span><span class="l">Total</span></div>
+    <div class="stat-chip"><span class="v" id="s-img">5</span><span class="l">Images</span></div>
+  </div>
+
+  <!-- Create form -->
+  <div class="create-form">
+    <div class="panel-title" style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:0.8rem;">Nouveau conteneur</div>
+    <div class="form-row">
+      <div class="form-group"><label>Nom</label><input type="text" id="f-name" placeholder="mon-app"></div>
+      <div class="form-group"><label>Image</label>
+        <select id="f-image">
+          <option>nginx:alpine</option><option>node:18-alpine</option><option>postgres:15</option>
+          <option>redis:7-alpine</option><option>python:3.11-slim</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Port (hôte:conteneur)</label><input type="text" id="f-port" placeholder="8080:80"></div>
+    </div>
+    <div style="margin-top:0.8rem;">
+      <button class="btn btn-run" onclick="createCt()">+ Créer et démarrer</button>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" class="search-input" id="search" placeholder="🔍 Filtrer..." oninput="render()">
+    <button class="btn btn-clear" onclick="stopAll()">■ Tout arrêter</button>
+    <button class="btn" style="background:rgba(255,255,255,0.04);color:#8b949e;border-color:rgba(255,255,255,0.1);" onclick="pruneAll()">🗑 Prune</button>
+  </div>
+
+  <!-- Table -->
+  <table class="ct-table">
+    <thead><tr><th>Nom</th><th>Image</th><th>Status</th><th>Ports</th><th>Actions</th></tr></thead>
+    <tbody id="ct-tbody"></tbody>
+  </table>
+
+  <!-- Logs -->
+  <div class="panel-title" style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:0.5rem;">Journal des opérations</div>
+  <div class="logs-panel" id="logs-panel">
+    <div class="log-line"><span class="ts">[00:00:00]</span> <span class="docker">Dashboard Docker initialisé.</span></div>
+  </div>
+</div>
+
+<script>
+let containers=[];function ts(){const d=new Date();return`[${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}]`;}
+function log(msg,type='docker'){const p=document.getElementById('logs-panel');const d=document.createElement('div');d.className='log-line';d.innerHTML=`<span class="ts">${ts()}</span> <span class="${type}">${msg}</span>`;p.appendChild(d);p.scrollTop=p.scrollHeight;}
+function sid(){return Math.random().toString(16).slice(2,14);}
+
+function createCt(){
+  const name=document.getElementById('f-name').value.trim()||'container-'+sid().slice(0,6);
+  const image=document.getElementById('f-image').value;
+  const port=document.getElementById('f-port').value.trim();
+  if(containers.find(c=>c.name===name)){log(`Erreur: nom "${name}" déjà utilisé`,'err');return;}
+  const ct={id:sid(),name,image,port,status:'running',cpu:(Math.random()*5+0.5).toFixed(1),mem:Math.floor(Math.random()*200+20)};
+  containers.push(ct);
+  log(`docker run -d --name ${name}${port?' -p '+port:''} ${image}`);
+  log(`✓ Conteneur ${name} démarré (${ct.id.slice(0,12)})`, 'ok');
+  document.getElementById('f-name').value='';document.getElementById('f-port').value='';
+  render();
+}
+
+function stopCt(id){const c=containers.find(x=>x.id===id);if(!c)return;c.status='exited';log(`docker stop ${c.name}`);render();}
+function startCt(id){const c=containers.find(x=>x.id===id);if(!c)return;c.status='running';log(`docker start ${c.name}`, 'ok');render();}
+function removeCt(id){const c=containers.find(x=>x.id===id);if(!c)return;if(c.status==='running'){log(`Erreur: arrêtez ${c.name} avant de le supprimer`,'err');return;}containers=containers.filter(x=>x.id!==id);log(`docker rm ${c.name}`);render();}
+function showLogs(id){const c=containers.find(x=>x.id===id);if(!c)return;log(`=== Logs ${c.name} ===`);['App started','Listening on :3000','GET / 200','GET /health 200'].forEach(l=>log(l));}
+function stopAll(){containers.filter(c=>c.status==='running').forEach(c=>c.status='exited');log('docker stop $(docker ps -q)');render();}
+function pruneAll(){const n=containers.filter(c=>c.status==='exited').length;containers=containers.filter(c=>c.status==='running');log(`docker container prune → ${n} conteneur(s) supprimé(s)`);render();}
+
+function render(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const filtered=containers.filter(c=>!q||c.name.includes(q)||c.image.includes(q));
+  document.getElementById('ct-tbody').innerHTML=filtered.length?filtered.map(c=>`
+    <tr>
+      <td style="font-weight:600;font-family:monospace">${c.name}</td>
+      <td style="color:#8b949e">${c.image}</td>
+      <td><span class="status-badge ${c.status}"><span class="dot"></span>${c.status}</span></td>
+      <td style="color:#8b949e;font-family:monospace;font-size:0.78rem">${c.port||'—'}</td>
+      <td><div class="ct-actions">
+        ${c.status==='running'?`<button class="ct-btn stop" onclick="stopCt('${c.id}')">■ Stop</button>`:`<button class="ct-btn start" onclick="startCt('${c.id}')">▶ Start</button>`}
+        <button class="ct-btn logs" onclick="showLogs('${c.id}')">📋 Logs</button>
+        <button class="ct-btn remove" onclick="removeCt('${c.id}')">✕</button>
+      </div></td>
+    </tr>
+  `).join(''):'<tr><td colspan="5" style="text-align:center;color:#484f58;padding:2rem">Aucun conteneur — créez-en un</td></tr>';
+  document.getElementById('s-run').textContent=containers.filter(c=>c.status==='running').length;
+  document.getElementById('s-stop').textContent=containers.filter(c=>c.status==='exited').length;
+  document.getElementById('s-total').textContent=containers.length;
+}
+render();
+</script>
+</body>
+</html>

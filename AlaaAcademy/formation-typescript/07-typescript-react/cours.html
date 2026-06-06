@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T07 — TypeScript & React · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T07 — TypeScript &amp; React</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🚀 Créer un projet React + TypeScript</h2>
+    <pre class="code-block"><span class="cm"># Vite (recommandé)</span>
+npm create vite@latest mon-app -- --template react-ts
+cd mon-app && npm install
+
+<span class="cm"># Create React App (legacy)</span>
+npx create-react-app mon-app --template typescript</pre>
+    <div class="info">Vite + React + TS = le setup le plus rapide en 2024. Les fichiers auront l'extension <code>.tsx</code> pour les composants avec JSX.</div>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🧩 Typer les Props</h2>
+    <pre class="code-block"><span class="cm">// Avec interface (recommandé)</span>
+<span class="kw">interface</span> <span class="ts-type">ButtonProps</span> {
+  label:     <span class="ts-type">string</span>;
+  onClick:   () => <span class="ts-type">void</span>;
+  variant?:  <span class="st">"primary"</span> | <span class="st">"secondary"</span> | <span class="st">"danger"</span>;
+  disabled?: <span class="ts-type">boolean</span>;
+  children?: <span class="ts-type">React.ReactNode</span>;
+}
+
+<span class="kw">const</span> <span class="fn">Button</span> = ({ label, onClick, variant = <span class="st">"primary"</span>, disabled }: <span class="ts-type">ButtonProps</span>) => {
+  <span class="kw">return</span> (
+    &lt;button
+      className={<span class="st">`btn btn-${variant}`</span>}
+      onClick={onClick}
+      disabled={disabled}
+    &gt;
+      {label}
+    &lt;/button&gt;
+  );
+};
+
+<span class="cm">// Avec React.FC (optionnel — moins préféré aujourd'hui)</span>
+<span class="kw">const</span> <span class="fn">Button</span>: <span class="ts-type">React.FC</span>&lt;<span class="ts-type">ButtonProps</span>&gt; = ({ label, onClick }) => (
+  &lt;button onClick={onClick}&gt;{label}&lt;/button&gt;
+);</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🪝 Hooks typés</h2>
+    <pre class="code-block"><span class="kw">import</span> { useState, useRef, useEffect } <span class="kw">from</span> <span class="st">"react"</span>;
+
+<span class="cm">// useState&lt;T&gt;</span>
+<span class="kw">const</span> [count, setCount] = <span class="fn">useState</span>&lt;<span class="ts-type">number</span>&gt;(<span class="nm">0</span>);
+<span class="kw">const</span> [user, setUser]   = <span class="fn">useState</span>&lt;<span class="ts-type">User</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);
+
+<span class="cm">// useRef&lt;T&gt; — référence DOM</span>
+<span class="kw">const</span> inputRef = <span class="fn">useRef</span>&lt;<span class="ts-type">HTMLInputElement</span>&gt;(<span class="kw">null</span>);
+<span class="cm">// inputRef.current peut être null → vérifier avant usage</span>
+inputRef.current?.<span class="fn">focus</span>();
+
+<span class="cm">// useRef pour valeur mutable (pas DOM)</span>
+<span class="kw">const</span> timerRef = <span class="fn">useRef</span>&lt;<span class="ts-type">ReturnType</span>&lt;<span class="kw">typeof</span> setTimeout&gt;&gt;();
+
+<span class="cm">// useEffect</span>
+<span class="fn">useEffect</span>(() => {
+  <span class="kw">const</span> controller = <span class="kw">new</span> <span class="fn">AbortController</span>();
+  <span class="fn">fetchUser</span>(userId, controller.signal).<span class="fn">then</span>(setUser);
+  <span class="kw">return</span> () => controller.<span class="fn">abort</span>();
+}, [userId]);</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🎯 Événements typés</h2>
+    <pre class="code-block"><span class="cm">// Événements formulaires</span>
+<span class="kw">const</span> <span class="fn">handleChange</span> = (e: <span class="ts-type">React.ChangeEvent</span>&lt;<span class="ts-type">HTMLInputElement</span>&gt;) => {
+  setValue(e.target.value);
+};
+
+<span class="kw">const</span> <span class="fn">handleSubmit</span> = (e: <span class="ts-type">React.FormEvent</span>&lt;<span class="ts-type">HTMLFormElement</span>&gt;) => {
+  e.<span class="fn">preventDefault</span>();
+  <span class="cm">// traitement</span>
+};
+
+<span class="kw">const</span> <span class="fn">handleClick</span> = (e: <span class="ts-type">React.MouseEvent</span>&lt;<span class="ts-type">HTMLButtonElement</span>&gt;) => {
+  console.log(e.currentTarget.id);
+};
+
+<span class="cm">// Générique pour DRY</span>
+<span class="kw">type</span> <span class="ts-type">InputHandler</span> = <span class="ts-type">React.ChangeEventHandler</span>&lt;<span class="ts-type">HTMLInputElement</span>&gt;;
+<span class="kw">const</span> <span class="fn">handleInput</span>: <span class="ts-type">InputHandler</span> = (e) => setValue(e.target.value);</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔗 Context API typé</h2>
+    <pre class="code-block"><span class="kw">import</span> { createContext, useContext, useState } <span class="kw">from</span> <span class="st">"react"</span>;
+
+<span class="kw">interface</span> <span class="ts-type">AuthContext</span> {
+  user:   <span class="ts-type">User</span> | <span class="kw">null</span>;
+  login:  (credentials: <span class="ts-type">Credentials</span>) => <span class="ts-type">Promise</span>&lt;<span class="ts-type">void</span>&gt;;
+  logout: () => <span class="ts-type">void</span>;
+}
+
+<span class="kw">const</span> <span class="ts-type">AuthContext</span> = <span class="fn">createContext</span>&lt;<span class="ts-type">AuthContext</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);
+
+<span class="kw">export function</span> <span class="fn">useAuth</span>(): <span class="ts-type">AuthContext</span> {
+  <span class="kw">const</span> ctx = <span class="fn">useContext</span>(<span class="ts-type">AuthContext</span>);
+  <span class="kw">if</span> (!ctx) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="st">"useAuth must be used within AuthProvider"</span>);
+  <span class="kw">return</span> ctx;
+}
+
+<span class="kw">export function</span> <span class="fn">AuthProvider</span>({ children }: { children: <span class="ts-type">React.ReactNode</span> }) {
+  <span class="kw">const</span> [user, setUser] = <span class="fn">useState</span>&lt;<span class="ts-type">User</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);
+  <span class="kw">const</span> login = <span class="kw">async</span> (creds: <span class="ts-type">Credentials</span>) => { <span class="cm">/* ... */</span> };
+  <span class="kw">const</span> logout = () => <span class="fn">setUser</span>(<span class="kw">null</span>);
+  <span class="kw">return</span> &lt;<span class="ts-type">AuthContext.Provider</span> value={{ user, login, logout }}&gt;{children}&lt;/<span class="ts-type">AuthContext.Provider</span>&gt;;
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🪝 Custom Hook typé</h2>
+    <pre class="code-block"><span class="cm">// useFetch — hook générique pour les requêtes</span>
+<span class="kw">interface</span> <span class="ts-type">FetchState</span>&lt;T&gt; {
+  data:    T | <span class="kw">null</span>;
+  loading: <span class="ts-type">boolean</span>;
+  error:   <span class="ts-type">Error</span> | <span class="kw">null</span>;
+}
+
+<span class="kw">function</span> <span class="fn">useFetch</span>&lt;T&gt;(url: <span class="ts-type">string</span>): <span class="ts-type">FetchState</span>&lt;T&gt; {
+  <span class="kw">const</span> [state, setState] = <span class="fn">useState</span>&lt;<span class="ts-type">FetchState</span>&lt;T&gt;&gt;({
+    data: <span class="kw">null</span>, loading: <span class="kw">true</span>, error: <span class="kw">null</span>
+  });
+
+  <span class="fn">useEffect</span>(() => {
+    <span class="fn">fetch</span>(url)
+      .<span class="fn">then</span>(r => r.<span class="fn">json</span>())
+      .<span class="fn">then</span>((data: T) => <span class="fn">setState</span>({ data, loading: <span class="kw">false</span>, error: <span class="kw">null</span> }))
+      .<span class="fn">catch</span>((error: <span class="ts-type">Error</span>) => <span class="fn">setState</span>({ data: <span class="kw">null</span>, loading: <span class="kw">false</span>, error }));
+  }, [url]);
+
+  <span class="kw">return</span> state;
+}
+
+<span class="cm">// Utilisation</span>
+<span class="kw">const</span> { data, loading, error } = <span class="fn">useFetch</span>&lt;<span class="ts-type">User</span>[]&gt;(<span class="st">"/api/users"</span>);</pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T07</a>
+    <a href="../quiz/quiz.html?module=T07" class="btn btn-sec">🎯 QCM T07</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../08-typescript-node/cours.html" class="btn btn-ts">T08 — TS + Node →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T07 — TypeScript &amp; React · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

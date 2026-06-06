@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD02 — PostgreSQL Avancé</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(51,103,145,.2); color: var(--pg); }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid var(--pg); padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .88rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(51,103,145,.15); }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: var(--pg); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD02</h3>
+    <a href="#transactions" class="nav-link">Transactions ACID</a>
+    <a href="#jsonb" class="nav-link">JSONB</a>
+    <a href="#fulltext" class="nav-link">Full-Text Search</a>
+    <a href="#cte" class="nav-link">CTE & Window</a>
+    <a href="#triggers" class="nav-link">Triggers</a>
+    <a href="#explain" class="nav-link">EXPLAIN ANALYZE</a>
+    <a href="#vues" class="nav-link">Vues matérialisées</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:var(--pg);text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>⚡ BD02 — PostgreSQL Avancé</h1>
+    <div class="module-meta">
+      <span class="badge badge-pg">PostgreSQL 16</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Niveau : intermédiaire</span>
+    </div>
+
+    <section id="transactions" class="reveal">
+      <h2>1. Transactions ACID</h2>
+      <p>Une transaction est un bloc d'opérations qui s'exécute entièrement ou pas du tout.</p>
+      <pre><code class="language-sql">-- Transaction explicite
+BEGIN;
+  UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+  UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+  -- En cas d'erreur :
+  -- ROLLBACK;
+COMMIT;
+
+-- Savepoints
+BEGIN;
+  INSERT INTO logs (msg) VALUES ('étape 1');
+  SAVEPOINT sp1;
+  INSERT INTO logs (msg) VALUES ('étape 2');
+  ROLLBACK TO SAVEPOINT sp1;  -- annule uniquement l'étape 2
+  INSERT INTO logs (msg) VALUES ('étape 2 bis');
+COMMIT;</code></pre>
+      <h3>Niveaux d'isolation</h3>
+      <table>
+        <thead><tr><th>Niveau</th><th>Dirty Read</th><th>Non-Repeatable</th><th>Phantom</th></tr></thead>
+        <tbody>
+          <tr><td>READ UNCOMMITTED</td><td>Possible (PG → READ COMMITTED)</td><td>Oui</td><td>Oui</td></tr>
+          <tr><td>READ COMMITTED (défaut)</td><td>Non</td><td>Oui</td><td>Oui</td></tr>
+          <tr><td>REPEATABLE READ</td><td>Non</td><td>Non</td><td>Non (PG)</td></tr>
+          <tr><td>SERIALIZABLE</td><td>Non</td><td>Non</td><td>Non</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-sql">SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN;
+-- ...
+COMMIT;</code></pre>
+    </section>
+
+    <section id="jsonb" class="reveal">
+      <h2>2. JSONB — JSON Binaire</h2>
+      <p>JSONB stocke le JSON sous forme binaire décomposée, permettant l'indexation et les requêtes performantes.</p>
+      <pre><code class="language-sql">-- Créer une table avec JSONB
+CREATE TABLE events (
+  id         BIGSERIAL PRIMARY KEY,
+  type       TEXT NOT NULL,
+  payload    JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Insertion
+INSERT INTO events (type, payload) VALUES
+  ('user.login',  '{"user_id": 42, "ip": "192.168.1.1", "device": "mobile"}'),
+  ('order.placed','{"order_id": 101, "total": 149.99, "items": [{"id":1,"qty":2}]}');
+
+-- Accès aux champs
+SELECT payload->>'user_id' AS user_id FROM events WHERE type = 'user.login';
+
+-- Opérateurs JSONB
+-- -> retourne JSON, ->> retourne TEXT
+-- #> chemin tableau, #>> chemin tableau texte
+SELECT payload->'items'->0->>'id' AS first_item_id
+FROM events WHERE type = 'order.placed';
+
+-- Filtrage
+SELECT * FROM events WHERE payload @> '{"device":"mobile"}';
+SELECT * FROM events WHERE payload ? 'user_id';
+
+-- Mise à jour partielle
+UPDATE events
+SET payload = payload || '{"country":"FR"}'::jsonb
+WHERE type = 'user.login';
+
+-- Index GIN sur JSONB (essentiel pour les perfs)
+CREATE INDEX idx_events_payload ON events USING GIN (payload);
+
+-- jsonb_set pour modifications profondes
+UPDATE events
+SET payload = jsonb_set(payload, '{device}', '"desktop"')
+WHERE id = 1;</code></pre>
+    </section>
+
+    <section id="fulltext" class="reveal">
+      <h2>3. Full-Text Search</h2>
+      <pre><code class="language-sql">-- to_tsvector et to_tsquery
+SELECT title FROM articles
+WHERE to_tsvector('french', title || ' ' || body)
+      @@ to_tsquery('french', 'postgres & (avancé | index)');
+
+-- Colonne tsvector pré-calculée (performance)
+ALTER TABLE articles ADD COLUMN search_vector tsvector;
+
+UPDATE articles
+SET search_vector = to_tsvector('french', coalesce(title,'') || ' ' || coalesce(body,''));
+
+-- Index GIN sur tsvector
+CREATE INDEX idx_articles_fts ON articles USING GIN (search_vector);
+
+-- Trigger pour mise à jour auto
+CREATE OR REPLACE FUNCTION update_search_vector() RETURNS trigger AS $$
+BEGIN
+  NEW.search_vector := to_tsvector('french',
+    coalesce(NEW.title,'') || ' ' || coalesce(NEW.body,''));
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_articles_search
+BEFORE INSERT OR UPDATE ON articles
+FOR EACH ROW EXECUTE FUNCTION update_search_vector();
+
+-- Ranking des résultats
+SELECT title, ts_rank(search_vector, query) AS rank
+FROM articles, to_tsquery('french', 'postgresql') query
+WHERE search_vector @@ query
+ORDER BY rank DESC
+LIMIT 10;
+
+-- websearch_to_tsquery (syntaxe Google-like)
+SELECT * FROM articles
+WHERE search_vector @@ websearch_to_tsquery('french', 'postgresql index performance');</code></pre>
+    </section>
+
+    <section id="cte" class="reveal">
+      <h2>4. CTE & Window Functions</h2>
+      <h3>Common Table Expressions (WITH)</h3>
+      <pre><code class="language-sql">-- CTE simple
+WITH monthly_sales AS (
+  SELECT DATE_TRUNC('month', created_at) AS month,
+         SUM(amount) AS total
+  FROM orders
+  WHERE status = 'completed'
+  GROUP BY 1
+)
+SELECT month, total,
+       total - LAG(total) OVER (ORDER BY month) AS growth
+FROM monthly_sales;
+
+-- CTE récursive (hiérarchie)
+WITH RECURSIVE org_chart AS (
+  SELECT id, name, manager_id, 0 AS depth
+  FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.id, e.name, e.manager_id, oc.depth + 1
+  FROM employees e
+  JOIN org_chart oc ON e.manager_id = oc.id
+)
+SELECT id, name, depth, REPEAT('  ', depth) || name AS tree
+FROM org_chart ORDER BY depth, name;</code></pre>
+      <h3>Window Functions</h3>
+      <pre><code class="language-sql">SELECT
+  name,
+  department,
+  salary,
+  AVG(salary)   OVER (PARTITION BY department)              AS dept_avg,
+  RANK()        OVER (PARTITION BY department ORDER BY salary DESC) AS dept_rank,
+  ROW_NUMBER()  OVER (ORDER BY salary DESC)                  AS global_rank,
+  LAG(salary)   OVER (PARTITION BY department ORDER BY hire_date) AS prev_salary,
+  LEAD(salary)  OVER (PARTITION BY department ORDER BY hire_date) AS next_salary,
+  SUM(salary)   OVER (PARTITION BY department ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
+FROM employees;</code></pre>
+    </section>
+
+    <section id="triggers" class="reveal">
+      <h2>5. Triggers & Fonctions</h2>
+      <pre><code class="language-sql">-- Fonction PL/pgSQL d'audit
+CREATE TABLE audit_log (
+  id         BIGSERIAL PRIMARY KEY,
+  table_name TEXT,
+  operation  TEXT,
+  old_data   JSONB,
+  new_data   JSONB,
+  changed_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE OR REPLACE FUNCTION audit_trigger_fn() RETURNS trigger AS $$
+BEGIN
+  INSERT INTO audit_log (table_name, operation, old_data, new_data)
+  VALUES (
+    TG_TABLE_NAME, TG_OP,
+    CASE WHEN TG_OP IN ('UPDATE','DELETE') THEN row_to_json(OLD)::jsonb END,
+    CASE WHEN TG_OP IN ('INSERT','UPDATE') THEN row_to_json(NEW)::jsonb END
+  );
+  RETURN COALESCE(NEW, OLD);
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_products_audit
+AFTER INSERT OR UPDATE OR DELETE ON products
+FOR EACH ROW EXECUTE FUNCTION audit_trigger_fn();</code></pre>
+    </section>
+
+    <section id="explain" class="reveal">
+      <h2>6. EXPLAIN ANALYZE</h2>
+      <pre><code class="language-sql">-- Analyser le plan d'exécution
+EXPLAIN ANALYZE
+SELECT u.email, COUNT(o.id)
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id
+WHERE u.created_at > NOW() - INTERVAL '30 days'
+GROUP BY u.id, u.email;
+
+-- Options avancées
+EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+SELECT * FROM products WHERE category_id = 5;
+
+-- Métriques pg_stat_statements
+SELECT query, calls, mean_exec_time, total_exec_time
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 10;</code></pre>
+      <div class="tip-box"><strong>Astuce :</strong> Un <em>Seq Scan</em> sur une grande table est souvent le signe qu'un index manque ou n'est pas utilisé. Vérifiez le coût estimé vs réel.</div>
+    </section>
+
+    <section id="vues" class="reveal">
+      <h2>7. Vues Matérialisées</h2>
+      <pre><code class="language-sql">-- Créer une vue matérialisée
+CREATE MATERIALIZED VIEW mv_product_stats AS
+SELECT
+  p.id,
+  p.name,
+  COUNT(oi.id)       AS nb_orders,
+  SUM(oi.quantity)   AS total_sold,
+  AVG(oi.unit_price) AS avg_price
+FROM products p
+LEFT JOIN order_items oi ON oi.product_id = p.id
+GROUP BY p.id, p.name
+WITH DATA;
+
+-- Index sur la vue mat.
+CREATE UNIQUE INDEX ON mv_product_stats (id);
+
+-- Rafraîchir (CONCURRENTLY ne bloque pas les lectures)
+REFRESH MATERIALIZED VIEW CONCURRENTLY mv_product_stats;
+
+-- Requête sur la vue
+SELECT * FROM mv_product_stats ORDER BY total_sold DESC LIMIT 20;</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD01/cours.html" class="btn-nav-page">← BD01</a>
+        <a href="../../quiz/quiz.html?module=BD02" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD02</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD02 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-projet BD10 — Architecture polyglot persistence</title>
+  <link rel="stylesheet" href="../../../shared.css" />
+  <style>
+    body { background:var(--bg); color:var(--text); font-family:var(--font); margin:0; padding:2rem; max-width:900px; margin:0 auto; }
+    h1 { font-size:1.8rem; }
+    .goal-card { background:var(--surface); border-radius:12px; padding:1.5rem; margin:1.5rem 0; border-left:4px solid #f59e0b; }
+    .goal-card h2 { margin:0 0 .8rem; font-size:1.1rem; }
+    .step { background:rgba(245,158,11,.08); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
+    .step-num { font-weight:800; color:#f59e0b; }
+    .nav-footer { display:flex; justify-content:space-between; margin-top:3rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,.08); }
+    .btn { padding:.55rem 1.2rem; border-radius:8px; background:#f59e0b; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../exercices.html" style="color:#f59e0b;text-decoration:none;font-size:.85rem">← Exercices BD10</a>
+  <h1 style="margin-top:1rem">🏗️ Mini-projet BD10</h1>
+  <h2 style="margin:0 0 1.5rem;opacity:.7">Architecture Polyglot Persistence — PG + MongoDB + Redis</h2>
+
+  <div class="goal-card">
+    <h2>🎯 Objectif</h2>
+    <p>Concevoir et implémenter une architecture complète utilisant PostgreSQL (transactions), MongoDB (catalogue flexible), et Redis (cache + sessions + queues) pour une boutique en ligne.</p>
+    <p><strong>Durée estimée :</strong> 5–6 heures</p>
+  </div>
+
+  <div class="goal-card">
+    <h2>📋 Rôle de chaque base</h2>
+    <ul>
+      <li><strong>PostgreSQL :</strong> Utilisateurs, commandes, paiements (ACID critique)</li>
+      <li><strong>MongoDB :</strong> Catalogue produits (attributs flexibles), reviews</li>
+      <li><strong>Redis :</strong> Sessions, cache API, rate limiting, file emails</li>
+    </ul>
+  </div>
+
+  <div class="goal-card">
+    <h2>🗺️ Étapes</h2>
+    <div class="step"><span class="step-num">1.</span> Schéma PG : users, orders, payments (Prisma)</div>
+    <div class="step"><span class="step-num">2.</span> Collection MongoDB : products (variants, reviews)</div>
+    <div class="step"><span class="step-num">3.</span> Couche Redis : sessions + cache products + rate limit</div>
+    <div class="step"><span class="step-num">4.</span> Flux commande : Mongo (check stock) → PG (paiement) → Redis (notif)</div>
+    <div class="step"><span class="step-num">5.</span> Pool read/write PG avec health check replica</div>
+    <div class="step"><span class="step-num">6.</span> Endpoint /metrics avec stats des 3 bases</div>
+  </div>
+
+  <div class="goal-card">
+    <h2>✅ Critères de validation</h2>
+    <ul>
+      <li>☐ Flux commande complet avec rollback si payment échoue</li>
+      <li>☐ Cache Redis invalide sur modification produit MongoDB</li>
+      <li>☐ Rate limiting 100 req/min par IP (sliding window)</li>
+      <li>☐ /metrics retourne latence PG, Redis hit rate, MongoDB opCount</li>
+      <li>☐ Health check bascule sur PG primary si replica indisponible</li>
+    </ul>
+  </div>
+
+  <div class="nav-footer">
+    <a href="../exercices.html" class="btn">← Exercices BD10</a>
+    <a href="../../../projet-final/index.html" class="btn">Projet Final →</a>
+  </div>
+</body>
+</html>

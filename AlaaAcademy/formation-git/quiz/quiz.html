@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>QCM — Formation Git & GitHub</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:2rem 1rem;display:flex;flex-direction:column;align-items:center;}
+    .quiz-wrap{width:100%;max-width:680px;}
+    .quiz-header{margin-bottom:1.5rem;}
+    .quiz-header h1{font-size:1.1rem;font-weight:700;margin-bottom:0.2rem;}
+    .quiz-meta{display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;color:#8b949e;}
+    .prog-bar-wrap{margin-bottom:1.5rem;}
+    .prog-bar{height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;}
+    .prog-fill{height:100%;border-radius:3px;transition:width 0.4s ease;}
+    .question-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.6rem;margin-bottom:1rem;backdrop-filter:blur(12px);}
+    .question-num{font-size:0.72rem;color:#8b949e;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .question-text{font-size:1rem;font-weight:600;line-height:1.5;white-space:pre-wrap;}
+    .options{display:flex;flex-direction:column;gap:0.6rem;margin-top:1.2rem;}
+    .option-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:0.85rem 1rem;color:#e6edf3;font-size:0.88rem;cursor:pointer;text-align:left;transition:background 0.15s,border-color 0.15s,transform 0.1s;display:flex;align-items:center;gap:0.7rem;}
+    .option-btn:hover:not(:disabled){background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.25);transform:translateX(3px);}
+    .option-btn:disabled{cursor:default;transform:none;}
+    .option-btn.correct{background:rgba(63,185,80,0.15);border-color:#3fb950;color:#3fb950;font-weight:600;}
+    .option-btn.incorrect{background:rgba(248,81,73,0.15);border-color:#f85149;color:#f85149;}
+    .option-btn.neutre{opacity:0.4;}
+    .option-letter{width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;}
+    .option-btn.correct .option-letter{background:rgba(63,185,80,0.3);}
+    .option-btn.incorrect .option-letter{background:rgba(248,81,73,0.3);}
+    .explication{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.9rem 1rem;font-size:0.83rem;line-height:1.6;color:#c9d1d9;margin-top:0.8rem;display:none;}
+    .explication.visible{display:block;animation:fadeIn 0.3s ease;}
+    .explication-label{font-weight:700;margin-bottom:0.3rem;font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;}
+    .explication-label.ok{color:#3fb950;}
+    .explication-label.ko{color:#f85149;}
+    .btn-nav{width:100%;padding:0.85rem;border:none;border-radius:10px;font-weight:700;font-size:0.9rem;cursor:pointer;transition:opacity 0.2s;margin-top:0.8rem;display:none;}
+    .btn-nav.visible{display:block;animation:fadeIn 0.3s ease;}
+    .btn-nav:hover{opacity:0.85;}
+    .result-screen{display:none;background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:2rem;text-align:center;backdrop-filter:blur(12px);}
+    .result-screen.visible{display:block;animation:fadeIn 0.4s ease;}
+    .result-emoji{font-size:3rem;margin-bottom:0.5rem;}
+    .result-titre{font-size:1.4rem;font-weight:700;margin-bottom:0.3rem;}
+    .result-score{font-size:3rem;font-weight:700;margin:1rem 0;}
+    .result-pct{font-size:1rem;color:#8b949e;margin-bottom:1.5rem;}
+    .result-btns{display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem;}
+    .result-btns a,.result-btns button{padding:0.6rem 1.3rem;border-radius:8px;font-weight:700;font-size:0.85rem;cursor:pointer;text-decoration:none;border:none;transition:opacity 0.2s;}
+    .result-btns a:hover,.result-btns button:hover{opacity:0.85;}
+    .erreurs-section{text-align:left;margin-top:1.5rem;}
+    .erreurs-title{font-size:0.78rem;font-weight:700;color:#f85149;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.8rem;}
+    .erreur-item{background:rgba(248,81,73,0.06);border:1px solid rgba(248,81,73,0.15);border-radius:10px;padding:0.9rem 1rem;margin-bottom:0.6rem;font-size:0.82rem;}
+    .erreur-q{font-weight:600;margin-bottom:0.4rem;white-space:pre-wrap;}
+    .erreur-ta{color:#f85149;margin-bottom:0.2rem;}
+    .erreur-bonne{color:#3fb950;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:0.8rem;}
+    .back-link:hover{color:#f05033;}
+    @keyframes confetti-fall{0%{top:-20px;opacity:1}100%{top:110vh;opacity:0}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .err-msg{text-align:center;color:#f85149;padding:3rem;font-size:0.9rem;}
+  </style>
+</head>
+<body>
+<div class="quiz-wrap">
+  <div class="quiz-header">
+    <a href="index.html" class="back-link">← Tous les QCM</a>
+    <h1 id="quiz-titre">Chargement...</h1>
+    <div class="quiz-meta">
+      <span id="quiz-module-label"></span>
+      <span id="quiz-counter">0 / 0</span>
+    </div>
+  </div>
+  <div class="prog-bar-wrap">
+    <div class="prog-bar">
+      <div class="prog-fill" id="prog-fill" style="width:0%;background:#f05033;"></div>
+    </div>
+  </div>
+  <div id="quiz-zone">
+    <div class="question-card" id="question-card">
+      <div class="question-num" id="question-num"></div>
+      <div class="question-text" id="question-text"></div>
+      <div class="options" id="options"></div>
+    </div>
+    <div class="explication" id="explication">
+      <div class="explication-label" id="explication-label"></div>
+      <div id="explication-text"></div>
+    </div>
+    <button class="btn-nav" id="btn-nav" onclick="suivant()"></button>
+  </div>
+  <div class="result-screen" id="result-screen"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="../shared.js" defer></script>
+<script>
+  function esc(str){return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+  const GIT_COLOR = '#f05033';
+  const MODULES_VALIDES = new Set(['O01','O02','O03','O04','O05','O06','O07','O08','OFINAL']);
+  const MODULE_LABELS = {
+    O01:'Bases de Git', O02:'Branches & Merge', O03:'Rebase & Historique',
+    O04:'GitHub & Remote', O05:'Pull Requests', O06:'GitHub Actions CI',
+    O07:'CI/CD Avancé', O08:'Workflow d\'équipe', OFINAL:'Final — Git Avancé'
+  };
+  const MODULE_PATHS = {
+    O01:'01-bases-git', O02:'02-branches-merge', O03:'03-rebase-historique',
+    O04:'04-github-remote', O05:'05-pull-requests', O06:'06-github-actions-ci',
+    O07:'07-cicd-avance', O08:'08-workflow-equipe'
+  };
+
+  function getModuleId(){
+    try{const m=new URLSearchParams(window.location.search).get('module');return MODULES_VALIDES.has(m)?m:null;}catch{return null;}
+  }
+
+  const moduleId = getModuleId();
+  let questions=[], currentIdx=0, reponses=[], reponduAct=false;
+
+  function init(){
+    if(!moduleId||!QUIZ_DATA[moduleId]){
+      document.getElementById('quiz-zone').innerHTML='<div class="err-msg">❌ Module introuvable. <a href="index.html" style="color:#f05033">← Retour aux QCM</a></div>';
+      document.getElementById('quiz-titre').textContent='Erreur';return;
+    }
+    const data=QUIZ_DATA[moduleId];
+    questions=data.questions;
+    document.title=esc(data.title)+' — QCM Git';
+    document.getElementById('quiz-titre').textContent='🔀 '+data.title;
+    document.getElementById('quiz-module-label').textContent=moduleId==='OFINAL'?'QCM Final — Git Avancé':'Module '+moduleId+' — '+MODULE_LABELS[moduleId];
+    afficherQuestion(0);
+  }
+
+  function afficherQuestion(idx){
+    reponduAct=false;
+    const q=questions[idx],total=questions.length;
+    document.getElementById('quiz-counter').textContent=(idx+1)+' / '+total;
+    document.getElementById('prog-fill').style.width=Math.round(idx/total*100)+'%';
+    document.getElementById('question-num').textContent='Question '+(idx+1)+' sur '+total;
+    document.getElementById('question-text').textContent=q.q;
+    const letters=['A','B','C','D'],optionsEl=document.getElementById('options');
+    optionsEl.innerHTML='';
+    q.choices.forEach((opt,i)=>{
+      const btn=document.createElement('button');
+      btn.className='option-btn';btn.dataset.index=i;
+      btn.innerHTML=`<span class="option-letter">${esc(letters[i])}</span><span>${esc(opt)}</span>`;
+      btn.addEventListener('click',()=>choisir(i));
+      optionsEl.appendChild(btn);
+    });
+    document.getElementById('explication').classList.remove('visible');
+    document.getElementById('btn-nav').classList.remove('visible');
+    document.getElementById('question-card').style.animation='none';
+    requestAnimationFrame(()=>{document.getElementById('question-card').style.animation='fadeIn 0.3s ease';});
+  }
+
+  function choisir(idx){
+    if(reponduAct)return;reponduAct=true;
+    const correctIdx=questions[currentIdx].answer,estCorrect=idx===correctIdx;
+    reponses.push({choix:idx,correct:estCorrect});
+    document.querySelectorAll('.option-btn').forEach((btn,i)=>{
+      btn.disabled=true;
+      if(i===correctIdx)btn.classList.add('correct');
+      else if(i===idx&&!estCorrect)btn.classList.add('incorrect');
+      else btn.classList.add('neutre');
+    });
+    const labelEl=document.getElementById('explication-label');
+    labelEl.className='explication-label '+(estCorrect?'ok':'ko');
+    labelEl.textContent=estCorrect?'✓ Bonne réponse !':'✗ Mauvaise réponse';
+    document.getElementById('explication-text').textContent=questions[currentIdx].expl;
+    document.getElementById('explication').classList.add('visible');
+    const btnNav=document.getElementById('btn-nav');
+    btnNav.textContent=currentIdx===questions.length-1?'🏁 Voir mes résultats':'Question suivante →';
+    btnNav.style.background=GIT_COLOR;btnNav.style.color='#fff';
+    btnNav.classList.add('visible');
+  }
+
+  function suivant(){
+    if(currentIdx<questions.length-1){currentIdx++;afficherQuestion(currentIdx);}else{afficherResultats();}
+  }
+
+  function afficherResultats(){
+    document.getElementById('quiz-zone').style.display='none';
+    const total=questions.length,score=reponses.filter(r=>r.correct).length;
+    const pct=Math.round(score/total*100),passe=pct>=80;
+    try{localStorage.setItem('git-quiz-'+moduleId,JSON.stringify({score,total,passe,date:new Date().toLocaleDateString('fr-FR')}));}catch{}
+    document.getElementById('prog-fill').style.width='100%';
+    document.getElementById('quiz-counter').textContent=total+' / '+total;
+    const erreurs=reponses.map((r,i)=>({...r,q:questions[i]})).filter(r=>!r.correct);
+    let erreursHtml='';
+    if(erreurs.length>0){
+      erreursHtml=`<div class="erreurs-section"><div class="erreurs-title">Questions à revoir (${erreurs.length})</div>`
+        +erreurs.map(e=>`<div class="erreur-item"><div class="erreur-q">${esc(e.q.q)}</div><div class="erreur-ta">✗ Ta réponse : ${esc(e.q.choices[e.choix])}</div><div class="erreur-bonne">✓ Bonne réponse : ${esc(e.q.choices[e.q.answer])}</div></div>`).join('')+'</div>';
+    }
+    const modulePath=MODULE_PATHS[moduleId];
+    const lienCours=modulePath?`<a href="../${esc(modulePath)}/cours.html" style="background:rgba(240,80,51,0.12);color:#f05033;border:1px solid rgba(240,80,51,0.3)">📖 Revoir le cours</a>`:'';
+    const resultEl=document.getElementById('result-screen');
+    resultEl.innerHTML=`
+      <div class="result-emoji">${passe?'🎉':'📚'}</div>
+      <div class="result-titre">${passe?'Validé !':'Pas encore...'}</div>
+      <div class="result-score" style="color:${GIT_COLOR}">${score}<span style="font-size:1.2rem;color:#8b949e"> / ${total}</span></div>
+      <div class="result-pct">${pct}% de bonnes réponses${passe?' — Seuil de 80% atteint ✓':' — Seuil de 80% non atteint'}</div>
+      <div class="result-btns">
+        <button onclick="relancer()" style="background:${GIT_COLOR};color:#fff;">🔁 Recommencer</button>
+        <a href="index.html" style="background:rgba(255,255,255,0.06);color:#e6edf3;border:1px solid rgba(255,255,255,0.12);">← Tous les QCM</a>
+        ${lienCours}
+      </div>${erreursHtml}`;
+    resultEl.classList.add('visible');
+    if(passe)lancerConfetti(GIT_COLOR);
+  }
+
+  function lancerConfetti(c){
+    const cols=[c,'#f0c419','#3fb950','#79c0ff','#bc8cff','#f78166'];
+    for(let i=0;i<70;i++){
+      const el=document.createElement('div');
+      const t=5+Math.random()*8,g=Math.random()*100,d=1.5+Math.random()*1.5,dl=Math.random()*0.8;
+      el.style.cssText=`position:fixed;width:${t}px;height:${t}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};left:${g}vw;top:-20px;z-index:9999;pointer-events:none;animation:confetti-fall ${d}s ease-in ${dl}s forwards;transform:rotate(${Math.floor(Math.random()*360)}deg);`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),(d+dl+0.5)*1000);
+    }
+  }
+
+  function relancer(){
+    currentIdx=0;reponses=[];reponduAct=false;
+    document.getElementById('result-screen').classList.remove('visible');
+    document.getElementById('quiz-zone').style.display='';
+    afficherQuestion(0);
+  }
+
+  init();
+</script>
+</body>
+</html>

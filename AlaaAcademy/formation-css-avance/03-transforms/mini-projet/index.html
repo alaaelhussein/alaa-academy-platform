@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA03 — Galerie de cartes 3D</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 400px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 400px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA03</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Galerie de cartes 3D</div>
+    <div class="header-sub">Module CA03 · Transforms</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>La grille <code>.gallery</code> doit s'assombrir légèrement au hover (<code>opacity</code> sur les non-survolés)</li>
+      <li>Chaque <code>.card</code> doit se soulever au hover : <code>translateY(-8px) scale(1.03)</code></li>
+      <li>Créer l'effet flip 3D sur la <code>.flip-card</code> : <code>perspective(600px)</code> sur le parent + <code>rotateY(180deg)</code></li>
+      <li>La face arrière de la flip card doit utiliser <code>backface-visibility: hidden</code></li>
+      <li>Le badge <code>.badge-skew</code> doit utiliser <code>skewX(-10deg)</code> tout en gardant son texte droit</li>
+      <li>BONUS : centrer le titre <code>.overlay-title</code> avec <code>transform: translate(-50%, -50%)</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Galerie 3D — CA03 Transforms */
+
+/* Grille */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.gallery:hover .card:not(:hover) {
+  /* Assombrir les non-survolés */
+}
+
+/* Carte standard */
+.card {
+  background: rgba(168,85,247,0.12);
+  border: 1px solid rgba(168,85,247,0.25);
+  border-radius: 12px;
+  padding: 1.4rem;
+  cursor: pointer;
+  transition:
+}
+.card:hover {
+
+}
+
+/* Flip card */
+.flip-wrapper {
+  /* perspective ici */
+}
+.flip-card {
+  width: 100%;
+  height: 120px;
+  position: relative;
+  /* transform-style */
+  /* transition */
+}
+.flip-wrapper:hover .flip-card {
+  /* rotateY */
+}
+.flip-front,
+.flip-back {
+  position: absolute; inset: 0;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  /* backface-visibility */
+}
+.flip-back {
+  /* rotate pour cacher au départ */
+}
+
+/* Badge incliné */
+.badge-skew {
+  display: inline-block;
+  background: #a855f7;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  /* skewX */
+}
+.badge-skew span {
+  display: inline-block;
+  /* contre-skew pour garder le texte droit */
+}
+
+/* BONUS : titre centré absolu */
+.card-relative { position: relative; min-height: 80px; }
+.overlay-title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* transform */
+  white-space: nowrap;
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { padding: 1.5rem; background: #0a0e1a; color: #e6edf3; display: flex; flex-direction: column; gap: 1.5rem; min-height: 100vh; }
+h4 { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.6rem; }
+.card { min-height: 70px; }
+.card h3 { font-size: 0.9rem; margin-bottom: 0.3rem; }
+.card p { font-size: 0.78rem; color: #8b949e; }
+.flip-front { background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; }
+.flip-back  { background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.3); color: #3fb950; }
+.card-relative { background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 12px; }
+.overlay-title { font-size: 0.85rem; font-weight: 700; color: #e6edf3; }
+</style></head><body>
+<div><h4>Galerie avec hover</h4>
+<div class="gallery">
+  <div class="card"><h3>CA01</h3><p>Transitions</p></div>
+  <div class="card"><h3>CA02</h3><p>Animations</p></div>
+  <div class="card"><h3>CA03</h3><p>Transforms</p></div>
+</div></div>
+
+<div><h4>Flip Card 3D (hover)</h4>
+<div class="flip-wrapper" style="width:180px">
+  <div class="flip-card">
+    <div class="flip-front">✨ Avant</div>
+    <div class="flip-back">✅ Arrière</div>
+  </div>
+</div></div>
+
+<div><h4>Badge incliné</h4>
+<div class="badge-skew"><span>Nouveau</span></div></div>
+
+<div><h4>Titre centré (BONUS)</h4>
+<div class="card-relative">
+  <div class="overlay-title">Centré avec transform</div>
+</div></div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.gallery:hover .card:not(:hover) { opacity: 0.5; transform: scale(0.97); }
+.card {
+  background: rgba(168,85,247,0.12);
+  border: 1px solid rgba(168,85,247,0.25);
+  border-radius: 12px; padding: 1.4rem; cursor: pointer;
+  transition: transform 0.28s ease, opacity 0.28s ease, box-shadow 0.28s ease;
+}
+.card:hover {
+  transform: translateY(-8px) scale(1.03);
+  box-shadow: 0 20px 40px rgba(168,85,247,0.25);
+}
+.flip-wrapper { perspective: 600px; }
+.flip-card {
+  width: 100%; height: 120px; position: relative;
+  transform-style: preserve-3d; transition: transform 0.6s ease;
+}
+.flip-wrapper:hover .flip-card { transform: rotateY(180deg); }
+.flip-front, .flip-back {
+  position: absolute; inset: 0; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+.badge-skew {
+  display: inline-block; background: #a855f7; color: white;
+  padding: 0.25rem 0.75rem; font-size: 0.8rem; font-weight: 700;
+  transform: skewX(-10deg);
+}
+.badge-skew span { display: inline-block; transform: skewX(10deg); }
+.card-relative { position: relative; min-height: 80px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 12px; }
+.overlay-title {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap; font-size: 0.85rem; font-weight: 700; color: #e6edf3;
+}`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

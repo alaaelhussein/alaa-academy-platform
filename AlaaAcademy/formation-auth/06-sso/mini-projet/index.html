@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Auth Strategy Picker | A06</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+
+    /* Wizard */
+    .wizard-progress{display:flex;gap:0;margin-bottom:1.5rem;position:relative;}
+    .wizard-progress::before{content:'';position:absolute;top:14px;left:14px;right:14px;height:2px;background:rgba(255,255,255,0.08);z-index:0;}
+    .wiz-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:1;}
+    .wiz-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,0.12);background:#0d1117;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:#484f58;margin-bottom:0.3rem;transition:all 0.3s;}
+    .wiz-step.done .wiz-dot{background:#3fb950;border-color:#3fb950;color:#0d1117;}
+    .wiz-step.active .wiz-dot{background:rgba(249,115,22,0.2);border-color:#f97316;color:#f97316;}
+    .wiz-label{font-size:0.65rem;color:#484f58;text-align:center;max-width:60px;}
+    .wiz-step.active .wiz-label{color:#f97316;}
+    .wiz-step.done .wiz-label{color:#3fb950;}
+
+    /* Question card */
+    .question-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem;}
+    .question-num{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--auth);margin-bottom:0.3rem;}
+    .question-text{font-size:1rem;font-weight:600;margin-bottom:1rem;line-height:1.4;}
+    .answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;}
+    @media(max-width:500px){.answers-grid{grid-template-columns:1fr;}}
+    .answer-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:9px;padding:0.75rem 0.9rem;cursor:pointer;text-align:left;transition:all 0.2s;color:#c9d1d9;}
+    .answer-btn:hover{background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.35);}
+    .answer-btn.selected{background:rgba(249,115,22,0.14);border-color:rgba(249,115,22,0.55);color:#f97316;}
+    .answer-icon{font-size:1.3rem;display:block;margin-bottom:0.3rem;}
+    .answer-label{font-size:0.84rem;font-weight:600;display:block;margin-bottom:0.1rem;}
+    .answer-desc{font-size:0.72rem;color:#8b949e;display:block;}
+
+    /* Result */
+    .result-card{background:rgba(22,27,34,0.80);border:2px solid rgba(249,115,22,0.35);border-radius:14px;padding:1.4rem 1.6rem;margin-bottom:1rem;}
+    .result-title{font-size:1.1rem;font-weight:700;color:#f97316;margin-bottom:0.3rem;}
+    .result-sub{font-size:0.82rem;color:#8b949e;margin-bottom:1rem;}
+    .stack-list{display:flex;flex-direction:column;gap:0.45rem;}
+    .stack-item{display:flex;align-items:center;gap:0.7rem;padding:0.6rem 0.9rem;border-radius:8px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.20);}
+    .stack-item.warn{background:rgba(240,196,25,0.06);border-color:rgba(240,196,25,0.25);}
+    .stack-item.info{background:rgba(121,192,255,0.06);border-color:rgba(121,192,255,0.20);}
+    .stack-icon{font-size:1.1rem;flex-shrink:0;}
+    .stack-name{font-weight:700;font-size:0.84rem;}
+    .stack-desc{font-size:0.74rem;color:#8b949e;margin-top:0.1rem;}
+    .tag{display:inline-block;padding:0.1rem 0.5rem;border-radius:4px;font-size:0.68rem;font-weight:700;background:rgba(249,115,22,0.12);color:#f97316;border:1px solid rgba(249,115,22,0.25);margin-right:0.3rem;}
+    .tag.sec{background:rgba(248,81,73,0.10);color:#f85149;border-color:rgba(248,81,73,0.25);}
+    .tag.ok{background:rgba(63,185,80,0.10);color:#3fb950;border-color:rgba(63,185,80,0.25);}
+
+    /* Answers summary */
+    .answers-summary{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem;}
+    .ans-chip{background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.20);border-radius:6px;padding:0.2rem 0.6rem;font-size:0.73rem;color:#c9d1d9;}
+    .ans-chip strong{color:#f97316;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Mini-projet A06 — Auth Strategy Picker</span>
+  <a class="back-link" href="../cours.html">← Cours A06</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Strategy Picker</div>
+    <div style="font-size:0.77rem;color:var(--muted);line-height:1.6;padding:0 0.2rem;margin-top:0.5rem">
+      4 questions sur ton projet :<br><br>
+      • Type d'app<br>
+      • Type d'utilisateurs<br>
+      • Niveau de sécurité<br>
+      • Contraintes infra<br><br>
+      → Recommandation personnalisée
+    </div>
+    <a href="../cours.html" class="nav-link" style="margin-top:1.5rem;color:var(--auth)">← Cours A06</a>
+    <a href="../exercices.html" class="nav-link" style="color:var(--muted)">→ Exercices</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.3rem">🎯 Auth Strategy Picker</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1rem">4 questions sur ton projet → recommandation personnalisée de stratégie d'authentification.</p>
+
+      <!-- Progress -->
+      <div class="wizard-progress" id="wizard-progress"></div>
+
+      <!-- Question area -->
+      <div id="question-area"></div>
+
+      <!-- Result area -->
+      <div id="result-area" style="display:none"></div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Mini-projet A06 — Auth Strategy Picker</footer>
+<script src="../../shared.js" defer></script>
+<script>
+  const QUESTIONS = [
+    {
+      num: 1,
+      label: 'Type d\'app',
+      text: 'Quel type d\'application développes-tu ?',
+      answers: [
+        { id: 'spa',     icon: '🌐', label: 'SPA / Frontend',   desc: 'React, Vue, Angular — sans backend propre' },
+        { id: 'webapp',  icon: '🖥️', label: 'Web App (backend)', desc: 'Node.js, Rails, Django — avec serveur' },
+        { id: 'api',     icon: '📡', label: 'API REST/GraphQL',  desc: 'Backend stateless, consommé par des clients' },
+        { id: 'mobile',  icon: '📱', label: 'App mobile',        desc: 'iOS/Android — sans serveur ou avec' },
+      ]
+    },
+    {
+      num: 2,
+      label: 'Utilisateurs',
+      text: 'Qui sont tes utilisateurs ?',
+      answers: [
+        { id: 'b2c',      icon: '👥', label: 'Grand public (B2C)',    desc: 'Particuliers, inscription libre' },
+        { id: 'b2b',      icon: '🏢', label: 'Entreprises (B2B)',     desc: 'Clients corporate avec IT/AD' },
+        { id: 'internal', icon: '👨‍💼', label: 'Interne (employés)',  desc: 'Collaborateurs de la même org' },
+        { id: 'machine',  icon: '⚙️', label: 'Services / M2M',       desc: 'Microservices, workers, crons' },
+      ]
+    },
+    {
+      num: 3,
+      label: 'Sécurité',
+      text: 'Quel niveau de sécurité est requis ?',
+      answers: [
+        { id: 'standard', icon: '🔒', label: 'Standard',       desc: 'App classique, données non critiques' },
+        { id: 'high',     icon: '🔐', label: 'Élevé',          desc: 'Données perso, paiements, santé' },
+        { id: 'critical', icon: '🛡️', label: 'Critique',       desc: 'Finance, admin, infra — MFA obligatoire' },
+        { id: 'low',      icon: '🔓', label: 'Minimal',        desc: 'Lecture seule, données publiques' },
+      ]
+    },
+    {
+      num: 4,
+      label: 'Contraintes',
+      text: 'Quelles sont tes contraintes d\'infrastructure ?',
+      answers: [
+        { id: 'cloud',   icon: '☁️', label: 'SaaS / Cloud',     desc: 'OK pour utiliser Auth0, Clerk, Supabase...' },
+        { id: 'selfhost',icon: '🏠', label: 'Self-hosted',      desc: 'Keycloak, Casdoor sur tes serveurs' },
+        { id: 'minimal', icon: '⚡', label: 'Minimal / Simple', desc: 'Pas d\'infra dédiée auth, code maison OK' },
+        { id: 'existing',icon: '🔗', label: 'Infra existante',  desc: 'Azure AD, Okta, LDAP déjà en place' },
+      ]
+    },
+  ];
+
+  const answers = {};
+  let currentQ = 0;
+
+  // ── Decision engine ──
+  function computeStrategy() {
+    const { q1, q2, q3, q4 } = answers;
+
+    // M2M
+    if (q2 === 'machine') return {
+      title: 'OAuth2 Client Credentials',
+      subtitle: 'Authentification service-to-service, sans utilisateur',
+      stacks: [
+        { icon:'🔑', name:'OAuth2 Client Credentials', desc:'client_id + client_secret → access_token M2M', type:'ok' },
+        { icon:'📦', name:'Library: node-oauth2-server ou Auth0 M2M', desc:'Gestion simple des tokens machine', type:'ok' },
+        { icon:'⏱️', name:'Token : 1h, mis en cache, renouvelé avant expiration', desc:'Pas de refresh_token nécessaire', type:'info' },
+      ],
+      tags: ['OAuth2', 'Client Credentials', 'Stateless'],
+      warn: null,
+    };
+
+    // B2B enterprise
+    if (q2 === 'b2b' || q2 === 'internal') {
+      const isCloud = q4 === 'cloud';
+      const isSelf  = q4 === 'selfhost';
+      return {
+        title: isCloud ? 'SSO OIDC via Auth0 / Okta' : isSelf ? 'SSO via Keycloak (self-hosted)' : 'SSO SAML/OIDC via IdP existant',
+        subtitle: 'Single Sign-On enterprise — intégration Active Directory/LDAP',
+        stacks: [
+          { icon:'🏢', name: isCloud ? 'Auth0 Organizations ou Okta' : isSelf ? 'Keycloak + LDAP' : 'Azure AD / ADFS existant', desc:'IdP enterprise avec gestion centralisée', type:'ok' },
+          { icon:'🔐', name:'MFA obligatoire via IdP', desc:'TOTP, Push notification, ou FIDO2 selon politique corporate', type:'ok' },
+          { icon:'🔄', name:'SCIM provisioning', desc:'Création/suppression de comptes automatique via le HR', type:'info' },
+          { icon:'🚪', name:'Single Logout (SLO)', desc:'Déconnexion centralisée de toutes les apps', type:'ok' },
+        ],
+        tags: ['SSO', isCloud ? 'OIDC/Auth0' : isSelf ? 'Keycloak' : 'SAML/OIDC', 'MFA', 'Enterprise'],
+        warn: 'Implémenter Single Logout (SLO) — sinon le logout d\'une app ne ferme pas les autres sessions.',
+      };
+    }
+
+    // SPA
+    if (q1 === 'spa' || q1 === 'mobile') {
+      const isCritical = q3 === 'critical' || q3 === 'high';
+      return {
+        title: 'Authorization Code + PKCE' + (q4 === 'cloud' ? ' via Auth0/Clerk' : ''),
+        subtitle: 'Flow OAuth2/OIDC sécurisé pour SPA et mobile — sans client_secret',
+        stacks: [
+          { icon:'🔄', name:'Authorization Code + PKCE', desc:'Pas de client_secret — code_challenge cryptographique', type:'ok' },
+          { icon:'🍪', name:'BFF Pattern — tokens en cookies HttpOnly', desc:'Le proxy backend gère OAuth2 — la SPA ne voit jamais les tokens', type:'ok' },
+          ...(isCritical ? [{ icon:'📱', name:'TOTP ou FIDO2 comme 2e facteur', desc:'Pour les comptes sensibles — via l\'IdP', type:'ok' }] : []),
+          { icon:'🌐', name: q4 === 'cloud' ? 'Auth0 SPA SDK ou Clerk' : 'Keycloak JS Adapter', desc:'Gestion du flow PKCE + refresh transparent', type:'info' },
+        ],
+        tags: ['PKCE', 'OAuth2', 'SPA', ...(isCritical ? ['MFA'] : [])],
+        warn: 'Ne jamais stocker le token dans localStorage — utiliser le BFF pattern ou in-memory uniquement.',
+      };
+    }
+
+    // API stateless
+    if (q1 === 'api') {
+      const isCritical = q3 === 'critical' || q3 === 'high';
+      return {
+        title: 'JWT Bearer + Refresh Token Rotation',
+        subtitle: 'API stateless sécurisée — Access token court + Refresh long',
+        stacks: [
+          { icon:'🎟️', name:'Access Token JWT (15 min)', desc:'HS256 ou RS256, claims: sub, role, jti, exp', type:'ok' },
+          { icon:'🔄', name:'Refresh Token (7-30 jours) avec rotation', desc:'Stocké en cookie HttpOnly — rotation à chaque usage', type:'ok' },
+          ...(isCritical ? [{ icon:'🔐', name:'MFA obligatoire à la connexion', desc:'TOTP ou FIDO2 avant l\'émission des tokens', type:'ok' }] : []),
+          { icon:'⛔', name:'Blacklist jti Redis au logout', desc:'Révocation immédiate sans base de sessions', type:'info' },
+        ],
+        tags: ['JWT', 'Bearer', 'Refresh', 'Stateless', ...(isCritical ? ['MFA'] : [])],
+        warn: isCritical ? 'Les JWT ne peuvent pas être révoqués avant expiration — utiliser des access tokens courts (5-15 min) et blacklister le jti au logout.' : null,
+      };
+    }
+
+    // Web App with backend (default)
+    const isCritical = q3 === 'critical' || q3 === 'high';
+    const isCloud = q4 === 'cloud';
+    return {
+      title: isCritical ? 'Sessions + MFA (TOTP/FIDO2)' : 'Sessions HTTP + Social Login',
+      subtitle: 'Web app classique avec backend — sessions sécurisées',
+      stacks: [
+        { icon:'🍪', name:'Sessions express-session + Redis', desc:'Cookie HttpOnly + Secure + SameSite=Strict, session regenerate()', type:'ok' },
+        { icon:'🔑', name: isCloud ? 'Social Login via Auth0 / Passport.js' : 'Passport.js Local + Google/GitHub', desc:'Inscription simplifiée, délégation à Google/GitHub', type:'ok' },
+        ...(isCritical ? [
+          { icon:'⏱️', name:'TOTP 2FA obligatoire', desc:'otplib + enrollment QR code + backup codes', type:'ok' },
+          { icon:'⚡', name:'Rate limiting login (5 tentatives/15 min)', desc:'express-rate-limit + Redis', type:'ok' },
+        ] : []),
+        { icon:'🛡️', name:'CSRF token', desc:'csurf ou sameSite=Strict + double submit', type:'info' },
+      ],
+      tags: ['Sessions', 'Passport.js', ...(isCritical ? ['MFA', 'TOTP'] : ['OAuth2']), 'CSRF'],
+      warn: isCritical ? 'Stocker le secret TOTP chiffré (AES-256-GCM) — jamais en clair en base.' : null,
+    };
+  }
+
+  // ── Rendering ──
+  function renderProgress() {
+    const el = document.getElementById('wizard-progress');
+    el.innerHTML = QUESTIONS.map((q, i) => {
+      let cls = 'wiz-step';
+      if (i < currentQ) cls += ' done';
+      else if (i === currentQ && currentQ < QUESTIONS.length) cls += ' active';
+      const dot = i < currentQ ? '✓' : (i + 1);
+      return `<div class="${cls}"><div class="wiz-dot">${dot}</div><div class="wiz-label">${q.label}</div></div>`;
+    }).join('');
+  }
+
+  function renderQuestion() {
+    if (currentQ >= QUESTIONS.length) { renderResult(); return; }
+    const q = QUESTIONS[currentQ];
+    const selected = answers['q' + (currentQ + 1)];
+
+    document.getElementById('question-area').innerHTML = `
+      <div class="question-card">
+        <div class="question-num">Question ${q.num} / ${QUESTIONS.length}</div>
+        <div class="question-text">${q.text}</div>
+        <div class="answers-grid">
+          ${q.answers.map(a => `
+            <button class="answer-btn${selected === a.id ? ' selected' : ''}" onclick="selectAnswer('${a.id}')">
+              <span class="answer-icon">${a.icon}</span>
+              <span class="answer-label">${a.label}</span>
+              <span class="answer-desc">${a.desc}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        ${currentQ > 0 ? '<button class="btn btn-sm" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);color:#c9d1d9" onclick="prevQ()">← Retour</button>' : '<div></div>'}
+        ${selected ? '<button class="btn btn-sm" style="background:rgba(249,115,22,0.15);border:1px solid rgba(249,115,22,0.4);color:#f97316" onclick="nextQ()">Suivant →</button>' : '<div style="font-size:0.78rem;color:#8b949e">Sélectionne une réponse</div>'}
+      </div>`;
+
+    document.getElementById('result-area').style.display = 'none';
+  }
+
+  function selectAnswer(id) {
+    answers['q' + (currentQ + 1)] = id;
+    renderQuestion();
+  }
+
+  function nextQ() {
+    if (!answers['q' + (currentQ + 1)]) return;
+    currentQ++;
+    renderProgress();
+    if (currentQ >= QUESTIONS.length) renderResult();
+    else renderQuestion();
+  }
+
+  function prevQ() {
+    if (currentQ > 0) { currentQ--; renderProgress(); renderQuestion(); }
+  }
+
+  function renderResult() {
+    const strat = computeStrategy();
+    document.getElementById('question-area').innerHTML = '';
+    document.getElementById('result-area').style.display = 'block';
+
+    const summaryHtml = QUESTIONS.map((q, i) => {
+      const ansId = answers['q' + (i + 1)];
+      const ans   = q.answers.find(a => a.id === ansId);
+      return `<div class="ans-chip"><strong>${q.label}</strong> : ${ans ? ans.label : '—'}</div>`;
+    }).join('');
+
+    document.getElementById('result-area').innerHTML = `
+      <div class="answers-summary">${summaryHtml}</div>
+      <div class="result-card">
+        <div class="result-title">🎯 ${strat.title}</div>
+        <div class="result-sub">${strat.subtitle}</div>
+        <div style="margin-bottom:0.8rem">${strat.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="stack-list">
+          ${strat.stacks.map(s => `
+            <div class="stack-item ${s.type === 'warn' ? 'warn' : s.type === 'info' ? 'info' : ''}">
+              <span class="stack-icon">${s.icon}</span>
+              <div><div class="stack-name">${s.name}</div><div class="stack-desc">${s.desc}</div></div>
+            </div>`).join('')}
+          ${strat.warn ? `
+            <div class="stack-item warn">
+              <span class="stack-icon">⚠️</span>
+              <div><div class="stack-name">Point de vigilance</div><div class="stack-desc">${strat.warn}</div></div>
+            </div>` : ''}
+        </div>
+      </div>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);color:#c9d1d9" onclick="restart()">↺ Recommencer</button>`;
+  }
+
+  function restart() {
+    Object.keys(answers).forEach(k => delete answers[k]);
+    currentQ = 0;
+    renderProgress();
+    renderQuestion();
+    document.getElementById('result-area').style.display = 'none';
+  }
+
+  // Init
+  renderProgress();
+  renderQuestion();
+</script>
+</body>
+</html>

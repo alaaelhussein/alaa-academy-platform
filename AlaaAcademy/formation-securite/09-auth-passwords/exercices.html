@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A01 — Exercices | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A01 — Exercices Mots de passe</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A01 — Exercices</div>
+    <a href="#q1"  class="nav-link">Q1 — Stockage adapté</a>
+    <a href="#q2"  class="nav-link">Q2 — Rôle du sel</a>
+    <a href="#q3"  class="nav-link">Q3 — Cost factor</a>
+    <a href="#q4"  class="nav-link">Q4 — MD5 inadapté</a>
+    <a href="#q5"  class="nav-link">Q5 — Hash vs chiffrement</a>
+    <a href="#q6"  class="nav-link">Q6 — bcrypt.compare()</a>
+    <a href="#q7"  class="nav-link">Q7 — NIST longueur</a>
+    <a href="#q8"  class="nav-link">Q8 — HIBP k-anonymity</a>
+    <a href="#q9"  class="nav-link">Q9 — Argon2id avantage</a>
+    <a href="#q10" class="nav-link">Q10 — Pepper</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">← Cours</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;margin-bottom:0.2rem">Exercices — A01 Mots de passe & Hashing</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.5rem">10 questions pour valider ta compréhension du stockage sécurisé des mots de passe.</p>
+
+      <!-- Q1 -->
+      <div class="exo-card" id="q1">
+        <div class="exo-num">Q1</div>
+        <div class="exo-question">Quel algorithme est adapté pour stocker un mot de passe en base de données ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q1" value="0"> SHA-256</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="1"> MD5</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="2"> bcrypt</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="3"> AES-256-GCM</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q1',2,'bcrypt est conçu pour être lent (cost factor) et intègre un sel aléatoire automatique. SHA-256 et MD5 sont trop rapides — ils permettent des milliards de tentatives/seconde sur GPU. AES est un algorithme de chiffrement (réversible), pas de hachage.')">Vérifier</button>
+        <div class="feedback" id="q1-fb"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="exo-card" id="q2">
+        <div class="exo-num">Q2</div>
+        <div class="exo-question">Quel est le rôle principal du sel (salt) dans le hachage d'un mot de passe ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q2" value="0"> Chiffrer le mot de passe avant le hachage</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="1"> Rendre le hash unique même si deux utilisateurs ont le même mot de passe</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="2"> Accélérer le calcul du hash</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="3"> Stocker le mot de passe de façon réversible</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q2',1,'Le sel est une valeur aléatoire unique par utilisateur ajoutée avant le hachage. Il empêche les rainbow tables (dictionnaires pré-calculés) et garantit que deux utilisateurs avec le même mot de passe ont des hashes différents. bcrypt génère ce sel automatiquement.')">Vérifier</button>
+        <div class="feedback" id="q2-fb"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="exo-card" id="q3">
+        <div class="exo-num">Q3</div>
+        <div class="exo-question">Dans bcrypt, augmenter le cost factor de 10 à 12 multiplie le temps de calcul par :</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q3" value="0"> 2×</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="1"> 4×</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="2"> 10×</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="3"> 100×</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q3',1,'Le cost factor est exponentiel : cost=10 → 2^10=1024 rounds, cost=12 → 2^12=4096 rounds. La différence est 4096/1024 = 4×. Passer de 10 à 12 quadruple le temps de calcul, rendant le brute force 4× plus lent.')">Vérifier</button>
+        <div class="feedback" id="q3-fb"></div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="exo-card" id="q4">
+        <div class="exo-num">Q4</div>
+        <div class="exo-question">Pourquoi MD5 est-il inadapté pour hacher des mots de passe en 2024 ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q4" value="0"> Il produit des hashes trop courts (16 bytes)</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="1"> Il nécessite une clé secrète</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="2"> Il est trop rapide — des milliards de hashes/seconde sur GPU</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="3"> Il n'est pas déterministe</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q4',2,'MD5 peut calculer ~30 milliards de hashes/seconde sur une RTX 4090. Un mot de passe de 8 caractères alphanumériques (62^8 ≈ 218 milliards de combinaisons) peut être cracké en moins de 10 secondes. De plus, MD5 a des collisions connues.')">Vérifier</button>
+        <div class="feedback" id="q4-fb"></div>
+      </div>
+
+      <!-- Q5 -->
+      <div class="exo-card" id="q5">
+        <div class="exo-num">Q5</div>
+        <div class="exo-question">Quelle est la différence fondamentale entre hachage et chiffrement ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q5" value="0"> Le hachage est plus rapide que le chiffrement</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="1"> Le hachage est irréversible, le chiffrement est réversible avec une clé</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="2"> Le chiffrement n'utilise pas de clé</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="3"> Le hachage produit des données de même longueur que l'entrée</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q5',1,'Le hachage est une fonction à sens unique : impossible mathématiquement de retrouver l\'entrée depuis le hash. Le chiffrement est réversible : avec la clé correcte on retrouve le texte clair. Pour les mots de passe, on veut l\'irréversibilité — c\'est pourquoi on hache.')">Vérifier</button>
+        <div class="feedback" id="q5-fb"></div>
+      </div>
+
+      <!-- Q6 -->
+      <div class="exo-card" id="q6">
+        <div class="exo-num">Q6</div>
+        <div class="exo-question">Que fait <code>bcrypt.compare(inputPassword, storedHash)</code> exactement ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q6" value="0"> Il déchiffre storedHash et compare en clair</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="1"> Il hache inputPassword sans sel et compare les deux hashes</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="2"> Il extrait le sel de storedHash, hache inputPassword avec ce même sel, puis compare</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="3"> Il envoie les deux valeurs à un serveur HIBP</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q6',2,'bcrypt.compare() extrait le sel inclus dans storedHash (les 22 premiers caractères après le cost), rehache inputPassword avec ce même sel, puis compare le résultat en temps constant (pas de timing attack). C\'est pour ça qu\'on n\'a pas besoin de stocker le sel séparément.')">Vérifier</button>
+        <div class="feedback" id="q6-fb"></div>
+      </div>
+
+      <!-- Q7 -->
+      <div class="exo-card" id="q7">
+        <div class="exo-num">Q7</div>
+        <div class="exo-question">Selon NIST SP 800-63B, quelle est la longueur minimale requise pour un mot de passe utilisateur ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q7" value="0"> 6 caractères</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="1"> 8 caractères</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="2"> 12 caractères</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="3"> 16 caractères</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q7',1,'NIST SP 800-63B impose un minimum de 8 caractères. Mais le NIST recommande surtout de permettre des mots de passe longs (64+ caractères), d\'accepter tous les caractères Unicode, et de NE PAS imposer de rotation périodique sans raison de sécurité.')">Vérifier</button>
+        <div class="feedback" id="q7-fb"></div>
+      </div>
+
+      <!-- Q8 -->
+      <div class="exo-card" id="q8">
+        <div class="exo-num">Q8</div>
+        <div class="exo-question">L'API HIBP utilise la k-anonymity pour vérifier un mot de passe. Qu'est-ce que cela signifie ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q8" value="0"> Le mot de passe est envoyé chiffré au serveur HIBP</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="1"> Seuls les 5 premiers caractères du hash SHA-1 sont envoyés au serveur</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="2"> Le mot de passe est hashé localement puis comparé sans envoi réseau</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="3"> Le serveur HIBP stocke les mots de passe hashés des utilisateurs</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q8',1,'K-anonymity HIBP : on calcule le SHA-1 du mot de passe, on envoie uniquement les 5 premiers caractères du hash. HIBP retourne tous les hashes commençant par ces 5 chars. On vérifie localement si le suffixe correspond. Le serveur ne voit jamais le hash complet ni le mot de passe.')">Vérifier</button>
+        <div class="feedback" id="q8-fb"></div>
+      </div>
+
+      <!-- Q9 -->
+      <div class="exo-card" id="q9">
+        <div class="exo-num">Q9</div>
+        <div class="exo-question">Quel est l'avantage principal d'Argon2id par rapport à bcrypt ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q9" value="0"> Argon2id est plus simple à implémenter</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="1"> Argon2id utilise beaucoup de mémoire RAM — difficile à paralléliser sur GPU/ASIC</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="2"> Argon2id est réversible, ce qui facilite les migrations</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="3"> Argon2id ne nécessite pas de sel</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q9',1,'Argon2id est "memory-hard" : il requiert une grande quantité de RAM (64MB+). Les GPUs et ASICs ont beaucoup de cœurs mais peu de RAM par cœur — cela rend la parallélisation pour le brute force très coûteuse. bcrypt peut être accéléré par GPU car il n\'utilise que peu de mémoire.')">Vérifier</button>
+        <div class="feedback" id="q9-fb"></div>
+      </div>
+
+      <!-- Q10 -->
+      <div class="exo-card" id="q10">
+        <div class="exo-num">Q10</div>
+        <div class="exo-question">Qu'est-ce que la stratégie "pepper" dans le stockage des mots de passe ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q10" value="0"> Un deuxième sel stocké dans la base de données</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="1"> Un secret serveur (variable d'environnement) concaténé au mot de passe avant hachage</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="2"> Un algorithme de hachage supplémentaire appliqué après bcrypt</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="3"> La politique de rotation automatique des mots de passe</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q10',1,'Le pepper est un secret stocké côté serveur (variable d\'environnement, vault) — JAMAIS en base de données. On concatène : hash(password + pepper). Avantage : si la BDD fuite seule, les hashes sont inutilisables sans le pepper. Différent du sel car commun à tous les utilisateurs mais inconnu de l\'attaquant.')">Vérifier</button>
+        <div class="feedback" id="q10-fb"></div>
+      </div>
+
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A01 — Exercices Mots de passe</footer>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

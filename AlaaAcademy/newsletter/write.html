@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Éditeur — Newsletter AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0e1a; --bg2: #0d1117; --bg3: #161b22;
+      --glass: rgba(22,27,34,0.70); --border: rgba(255,255,255,0.08);
+      --text: #e6edf3; --muted: #8b949e;
+      --accent: #8b5cf6; --success: #34d399; --danger: #f87171; --warn: #fbbf24;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Header ── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,14,26,0.95); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1rem; }
+    .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg,#8b5cf6,#6d28d9); border-radius: 8px; display: grid; place-items: center; }
+    .header-fill { flex: 1; }
+    .back-link { font-size: 0.78rem; color: var(--muted); padding: 0.3rem 0.8rem; border-radius: 8px; border: 1px solid transparent; transition: all 0.2s; }
+    .back-link:hover { color: var(--text); background: rgba(255,255,255,0.05); border-color: var(--border); }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+    .page-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 0.3rem; }
+    .page-subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    /* ── Form ── */
+    .form-card { background: var(--glass); border: 1px solid var(--border); border-radius: 18px; padding: 1.8rem 2rem; margin-bottom: 2rem; }
+    .form-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 1.2rem; }
+    .form-row { display: grid; gap: 1rem; margin-bottom: 1rem; }
+    .form-row.two-col { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 640px) { .form-row.two-col { grid-template-columns: 1fr; } }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
+    .form-group input, .form-group textarea {
+      width: 100%; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: inherit;
+      font-size: 0.9rem; padding: 0.65rem 1rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group textarea:focus { border-color: rgba(139,92,246,0.6); }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: var(--muted); }
+    .form-group .hint { font-size: 0.7rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* ── Éditeur HTML + aperçu ── */
+    .editor-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media (max-width: 800px) { .editor-wrapper { grid-template-columns: 1fr; } }
+    .editor-pane { display: flex; flex-direction: column; }
+    .pane-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; padding: 0.3rem 0.6rem; background: var(--bg3); border-radius: 6px 6px 0 0; border: 1px solid var(--border); border-bottom: none; }
+    #content-editor {
+      flex: 1; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 0 0 10px 10px; color: var(--text); font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.82rem; padding: 0.9rem 1rem; outline: none;
+      transition: border-color 0.2s; min-height: 400px; resize: vertical;
+      line-height: 1.6;
+    }
+    #content-editor:focus { border-color: rgba(139,92,246,0.6); }
+    .preview-box {
+      flex: 1; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 0 0 10px 10px; padding: 1.2rem 1.4rem; min-height: 400px;
+      overflow-y: auto;
+    }
+    /* Styles article dans l'aperçu */
+    .preview-box h2 { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); }
+    .preview-box h3 { font-size: 0.95rem; font-weight: 700; margin: 1.2rem 0 0.4rem; color: #c9d1d9; }
+    .preview-box p { margin: 0.6rem 0; color: #c9d1d9; font-size: 0.88rem; line-height: 1.65; }
+    .preview-box ul, .preview-box ol { margin: 0.6rem 0 0.6rem 1.4rem; }
+    .preview-box li { margin: 0.25rem 0; color: #c9d1d9; font-size: 0.88rem; }
+    .preview-box code { background: #1f2937; color: #a5f3fc; padding: 0.12em 0.35em; border-radius: 4px; font-family: monospace; font-size: 0.82em; }
+    .preview-box pre { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1.1rem; overflow-x: auto; margin: 0.9rem 0; }
+    .preview-box pre code { background: none; padding: 0; color: #a5f3fc; font-size: 0.8rem; }
+    .preview-box strong { color: var(--text); }
+
+    /* ── Bouton publier ── */
+    .form-footer { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .btn-publish { padding: 0.65rem 1.6rem; border-radius: 10px; border: none; background: linear-gradient(135deg,#8b5cf6,#6d28d9); color: #fff; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+    .btn-publish:hover { opacity: 0.88; }
+    .btn-publish:disabled { opacity: 0.4; cursor: not-allowed; }
+    .publish-msg { font-size: 0.82rem; }
+    .publish-msg.ok  { color: var(--success); }
+    .publish-msg.err { color: var(--danger); }
+
+    /* ── Table des articles existants ── */
+    .articles-table-wrap { background: var(--glass); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .articles-table-header { padding: 1rem 1.4rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .articles-table-header h3 { font-size: 0.88rem; font-weight: 700; }
+    .articles-table-header small { font-size: 0.75rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 0.7rem 1.2rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--bg3); }
+    td { padding: 0.85rem 1.2rem; font-size: 0.85rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .td-title { font-weight: 600; max-width: 280px; }
+    .td-slug  { font-family: monospace; font-size: 0.78rem; color: var(--muted); }
+    .td-date  { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+    .btn-delete { padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px solid rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); color: var(--danger); font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
+    .btn-delete:hover { background: rgba(248,113,113,0.18); border-color: rgba(248,113,113,0.5); }
+    .btn-view { padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.75rem; cursor: pointer; transition: all 0.2s; margin-right: 0.4rem; }
+    .btn-view:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+    .table-empty { text-align: center; color: var(--muted); padding: 2.5rem; font-size: 0.88rem; }
+
+    /* ── Access denied ── */
+    #access-denied { display: none; text-align: center; padding: 6rem 1rem; color: var(--danger); font-size: 1rem; }
+
+    /* ── Spinner ── */
+    .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid rgba(139,92,246,0.2); border-top-color: #8b5cf6; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a href="../index.html" class="logo">
+    <div class="logo-icon">🎓</div>
+    <span>AlaaAcademy</span>
+  </a>
+  <div class="header-fill"></div>
+  <a href="index.html" class="back-link">← Newsletter</a>
+</header>
+
+<!-- Accès refusé -->
+<div id="access-denied">
+  <p style="font-size:2rem;margin-bottom:.5rem">🔒</p>
+  Accès réservé aux administrateurs.<br>
+  <a href="../index.html" style="color:var(--accent);margin-top:.5rem;display:inline-block">← Retour à l'accueil</a>
+</div>
+
+<!-- Contenu admin -->
+<div class="container" id="admin-content" style="display:none">
+  <div class="page-title">✏️ Éditeur d'articles</div>
+  <p class="page-subtitle">Rédige et publie des articles pour la newsletter AlaaAcademy.</p>
+
+  <!-- ── Formulaire de création ── -->
+  <div class="form-card">
+    <div class="form-title">Nouvel article</div>
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label for="f-title">Titre *</label>
+        <input type="text" id="f-title" placeholder="Ex: Les hooks React expliqués simplement" maxlength="200">
+      </div>
+      <div class="form-group">
+        <label for="f-slug">Slug (URL) *</label>
+        <input type="text" id="f-slug" placeholder="hooks-react-expliques" maxlength="80">
+        <div class="hint">Minuscules, chiffres et tirets uniquement. Auto-généré depuis le titre.</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="f-desc">Description *</label>
+        <input type="text" id="f-desc" placeholder="Une phrase qui résume l'article (max 300 caractères)" maxlength="300">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Contenu HTML *</label>
+        <div class="editor-wrapper">
+          <div class="editor-pane">
+            <div class="pane-label">✍️ Éditeur HTML</div>
+            <textarea id="content-editor" placeholder="&lt;h2&gt;Introduction&lt;/h2&gt;&#10;&lt;p&gt;Ton contenu ici...&lt;/p&gt;&#10;&lt;pre&gt;&lt;code&gt;// code&lt;/code&gt;&lt;/pre&gt;"></textarea>
+          </div>
+          <div class="editor-pane">
+            <div class="pane-label">👁️ Aperçu</div>
+            <div class="preview-box" id="preview"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn-publish" id="btn-publish">🚀 Publier l'article</button>
+      <span class="publish-msg" id="publish-msg"></span>
+    </div>
+  </div>
+
+  <!-- ── Liste des articles existants ── -->
+  <div class="articles-table-wrap">
+    <div class="articles-table-header">
+      <h3>Articles publiés</h3>
+      <small id="articles-count">Chargement…</small>
+    </div>
+    <div id="table-content">
+      <div class="table-empty"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:4000/api'
+    : 'https://api.alaaelhussein.fr/api';
+
+  let accessToken = null;
+
+  // ── Vérification admin ─────────────────────────────────────────────────────
+  (async () => {
+    try {
+      const res = await fetch(`${API}/auth/refresh`, { method: 'POST', credentials: 'include' });
+      const data = await res.json();
+      if (data?.user?.role === 'ADMIN') {
+        accessToken = data.accessToken;
+        document.getElementById('admin-content').style.display = 'block';
+        loadArticles();
+      } else {
+        document.getElementById('access-denied').style.display = 'block';
+      }
+    } catch {
+      document.getElementById('access-denied').style.display = 'block';
+    }
+  })();
+
+  // ── Auto-génération du slug depuis le titre ────────────────────────────────
+  document.getElementById('f-title').addEventListener('input', function() {
+    const slugInput = document.getElementById('f-slug');
+    // Ne pas écraser un slug que l'admin a modifié manuellement
+    if (slugInput.dataset.manual === 'true') return;
+    slugInput.value = this.value
+      .toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 80);
+  });
+  document.getElementById('f-slug').addEventListener('input', function() {
+    this.dataset.manual = 'true';
+  });
+
+  // ── Aperçu live ───────────────────────────────────────────────────────────
+  document.getElementById('content-editor').addEventListener('input', function() {
+    document.getElementById('preview').innerHTML = this.value;
+  });
+
+  // ── Publier un article ────────────────────────────────────────────────────
+  document.getElementById('btn-publish').addEventListener('click', async () => {
+    const msgEl = document.getElementById('publish-msg');
+    const btn   = document.getElementById('btn-publish');
+    msgEl.textContent = '';
+
+    const title   = document.getElementById('f-title').value.trim();
+    const slug    = document.getElementById('f-slug').value.trim();
+    const desc    = document.getElementById('f-desc').value.trim();
+    const content = document.getElementById('content-editor').value.trim();
+
+    if (!title || !slug || !desc || !content) {
+      msgEl.className = 'publish-msg err';
+      msgEl.textContent = 'Tous les champs sont requis.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Publication…';
+
+    try {
+      const res = await fetch(`${API}/articles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
+        credentials: 'include',
+        body: JSON.stringify({ title, slug, description: desc, content }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        msgEl.className = 'publish-msg ok';
+        msgEl.textContent = '✓ Article publié !';
+        document.getElementById('f-title').value = '';
+        document.getElementById('f-slug').value = '';
+        document.getElementById('f-slug').dataset.manual = '';
+        document.getElementById('f-desc').value = '';
+        document.getElementById('content-editor').value = '';
+        document.getElementById('preview').innerHTML = '';
+        loadArticles();
+      } else {
+        msgEl.className = 'publish-msg err';
+        msgEl.textContent = data.message || 'Erreur lors de la publication';
+      }
+    } catch {
+      msgEl.className = 'publish-msg err';
+      msgEl.textContent = 'Erreur de connexion';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 Publier l\'article';
+    }
+  });
+
+  // ── Charger la liste des articles ─────────────────────────────────────────
+  async function loadArticles() {
+    const el = document.getElementById('table-content');
+    const countEl = document.getElementById('articles-count');
+    try {
+      const res  = await fetch(`${API}/articles?limit=50`);
+      const data = await res.json();
+      const articles = data.articles || [];
+      countEl.textContent = articles.length + ' article' + (articles.length !== 1 ? 's' : '');
+
+      if (!articles.length) {
+        el.innerHTML = '<div class="table-empty">Aucun article pour l\'instant.</div>';
+        return;
+      }
+
+      el.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Titre</th><th>Slug</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>`;
+
+      const tbody = document.getElementById('tbody');
+      articles.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="td-title">${a.title}</td>
+          <td class="td-slug">${a.slug}</td>
+          <td class="td-date">${new Date(a.created_at).toLocaleDateString('fr-FR')}</td>
+          <td>
+            <button class="btn-view" onclick="window.open('article.html?slug=${encodeURIComponent(a.slug)}','_blank')">👁 Voir</button>
+            <button class="btn-delete" data-slug="${a.slug}">🗑 Supprimer</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+
+      // Listeners de suppression
+      tbody.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', async function() {
+          const slug = this.dataset.slug;
+          if (!confirm(`Supprimer l'article "${slug}" ? Cette action est irréversible.`)) return;
+          this.disabled = true;
+          try {
+            const res = await fetch(`${API}/articles/${encodeURIComponent(slug)}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': 'Bearer ' + accessToken },
+              credentials: 'include',
+            });
+            const data = await res.json();
+            if (data.success) loadArticles();
+            else alert(data.message || 'Erreur lors de la suppression');
+          } catch { alert('Erreur de connexion'); }
+          finally { this.disabled = false; }
+        });
+      });
+    } catch {
+      el.innerHTML = '<div class="table-empty">Impossible de charger les articles.</div>';
+    }
+  }
+</script>
+</body>
+</html>

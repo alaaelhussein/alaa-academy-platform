@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N06 — Middleware Express | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N06 — Middleware Express</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N06 — Middleware</div>
+    <a href="#s1" class="nav-link">1. Qu'est-ce qu'un middleware ?</a>
+    <a href="#s2" class="nav-link">2. app.use() et intégrés</a>
+    <a href="#s3" class="nav-link">3. Middlewares custom</a>
+    <a href="#s4" class="nav-link">4. Middleware d'erreur</a>
+    <a href="#s5" class="nav-link">5. Middlewares tiers</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N06" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. Qu'est-ce qu'un middleware ?</h2>
+      <p>
+        Un <strong style="color:var(--node)">middleware</strong> est une fonction qui s'exécute
+        <em>au milieu de la chaîne de traitement</em> d'une requête, entre sa réception et l'envoi de la réponse.
+        C'est l'un des concepts centraux d'Express.
+      </p>
+
+      <h3>Signature d'un middleware</h3>
+      <pre><code class="language-javascript">// Middleware standard : 3 paramètres
+function monMiddleware(req, res, next) {
+  // req  : requête entrante
+  // res  : réponse sortante
+  // next : fonction pour passer au middleware suivant
+
+  console.log('Je suis un middleware !');
+
+  // OBLIGATOIRE : appeler next() ou envoyer une réponse
+  // Si on n'appelle pas next(), la chaîne s'arrête ici
+  next();
+}
+
+// Middleware d'erreur : 4 paramètres (doit être en dernier !)
+function errorMiddleware(err, req, res, next) {
+  console.error(err.message);
+  res.status(500).json({ error: err.message });
+}</code></pre>
+
+      <h3>Flux d'exécution</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const app = express();
+
+// Requête → MW1 → MW2 → Route Handler → Réponse
+
+app.use((req, res, next) => {
+  console.log('MW1 : avant');
+  next();                       // Passe au suivant
+  console.log('MW1 : après');  // Exécuté APRÈS la réponse
+});
+
+app.use((req, res, next) => {
+  console.log('MW2 : exécuté');
+  req.monDonnee = 'valeur ajoutée par MW2'; // Enrichir req
+  next();
+});
+
+app.get('/', (req, res) => {
+  console.log('Handler route');
+  res.json({ data: req.monDonnee }); // → { data: "valeur ajoutée par MW2" }
+});
+
+app.listen(3000);</code></pre>
+
+      <h3>next(err) — Passer une erreur</h3>
+      <pre><code class="language-javascript">app.use((req, res, next) => {
+  try {
+    // Si une erreur survient...
+    if (!req.headers.authorization) {
+      throw new Error('Token manquant');
+    }
+    next(); // Tout va bien
+  } catch (err) {
+    next(err); // Passer l'erreur au error handler
+  }
+});</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        💡 Les middlewares sont exécutés dans l'ordre de leur déclaration. L'ordre dans le code <strong>compte énormément</strong>.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. app.use() et middlewares intégrés</h2>
+      <p>
+        <code>app.use()</code> monte un middleware global ou sur un préfixe de chemin.
+        Express embarque plusieurs middlewares très utiles directement.
+      </p>
+
+      <h3>Middlewares intégrés à Express</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const path    = require('path');
+const app     = express();
+
+// ── express.json() ─────────────────────────────────────
+// Parse les body JSON → disponible dans req.body
+// Content-Type doit être : application/json
+app.use(express.json());
+
+// ── express.urlencoded() ───────────────────────────────
+// Parse les body de formulaires HTML
+// Content-Type : application/x-www-form-urlencoded
+app.use(express.urlencoded({ extended: true }));
+
+// ── express.static() ───────────────────────────────────
+// Sert les fichiers statiques d'un dossier
+// GET /style.css → lit public/style.css
+app.use(express.static(path.join(__dirname, 'public')));
+
+// ── express.static() avec préfixe ─────────────────────
+// GET /assets/logo.png → lit images/logo.png
+app.use('/assets', express.static(path.join(__dirname, 'images')));
+
+app.listen(3000);</code></pre>
+
+      <h3>app.use() avec préfixe de chemin</h3>
+      <pre><code class="language-javascript">// Middleware uniquement pour les routes /api/...
+app.use('/api', (req, res, next) => {
+  console.log('Requête vers /api :', req.url);
+  next();
+});
+
+// Monter un router sur un préfixe (voir module N07)
+// const usersRouter = require('./routes/users');
+// app.use('/api/users', usersRouter);</code></pre>
+
+      <h3>Ordre : middlewares AVANT routes</h3>
+      <pre><code class="language-javascript">// ✅ CORRECT — express.json() avant la route qui utilise req.body
+app.use(express.json());
+
+app.post('/data', (req, res) => {
+  console.log(req.body); // { name: "Alice" }
+  res.json({ received: req.body });
+});
+
+// ❌ INCORRECT — express.json() après la route
+// app.post('/data', handler);
+// app.use(express.json()); // req.body sera undefined dans handler !</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ <strong>express.json()</strong> ne parse que les requêtes avec <code>Content-Type: application/json</code>.
+        Pour les formulaires HTML, utilisez <code>express.urlencoded()</code>.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. Middlewares custom</h2>
+      <p>
+        Vous pouvez créer vos propres middlewares pour factoriser des comportements transversaux :
+        logging, timing, authentification, validation, etc.
+      </p>
+
+      <h3>Middleware 1 — Logger de requêtes</h3>
+      <pre><code class="language-javascript">// logger.js — Middleware de logging
+const logger = (req, res, next) => {
+  const start = Date.now();
+  const timestamp = new Date().toISOString();
+
+  // On écoute 'finish' pour logger APRÈS la réponse
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    const color = res.statusCode < 400 ? '\x1b[32m' : '\x1b[31m'; // vert/rouge
+    console.log(
+      `${timestamp} ${color}${req.method}\x1b[0m ${req.path} → ${res.statusCode} (${duration}ms)`
+    );
+  });
+
+  next(); // Ne pas oublier !
+};
+
+module.exports = logger;</code></pre>
+
+      <h3>Middleware 2 — Timer (req.startTime)</h3>
+      <pre><code class="language-javascript">// Ajouter une propriété personnalisée à req
+const timer = (req, res, next) => {
+  req.startTime = Date.now();      // Enrichit l'objet req
+
+  // Les handlers suivants peuvent utiliser req.startTime
+  next();
+};
+
+// Utilisation dans une route
+app.use(timer);
+app.get('/slow', (req, res) => {
+  const elapsed = Date.now() - req.startTime;
+  res.json({ elapsed: elapsed + 'ms', message: 'Réponse rapide' });
+});</code></pre>
+
+      <h3>Middleware 3 — Validation de header</h3>
+      <pre><code class="language-javascript">// Vérifier la présence d'un header requis
+const requireContentType = (req, res, next) => {
+  // Uniquement pour les requêtes avec body (POST, PUT, PATCH)
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    const ct = req.headers['content-type'] ?? '';
+    if (!ct.includes('application/json')) {
+      return res.status(415).json({
+        error: 'Content-Type: application/json requis',
+      });
+    }
+  }
+  next();
+};
+
+app.use(express.json());
+app.use(requireContentType);
+
+app.post('/users', (req, res) => {
+  res.status(201).json({ created: req.body });
+});</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 En ajoutant des propriétés sur <code>req</code> (comme <code>req.user</code>, <code>req.startTime</code>),
+        vous pouvez partager des données entre middlewares et handlers de façon propre.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. Middleware d'erreur</h2>
+      <p>
+        Le <strong>middleware d'erreur</strong> a une signature spéciale à <strong>4 paramètres</strong> :
+        <code>(err, req, res, next)</code>. Il doit être déclaré <em>en dernier</em>, après toutes les routes.
+      </p>
+
+      <h3>Déclenchement avec next(err)</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const app = express();
+app.use(express.json());
+
+// Route qui peut déclencher une erreur
+app.get('/users/:id', (req, res, next) => {
+  const id = parseInt(req.params.id);
+
+  if (isNaN(id)) {
+    // next(err) déclenche le error handler
+    return next(new Error('ID invalide — doit être un nombre'));
+  }
+
+  const user = { id, name: 'Alice' };
+  res.json({ data: user });
+});
+
+// Erreur dans un handler async
+app.get('/async-route', async (req, res, next) => {
+  try {
+    // Simuler une erreur asynchrone
+    throw new Error('Erreur asynchrone !');
+  } catch (err) {
+    next(err); // Toujours passer l'erreur à next()
+  }
+});</code></pre>
+
+      <h3>Error handler centralisé complet</h3>
+      <pre><code class="language-javascript">// Classe d'erreur personnalisée
+class AppError extends Error {
+  constructor(message, status = 500) {
+    super(message);
+    this.status  = status;
+    this.name    = 'AppError';
+  }
+}
+
+// Handler 404 — toutes les routes non trouvées
+app.use('*', (req, res, next) => {
+  next(new AppError(`Route "${req.path}" introuvable`, 404));
+});
+
+// Error handler — DOIT être en dernier avec 4 paramètres
+app.use((err, req, res, next) => {
+  const status  = err.status  || 500;
+  const message = err.message || 'Erreur interne du serveur';
+
+  // Logger l'erreur côté serveur
+  if (status >= 500) {
+    console.error('\x1b[31mERREUR 500:\x1b[0m', err.stack);
+  }
+
+  res.status(status).json({
+    success: false,
+    error: {
+      message,
+      status,
+      // Ne pas exposer le stack en production
+      ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
+    },
+  });
+});
+
+// Utilisation
+app.get('/secure', (req, res, next) => {
+  if (!req.headers.authorization) {
+    return next(new AppError('Non autorisé', 401));
+  }
+  res.json({ data: 'Données sécurisées' });
+});
+
+app.listen(3000);</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ Express détecte le middleware d'erreur grâce à ses <strong>4 paramètres</strong>.
+        Si vous oubliez <code>err</code> ou <code>next</code>, Express le traitera comme un middleware normal
+        et les erreurs ne seront pas interceptées.
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Middlewares tiers</h2>
+      <p>
+        L'écosystème npm propose de nombreux middlewares Express prêts à l'emploi.
+        Les plus utilisés sont <code>morgan</code> (logging) et <code>cors</code> (CORS).
+      </p>
+
+      <h3>morgan — Logging HTTP</h3>
+      <pre><code class="language-javascript">// Installation : npm install morgan
+const express = require('express');
+const morgan  = require('morgan');
+const app     = express();
+
+// Formats prédéfinis
+app.use(morgan('dev'));      // Format coloré pour le développement
+// app.use(morgan('tiny')); // Format minimal
+// app.use(morgan('combined')); // Format Apache standard (prod)
+
+// Format personnalisé
+app.use(morgan(':method :url :status :response-time ms'));
+
+// Morgan avec condition (skip en production par ex.)
+app.use(morgan('dev', {
+  skip: (req) => req.url === '/health', // Ignorer la route health
+}));
+
+app.get('/users', (req, res) => res.json({ data: [] }));
+app.listen(3000);</code></pre>
+
+      <h3>cors — Cross-Origin Resource Sharing</h3>
+      <pre><code class="language-javascript">// Installation : npm install cors
+const express = require('express');
+const cors    = require('cors');
+const app     = express();
+
+// Autoriser toutes les origines (déconseillé en prod)
+app.use(cors());
+
+// Configuration précise pour la production
+app.use(cors({
+  origin: ['https://monsite.com', 'https://admin.monsite.com'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,  // Autoriser les cookies
+}));
+
+// CORS sur une seule route
+app.get('/public', cors(), (req, res) => {
+  res.json({ data: 'Accessible depuis partout' });
+});</code></pre>
+
+      <h3>Serveur complet avec morgan + cors</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const morgan  = require('morgan');
+const cors    = require('cors');
+const app     = express();
+
+// ── Stack de middlewares ──────────────────────────────
+app.use(morgan('dev'));             // Logging
+app.use(cors());                    // CORS
+app.use(express.json());            // Body parser
+
+// ── Routes ───────────────────────────────────────────
+app.get('/', (req, res) => {
+  res.json({ status: 'OK', message: 'API opérationnelle' });
+});
+
+app.post('/echo', (req, res) => {
+  res.json({ received: req.body, timestamp: new Date().toISOString() });
+});
+
+// ── 404 ──────────────────────────────────────────────
+app.use('*', (req, res) => {
+  res.status(404).json({ error: 'Route introuvable', path: req.path });
+});
+
+// ── Error handler ─────────────────────────────────────
+app.use((err, req, res, next) => {
+  res.status(err.status || 500).json({ error: err.message });
+});
+
+app.listen(3000, () => console.log('Serveur avec morgan + cors sur :3000'));</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 <strong>helmet</strong> (<code>npm install helmet</code>) est un autre middleware essentiel
+        en production : il sécurise les headers HTTP (CSP, HSTS, X-Frame-Options...).
+        Il sera détaillé dans le module N11 — Sécurité & Production.
+      </div>
+
+      <!-- Navigation bas -->
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+        <a href="exercices.html" class="btn btn-node">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

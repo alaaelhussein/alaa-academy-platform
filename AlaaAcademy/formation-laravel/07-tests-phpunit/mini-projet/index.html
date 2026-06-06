@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 07 — Suite de Tests | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 07 — Suite de Tests complète</span>
+  <a class="back-link" href="../cours.html">← Module 07</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#checklist">Checklist</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Écrire une <strong>suite de tests complète</strong> pour l'API du mini-projet 06 : tests unitaires sur les models, tests de feature sur tous les endpoints, mocking Mail/Queue, et couverture ≥ 80 %.</p>
+      <table>
+        <thead><tr><th>Type</th><th>Cible</th><th>Nombre</th></tr></thead>
+        <tbody>
+          <tr><td>Unit</td><td>Task model (scopes, is_overdue, accesseurs)</td><td>5+</td></tr>
+          <tr><td>Feature</td><td>Tous les endpoints CRUD de TaskController</td><td>10+</td></tr>
+          <tr><td>Feature</td><td>AuthController (register/login/logout)</td><td>5+</td></tr>
+          <tr><td>Mock</td><td>Mail fake sur création de tâche urgente</td><td>2+</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="checklist">
+      <h2>Checklist des tests à écrire</h2>
+      <ul>
+        <li>✅ <code>test_task_is_overdue_when_due_date_is_past</code></li>
+        <li>✅ <code>test_task_is_not_overdue_when_status_is_done</code></li>
+        <li>✅ <code>test_authenticated_user_can_list_their_tasks</code></li>
+        <li>✅ <code>test_tasks_are_filtered_by_status</code></li>
+        <li>✅ <code>test_tasks_are_filtered_by_priority</code></li>
+        <li>✅ <code>test_user_can_create_a_task</code></li>
+        <li>✅ <code>test_task_creation_fails_without_title</code></li>
+        <li>✅ <code>test_user_can_only_see_their_own_tasks</code></li>
+        <li>✅ <code>test_user_can_update_their_task</code></li>
+        <li>✅ <code>test_user_cannot_update_another_users_task</code></li>
+        <li>✅ <code>test_user_can_delete_their_task</code></li>
+        <li>✅ <code>test_register_creates_user_and_returns_token</code></li>
+        <li>✅ <code>test_login_fails_with_wrong_password</code></li>
+        <li>✅ <code>test_logout_revokes_current_token</code></li>
+      </ul>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-php">// tests/Unit/Models/TaskTest.php
+namespace Tests\Unit\Models;
+
+use App\Models\Task;
+use Carbon\Carbon;
+use PHPUnit\Framework\TestCase;
+
+class TaskTest extends TestCase
+{
+    public function test_task_is_overdue_when_due_date_is_past(): void {
+        $task = new Task([
+            'due_date' => Carbon::yesterday(),
+            'status'   => 'todo',
+        ]);
+        $this->assertTrue($task->is_overdue);
+    }
+
+    public function test_task_is_not_overdue_when_status_is_done(): void {
+        $task = new Task([
+            'due_date' => Carbon::yesterday(),
+            'status'   => 'done',
+        ]);
+        $this->assertFalse($task->is_overdue);
+    }
+
+    public function test_task_is_not_overdue_when_no_due_date(): void {
+        $task = new Task(['due_date' => null, 'status' => 'todo']);
+        $this->assertFalse($task->is_overdue);
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// tests/Feature/Api/TaskTest.php
+namespace Tests\Feature\Api;
+
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TaskTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+    private string $token;
+
+    protected function setUp(): void {
+        parent::setUp();
+        $this->user = User::factory()->create();
+    }
+
+    public function test_authenticated_user_can_list_their_tasks(): void {
+        Task::factory()->count(5)->create(['user_id' => $this->user->id]);
+        Task::factory()->count(3)->create(); // autres utilisateurs
+
+        $this->actingAs($this->user)
+            ->getJson('/api/v1/tasks')
+            ->assertOk()
+            ->assertJsonCount(5, 'data'); // seulement ses tâches
+    }
+
+    public function test_tasks_are_filtered_by_status(): void {
+        Task::factory()->count(3)->create(['user_id' => $this->user->id, 'status' => 'todo']);
+        Task::factory()->count(2)->create(['user_id' => $this->user->id, 'status' => 'done']);
+
+        $this->actingAs($this->user)
+            ->getJson('/api/v1/tasks?status=todo')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
+
+    public function test_user_can_create_a_task(): void {
+        $this->actingAs($this->user)
+            ->postJson('/api/v1/tasks', [
+                'title'    => 'Implement login',
+                'priority' => 'high',
+                'status'   => 'todo',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Implement login');
+
+        $this->assertDatabaseHas('tasks', [
+            'title'   => 'Implement login',
+            'user_id' => $this->user->id,
+        ]);
+    }
+
+    public function test_task_creation_fails_without_title(): void {
+        $this->actingAs($this->user)
+            ->postJson('/api/v1/tasks', ['priority' => 'high'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title']);
+    }
+
+    public function test_user_cannot_update_another_users_task(): void {
+        $other = User::factory()->create();
+        $task  = Task::factory()->create(['user_id' => $other->id]);
+
+        $this->actingAs($this->user)
+            ->putJson("/api/v1/tasks/{$task->id}", ['title' => 'Hacked'])
+            ->assertForbidden();
+    }
+
+    public function test_user_can_delete_their_task(): void {
+        $task = Task::factory()->create(['user_id' => $this->user->id]);
+
+        $this->actingAs($this->user)
+            ->deleteJson("/api/v1/tasks/{$task->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
+    }
+}
+
+// tests/Feature/Api/AuthTest.php
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_register_creates_user_and_returns_token(): void {
+        $this->postJson('/api/v1/auth/register', [
+            'name'                  => 'Test User',
+            'email'                 => 'test@example.com',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
+        ])
+        ->assertCreated()
+        ->assertJsonStructure(['token', 'token_type']);
+
+        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
+    }
+
+    public function test_login_fails_with_wrong_password(): void {
+        User::factory()->create(['email' => 'test@example.com']);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email'    => 'test@example.com',
+            'password' => 'wrongpassword',
+        ])->assertUnauthorized();
+    }
+
+    public function test_logout_revokes_current_token(): void {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk();
+
+        // Token révoqué — plus d'accès
+        $this->actingAs($user)
+            ->getJson('/api/v1/tasks')
+            ->assertUnauthorized();
+    }
+}</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 07</a>
+        <a href="../../quiz/quiz.html?module=LA07" class="btn btn-php">🧠 QCM</a>
+        <a href="../../08-queues-deploiement/cours.html" class="btn">Module 08 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

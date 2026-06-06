@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Hub de Données — Projet Final Librairies JS</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh}
+    header{background:rgba(22,27,34,0.9);border-bottom:1px solid rgba(255,255,255,0.08);padding:0.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+    .logo{font-weight:700;font-size:1rem;color:#f59e0b}
+    .back-link{color:#8b949e;font-size:0.82rem;text-decoration:none;padding:0.35rem 0.8rem;border:1px solid rgba(255,255,255,0.08);border-radius:6px}
+    .back-link:hover{color:#e6edf3}
+    .header-right{display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap}
+    .status-badge{font-size:0.72rem;padding:0.25rem 0.7rem;border-radius:20px;font-weight:600}
+    .status-ok{background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.3)}
+    .status-ko{background:rgba(248,81,73,0.12);color:#f85149;border:1px solid rgba(248,81,73,0.25)}
+    .status-load{background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)}
+    .update-time{font-size:0.72rem;color:#8b949e}
+    .btn-refresh{padding:0.4rem 0.9rem;background:#f59e0b;color:#0d1117;border:none;border-radius:6px;font-weight:700;font-size:0.78rem;cursor:pointer;transition:opacity 0.2s}
+    .btn-refresh:hover{opacity:0.85}
+    .main{max-width:1200px;margin:0 auto;padding:1.5rem}
+    .stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.8rem;margin-bottom:1.5rem}
+    .stat-box{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;text-align:center}
+    .stat-val{font-size:1.5rem;font-weight:700;color:#f59e0b;display:block}
+    .stat-lbl{font-size:0.7rem;color:#8b949e;margin-top:0.2rem}
+    .filters{background:rgba(22,27,34,0.5);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.2rem;display:flex;gap:0.8rem;flex-wrap:wrap;align-items:flex-end}
+    .filt-group{display:flex;flex-direction:column;gap:0.25rem}
+    .filt-label{font-size:0.68rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:0.8px}
+    input[type=text],input[type=number],select{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:0.45rem 0.7rem;color:#e6edf3;font-size:0.82rem;outline:none;transition:border-color 0.2s}
+    input[type=text]:focus,input[type=number]:focus,select:focus{border-color:rgba(245,158,11,0.5)}
+    .btn-reset{padding:0.45rem 0.8rem;background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.08);border-radius:6px;font-size:0.78rem;cursor:pointer;align-self:flex-end}
+    .btn-reset:hover{color:#e6edf3}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem;margin-bottom:1.2rem}
+    .prod-card{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.1rem;transition:transform 0.15s,border-color 0.15s;animation:fadeIn 0.3s ease both}
+    .prod-card:hover{transform:translateY(-2px);border-color:rgba(245,158,11,0.2)}
+    .cat-badge{font-size:0.68rem;padding:0.15rem 0.5rem;border-radius:20px;font-weight:600;margin-bottom:0.5rem;display:inline-block}
+    .prod-name{font-weight:600;font-size:0.88rem;margin-bottom:0.3rem;line-height:1.3}
+    .prod-brand{font-size:0.72rem;color:#8b949e;margin-bottom:0.6rem}
+    .prod-price{font-size:1.3rem;font-weight:700;color:#f59e0b}
+    .prod-meta{display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;font-size:0.72rem;color:#8b949e}
+    .stars{color:#f59e0b}
+    .stock-low{color:#f85149}
+    .stock-ok{color:#3fb950}
+    .pagination{display:flex;align-items:center;gap:0.8rem;justify-content:center;margin:1rem 0;flex-wrap:wrap}
+    .page-info{font-size:0.82rem;color:#8b949e}
+    .btn-page{padding:0.4rem 0.8rem;background:rgba(255,255,255,0.05);color:#e6edf3;border:1px solid rgba(255,255,255,0.08);border-radius:6px;font-size:0.8rem;cursor:pointer}
+    .btn-page:hover{border-color:rgba(245,158,11,0.4);color:#f59e0b}
+    .btn-page:disabled{opacity:0.3;cursor:default}
+    .loader{display:flex;align-items:center;justify-content:center;padding:4rem;gap:1rem;color:#8b949e}
+    .spinner{width:32px;height:32px;border:3px solid rgba(245,158,11,0.2);border-top-color:#f59e0b;border-radius:50%;animation:spin 0.8s linear infinite}
+    .error-zone{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);border-radius:12px;padding:1.5rem;text-align:center;color:#f85149}
+    .empty{text-align:center;padding:3rem;color:#8b949e}
+    .tech-badges{display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1.5rem}
+    .tech-badge{font-size:0.72rem;padding:0.2rem 0.7rem;border-radius:20px;font-weight:600}
+    .dl-btn{position:fixed;bottom:1.5rem;right:1.5rem;background:#f59e0b;color:#0d1117;border:none;padding:0.7rem 1.2rem;border-radius:10px;font-weight:700;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 16px rgba(245,158,11,0.3)}
+    .dl-btn:hover{opacity:0.85}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+<header>
+  <span class="logo">🏆 Hub de Données — Projet Final Librairies JS</span>
+  <div class="header-right">
+    <span class="status-badge status-load" id="valid-badge">⟳ Chargement…</span>
+    <span class="update-time" id="update-time">—</span>
+    <button class="btn-refresh" onclick="charger()">⟳ Rafraîchir</button>
+    <a href="../index.html" class="back-link">← Accueil</a>
+  </div>
+</header>
+
+<div class="main">
+  <div style="margin-bottom:1.2rem">
+    <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.3rem">Hub de Données Produits</h1>
+    <p style="color:#8b949e;font-size:0.85rem;margin-bottom:0.8rem">Axios · Zod · Lodash · Day.js — les 4 librairies combinées</p>
+    <div class="tech-badges">
+      <span class="tech-badge" style="background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.25)">📡 Axios — Requêtes HTTP</span>
+      <span class="tech-badge" style="background:rgba(63,185,80,0.1);color:#3fb950;border:1px solid rgba(63,185,80,0.25)">🛡️ Zod — Validation</span>
+      <span class="tech-badge" style="background:rgba(210,168,255,0.1);color:#d2a8ff;border:1px solid rgba(210,168,255,0.2)">🔧 Lodash — Traitement</span>
+      <span class="tech-badge" style="background:rgba(240,196,25,0.1);color:#f0c419;border:1px solid rgba(240,196,25,0.2)">📅 Day.js — Affichage temps</span>
+    </div>
+  </div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-box"><span class="stat-val" id="st-total">—</span><span class="stat-lbl">Produits affichés</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-total-all">—</span><span class="stat-lbl">Total chargés</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-avg">—</span><span class="stat-lbl">Prix moyen</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-min">—</span><span class="stat-lbl">Prix min</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-max">—</span><span class="stat-lbl">Prix max</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-cats">—</span><span class="stat-lbl">Catégories</span></div>
+  </div>
+
+  <div class="filters">
+    <div class="filt-group">
+      <span class="filt-label">Recherche</span>
+      <input type="text" id="f-search" placeholder="Nom du produit…" style="min-width:200px" oninput="debouncedFilter()">
+    </div>
+    <div class="filt-group">
+      <span class="filt-label">Catégorie</span>
+      <select id="f-cat" onchange="filtrerEtAfficher()">
+        <option value="">Toutes</option>
+      </select>
+    </div>
+    <div class="filt-group">
+      <span class="filt-label">Prix max (€)</span>
+      <input type="number" id="f-pmax" placeholder="9999" min="0" style="width:100px" onchange="filtrerEtAfficher()">
+    </div>
+    <div class="filt-group">
+      <span class="filt-label">Note min</span>
+      <select id="f-note" onchange="filtrerEtAfficher()">
+        <option value="0">Toutes</option>
+        <option value="3">3+</option>
+        <option value="4">4+</option>
+        <option value="4.5">4.5+</option>
+      </select>
+    </div>
+    <div class="filt-group">
+      <span class="filt-label">Trier par</span>
+      <select id="f-sort" onchange="filtrerEtAfficher()">
+        <option value="price-asc">Prix ↑</option>
+        <option value="price-desc">Prix ↓</option>
+        <option value="rating-desc">Note ↓</option>
+        <option value="title-asc">Nom A→Z</option>
+        <option value="stock-asc">Stock ↑</option>
+      </select>
+    </div>
+    <button class="btn-reset" onclick="reinitialiser()">✕ Réinitialiser</button>
+  </div>
+
+  <div id="content-zone">
+    <div class="loader"><div class="spinner"></div><span>Chargement via Axios…</span></div>
+  </div>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<button class="dl-btn" onclick="telecharger()">⬇ Télécharger l'app</button>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zod/lib/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"></script>
+<script>
+dayjs.locale('fr');
+dayjs.extend(window.dayjs_plugin_relativeTime);
+
+const { z } = Zod;
+
+// ── Schéma Zod de validation
+const ProductSchema = z.object({
+  id:          z.number(),
+  title:       z.string(),
+  price:       z.number(),
+  rating:      z.number(),
+  stock:       z.number(),
+  category:    z.string(),
+  brand:       z.string().optional(),
+  thumbnail:   z.string().optional(),
+});
+const ProductsSchema = z.array(ProductSchema);
+
+const PAGE_SIZE = 12;
+let allProducts = [];
+let filtered    = [];
+let pageCurrent = 1;
+let lastLoad    = null;
+
+const catColorMap = {};
+const palette = [
+  {bg:'rgba(121,192,255,0.12)',c:'#79c0ff'},
+  {bg:'rgba(210,168,255,0.12)',c:'#d2a8ff'},
+  {bg:'rgba(63,185,80,0.12)', c:'#3fb950'},
+  {bg:'rgba(248,81,73,0.12)', c:'#f85149'},
+  {bg:'rgba(240,196,25,0.12)',c:'#f0c419'},
+  {bg:'rgba(245,158,11,0.12)',c:'#f59e0b'},
+];
+
+// ── Debounce (Lodash) sur la recherche
+const debouncedFilter = _.debounce(() => filtrerEtAfficher(), 300);
+
+async function charger() {
+  const zone = document.getElementById('content-zone');
+  zone.innerHTML = '<div class="loader"><div class="spinner"></div><span>Chargement via Axios…</span></div>';
+  document.getElementById('valid-badge').className = 'status-badge status-load';
+  document.getElementById('valid-badge').textContent = '⟳ Chargement…';
+  document.getElementById('pagination').innerHTML = '';
+
+  try {
+    // ── AXIOS — Requête HTTP
+    const res = await axios.get('https://dummyjson.com/products', {
+      params: { limit: 100, skip: 0 }
+    });
+
+    // ── ZOD — Validation des données reçues
+    const validation = ProductsSchema.safeParse(res.data.products);
+    const validCount = res.data.products.length;
+
+    if (validation.success) {
+      allProducts = validation.data;
+      document.getElementById('valid-badge').className = 'status-badge status-ok';
+      document.getElementById('valid-badge').textContent = '✓ ' + validCount + ' données validées';
+    } else {
+      // Filtrer les valides seulement
+      allProducts = res.data.products.filter(p => ProductSchema.safeParse(p).success);
+      const invalides = validCount - allProducts.length;
+      document.getElementById('valid-badge').className = 'status-badge status-ko';
+      document.getElementById('valid-badge').textContent = '⚠ ' + invalides + ' erreur(s) Zod';
+    }
+
+    lastLoad = dayjs();
+    updateTime();
+    setInterval(updateTime, 30000);
+
+    // ── LODASH — Construire les options de catégories
+    const categories = Object.keys(_.groupBy(allProducts, 'category')).sort();
+    const catSel = document.getElementById('f-cat');
+    catSel.innerHTML = '<option value="">Toutes</option>';
+    categories.forEach((cat, i) => {
+      catColorMap[cat] = palette[i % palette.length];
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      catSel.appendChild(opt);
+    });
+
+    document.getElementById('st-total-all').textContent = allProducts.length;
+    filtrerEtAfficher();
+
+  } catch (err) {
+    zone.innerHTML = `<div class="error-zone">
+      ❌ Erreur de chargement<br>
+      <small>${err.response ? 'HTTP ' + err.response.status : err.message}</small>
+    </div>`;
+    document.getElementById('valid-badge').className = 'status-badge status-ko';
+    document.getElementById('valid-badge').textContent = '❌ Erreur';
+  }
+}
+
+function updateTime() {
+  if (!lastLoad) return;
+  document.getElementById('update-time').textContent = 'Mis à jour ' + lastLoad.fromNow();
+}
+
+function filtrerEtAfficher() {
+  pageCurrent = 1;
+
+  const search = document.getElementById('f-search').value.toLowerCase().trim();
+  const cat    = document.getElementById('f-cat').value;
+  const pmax   = parseFloat(document.getElementById('f-pmax').value) || Infinity;
+  const note   = parseFloat(document.getElementById('f-note').value) || 0;
+  const sort   = document.getElementById('f-sort').value;
+
+  // ── LODASH — Filtrage et tri
+  let result = _.chain(allProducts)
+    .filter(p => !search || p.title.toLowerCase().includes(search))
+    .filter(p => !cat    || p.category === cat)
+    .filter(p => p.price <= pmax)
+    .filter(p => p.rating >= note)
+    .value();
+
+  const [champ, dir] = sort.split('-');
+  result = champ === 'title'
+    ? _.sortBy(result, p => p.title.toLowerCase())
+    : _.orderBy(result, [champ], [dir]);
+
+  filtered = result;
+  mettreAJourStats(result);
+  afficherPage();
+}
+
+function mettreAJourStats(data) {
+  document.getElementById('st-total').textContent = data.length;
+  document.getElementById('st-avg').textContent   = data.length ? Math.round(_.meanBy(data, 'price')) + '€' : '—';
+  document.getElementById('st-min').textContent   = data.length ? Math.round(_.minBy(data, 'price').price) + '€' : '—';
+  document.getElementById('st-max').textContent   = data.length ? Math.round(_.maxBy(data, 'price').price) + '€' : '—';
+  document.getElementById('st-cats').textContent  = Object.keys(_.groupBy(data, 'category')).length || '—';
+}
+
+function afficherPage() {
+  // ── LODASH — Pagination
+  const pages = _.chunk(filtered, PAGE_SIZE);
+  const page  = pages[pageCurrent - 1] || [];
+  const zone  = document.getElementById('content-zone');
+  const pagEl = document.getElementById('pagination');
+
+  if (!page.length) {
+    zone.innerHTML = '<div class="empty">Aucun produit correspond aux filtres.</div>';
+    pagEl.innerHTML = '';
+    return;
+  }
+
+  zone.innerHTML = '<div class="grid">' + page.map((p, i) => carteHtml(p, i)).join('') + '</div>';
+
+  pagEl.innerHTML = pages.length > 1 ? `
+    <button class="btn-page" onclick="changerPage(${pageCurrent-1})" ${pageCurrent<=1?'disabled':''}>← Préc.</button>
+    <span class="page-info">Page ${pageCurrent} / ${pages.length}</span>
+    <button class="btn-page" onclick="changerPage(${pageCurrent+1})" ${pageCurrent>=pages.length?'disabled':''}>Suiv. →</button>
+  ` : '';
+}
+
+function changerPage(n) {
+  const pages = _.chunk(filtered, PAGE_SIZE);
+  if (n < 1 || n > pages.length) return;
+  pageCurrent = n;
+  afficherPage();
+  window.scrollTo({top:200,behavior:'smooth'});
+}
+
+function carteHtml(p, i) {
+  const c = catColorMap[p.category] || palette[0];
+  const stars = '★'.repeat(Math.round(p.rating)) + '☆'.repeat(5-Math.round(p.rating));
+  // ── DAY.JS — Date fictive formatée
+  const dateAjout = dayjs().subtract(Math.floor(Math.random()*180), 'day');
+  const dateStr   = dateAjout.fromNow();
+  const stockCls  = p.stock < 10 ? 'stock-low' : 'stock-ok';
+  return `
+    <div class="prod-card" style="animation-delay:${i*0.03}s">
+      <span class="cat-badge" style="background:${c.bg};color:${c.c}">${esc(p.category)}</span>
+      <div class="prod-name">${esc(p.title)}</div>
+      <div class="prod-brand">${esc(p.brand || '')}</div>
+      <div class="prod-price">${Math.round(p.price)}€</div>
+      <div class="prod-meta">
+        <span class="stars" title="${p.rating}/5">${stars} ${p.rating.toFixed(1)}</span>
+        <span class="${stockCls}">Stock: ${p.stock}</span>
+      </div>
+      <div style="font-size:0.68rem;color:#8b949e;margin-top:0.4rem">Ajouté ${dateStr}</div>
+    </div>`;
+}
+
+function reinitialiser() {
+  document.getElementById('f-search').value = '';
+  document.getElementById('f-cat').value    = '';
+  document.getElementById('f-pmax').value   = '';
+  document.getElementById('f-note').value   = '0';
+  document.getElementById('f-sort').value   = 'price-asc';
+  filtrerEtAfficher();
+}
+
+function telecharger() {
+  const a = document.createElement('a');
+  a.href = window.location.href;
+  a.download = 'hub-donnees.html';
+  a.click();
+}
+
+function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+charger();
+</script>
+</body>
+</html>

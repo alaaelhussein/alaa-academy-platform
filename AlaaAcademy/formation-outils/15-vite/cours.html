@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 15 — Vite</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; }
+    .module-badge { background: #21262d; color: #646CFF; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #646CFF40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #646CFF; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #646CFF; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #646CFF18; color: #646CFF; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: #1a3a2a; border-left: 3px solid #3fb950; color: #aff3c4; }
+    .tip .icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg,#646CFF,#4a52dd); color: #fff; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="site-header">
+    <div><span class="module-badge">15</span></div>
+    <div>
+      <h1>⚡ Vite</h1>
+      <p>Build tool ultra-rapide pour les applications React, Vue, Svelte et vanilla JS</p>
+    </div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+
+  <main>
+
+  <section id="intro">
+    <h2><span class="num">01</span> Introduction</h2>
+    <p>Vite (prononcé "vit", qui signifie "rapide" en français) est un outil de build créé par Evan You (le créateur de Vue.js). Il a révolutionné le développement frontend en exploitant les <strong>ES Modules natifs du navigateur</strong> pour un démarrage quasi-instantané du serveur de développement.</p>
+    <p>Contrairement à Webpack qui bundle tout avant de démarrer, Vite démarre en quelques centaines de millisecondes et utilise la compilation à la demande. En production, il utilise Rollup pour un bundle optimisé. En 2026, Vite est devenu le standard de l'industrie, remplaçant Create React App.</p>
+    <div class="tip"><span class="icon">💡</span><span>Vite supporte React, Vue, Svelte, Solid, Lit, et vanilla JS/TS. C'est l'outil de scaffolding recommandé pour tous ces frameworks.</span></div>
+  </section>
+
+  <section id="installation">
+    <h2><span class="num">02</span> Créer un projet avec Vite</h2>
+    <pre><code class="language-bash"># Créer un projet React + TypeScript
+npm create vite@latest mon-app -- --template react-ts
+cd mon-app
+npm install
+npm run dev
+
+# Templates disponibles
+# vanilla, vanilla-ts
+# vue, vue-ts
+# react, react-ts, react-swc, react-swc-ts
+# preact, preact-ts
+# lit, lit-ts
+# svelte, svelte-ts
+# solid, solid-ts
+
+# Scripts Vite
+npm run dev      # Serveur de dev (http://localhost:5173)
+npm run build    # Build de production dans dist/
+npm run preview  # Prévisualiser le build de production</code></pre>
+  </section>
+
+  <section id="fonctionnalites">
+    <h2><span class="num">03</span> Configuration vite.config.ts</h2>
+    <pre><code class="language-typescript">// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+
+  // Alias de chemins (fini les ../../..)
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+      '@components': path.resolve(__dirname, './src/components'),
+      '@hooks': path.resolve(__dirname, './src/hooks'),
+    },
+  },
+
+  // Proxy pour l'API (évite les problèmes CORS en dev)
+  server: {
+    port: 3000,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+    },
+  },
+
+  // Optimisation du build
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+        },
+      },
+    },
+  },
+});</code></pre>
+  </section>
+
+  <section id="tips">
+    <h2><span class="num">04</span> Tips &amp; Fonctionnalités avancées</h2>
+    <ul>
+      <li>HMR (Hot Module Replacement) ultra-rapide — les changements s'appliquent sans rechargement de page</li>
+      <li>Import d'assets statiques : <code>import logo from './logo.svg'</code> donne l'URL optimisée</li>
+      <li>Variables d'environnement : préfixe <code>VITE_</code> obligatoire dans <code>.env</code> pour les exposer au client</li>
+      <li>Import de CSS Modules : <code>import styles from './Button.module.css'</code></li>
+      <li>Le proxy <code>server.proxy</code> résout tous les problèmes CORS en développement</li>
+      <li>Les alias <code>@/</code> évitent les imports relatifs imbriqués longues (<code>../../..</code>)</li>
+      <li>Vitest (même config) pour les tests — partage la config Vite</li>
+    </ul>
+  </section>
+
+  <section id="cas-usage">
+    <h2><span class="num">05</span> Projet React + TypeScript complet</h2>
+    <pre><code class="language-typescript">// src/hooks/useApi.ts — hook avec alias @/
+import { useState, useEffect } from 'react';
+
+interface ApiState&lt;T&gt; {
+  data: T | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export function useApi&lt;T&gt;(url: string): ApiState&lt;T&gt; {
+  const [state, setState] = useState&lt;ApiState&lt;T&gt;&gt;({
+    data: null, loading: true, error: null
+  });
+
+  useEffect(() => {
+    fetch(url)
+      .then(r => r.json())
+      .then(data => setState({ data, loading: false, error: null }))
+      .catch(err => setState({ data: null, loading: false, error: err.message }));
+  }, [url]);
+
+  return state;
+}
+
+// src/components/UserList.tsx
+import { useApi } from '@/hooks/useApi';  // Alias !
+
+interface User { id: number; name: string; email: string; }
+
+export function UserList() {
+  const { data: users, loading, error } = useApi&lt;User[]&gt;('/api/users');
+
+  if (loading) return &lt;div&gt;Chargement...&lt;/div&gt;;
+  if (error) return &lt;div&gt;Erreur : {error}&lt;/div&gt;;
+
+  return (
+    &lt;ul&gt;
+      {users?.map(u =&gt; &lt;li key={u.id}&gt;{u.name} — {u.email}&lt;/li&gt;)}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+    <div class="tip"><span class="icon">🚀</span><span>Le proxy Vite redirige <code>/api/users</code> vers <code>http://localhost:4000/api/users</code> — plus besoin de configurer CORS en développement.</span></div>
+  </section>
+
+  <section id="retenir">
+    <h2><span class="num">06</span> À retenir</h2>
+    <ul>
+      <li>Vite = serveur de dev ultra-rapide + build Rollup optimisé pour la prod</li>
+      <li>Remplace Create React App — plus rapide, plus moderne, plus configurable</li>
+      <li>Les alias <code>@/</code> et le proxy API sont les deux configurations indispensables</li>
+      <li>Variables d'environnement client : toujours préfixer par <code>VITE_</code></li>
+      <li>Vitest partage la config Vite — pas besoin de configurer un deuxième outil</li>
+    </ul>
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="../quiz/quiz.html?module=15" class="btn-quiz">🧠 Passer le QCM du module 15</a>
+    </div>
+  </section>
+
+  </main>
+
+  <footer>
+    <p>Formation Outils Dev 2026-2027 · <a href="../index.html">Retour à la formation</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

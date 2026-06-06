@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T07 — React Props Typer</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --orange: #fb923c; --purple: #c084fc; --red: #f87171; --yellow: #fde047;
+      --react: #61dafb;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+      background: var(--bg2); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    nav a { color: var(--ts-lite); text-decoration: none; font-size: 0.85rem; padding: 5px 12px; border-radius: 6px; background: rgba(49,120,198,0.12); border: 1px solid rgba(49,120,198,0.25); transition: all 0.2s; }
+    nav a:hover { background: rgba(49,120,198,0.25); }
+    nav .sep { color: var(--text2); font-size: 0.8rem; }
+    nav .title { margin-left: auto; font-weight: 700; color: var(--ts-lite); font-size: 0.9rem; }
+
+    .page-header { text-align: center; padding: 40px 24px 20px; }
+    .page-header h1 { font-size: 1.9rem; margin: 0 0 8px; }
+    .page-header h1 span { color: var(--react); }
+    .page-header p { color: var(--text2); margin: 0; font-size: 0.95rem; }
+    .badge { display: inline-block; background: rgba(49,120,198,0.15); border: 1px solid rgba(49,120,198,0.4); color: var(--ts-lite); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; }
+
+    /* LAYOUT */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 1200px; margin: 0 auto; padding: 0 24px 40px;
+    }
+    @media (max-width: 860px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 18px; background: var(--bg3); border-bottom: 1px solid var(--border);
+    }
+    .panel-header h2 { margin: 0; font-size: 0.95rem; font-weight: 700; flex: 1; }
+    .panel-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .panel-body { padding: 16px 18px; overflow-y: auto; max-height: 80vh; }
+
+    /* FORM ELEMENTS */
+    label { font-size: 0.82rem; color: var(--text2); display: block; margin-bottom: 4px; }
+    input[type="text"], select {
+      background: var(--bg3); border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); border-radius: 7px; padding: 7px 11px;
+      font-size: 0.82rem; font-family: inherit; width: 100%;
+      transition: border-color 0.2s; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--ts); }
+
+    .toggle { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); border: 1px solid rgba(255,255,255,0.2); border-radius: 18px; cursor: pointer; transition: 0.2s; }
+    .toggle-slider::before { position: absolute; content: ''; height: 12px; width: 12px; left: 2px; bottom: 2px; background: var(--text2); border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: var(--ts); border-color: var(--ts); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: #fff; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--ts); color: #fff; border: none; border-radius: 7px;
+      padding: 7px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      transition: background 0.2s, transform 0.1s; white-space: nowrap;
+    }
+    .btn:hover { background: #4a90d9; }
+    .btn:active { transform: scale(0.97); }
+    .btn.ghost { background: transparent; border: 1px solid var(--ts); color: var(--ts-lite); }
+    .btn.ghost:hover { background: rgba(49,120,198,0.12); }
+    .btn.danger { background: transparent; border: 1px solid rgba(248,113,113,0.4); color: var(--red); }
+    .btn.danger:hover { background: rgba(248,113,113,0.1); }
+
+    /* COMPONENT CONFIG */
+    .comp-name-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .comp-name-row .fgroup { flex: 1; }
+    .option-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+    .option-row label { flex: 1; margin: 0; font-size: 0.85rem; color: var(--text); }
+
+    /* PROPS LIST */
+    .props-section { margin-bottom: 20px; }
+    .section-label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--ts-lite); margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .prop-item {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 8px; position: relative;
+    }
+    .prop-grid {
+      display: grid; grid-template-columns: 2fr 2fr 1fr 1.5fr auto; gap: 8px; align-items: end;
+    }
+    @media (max-width: 500px) { .prop-grid { grid-template-columns: 1fr 1fr; } }
+    .prop-grid .lbl { font-size: 0.72rem; color: var(--text2); margin-bottom: 3px; }
+
+    .enum-row { margin-top: 8px; }
+    .enum-row input { font-family: monospace; font-size: 0.78rem; }
+
+    /* EVENT HANDLERS */
+    .event-item {
+      display: grid; grid-template-columns: 1.5fr 2fr auto; gap: 8px; align-items: center;
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 10px; margin-bottom: 8px;
+    }
+
+    /* TABS in output */
+    .output-tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      padding: 10px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      background: transparent; border: none; color: var(--text2); border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: var(--ts-lite); border-bottom-color: var(--ts); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+    .tab-pane { display: none; padding: 14px 16px; }
+    .tab-pane.active { display: block; }
+
+    /* CODE OUTPUT */
+    .code-out {
+      background: #08090f; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+      padding: 14px 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.79rem;
+      line-height: 1.7; overflow-x: auto; white-space: pre; min-height: 200px;
+    }
+    /* syntax colors */
+    .k { color: #c792ea; }
+    .t { color: var(--ts-lite); }
+    .s { color: var(--green); }
+    .c { color: #3d5a7a; font-style: italic; }
+    .p { color: var(--text); }
+    .op { color: #89ddff; }
+    .fn { color: #82aaff; }
+    .rx { color: var(--react); }
+    .cm { color: var(--text2); }
+
+    .copy-btn {
+      float: right; background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+      font-size: 0.75rem; padding: 3px 10px; border-radius: 5px; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .copy-btn:hover { border-color: var(--ts); color: var(--ts-lite); }
+
+    /* EXAMPLES */
+    .example-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .ex-chip {
+      padding: 5px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg3);
+      cursor: pointer; transition: all 0.2s; color: var(--text2);
+    }
+    .ex-chip:hover { border-color: var(--ts); color: var(--ts-lite); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .anim { animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../cours.html">← Cours T07</a>
+  <span class="sep">/</span>
+  <a href="../exercices.html">Exercices →</a>
+  <span class="title">T07 · React Props Typer</span>
+</nav>
+
+<div class="page-header">
+  <div class="badge">Module T07</div>
+  <h1>React Props <span>Typer</span></h1>
+  <p>Générez automatiquement les interfaces TypeScript et signatures de composants React</p>
+</div>
+
+<div style="max-width:1200px; margin: 0 auto; padding: 0 24px 12px;">
+  <div class="example-chips">
+    <span style="font-size:0.8rem; color:var(--text2); align-self:center;">Exemples :</span>
+    <button class="ex-chip" onclick="loadExample('button')">Button</button>
+    <button class="ex-chip" onclick="loadExample('card')">Card</button>
+    <button class="ex-chip" onclick="loadExample('input')">Input</button>
+    <button class="ex-chip" onclick="loadExample('modal')">Modal</button>
+    <button class="ex-chip" onclick="loadExample('form')">Form</button>
+  </div>
+</div>
+
+<div class="workspace">
+
+  <!-- LEFT: FORM -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:var(--react)"></div>
+      <h2>Configuration du composant</h2>
+    </div>
+    <div class="panel-body">
+
+      <!-- Nom du composant -->
+      <div class="comp-name-row">
+        <div class="fgroup">
+          <label>Nom du composant</label>
+          <input type="text" id="comp-name" value="Button" oninput="generate()" placeholder="Ex: Button, Card, Modal..." />
+        </div>
+      </div>
+
+      <!-- Options globales -->
+      <div class="props-section">
+        <div class="section-label">Options</div>
+        <div class="option-row">
+          <label>Inclure children: React.ReactNode</label>
+          <label class="toggle"><input type="checkbox" id="opt-children" onchange="generate()"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="option-row">
+          <label>Utiliser React.FC (function component)</label>
+          <label class="toggle"><input type="checkbox" id="opt-fc" checked onchange="generate()"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="option-row">
+          <label>Exporter le composant</label>
+          <label class="toggle"><input type="checkbox" id="opt-export" checked onchange="generate()"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <!-- Props list -->
+      <div class="props-section">
+        <div class="section-label" style="display:flex;justify-content:space-between;align-items:center">
+          <span>Props</span>
+          <button class="btn ghost" style="font-size:0.75rem; padding:3px 10px" onclick="addProp()">+ Ajouter prop</button>
+        </div>
+        <div id="props-list"></div>
+      </div>
+
+      <!-- Event Handlers -->
+      <div class="props-section">
+        <div class="section-label" style="display:flex;justify-content:space-between;align-items:center">
+          <span>Event Handlers</span>
+          <button class="btn ghost" style="font-size:0.75rem; padding:3px 10px" onclick="addEvent()">+ Ajouter event</button>
+        </div>
+        <div id="events-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:var(--ts)"></div>
+      <h2>Code TypeScript généré</h2>
+    </div>
+    <div class="panel-body" style="padding:0;">
+      <div class="output-tabs">
+        <button class="tab-btn active" onclick="switchTab('interface',this)">Interface</button>
+        <button class="tab-btn" onclick="switchTab('component',this)">Composant</button>
+        <button class="tab-btn" onclick="switchTab('usage',this)">Usage</button>
+        <button class="tab-btn" onclick="switchTab('full',this)">Complet</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-interface">
+        <button class="copy-btn" onclick="copyTab('interface')">Copier</button>
+        <div class="code-out" id="out-interface"></div>
+      </div>
+      <div class="tab-pane" id="tab-component">
+        <button class="copy-btn" onclick="copyTab('component')">Copier</button>
+        <div class="code-out" id="out-component"></div>
+      </div>
+      <div class="tab-pane" id="tab-usage">
+        <button class="copy-btn" onclick="copyTab('usage')">Copier</button>
+        <div class="code-out" id="out-usage"></div>
+      </div>
+      <div class="tab-pane" id="tab-full">
+        <button class="copy-btn" onclick="copyTab('full')">Copier</button>
+        <div class="code-out" id="out-full"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let props = [];
+let events = [];
+let propId = 0;
+let eventId = 0;
+
+const TYPES = ['string', 'number', 'boolean', 'React.ReactNode', '() => void', 'string[]', 'number[]', 'Custom...'];
+const EVENT_TYPES = {
+  onClick: 'React.MouseEvent<HTMLButtonElement>',
+  onChange: 'React.ChangeEvent<HTMLInputElement>',
+  onSubmit: 'React.FormEvent<HTMLFormElement>',
+  onKeyDown: 'React.KeyboardEvent<HTMLInputElement>',
+  onFocus: 'React.FocusEvent<HTMLInputElement>',
+  onBlur: 'React.FocusEvent<HTMLInputElement>',
+  onMouseEnter: 'React.MouseEvent<HTMLDivElement>',
+  onMouseLeave: 'React.MouseEvent<HTMLDivElement>',
+};
+
+// ============================================================
+// ADD / REMOVE PROPS & EVENTS
+// ============================================================
+function addProp(data) {
+  const id = ++propId;
+  props.push({ id, name: data?.name || '', type: data?.type || 'string', optional: data?.optional || false, defaultVal: data?.defaultVal || '', enumVals: data?.enumVals || '' });
+  renderPropsList();
+  generate();
+}
+
+function removeProp(id) {
+  props = props.filter(p => p.id !== id);
+  renderPropsList();
+  generate();
+}
+
+function updateProp(id, field, value) {
+  const p = props.find(p => p.id === id);
+  if (p) { p[field] = value; generate(); }
+  if (field === 'type') {
+    const enumRow = document.getElementById('enum-' + id);
+    if (enumRow) enumRow.style.display = value === 'Custom...' ? 'block' : 'none';
+  }
+}
+
+function addEvent(data) {
+  const id = ++eventId;
+  events.push({ id, name: data?.name || 'onClick', handler: data?.handler || 'handleClick' });
+  renderEventsList();
+  generate();
+}
+
+function removeEvent(id) {
+  events = events.filter(e => e.id !== id);
+  renderEventsList();
+  generate();
+}
+
+function updateEvent(id, field, value) {
+  const e = events.find(e => e.id === id);
+  if (e) { e[field] = value; generate(); }
+}
+
+// ============================================================
+// RENDER FORM
+// ============================================================
+function renderPropsList() {
+  const container = document.getElementById('props-list');
+  if (props.length === 0) {
+    container.innerHTML = '<div style="color:var(--text2);font-size:0.82rem;padding:8px 0;">Aucune prop. Cliquez sur "+ Ajouter prop".</div>';
+    return;
+  }
+  container.innerHTML = props.map(p => `
+    <div class="prop-item" id="prop-item-${p.id}">
+      <div class="prop-grid">
+        <div>
+          <div class="lbl">Nom</div>
+          <input type="text" value="${esc(p.name)}" oninput="updateProp(${p.id},'name',this.value)" placeholder="propName" />
+        </div>
+        <div>
+          <div class="lbl">Type</div>
+          <select onchange="updateProp(${p.id},'type',this.value)">
+            ${TYPES.map(t => `<option${t===p.type?' selected':''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <div class="lbl">Optionnel</div>
+          <div style="padding-top:6px">
+            <label class="toggle"><input type="checkbox" ${p.optional?'checked':''} onchange="updateProp(${p.id},'optional',this.checked)"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+        <div>
+          <div class="lbl">Valeur par défaut</div>
+          <input type="text" value="${esc(p.defaultVal)}" oninput="updateProp(${p.id},'defaultVal',this.value)" placeholder="ex: false" />
+        </div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:2px">
+          <button class="btn danger" style="padding:6px 10px" onclick="removeProp(${p.id})">✕</button>
+        </div>
+      </div>
+      <div class="enum-row" id="enum-${p.id}" style="display:${p.type==='Custom...'?'block':'none'}">
+        <div class="lbl">Type personnalisé (ex: 'primary' | 'secondary' | ButtonVariant)</div>
+        <input type="text" value="${esc(p.enumVals)}" oninput="updateProp(${p.id},'enumVals',this.value)" placeholder="'primary' | 'secondary'" style="font-family:monospace;font-size:0.78rem" />
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderEventsList() {
+  const container = document.getElementById('events-list');
+  if (events.length === 0) {
+    container.innerHTML = '<div style="color:var(--text2);font-size:0.82rem;padding:8px 0;">Aucun event handler.</div>';
+    return;
+  }
+  container.innerHTML = events.map(e => `
+    <div class="event-item">
+      <div>
+        <div class="lbl">Événement</div>
+        <select onchange="updateEvent(${e.id},'name',this.value)">
+          ${Object.keys(EVENT_TYPES).map(k => `<option${k===e.name?' selected':''}>${k}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <div class="lbl">Type React → <code style="color:var(--ts-lite);font-size:0.72rem">${EVENT_TYPES[e.name]}</code></div>
+        <input type="text" value="${esc(e.handler)}" oninput="updateEvent(${e.id},'handler',this.value)" placeholder="handleClick" />
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:2px">
+        <button class="btn danger" style="padding:6px 10px" onclick="removeEvent(${e.id})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// CODE GENERATION
+// ============================================================
+function getPropType(p) {
+  if (p.type === 'Custom...') return p.enumVals || 'unknown';
+  return p.type;
+}
+
+function generate() {
+  const name = (document.getElementById('comp-name').value.trim() || 'MyComponent').replace(/\s+/g,'');
+  const hasChildren = document.getElementById('opt-children').checked;
+  const useFC = document.getElementById('opt-fc').checked;
+  const doExport = document.getElementById('opt-export').checked;
+
+  const allProps = [
+    ...props,
+    ...events.map(e => ({ id: 'e'+e.id, name: e.name, type: `(e: ${EVENT_TYPES[e.name]}) => void`, optional: true, defaultVal: '', enumVals: '' }))
+  ];
+  if (hasChildren) allProps.push({ id: 'children', name: 'children', type: 'React.ReactNode', optional: true, defaultVal: '', enumVals: '' });
+
+  // Interface
+  const interfaceLines = [`interface ${name}Props {`];
+  allProps.forEach(p => {
+    const t = getPropType(p);
+    interfaceLines.push(`  ${p.name}${p.optional ? '?' : ''}: ${t};`);
+  });
+  interfaceLines.push('}');
+
+  // Destructure with defaults
+  const destructure = allProps.map(p => {
+    if (p.defaultVal) return `${p.name} = ${p.defaultVal}`;
+    return p.name;
+  }).join(', ');
+
+  // Component
+  const compLines = [];
+  const exportKw = doExport ? 'export ' : '';
+  if (useFC) {
+    compLines.push(`${exportKw}const ${name}: React.FC<${name}Props> = ({`);
+    compLines.push(`  ${destructure}`);
+    compLines.push(`}) => {`);
+  } else {
+    compLines.push(`${exportKw}function ${name}({ ${destructure} }: ${name}Props) {`);
+  }
+  compLines.push(`  return (`);
+  compLines.push(`    <div>`);
+  if (hasChildren) {
+    compLines.push(`      {children}`);
+  } else {
+    const firstStrProp = allProps.find(p => getPropType(p) === 'string');
+    if (firstStrProp) compLines.push(`      <span>{${firstStrProp.name}}</span>`);
+  }
+  compLines.push(`    </div>`);
+  compLines.push(`  );`);
+  if (useFC) compLines.push(`};`);
+  else compLines.push(`}`);
+
+  // Usage example
+  const usageLines = [`// Usage :`];
+  usageLines.push(`<${name}`);
+  allProps.filter(p => !p.optional).forEach(p => {
+    const t = getPropType(p);
+    let ex = '';
+    if (t === 'string') ex = `"valeur"`;
+    else if (t === 'number') ex = `{42}`;
+    else if (t === 'boolean') ex = `{true}`;
+    else if (t === 'React.ReactNode') ex = `{<span>contenu</span>}`;
+    else if (t.startsWith('()')) ex = `{() => console.log('${p.name}')}`;
+    else if (t.startsWith('(e:')) ex = `{(e) => console.log(e)}`;
+    else if (t.endsWith('[]')) ex = `{[]}`;
+    else ex = `{/* ${t} */}`;
+    usageLines.push(`  ${p.name}=${ex}`);
+  });
+  allProps.filter(p => p.optional).slice(0, 2).forEach(p => {
+    usageLines.push(`  // ${p.name}?: ${getPropType(p)}`);
+  });
+  usageLines.push(`/>`);
+
+  // Full
+  const fullLines = [
+    `import React from 'react';`,
+    ``,
+    ...interfaceLines,
+    ``,
+    ...compLines,
+    ``,
+    ...usageLines
+  ];
+
+  // Syntax highlight
+  function hlCode(code) {
+    return code
+      .replace(/\b(import|from|export|const|function|return|interface|type|extends|implements|if|else|let|var|new|class)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(React|ReactNode|FC|MouseEvent|ChangeEvent|FormEvent|KeyboardEvent|FocusEvent|HTMLButtonElement|HTMLInputElement|HTMLDivElement|HTMLFormElement)\b/g, '<span class="rx">$1</span>')
+      .replace(/(\/\/.+)/g, '<span class="c">$1</span>')
+      .replace(/"([^"]*)"/g, '<span class="s">"$1"</span>')
+      .replace(/'([^']*)'/g, '<span class="s">\'$1\'</span>');
+  }
+
+  document.getElementById('out-interface').innerHTML = hlCode(interfaceLines.join('\n'));
+  document.getElementById('out-component').innerHTML = hlCode(compLines.join('\n'));
+  document.getElementById('out-usage').innerHTML = hlCode(usageLines.join('\n'));
+  document.getElementById('out-full').innerHTML = hlCode(fullLines.join('\n'));
+}
+
+// ============================================================
+// TAB SWITCH
+// ============================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ============================================================
+// COPY
+// ============================================================
+function copyTab(tab) {
+  const el = document.getElementById('out-' + tab);
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = el.previousElementSibling;
+    btn.textContent = 'Copié !';
+    setTimeout(() => btn.textContent = 'Copier', 1500);
+  });
+}
+
+// ============================================================
+// EXAMPLES
+// ============================================================
+const examples = {
+  button: {
+    name: 'Button', children: false, fc: true, exp: true,
+    props: [
+      { name: 'label', type: 'string', optional: false, defaultVal: '' },
+      { name: 'variant', type: "Custom...", optional: true, defaultVal: "'primary'", enumVals: "'primary' | 'secondary' | 'danger'" },
+      { name: 'disabled', type: 'boolean', optional: true, defaultVal: 'false' },
+    ],
+    events: [{ name: 'onClick', handler: 'handleClick' }]
+  },
+  card: {
+    name: 'Card', children: true, fc: true, exp: true,
+    props: [
+      { name: 'title', type: 'string', optional: false, defaultVal: '' },
+      { name: 'subtitle', type: 'string', optional: true, defaultVal: '' },
+      { name: 'imageUrl', type: 'string', optional: true, defaultVal: '' },
+    ],
+    events: []
+  },
+  input: {
+    name: 'TextInput', children: false, fc: true, exp: true,
+    props: [
+      { name: 'value', type: 'string', optional: false, defaultVal: '' },
+      { name: 'placeholder', type: 'string', optional: true, defaultVal: "''" },
+      { name: 'label', type: 'string', optional: true, defaultVal: '' },
+      { name: 'error', type: 'string', optional: true, defaultVal: '' },
+    ],
+    events: [{ name: 'onChange', handler: 'handleChange' }]
+  },
+  modal: {
+    name: 'Modal', children: true, fc: true, exp: true,
+    props: [
+      { name: 'isOpen', type: 'boolean', optional: false, defaultVal: '' },
+      { name: 'title', type: 'string', optional: true, defaultVal: '' },
+    ],
+    events: [{ name: 'onSubmit', handler: 'handleSubmit' }]
+  },
+  form: {
+    name: 'LoginForm', children: false, fc: false, exp: true,
+    props: [
+      { name: 'initialEmail', type: 'string', optional: true, defaultVal: "''" },
+    ],
+    events: [
+      { name: 'onSubmit', handler: 'handleSubmit' },
+      { name: 'onChange', handler: 'handleChange' }
+    ]
+  }
+};
+
+function loadExample(key) {
+  const ex = examples[key];
+  props = []; events = []; propId = 0; eventId = 0;
+  document.getElementById('comp-name').value = ex.name;
+  document.getElementById('opt-children').checked = ex.children;
+  document.getElementById('opt-fc').checked = ex.fc;
+  document.getElementById('opt-export').checked = ex.exp;
+  ex.props.forEach(p => addProp(p));
+  ex.events.forEach(e => addEvent(e));
+}
+
+function esc(s) { return (s||'').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+// INIT
+loadExample('button');
+</script>
+</body>
+</html>

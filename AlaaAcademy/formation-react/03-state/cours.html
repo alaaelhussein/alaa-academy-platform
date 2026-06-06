@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R03 — useState | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R03 — useState</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R03 — useState</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que le state ?</a>
+    <a href="#syntax" class="nav-link">2. Syntaxe useState</a>
+    <a href="#update" class="nav-link">3. Mise à jour du state</a>
+    <a href="#objects" class="nav-link">4. State objets/tableaux</a>
+    <a href="#derived" class="nav-link">5. State dérivé</a>
+    <a href="#lift" class="nav-link">6. Remonter le state</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R03" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="intro" class="section">
+      <h2>⚡ Qu'est-ce que le state ?</h2>
+      <p>Le <strong>state</strong> (état) est la mémoire locale d'un composant — il représente les données qui peuvent changer au fil du temps et qui déclenchent un re-rendu quand elles sont mises à jour.</p>
+      <ul>
+        <li><strong>Props</strong> — données passées depuis le parent (en lecture seule)</li>
+        <li><strong>State</strong> — données locales qui peuvent être modifiées par le composant lui-même</li>
+        <li>Quand le state change, React re-render le composant automatiquement</li>
+      </ul>
+      <div class="warn">⚠️ Ne jamais modifier le state directement : <code>count = count + 1</code> ne déclenche pas de re-render ! Toujours passer par le setter : <code>setCount(count + 1)</code>.</div>
+    </section>
+
+    <section id="syntax" class="section">
+      <h2>📝 Syntaxe — useState</h2>
+      <p><code>useState</code> retourne un tableau avec deux éléments : la valeur actuelle et la fonction pour la modifier.</p>
+      <pre><code class="language-jsx">import { useState } from 'react';
+
+function Compteur() {
+  // [valeurActuelle, fonctionMiseAJour] = useState(valeurInitiale)
+  const [count, setCount] = useState(0);
+  const [nom, setNom] = useState('');
+  const [actif, setActif] = useState(false);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;Compteur : {count}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setCount(count + 1)}&gt;Incrémenter&lt;/button&gt;
+
+      &lt;input value={nom} onChange={e =&gt; setNom(e.target.value)} /&gt;
+      &lt;p&gt;Bonjour {nom}&lt;/p&gt;
+
+      &lt;button onClick={() =&gt; setActif(!actif)}&gt;
+        {actif ? 'Désactiver' : 'Activer'}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+    </section>
+
+    <section id="update" class="section">
+      <h2>🔄 Mise à jour du state</h2>
+      <p>Deux façons de mettre à jour : <strong>valeur directe</strong> ou <strong>fonction updater</strong> (recommandée quand la nouvelle valeur dépend de l'ancienne).</p>
+      <pre><code class="language-jsx">function Compteur() {
+  const [count, setCount] = useState(0);
+
+  // ❌ Problème : stale closure — peut lire une ancienne valeur
+  function incrementerDirect() {
+    setCount(count + 1);
+    setCount(count + 1); // compte toujours comme 1, pas 2 !
+  }
+
+  // ✅ Correct : fonction updater — toujours basée sur la dernière valeur
+  function incrementerCorrect() {
+    setCount(prev => prev + 1);
+    setCount(prev => prev + 1); // compte correctement +2
+  }
+
+  // Mise à jour conditionnelle
+  function incrementerSiInferieur(max) {
+    setCount(prev => prev &lt; max ? prev + 1 : prev);
+  }
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{count}&lt;/p&gt;
+      &lt;button onClick={incrementerCorrect}&gt;+1&lt;/button&gt;
+      &lt;button onClick={() =&gt; setCount(0)}&gt;Reset&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ Utiliser la forme <code>setCount(prev =&gt; prev + 1)</code> dès que la nouvelle valeur dépend de l'ancienne — c'est toujours plus sûr.</div>
+    </section>
+
+    <section id="objects" class="section">
+      <h2>📦 State avec objets et tableaux</h2>
+      <p>Le state en React doit être traité comme <strong>immutable</strong> — ne jamais muter directement, toujours créer une nouvelle copie.</p>
+      <pre><code class="language-jsx">// State objet — toujours créer un nouvel objet
+const [utilisateur, setUtilisateur] = useState({ nom: '', age: 0 });
+
+// ❌ Mutation directe — ne PAS faire ça
+utilisateur.nom = 'Alice'; // React ne le détecte pas
+
+// ✅ Spread operator — crée un nouvel objet
+setUtilisateur({ ...utilisateur, nom: 'Alice' });
+
+// State tableau — toujours créer un nouveau tableau
+const [items, setItems] = useState([]);
+
+// Ajouter
+setItems(prev =&gt; [...prev, nouvelItem]);
+
+// Supprimer
+setItems(prev =&gt; prev.filter(item =&gt; item.id !== idASupprimer));
+
+// Modifier
+setItems(prev =&gt; prev.map(item =&gt;
+  item.id === idACibler ? { ...item, done: true } : item
+));
+</code></pre>
+    </section>
+
+    <section id="derived" class="section">
+      <h2>🧮 State dérivé</h2>
+      <p>Ne pas stocker dans le state ce qui peut être calculé depuis le state existant — utiliser des variables simples à la place.</p>
+      <pre><code class="language-jsx">function TodoList() {
+  const [todos, setTodos] = useState([
+    { id: 1, texte: 'Apprendre React', done: true },
+    { id: 2, texte: 'Créer un projet', done: false },
+  ]);
+
+  // ✅ State dérivé — calculé depuis todos (pas besoin de useState)
+  const total = todos.length;
+  const termines = todos.filter(t =&gt; t.done).length;
+  const progression = total &gt; 0 ? Math.round(termines / total * 100) : 0;
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{termines}/{total} — {progression}%&lt;/p&gt;
+      {/* liste des todos */}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ Règle : ne mettre dans le state que ce qui ne peut <em>pas</em> être calculé depuis du state déjà existant.</div>
+    </section>
+
+    <section id="lift" class="section">
+      <h2>⬆️ Remonter le state (Lifting State Up)</h2>
+      <p>Quand plusieurs composants doivent partager du state, on le déplace vers leur ancêtre commun le plus proche.</p>
+      <pre><code class="language-jsx">// ✅ Le state est dans le parent commun
+function App() {
+  const [temperature, setTemperature] = useState(22);
+
+  return (
+    &lt;div&gt;
+      {/* Les deux composants partagent le même state */}
+      &lt;Celsius temp={temperature} onChange={setTemperature} /&gt;
+      &lt;Fahrenheit temp={temperature * 9/5 + 32} /&gt;
+    &lt;/div&gt;
+  );
+}
+
+function Celsius({ temp, onChange }) {
+  return (
+    &lt;input
+      type="number"
+      value={temp}
+      onChange={e =&gt; onChange(Number(e.target.value))}
+    /&gt;
+  );
+}
+
+function Fahrenheit({ temp }) {
+  return &lt;p&gt;{temp.toFixed(1)} °F&lt;/p&gt;;
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R03</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Todo List</a>
+        <a href="../quiz/quiz.html?module=R03" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R03</a>
+        <a href="../04-effets/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : useEffect →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — R03 useState</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

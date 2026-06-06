@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TLS Config Analyzer â€” B05</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:1000px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+    @media(max-width:750px){.two-col{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:1rem;}
+    .cfg-section{margin-bottom:1.1rem;}
+    .cfg-section-title{font-size:0.78rem;font-weight:700;color:#fb923c;margin-bottom:0.6rem;}
+    .check-row{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.4rem;}
+    .check-row input[type=checkbox]{accent-color:#fb923c;width:15px;height:15px;}
+    .check-row label{font-size:0.82rem;color:#c9d1d9;cursor:pointer;}
+    .check-row select{background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#e6edf3;font-size:0.78rem;padding:0.25rem 0.5rem;}
+    .grade-display{text-align:center;padding:1.5rem;background:rgba(22,27,34,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:14px;margin-bottom:1.2rem;}
+    .grade-letter{font-size:4rem;font-weight:900;line-height:1;}
+    .grade-desc{font-size:0.82rem;color:#8b949e;margin-top:0.4rem;}
+    .score-bar-w{height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden;margin:0.8rem 0;}
+    .score-bar-f{height:100%;border-radius:5px;transition:width 0.5s ease;}
+    .output-box{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;font-family:'Consolas','Courier New',monospace;font-size:0.78rem;line-height:1.7;white-space:pre-wrap;min-height:200px;max-height:320px;overflow-y:auto;}
+    .out-comment{color:#8b949e;}
+    .out-key{color:#fb923c;}
+    .out-val{color:#a5d6ff;}
+    .issue-item{font-size:0.79rem;padding:0.35rem 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+    .issue-item:last-child{border-bottom:none;}
+    .issue-item.ok{color:#3fb950;}
+    .issue-item.warn{color:#e3b341;}
+    .issue-item.err{color:#f85149;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">ðŸ” TLS Config Analyzer</div>
+  <div class="page-sub">Configurez votre stack TLS et obtenez un score Qualys SSL Labs simulÃ© â€” B05</div>
+
+  <div class="grade-display">
+    <div class="grade-letter" id="grade-letter">F</div>
+    <div class="grade-desc">Score SSL Labs simulÃ©</div>
+    <div class="score-bar-w"><div class="score-bar-f" id="score-bar" style="width:0%"></div></div>
+    <div style="font-size:0.78rem;color:#8b949e;" id="score-pts">0 / 100 points</div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="panel">
+        <div class="panel-title">Configuration TLS</div>
+
+        <div class="cfg-section">
+          <div class="cfg-section-title">Versions TLS autorisÃ©es</div>
+          <div class="check-row"><input type="checkbox" id="ssl3" onchange="render()"><label for="ssl3">SSL 3.0 â›”</label></div>
+          <div class="check-row"><input type="checkbox" id="tls10" onchange="render()"><label for="tls10">TLS 1.0 â›”</label></div>
+          <div class="check-row"><input type="checkbox" id="tls11" onchange="render()"><label for="tls11">TLS 1.1 âš ï¸</label></div>
+          <div class="check-row"><input type="checkbox" id="tls12" onchange="render()" checked><label for="tls12">TLS 1.2 âœ“</label></div>
+          <div class="check-row"><input type="checkbox" id="tls13" onchange="render()" checked><label for="tls13">TLS 1.3 âœ“</label></div>
+        </div>
+
+        <div class="cfg-section">
+          <div class="cfg-section-title">Cipher Suites (TLS 1.2)</div>
+          <div class="check-row"><input type="checkbox" id="ecdhe_aes_gcm" onchange="render()" checked><label for="ecdhe_aes_gcm">ECDHE-RSA-AES256-GCM-SHA384 âœ“</label></div>
+          <div class="check-row"><input type="checkbox" id="ecdhe_chacha" onchange="render()"><label for="ecdhe_chacha">ECDHE-RSA-CHACHA20-POLY1305 âœ“</label></div>
+          <div class="check-row"><input type="checkbox" id="rsa_aes" onchange="render()"><label for="rsa_aes">RSA-AES128-CBC-SHA256 âš ï¸ (no FS)</label></div>
+          <div class="check-row"><input type="checkbox" id="rc4" onchange="render()"><label for="rc4">RC4-MD5 â›” (cassÃ©)</label></div>
+          <div class="check-row"><input type="checkbox" id="des" onchange="render()"><label for="des">DES-CBC3-SHA â›” (cassÃ©)</label></div>
+        </div>
+
+        <div class="cfg-section">
+          <div class="cfg-section-title">Options de sÃ©curitÃ©</div>
+          <div class="check-row"><input type="checkbox" id="hsts" onchange="render()"><label for="hsts">HSTS activÃ©</label></div>
+          <div class="check-row"><input type="checkbox" id="hsts_sub" onchange="render()"><label for="hsts_sub">HSTS includeSubDomains</label></div>
+          <div class="check-row"><input type="checkbox" id="hsts_pre" onchange="render()"><label for="hsts_pre">HSTS Preload</label></div>
+          <div class="check-row"><input type="checkbox" id="ocsp" onchange="render()"><label for="ocsp">OCSP Stapling</label></div>
+          <div class="check-row"><input type="checkbox" id="fs" onchange="render()" checked><label for="fs">Forward Secrecy (ECDHE)</label></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:1.2rem;">
+        <div class="panel-title">Config Nginx gÃ©nÃ©rÃ©e</div>
+        <div class="output-box" id="nginx-output"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">ProblÃ¨mes dÃ©tectÃ©s</div>
+        <div id="issues-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function g(id) { return document.getElementById(id); }
+  function c(id) { return g(id).checked; }
+
+  function render() {
+    const issues = [];
+    let pts = 0;
+
+    const ssl3 = c('ssl3'), tls10 = c('tls10'), tls11 = c('tls11');
+    const tls12 = c('tls12'), tls13 = c('tls13');
+    const rc4 = c('rc4'), des = c('des'), rsa_aes = c('rsa_aes');
+    const ecdhe = c('ecdhe_aes_gcm') || c('ecdhe_chacha');
+    const hsts = c('hsts'), hsts_sub = c('hsts_sub'), hsts_pre = c('hsts_pre');
+    const ocsp = c('ocsp'), fs = c('fs');
+
+    if (ssl3) { issues.push({ cls:'err', t:'â›” SSL 3.0 activÃ© â€” POODLE attack (-30pts)' }); }
+    else if (!ssl3 && !tls10 && !tls11) { pts += 5; }
+
+    if (tls10) { issues.push({ cls:'err', t:'â›” TLS 1.0 activÃ© â€” BEAST/CRIME (-20pts)' }); }
+    if (tls11) { issues.push({ cls:'warn', t:'âš ï¸ TLS 1.1 activÃ© â€” dÃ©prÃ©ciÃ© (-10pts)' }); }
+
+    if (tls12 && !ssl3 && !tls10) { pts += 15; issues.push({ cls:'ok', t:'âœ“ TLS 1.2 activÃ© avec versions faibles dÃ©sactivÃ©es' }); }
+    if (tls13) { pts += 20; issues.push({ cls:'ok', t:'âœ“ TLS 1.3 activÃ© (+20pts)' }); }
+    else { issues.push({ cls:'warn', t:'âš ï¸ TLS 1.3 non activÃ© (-20pts)' }); }
+
+    if (rc4) { issues.push({ cls:'err', t:'â›” RC4 activÃ© â€” cassÃ© depuis 2015 (-20pts)' }); pts = Math.max(0, pts-20); }
+    if (des) { issues.push({ cls:'err', t:'â›” 3DES/DES activÃ© â€” Sweet32 attack (-15pts)' }); pts = Math.max(0, pts-15); }
+    if (rsa_aes && !ecdhe) { issues.push({ cls:'warn', t:'âš ï¸ RSA key exchange sans Forward Secrecy (-10pts)' }); }
+    if (ecdhe) { pts += 15; issues.push({ cls:'ok', t:'âœ“ ECDHE cipher suites â€” Forward Secrecy assurÃ©e (+15pts)' }); }
+    else { issues.push({ cls:'err', t:'âœ— Aucun cipher ECDHE â€” pas de Forward Secrecy (-15pts)' }); }
+
+    if (hsts) {
+      pts += 10;
+      issues.push({ cls:'ok', t:'âœ“ HSTS activÃ© (+10pts)' });
+      if (hsts_sub) { pts += 5; issues.push({ cls:'ok', t:'âœ“ includeSubDomains (+5pts)' }); }
+      if (hsts_pre) { pts += 10; issues.push({ cls:'ok', t:'âœ“ HSTS Preload â€” protection maximale (+10pts)' }); }
+    } else {
+      issues.push({ cls:'err', t:'âœ— HSTS absent â€” SSL stripping possible (-15pts)' });
+    }
+
+    if (ocsp) { pts += 5; issues.push({ cls:'ok', t:'âœ“ OCSP Stapling activÃ© (+5pts)' }); }
+
+    pts = Math.min(100, Math.max(0, pts));
+    const grade = pts >= 95 ? 'A+' : pts >= 80 ? 'A' : pts >= 65 ? 'B' : pts >= 50 ? 'C' : pts >= 35 ? 'D' : 'F';
+    const color = pts >= 80 ? '#3fb950' : pts >= 50 ? '#e3b341' : '#f85149';
+
+    g('grade-letter').textContent = grade;
+    g('grade-letter').style.color = color;
+    g('score-bar').style.width = pts + '%';
+    g('score-bar').style.background = color;
+    g('score-pts').textContent = pts + ' / 100 points';
+    g('issues-list').innerHTML = issues.map(i => `<div class="issue-item ${i.cls}">${i.t}</div>`).join('');
+
+    // Generate Nginx config
+    const protocols = [tls12?'TLSv1.2':'', tls13?'TLSv1.3':''].filter(Boolean).join(' ') || '# Aucune version sÃ©curisÃ©e sÃ©lectionnÃ©e';
+    const ciphers = [c('ecdhe_aes_gcm')?'ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384':'', c('ecdhe_chacha')?'ECDHE-RSA-CHACHA20-POLY1305':'', rsa_aes?'RSA-AES128-CBC-SHA256':'', rc4?'RC4-MD5':'', des?'DES-CBC3-SHA':''].filter(Boolean).join(':') || 'ECDHE-RSA-AES256-GCM-SHA384';
+    const hstsVal = hsts ? `max-age=31536000${hsts_sub?'; includeSubDomains':''}${hsts_pre?'; preload':''}` : '';
+
+    g('nginx-output').innerHTML = [
+      `<span class="out-comment"># Nginx TLS Configuration</span>`,
+      `<span class="out-key">ssl_protocols</span> <span class="out-val">${protocols};</span>`,
+      `<span class="out-key">ssl_ciphers</span> <span class="out-val">${ciphers};</span>`,
+      `<span class="out-key">ssl_prefer_server_ciphers</span> <span class="out-val">off;</span>`,
+      hsts ? `<span class="out-key">add_header Strict-Transport-Security</span> <span class="out-val">"${hstsVal}";</span>` : `<span class="out-comment"># HSTS dÃ©sactivÃ©</span>`,
+      ocsp ? `<span class="out-key">ssl_stapling</span> <span class="out-val">on;</span>\n<span class="out-key">ssl_stapling_verify</span> <span class="out-val">on;</span>` : `<span class="out-comment"># OCSP Stapling dÃ©sactivÃ©</span>`,
+    ].join('\n');
+  }
+
+  render();
+</script>
+</body>
+</html>

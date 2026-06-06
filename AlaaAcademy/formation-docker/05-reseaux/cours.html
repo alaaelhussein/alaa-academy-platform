@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D05 — Réseaux Docker | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D05 — Réseaux Docker</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D05 — Réseaux</div>
+    <a href="#intro" class="nav-link">1. Architecture réseau</a>
+    <a href="#drivers" class="nav-link">2. Drivers réseau</a>
+    <a href="#bridge" class="nav-link">3. Bridge network</a>
+    <a href="#dns" class="nav-link">4. DNS inter-conteneurs</a>
+    <a href="#cmds" class="nav-link">5. Commandes réseau</a>
+    <a href="#isolation" class="nav-link">6. Isolation</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D05" class="nav-link" style="color:#79c0ff">→ QCM D05</a>
+  </nav>
+  <main class="content">
+
+    <section id="intro" class="section reveal">
+      <h2>1. Architecture réseau Docker</h2>
+      <p>Docker dispose de son propre sous-système réseau. Chaque conteneur possède une interface réseau virtuelle connectée à un <strong>réseau Docker</strong>.</p>
+      <pre><code><span class="cm"># Réseaux créés par défaut à l'installation</span>
+<span class="docker-cmd">docker network ls</span>
+<span class="cm">NETWORK ID     NAME      DRIVER    SCOPE</span>
+<span class="cm">abc123         bridge    bridge    local   ← réseau par défaut</span>
+<span class="cm">def456         host      host      local</span>
+<span class="cm">ghi789         none      null      local</span></code></pre>
+    </section>
+
+    <section id="drivers" class="section reveal">
+      <h2>2. Drivers réseau</h2>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Driver</th><th>Description</th><th>Cas d'usage</th></tr></thead>
+          <tbody>
+            <tr><td><code>bridge</code></td><td>Réseau virtuel privé sur l'hôte</td><td>Défaut — conteneurs isolés sur une même machine</td></tr>
+            <tr><td><code>host</code></td><td>Partage le réseau de l'hôte</td><td>Hautes performances, sans isolation réseau</td></tr>
+            <tr><td><code>none</code></td><td>Aucun réseau</td><td>Isolation complète, calcul offline</td></tr>
+            <tr><td><code>overlay</code></td><td>Réseau multi-hôtes (Docker Swarm)</td><td>Orchestration distribuée</td></tr>
+            <tr><td><code>macvlan</code></td><td>Adresse MAC propre sur le réseau physique</td><td>Accès réseau physique direct</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="bridge" class="section reveal">
+      <h2>3. Bridge network (réseau personnalisé)</h2>
+      <p>Créer un réseau bridge personnalisé au lieu d'utiliser le réseau <code>bridge</code> par défaut permet la <strong>résolution DNS par nom</strong> entre conteneurs.</p>
+      <pre><code><span class="cm"># Créer un réseau bridge</span>
+<span class="docker-cmd">docker network create</span> <span class="docker-arg">mon-reseau</span>
+
+<span class="cm"># Avec options</span>
+<span class="docker-cmd">docker network create</span> \
+  <span class="docker-flag">--driver</span> <span class="docker-arg">bridge</span> \
+  <span class="docker-flag">--subnet</span> <span class="docker-arg">172.20.0.0/16</span> \
+  <span class="docker-flag">--gateway</span> <span class="docker-arg">172.20.0.1</span> \
+  <span class="docker-arg">app-network</span>
+
+<span class="cm"># Connecter un conteneur au démarrage</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> \
+  <span class="docker-flag">--name</span> <span class="docker-arg">api</span> \
+  <span class="docker-flag">--network</span> <span class="docker-arg">app-network</span> \
+  <span class="docker-arg">monapi:latest</span>
+
+<span class="cm"># Connecter un conteneur existant</span>
+<span class="docker-cmd">docker network connect</span> <span class="docker-arg">app-network db-container</span>
+
+<span class="cm"># Déconnecter</span>
+<span class="docker-cmd">docker network disconnect</span> <span class="docker-arg">app-network db-container</span></code></pre>
+    </section>
+
+    <section id="dns" class="section reveal">
+      <h2>4. DNS inter-conteneurs</h2>
+      <p>Sur un réseau bridge personnalisé, les conteneurs se trouvent par leur <strong>nom</strong> (pas besoin de connaître l'IP) :</p>
+      <pre><code><span class="cm"># Créer réseau et deux conteneurs</span>
+<span class="docker-cmd">docker network create</span> <span class="docker-arg">app-net</span>
+
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">database</span> <span class="docker-flag">--network</span> <span class="docker-arg">app-net postgres</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">api</span>      <span class="docker-flag">--network</span> <span class="docker-arg">app-net</span> \
+  <span class="docker-flag">-e</span> <span class="docker-arg">DB_HOST=database</span> \   <span class="cm"># ← nom DNS = nom du conteneur !</span>
+  <span class="docker-arg">monapi</span>
+
+<span class="cm"># L'API peut pinguer la base avec son nom</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-arg">api ping database</span>   <span class="cm"># fonctionne !</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-arg">api ping 172.x.x.x</span>  <span class="cm"># aussi, mais non recommandé</span></code></pre>
+
+      <div class="tip">
+        <strong>Réseau bridge par défaut vs personnalisé :</strong> Sur le réseau <code>bridge</code> par défaut,
+        la résolution DNS par nom ne fonctionne PAS. Toujours créer un réseau personnalisé pour les projets.
+      </div>
+    </section>
+
+    <section id="cmds" class="section reveal">
+      <h2>5. Commandes réseau</h2>
+      <pre><code><span class="docker-cmd">docker network ls</span>                          <span class="cm"># Lister</span>
+<span class="docker-cmd">docker network inspect</span> <span class="docker-arg">app-net</span>            <span class="cm"># Détails JSON</span>
+<span class="docker-cmd">docker network create</span>  <span class="docker-arg">app-net</span>            <span class="cm"># Créer</span>
+<span class="docker-cmd">docker network rm</span>      <span class="docker-arg">app-net</span>            <span class="cm"># Supprimer</span>
+<span class="docker-cmd">docker network connect</span> <span class="docker-arg">app-net mon-conteneur</span>  <span class="cm"># Connecter</span>
+<span class="docker-cmd">docker network disconnect</span> <span class="docker-arg">app-net ct</span>     <span class="cm"># Déconnecter</span>
+<span class="docker-cmd">docker network prune</span>                       <span class="cm"># Supprimer inutilisés</span>
+
+<span class="cm"># Mode host : le conteneur partage le réseau de l'hôte</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--network</span> <span class="docker-arg">host nginx</span>
+
+<span class="cm"># Mode none : isolation totale</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--network</span> <span class="docker-arg">none monapp</span></code></pre>
+    </section>
+
+    <section id="isolation" class="section reveal">
+      <h2>6. Isolation et sécurité réseau</h2>
+      <pre><code><span class="cm"># Architecture typique à 3 tiers</span>
+<span class="docker-cmd">docker network create</span> <span class="docker-arg">frontend-net</span>  <span class="cm"># nginx ↔ api</span>
+<span class="docker-cmd">docker network create</span> <span class="docker-arg">backend-net</span>   <span class="cm"># api ↔ db</span>
+
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">nginx</span>    <span class="docker-flag">--network</span> <span class="docker-arg">frontend-net nginx</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">api</span>      <span class="docker-flag">--network</span> <span class="docker-arg">frontend-net monapi</span>
+<span class="docker-cmd">docker network connect</span> <span class="docker-arg">backend-net api</span>  <span class="cm"># api sur les 2 réseaux</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">db</span>       <span class="docker-flag">--network</span> <span class="docker-arg">backend-net postgres</span>
+
+<span class="cm"># nginx NE PEUT PAS atteindre db directement → isolation !</span></code></pre>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">D05 — Réseaux Docker &nbsp;·&nbsp;<a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;<a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;<a href="../quiz/quiz.html?module=D05">QCM →</a></footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Todo App — Module 03</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+      color: #f0c419;
+    }
+    .subtitle { color: #8b949e; font-size: 0.85rem; margin-bottom: 2rem; }
+
+    .app { width: 100%; max-width: 520px; }
+
+    .input-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .input-row input {
+      flex: 1;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      color: #e6edf3;
+      padding: 0.7rem 1rem;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .input-row input:focus { border-color: #f0c419; }
+    .input-row button {
+      background: #f0c419;
+      color: #0d1117;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .input-row button:hover { opacity: 0.85; }
+
+    .filtres {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .filtre-btn {
+      background: #21262d;
+      color: #8b949e;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .filtre-btn.actif {
+      background: #f0c419;
+      color: #0d1117;
+      border-color: #f0c419;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #8b949e;
+      margin-bottom: 0.8rem;
+    }
+
+    .todo-list { list-style: none; }
+
+    .todo-item {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: opacity 0.2s;
+    }
+    .todo-item.fait {
+      opacity: 0.45;
+    }
+    .todo-item.fait .todo-texte {
+      text-decoration: line-through;
+      color: #484f58;
+    }
+
+    .todo-check {
+      width: 20px; height: 20px;
+      accent-color: #3fb950;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .todo-texte {
+      flex: 1;
+      font-size: 0.95rem;
+    }
+    .todo-date {
+      font-size: 0.72rem;
+      color: #484f58;
+    }
+    .btn-suppr {
+      background: none;
+      border: none;
+      color: #f85149;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 0.2rem;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+    .btn-suppr:hover { opacity: 1; }
+
+    .vide {
+      text-align: center;
+      color: #484f58;
+      padding: 3rem 0;
+      font-size: 0.9rem;
+    }
+
+    .btn-tout-suppr {
+      background: none;
+      border: 1px solid #30363d;
+      color: #f85149;
+      border-radius: 6px;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .btn-tout-suppr:hover { background: #1a0f0f; }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>✅ Todo App</h1>
+  <p class="subtitle">Module 03 — map, filter, reduce, destructuring</p>
+
+  <div class="input-row">
+    <input type="text" id="inputTodo" placeholder="Nouvelle tâche..." maxlength="80">
+    <button onclick="ajouterTodo()">Ajouter</button>
+  </div>
+
+  <div class="filtres">
+    <button class="filtre-btn actif" onclick="setFiltre('tout', this)">Tout</button>
+    <button class="filtre-btn" onclick="setFiltre('actif', this)">Actives</button>
+    <button class="filtre-btn" onclick="setFiltre('fait', this)">Terminées</button>
+  </div>
+
+  <div class="stats">
+    <span id="stats-texte">0 tâche</span>
+    <button class="btn-tout-suppr" onclick="supprimerTerminees()">Vider terminées</button>
+  </div>
+
+  <ul class="todo-list" id="todoList"></ul>
+</div>
+
+<script>
+  // ÉTAPE 1 : état de l'application (tableau d'objets)
+  let todos = JSON.parse(localStorage.getItem('todos-mod03') || '[]');
+  let filtre = 'tout';
+  let nextId = todos.length > 0 ? Math.max(...todos.map(t => t.id)) + 1 : 1;
+
+  // ÉTAPE 2 : ajouter une tâche (push + spread pour créer un objet)
+  function ajouterTodo() {
+    const input = document.getElementById('inputTodo');
+    const texte = input.value.trim();
+    if (!texte) return;
+
+    // Objet todo avec spread possible (extensible facilement)
+    const nouvelleTache = {
+      id: nextId++,
+      texte,
+      fait: false,
+      date: new Date().toLocaleDateString('fr-FR'),
+    };
+
+    todos.push(nouvelleTache); // push !
+    input.value = '';
+    sauvegarder();
+    afficher();
+  }
+
+  // ÉTAPE 3 : cocher/décocher (find + mutation)
+  function toggleTodo(id) {
+    const todo = todos.find(t => t.id === id); // find !
+    if (todo) todo.fait = !todo.fait;
+    sauvegarder();
+    afficher();
+  }
+
+  // ÉTAPE 4 : supprimer (filter — ne garde PAS l'id)
+  function supprimerTodo(id) {
+    todos = todos.filter(t => t.id !== id); // filter !
+    sauvegarder();
+    afficher();
+  }
+
+  // ÉTAPE 5 : supprimer toutes les terminées (filter)
+  function supprimerTerminees() {
+    todos = todos.filter(t => !t.fait); // filter !
+    sauvegarder();
+    afficher();
+  }
+
+  // ÉTAPE 6 : changer le filtre
+  function setFiltre(valeur, btn) {
+    filtre = valeur;
+    document.querySelectorAll('.filtre-btn').forEach(b => b.classList.remove('actif'));
+    btn.classList.add('actif');
+    afficher();
+  }
+
+  // ÉTAPE 7 : afficher (map + filter + reduce !)
+  function afficher() {
+    // filter selon le filtre actif
+    const todosFiltres = todos.filter(t => {
+      if (filtre === 'actif') return !t.fait;
+      if (filtre === 'fait')  return t.fait;
+      return true; // 'tout'
+    });
+
+    // Statistiques avec reduce
+    const { total, faites } = todos.reduce((acc, t) => ({
+      total: acc.total + 1,
+      faites: acc.faites + (t.fait ? 1 : 0),
+    }), { total: 0, faites: 0 });
+
+    document.getElementById('stats-texte').textContent =
+      `${faites}/${total} tâche${total > 1 ? 's' : ''} terminée${faites > 1 ? 's' : ''}`;
+
+    const liste = document.getElementById('todoList');
+
+    if (todosFiltres.length === 0) {
+      liste.innerHTML = '<div class="vide">Aucune tâche ici.</div>';
+      return;
+    }
+
+    // map pour générer le HTML de chaque tâche
+    liste.innerHTML = todosFiltres
+      .map(({ id, texte, fait, date }) => `
+        <li class="todo-item ${fait ? 'fait' : ''}" data-todo-id="${id}">
+          <input type="checkbox" class="todo-check" ${fait ? 'checked' : ''}>
+          <span class="todo-texte">${htmlEscape(texte)}</span>
+          <span class="todo-date">${htmlEscape(date)}</span>
+          <button class="btn-suppr" data-suppr-id="${id}">✕</button>
+        </li>
+      `)
+      .join('');
+    // Handlers via addEventListener (pas d'onclick inline)
+    liste.querySelectorAll('.todo-check').forEach((cb, i) => {
+      cb.addEventListener('change', () => toggleTodo(todosFiltres[i].id));
+    });
+    liste.querySelectorAll('[data-suppr-id]').forEach(btn => {
+      btn.addEventListener('click', () => supprimerTodo(Number(btn.dataset.supprId)));
+    });
+  }
+
+  // ÉTAPE 8 : sauvegarder dans localStorage
+  function sauvegarder() {
+    localStorage.setItem('todos-mod03', JSON.stringify(todos));
+  }
+
+  // Entrée clavier
+  document.getElementById('inputTodo').addEventListener('keydown', e => {
+    if (e.key === 'Enter') ajouterTodo();
+  });
+
+  // Initialisation
+  afficher();
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

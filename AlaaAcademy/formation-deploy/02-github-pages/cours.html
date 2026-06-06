@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W02 — GitHub Pages</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W02 — GitHub Pages</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W02 — GitHub Pages</div>
+    <a href="#intro" class="nav-link">1. Présentation</a>
+    <a href="#types" class="nav-link">2. Types de sites</a>
+    <a href="#branch" class="nav-link">3. Déploiement depuis branche</a>
+    <a href="#actions" class="nav-link">4. GitHub Actions</a>
+    <a href="#domain" class="nav-link">5. Domaine personnalisé</a>
+    <a href="#limits" class="nav-link">6. Limitations</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W02</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W02" class="nav-link" style="color:#a78bfa">→ QCM W02</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W02</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">GitHub Pages</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">Hébergement statique gratuit depuis un dépôt GitHub avec déploiement automatique via Actions.</p>
+    </div>
+
+    <section class="section" id="intro">
+      <h2>🐙 1. Présentation de GitHub Pages</h2>
+      <p>GitHub Pages est un service d'hébergement <strong>gratuit</strong> intégré à GitHub. Il sert des fichiers statiques (HTML, CSS, JS) directement depuis un dépôt Git.</p>
+      <ul>
+        <li>Gratuit pour les dépôts publics et privés</li>
+        <li>URL automatique : <code>username.github.io/repo</code></li>
+        <li>SSL/HTTPS automatique</li>
+        <li>Support des domaines personnalisés</li>
+        <li>Intégration native avec GitHub Actions</li>
+      </ul>
+      <div class="tip">GitHub Pages est idéal pour : portfolios, documentation, sites de projets open source, blogs statiques (Jekyll, Hugo).</div>
+    </section>
+
+    <section class="section" id="types">
+      <h2>📄 2. Types de sites</h2>
+      <table>
+        <thead><tr><th>Type</th><th>URL</th><th>Dépôt</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Site utilisateur</strong></td><td><code>username.github.io</code></td><td><code>username/username.github.io</code></td></tr>
+          <tr><td><strong>Site organisation</strong></td><td><code>orgname.github.io</code></td><td><code>orgname/orgname.github.io</code></td></tr>
+          <tr><td><strong>Site de projet</strong></td><td><code>username.github.io/repo</code></td><td>n'importe quel dépôt</td></tr>
+        </tbody>
+      </table>
+      <div class="info">Pour les sites de projet, configurez <code>"homepage": "https://username.github.io/repo"</code> dans <code>package.json</code> pour que les assets se chargent correctement.</div>
+    </section>
+
+    <section class="section" id="branch">
+      <h2>🌿 3. Déploiement depuis une branche</h2>
+      <p>GitHub Pages peut servir depuis :</p>
+      <ul>
+        <li>La branche <code>gh-pages</code> (racine)</li>
+        <li>La branche <code>main</code>, dossier <code>/docs</code></li>
+        <li>La branche <code>main</code>, racine (pour les sites statiques simples)</li>
+      </ul>
+      <pre><code><span class="deploy-comment"># Installer gh-pages localement</span>
+<span class="deploy-cmd">npm install -D gh-pages</span>
+
+<span class="deploy-comment"># package.json</span>
+{
+  <span class="yaml-key">"homepage"</span>: <span class="str">"https://username.github.io/mon-app"</span>,
+  <span class="yaml-key">"scripts"</span>: {
+    <span class="yaml-key">"predeploy"</span>: <span class="str">"npm run build"</span>,
+    <span class="yaml-key">"deploy"</span>: <span class="str">"gh-pages -d dist"</span>
+  }
+}
+
+<span class="deploy-comment"># Déployer</span>
+<span class="deploy-cmd">npm run deploy</span></code></pre>
+    </section>
+
+    <section class="section" id="actions">
+      <h2>⚡ 4. GitHub Actions pour déploiement automatique</h2>
+      <p>Créez <code>.github/workflows/deploy.yml</code> pour déployer automatiquement à chaque push.</p>
+      <pre><code><span class="yaml-key">name</span>: <span class="yaml-str">Deploy to GitHub Pages</span>
+
+<span class="yaml-key">on</span>:
+  <span class="yaml-key">push</span>:
+    <span class="yaml-key">branches</span>: [<span class="yaml-str">main</span>]
+
+<span class="yaml-key">permissions</span>:
+  <span class="yaml-key">contents</span>: <span class="yaml-str">read</span>
+  <span class="yaml-key">pages</span>: <span class="yaml-str">write</span>
+  <span class="yaml-key">id-token</span>: <span class="yaml-str">write</span>
+
+<span class="yaml-key">jobs</span>:
+  <span class="yaml-key">build</span>:
+    <span class="yaml-key">runs-on</span>: <span class="yaml-str">ubuntu-latest</span>
+    <span class="yaml-key">steps</span>:
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/checkout@v4</span>
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/setup-node@v4</span>
+        <span class="yaml-key">with</span>:
+          <span class="yaml-key">node-version</span>: <span class="yaml-val">20</span>
+          <span class="yaml-key">cache</span>: <span class="yaml-str">npm</span>
+      - <span class="yaml-key">run</span>: <span class="yaml-str">npm ci</span>
+      - <span class="yaml-key">run</span>: <span class="yaml-str">npm run build</span>
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/upload-pages-artifact@v3</span>
+        <span class="yaml-key">with</span>:
+          <span class="yaml-key">path</span>: <span class="yaml-str">dist/</span>
+
+  <span class="yaml-key">deploy</span>:
+    <span class="yaml-key">needs</span>: <span class="yaml-str">build</span>
+    <span class="yaml-key">runs-on</span>: <span class="yaml-str">ubuntu-latest</span>
+    <span class="yaml-key">environment</span>:
+      <span class="yaml-key">name</span>: <span class="yaml-str">github-pages</span>
+      <span class="yaml-key">url</span>: <span class="yaml-str">${{ steps.deployment.outputs.page_url }}</span>
+    <span class="yaml-key">steps</span>:
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/deploy-pages@v4</span>
+        <span class="yaml-key">id</span>: <span class="yaml-str">deployment</span></code></pre>
+      <div class="tip"><code>actions/setup-node@v4</code> avec <code>cache: npm</code> met automatiquement en cache <code>~/.npm</code> entre les runs. Les builds suivants sont bien plus rapides.</div>
+    </section>
+
+    <section class="section" id="domain">
+      <h2>🌐 5. Domaine personnalisé</h2>
+      <p>Pour utiliser <code>monsite.fr</code> au lieu de <code>username.github.io/repo</code> :</p>
+      <ol>
+        <li>Créez un fichier <code>CNAME</code> à la racine du site avec votre domaine</li>
+        <li>Configurez les enregistrements DNS chez votre registrar</li>
+        <li>Activez HTTPS dans Settings → Pages</li>
+      </ol>
+      <pre><code><span class="deploy-comment"># Fichier CNAME (à la racine du dossier dist/)</span>
+monsite.fr
+
+<span class="deploy-comment"># DNS à configurer chez Hostinger/OVH/Namecheap</span>
+<span class="deploy-comment"># Enregistrements A (4 IPs GitHub Pages)</span>
+A  @  185.199.108.153
+A  @  185.199.109.153
+A  @  185.199.110.153
+A  @  185.199.111.153
+
+<span class="deploy-comment"># Enregistrement CNAME pour www</span>
+CNAME  www  username.github.io</code></pre>
+    </section>
+
+    <section class="section" id="limits">
+      <h2>⚠️ 6. Limitations</h2>
+      <ul>
+        <li>Sites <strong>statiques uniquement</strong> — pas de backend Node.js</li>
+        <li>Taille du dépôt : 1 GB max</li>
+        <li>Bande passante : 100 GB/mois</li>
+        <li>Builds : 10 builds/heure</li>
+        <li>Pas de traitement côté serveur, pas de base de données</li>
+      </ul>
+      <div class="info">Pour une app avec backend, combinez GitHub Pages (frontend) + Railway/Render (API Node.js) ou utilisez Vercel/Netlify qui supportent les serverless functions.</div>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W02</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../03-netlify/cours.html" class="btn btn-ghost">W03 : Netlify →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W02 GitHub Pages &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W02">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

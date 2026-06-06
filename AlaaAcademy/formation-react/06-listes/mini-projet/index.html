@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R06 — Mini-projet : Product Catalog | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    header { max-width: 960px; margin: 0 auto 2rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    #root { max-width: 960px; margin: 0 auto; }
+    footer { max-width: 960px; margin: 2rem auto 0; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../cours.html" class="back-link">← R06 Cours</a>
+  <h1>⚛️ Mini-projet — Product Catalog</h1>
+</header>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger le projet (.html)</button></div>
+<footer>Formation React — R06 Listes &amp; Keys — Mini-projet Product Catalog</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState } = React;
+
+const PRODUITS = [
+  { id:1, nom:'React Mastery',    cat:'Formation',  prix:49,  note:4.8, dispo:true,  icone:'⚛️' },
+  { id:2, nom:'Vue Deep Dive',    cat:'Formation',  prix:39,  note:4.6, dispo:true,  icone:'💚' },
+  { id:3, nom:'Node.js Pro',      cat:'Formation',  prix:45,  note:4.7, dispo:true,  icone:'🟢' },
+  { id:4, nom:'Clavier mécanique',cat:'Matériel',   prix:120, note:4.5, dispo:false, icone:'⌨️' },
+  { id:5, nom:'Écran 4K 27"',     cat:'Matériel',   prix:350, note:4.9, dispo:true,  icone:'🖥️' },
+  { id:6, nom:'TypeScript Guide', cat:'Formation',  prix:35,  note:4.7, dispo:true,  icone:'🔷' },
+  { id:7, nom:'Casque audio',     cat:'Matériel',   prix:85,  note:4.3, dispo:true,  icone:'🎧' },
+  { id:8, nom:'Docker Basics',    cat:'Formation',  prix:29,  note:4.4, dispo:false, icone:'🐳' },
+];
+
+function Etoiles({ note }) {
+  const plein = Math.floor(note);
+  const demi = note - plein >= 0.5;
+  return (
+    <span style={{ color: '#f0c419', fontSize: '0.8rem' }}>
+      {'★'.repeat(plein)}{demi ? '½' : ''}{'☆'.repeat(5 - plein - (demi ? 1 : 0))} {note}
+    </span>
+  );
+}
+
+function ProduitCard({ produit, dansPanier, onAjouter }) {
+  return (
+    <div style={{
+      background: 'rgba(22,27,34,0.85)',
+      border: '1px solid ' + (dansPanier ? 'rgba(97,218,251,0.4)' : 'rgba(255,255,255,0.08)'),
+      borderRadius: '14px', padding: '1.2rem',
+      display: 'flex', flexDirection: 'column', gap: '0.6rem',
+      opacity: produit.dispo ? 1 : 0.5, transition: 'all 0.2s'
+    }}>
+      <div style={{ fontSize: '2rem', textAlign: 'center' }}>{produit.icone}</div>
+      <div style={{ fontWeight: '700', fontSize: '0.92rem', textAlign: 'center' }}>{produit.nom}</div>
+      <Etoiles note={produit.note} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#61dafb' }}>{produit.prix}€</span>
+        <span style={{ fontSize: '0.7rem', color: produit.dispo ? '#3fb950' : '#f85149' }}>
+          {produit.dispo ? '✅ Dispo' : '❌ Rupture'}
+        </span>
+      </div>
+      <button onClick={() => onAjouter(produit.id)} disabled={!produit.dispo || dansPanier} style={{
+        padding: '0.45rem', borderRadius: '8px', border: 'none', cursor: produit.dispo && !dansPanier ? 'pointer' : 'not-allowed',
+        background: dansPanier ? 'rgba(63,185,80,0.15)' : produit.dispo ? 'rgba(97,218,251,0.12)' : 'rgba(255,255,255,0.04)',
+        color: dansPanier ? '#3fb950' : produit.dispo ? '#61dafb' : '#555',
+        border: '1px solid ' + (dansPanier ? 'rgba(63,185,80,0.3)' : produit.dispo ? 'rgba(97,218,251,0.25)' : 'rgba(255,255,255,0.08)'),
+        fontSize: '0.82rem', fontWeight: '700', transition: 'all 0.15s'
+      }}>
+        {dansPanier ? '✓ Dans le panier' : '+ Ajouter'}
+      </button>
+    </div>
+  );
+}
+
+function App() {
+  const [recherche, setRecherche] = useState('');
+  const [categorie, setCategorie] = useState('Tous');
+  const [tri, setTri] = useState('pertinence');
+  const [dispoSeulement, setDispoSeulement] = useState(false);
+  const [panier, setPanier] = useState([]);
+
+  const resultats = [...PRODUITS]
+    .filter(p => p.nom.toLowerCase().includes(recherche.toLowerCase()))
+    .filter(p => categorie === 'Tous' || p.cat === categorie)
+    .filter(p => !dispoSeulement || p.dispo)
+    .sort((a, b) => {
+      if (tri === 'prix-asc') return a.prix - b.prix;
+      if (tri === 'prix-desc') return b.prix - a.prix;
+      if (tri === 'note') return b.note - a.note;
+      return 0;
+    });
+
+  function ajouter(id) {
+    if (!panier.includes(id)) setPanier(prev => [...prev, id]);
+  }
+
+  const totalPanier = panier.reduce((acc, id) => {
+    const p = PRODUITS.find(pr => pr.id === id);
+    return acc + (p ? p.prix : 0);
+  }, 0);
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <h2 style={{ fontWeight: '700' }}>🛍️ Catalogue</h2>
+        <div style={{ background: 'rgba(97,218,251,0.1)', border: '1px solid rgba(97,218,251,0.25)', borderRadius: '10px', padding: '0.5rem 1rem', fontSize: '0.85rem', color: '#61dafb' }}>
+          🛒 {panier.length} article(s) — {totalPanier}€
+          {panier.length > 0 && <button onClick={() => setPanier([])} style={{ marginLeft: '0.75rem', background: 'none', border: 'none', color: '#f85149', cursor: 'pointer', fontSize: '0.8rem' }}>Vider</button>}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'center' }}>
+        <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="🔍 Rechercher..." style={{ flex: 1, minWidth: '180px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem 0.75rem' }} />
+        <select value={categorie} onChange={e => setCategorie(e.target.value)} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem 0.75rem' }}>
+          {['Tous','Formation','Matériel'].map(c => <option key={c}>{c}</option>)}
+        </select>
+        <select value={tri} onChange={e => setTri(e.target.value)} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem 0.75rem' }}>
+          <option value="pertinence">Pertinence</option>
+          <option value="prix-asc">Prix ↑</option>
+          <option value="prix-desc">Prix ↓</option>
+          <option value="note">Note ↓</option>
+        </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#8b949e', cursor: 'pointer' }}>
+          <input type="checkbox" checked={dispoSeulement} onChange={e => setDispoSeulement(e.target.checked)} style={{ accentColor: '#61dafb' }} />
+          Disponibles
+        </label>
+      </div>
+
+      <p style={{ color: '#8b949e', fontSize: '0.8rem', marginBottom: '1rem' }}>{resultats.length} produit(s)</p>
+
+      {resultats.length === 0
+        ? <p style={{ textAlign: 'center', color: '#555', padding: '2rem' }}>Aucun produit trouvé</p>
+        : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '1rem' }}>
+            {resultats.map(p => (
+              <ProduitCard key={p.id} produit={p} dansPanier={panier.includes(p.id)} onAjouter={ajouter} />
+            ))}
+          </div>
+      }
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r06-product-catalog.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

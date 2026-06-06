@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>QCM — Formation MySQL &amp; SQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    .page-header { margin-bottom: 2.5rem; }
+    .page-header h1 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 700; color: #00758f; margin-bottom: 0.3rem; }
+    .page-header p { color: #8b949e; font-size: 0.88rem; }
+
+    .stats-global {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: rgba(22,27,34,0.70);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .stat-card .val { font-size: 1.8rem; font-weight: 700; color: #00758f; display: block; }
+    .stat-card .lbl { font-size: 0.75rem; color: #8b949e; }
+
+    .prog-globale { margin-bottom: 2.5rem; }
+    .prog-label { font-size: 0.8rem; color: #8b949e; margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+    .prog-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #00758f, #00b4d8); transition: width 0.6s ease; }
+
+    .section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #8b949e; margin: 2rem 0 1rem; }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .quiz-card {
+      background: rgba(22,27,34,0.70);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      transition: transform 0.2s, border-color 0.2s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .quiz-card:hover { transform: translateY(-3px); border-color: rgba(0,117,143,0.40); }
+
+    .quiz-card-top { display: flex; align-items: center; gap: 0.7rem; }
+    .quiz-emoji { font-size: 1.6rem; line-height: 1; }
+    .quiz-titre { font-weight: 600; font-size: 0.92rem; }
+    .quiz-module-num { font-size: 0.72rem; color: #8b949e; }
+
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 700;
+      width: fit-content;
+    }
+    .score-badge.passe  { background: rgba(63,185,80,0.15);  color: #3fb950; border: 1px solid rgba(63,185,80,0.3); }
+    .score-badge.echec  { background: rgba(248,81,73,0.15);  color: #f85149; border: 1px solid rgba(248,81,73,0.3); }
+    .score-badge.vierge { background: rgba(255,255,255,0.05); color: #8b949e; border: 1px solid rgba(255,255,255,0.08); }
+
+    .btn-start {
+      display: block;
+      text-align: center;
+      padding: 0.55rem;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.2s;
+      margin-top: auto;
+    }
+    .btn-start:hover { opacity: 0.85; }
+
+    .quiz-card.final-card {
+      border-color: rgba(0,117,143,0.30);
+      background: rgba(0,117,143,0.05);
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .quiz-card.final-card .quiz-emoji { font-size: 2.2rem; }
+    .quiz-card.final-card .quiz-titre { font-size: 1.05rem; }
+    .quiz-card.final-card .btn-start { min-width: 140px; }
+
+    @media (max-width: 600px) {
+      .stats-global { grid-template-columns: 1fr 1fr; }
+      .quiz-card.final-card { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header class="page-header">
+    <a href="../index.html" class="back-link">← Accueil MySQL</a>
+    <h1>🧠 QCM — MySQL &amp; SQL</h1>
+    <p>8 quiz par module (10 questions chacun) + 1 QCM final (10 questions)</p>
+  </header>
+
+  <div class="stats-global">
+    <div class="stat-card"><span class="val" id="stat-valides">0</span><span class="lbl">Quiz validés (≥ 80%)</span></div>
+    <div class="stat-card"><span class="val" id="stat-tentes">0</span><span class="lbl">Quiz tentés</span></div>
+    <div class="stat-card"><span class="val" id="stat-score">—</span><span class="lbl">Meilleur score</span></div>
+  </div>
+
+  <div class="prog-globale">
+    <div class="prog-label">
+      <span>Progression globale</span>
+      <span id="prog-texte">0 / 9 validés</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-title">Modules fondamentaux (SQL01–SQL04)</div>
+  <div class="quiz-grid" id="grid-fondamentaux"></div>
+
+  <div class="section-title">Modules avancés (SQL05–SQL08)</div>
+  <div class="quiz-grid" id="grid-intermediaires"></div>
+
+  <div class="section-title">QCM Final</div>
+  <div id="grid-final"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="../shared.js" defer></script>
+<script>
+  function esc(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  var MODULES_FONDAMENTAUX   = ['SQL01','SQL02','SQL03','SQL04'];
+  var MODULES_INTERMEDIAIRES = ['SQL05','SQL06','SQL07','SQL08'];
+
+  function lireResultat(moduleId) {
+    try {
+      var raw = localStorage.getItem('mysql-quiz-result-' + moduleId);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function rendreCarte(moduleId) {
+    var data = QUIZ_DATA_SQL[moduleId];
+    var resultat = lireResultat(moduleId);
+    var isFinal = moduleId === 'SQLFINAL';
+    var total = data.questions.length;
+
+    var badgeHtml = '';
+    if (resultat) {
+      var pct = Math.round(resultat.score / resultat.total * 100);
+      badgeHtml = resultat.passe
+        ? '<span class="score-badge passe">✓ ' + resultat.score + '/' + resultat.total + ' — ' + pct + '%</span>'
+        : '<span class="score-badge echec">✗ ' + resultat.score + '/' + resultat.total + ' — ' + pct + '%</span>';
+    } else {
+      badgeHtml = '<span class="score-badge vierge">Non tenté</span>';
+    }
+
+    var couleurBtn = data.couleur;
+    var numLabel = isFinal ? 'Tous les modules' : 'Module ' + esc(moduleId);
+    var lienCours = data.module ? '../' + esc(data.module) + '/cours.html' : '#';
+
+    return '<div class="quiz-card ' + (isFinal ? 'final-card' : '') + '">' +
+      '<div class="quiz-card-top">' +
+        '<span class="quiz-emoji">' + esc(data.emoji) + '</span>' +
+        '<div>' +
+          '<div class="quiz-titre">' + esc(data.titre) + '</div>' +
+          '<div class="quiz-module-num">' + numLabel + ' — ' + total + ' questions</div>' +
+        '</div>' +
+      '</div>' +
+      badgeHtml +
+      '<a href="quiz.html?module=' + esc(moduleId) + '" class="btn-start" style="background:' + couleurBtn + '22;color:' + couleurBtn + ';border:1px solid ' + couleurBtn + '44;">' +
+        (resultat ? '🔁 Retenter' : '▶ Commencer') +
+      '</a>' +
+    '</div>';
+  }
+
+  function calculerStats() {
+    var allIds = MODULES_FONDAMENTAUX.concat(MODULES_INTERMEDIAIRES).concat(['SQLFINAL']);
+    var valides = 0, tentes = 0, meilleurPct = 0;
+
+    allIds.forEach(function(id) {
+      var r = lireResultat(id);
+      if (r) {
+        tentes++;
+        if (r.passe) valides++;
+        var pct = Math.round(r.score / r.total * 100);
+        if (pct > meilleurPct) meilleurPct = pct;
+      }
+    });
+
+    document.getElementById('stat-valides').textContent = valides;
+    document.getElementById('stat-tentes').textContent = tentes;
+    document.getElementById('stat-score').textContent = tentes > 0 ? meilleurPct + '%' : '—';
+    document.getElementById('prog-texte').textContent = valides + ' / 9 validés';
+    document.getElementById('prog-fill').style.width = Math.round(valides / 9 * 100) + '%';
+  }
+
+  function render() {
+    document.getElementById('grid-fondamentaux').innerHTML =
+      MODULES_FONDAMENTAUX.map(rendreCarte).join('');
+    document.getElementById('grid-intermediaires').innerHTML =
+      MODULES_INTERMEDIAIRES.map(rendreCarte).join('');
+    document.getElementById('grid-final').innerHTML = rendreCarte('SQLFINAL');
+    calculerStats();
+  }
+
+  render();
+</script>
+<script src="../../js/quiz-lock.js" defer></script>
+</body>
+</html>

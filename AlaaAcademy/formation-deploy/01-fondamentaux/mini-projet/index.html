@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W01 Mini-projet — Simulateur Pipeline Build → Deploy</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .container{max-width:860px;margin:0 auto;padding:2rem 1.4rem 4rem;}
+    h1{font-size:1.5rem;font-weight:800;margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:2rem;}
+
+    .config-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;}
+    .config-group{display:flex;flex-direction:column;gap:0.4rem;flex:1;min-width:160px;}
+    .config-group label{font-size:0.78rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+    .config-group select,.config-group input{background:rgba(22,27,34,0.8);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.5rem 0.8rem;color:#e6edf3;font-size:0.86rem;outline:none;}
+    .config-group select:focus,.config-group input:focus{border-color:rgba(139,92,246,0.4);}
+
+    .btn-run{background:linear-gradient(90deg,#6d28d9,#8b5cf6);color:#fff;border:none;border-radius:10px;padding:0.65rem 1.6rem;font-size:0.92rem;font-weight:700;cursor:pointer;transition:all 0.2s;margin-bottom:2rem;}
+    .btn-run:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(139,92,246,0.45);}
+    .btn-run:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+    .pipeline{display:flex;align-items:center;gap:0;margin-bottom:2rem;flex-wrap:wrap;}
+    .step-wrapper{display:flex;align-items:center;flex:1;min-width:140px;}
+    .step{flex:1;background:rgba(22,27,34,0.7);border:2px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;text-align:center;transition:all 0.3s;position:relative;}
+    .step.active{border-color:rgba(139,92,246,0.6);box-shadow:0 0 20px rgba(139,92,246,0.2);}
+    .step.done{border-color:rgba(63,185,80,0.5);}
+    .step.error{border-color:rgba(248,81,73,0.5);}
+    .step-icon{font-size:1.5rem;margin-bottom:0.3rem;}
+    .step-name{font-size:0.8rem;font-weight:700;color:#8b949e;}
+    .step-status{font-size:0.72rem;margin-top:0.3rem;min-height:1em;}
+    .step.active .step-status{color:#a78bfa;}
+    .step.done .step-status{color:#3fb950;}
+    .step.error .step-status{color:#f85149;}
+    .arrow{font-size:1.2rem;color:#484f58;margin:0 0.3rem;flex-shrink:0;}
+
+    .log-terminal{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;font-family:'Consolas',monospace;font-size:0.82rem;line-height:1.7;min-height:200px;max-height:320px;overflow-y:auto;}
+    .log-line{margin-bottom:0.1rem;}
+    .log-ok{color:#3fb950;}
+    .log-info{color:#79c0ff;}
+    .log-warn{color:#f0c419;}
+    .log-err{color:#f85149;}
+    .log-dim{color:#484f58;}
+
+    .result-box{display:none;background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.3);border-radius:12px;padding:1.2rem 1.4rem;margin-top:1.5rem;}
+    .result-box.show{display:block;}
+    .result-url{font-family:'Consolas',monospace;font-size:0.9rem;color:#a78bfa;background:rgba(139,92,246,0.1);padding:0.5rem 0.8rem;border-radius:6px;display:inline-block;margin-top:0.5rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W01 Mini-projet — Pipeline Build → Deploy</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W01</a>
+</header>
+<div class="container">
+  <h1>🔄 Simulateur de Pipeline Build → Deploy</h1>
+  <p class="subtitle">Configurez votre projet et simulez les étapes d'un déploiement réel.</p>
+
+  <div class="config-row">
+    <div class="config-group">
+      <label>Plateforme cible</label>
+      <select id="platform">
+        <option value="vercel">▲ Vercel</option>
+        <option value="netlify">🌿 Netlify</option>
+        <option value="ghpages">🐙 GitHub Pages</option>
+        <option value="hostinger">🏠 Hostinger VPS</option>
+      </select>
+    </div>
+    <div class="config-group">
+      <label>Framework</label>
+      <select id="framework">
+        <option value="vite">Vite + React</option>
+        <option value="nextjs">Next.js</option>
+        <option value="vue">Vue 3</option>
+        <option value="astro">Astro</option>
+      </select>
+    </div>
+    <div class="config-group">
+      <label>Nom du projet</label>
+      <input type="text" id="project-name" value="mon-app" placeholder="mon-app">
+    </div>
+  </div>
+
+  <button class="btn-run" id="btn-run" onclick="lancerPipeline()">▶ Lancer le pipeline</button>
+
+  <div class="pipeline" id="pipeline">
+    <div class="step-wrapper"><div class="step" id="step-source"><div class="step-icon">📁</div><div class="step-name">Source</div><div class="step-status" id="st-source">En attente</div></div><span class="arrow">→</span></div>
+    <div class="step-wrapper"><div class="step" id="step-install"><div class="step-icon">📦</div><div class="step-name">Install</div><div class="step-status" id="st-install">En attente</div></div><span class="arrow">→</span></div>
+    <div class="step-wrapper"><div class="step" id="step-build"><div class="step-icon">⚙️</div><div class="step-name">Build</div><div class="step-status" id="st-build">En attente</div></div><span class="arrow">→</span></div>
+    <div class="step-wrapper"><div class="step" id="step-test"><div class="step-icon">🧪</div><div class="step-name">Test</div><div class="step-status" id="st-test">En attente</div></div><span class="arrow">→</span></div>
+    <div class="step-wrapper" style="flex:1;min-width:140px;"><div class="step" id="step-deploy"><div class="step-icon">🚀</div><div class="step-name">Deploy</div><div class="step-status" id="st-deploy">En attente</div></div></div>
+  </div>
+
+  <div class="log-terminal" id="log-terminal">
+    <div class="log-dim">→ Configurez votre projet et cliquez sur "Lancer le pipeline"</div>
+  </div>
+
+  <div class="result-box" id="result-box">
+    <div style="font-weight:700;color:#3fb950;font-size:1rem;">✅ Déploiement réussi !</div>
+    <div style="font-size:0.85rem;color:#8b949e;margin-top:0.4rem;">Temps total : <span id="result-time">-</span> · Build size : <span id="result-size">-</span></div>
+    <div style="margin-top:0.8rem;font-size:0.84rem;">URL de production :</div>
+    <div class="result-url" id="result-url">-</div>
+  </div>
+</div>
+
+<script>
+const LOGS = {
+  source: [
+    ['info','$ git checkout main'],
+    ['ok','✓ Branche main — commit abc1234'],
+    ['info','$ git status'],
+    ['ok','✓ Working tree clean'],
+  ],
+  install: (fw) => [
+    ['info','$ npm ci'],
+    ['dim','npm WARN deprecated ...'],
+    ['ok','✓ added 342 packages'],
+    ['ok','✓ node_modules prêt'],
+  ],
+  build: (fw) => {
+    const cmds = { vite:'vite build', nextjs:'next build', vue:'vite build', astro:'astro build' };
+    return [
+      ['info',`$ npm run build  →  ${cmds[fw]||'npm run build'}`],
+      ['dim','  transforming...'],
+      ['dim','  ✓ 142 modules transformed'],
+      ['ok','  dist/index.html                  0.45 kB'],
+      ['ok','  dist/assets/index-BIjJHixL.js  143.50 kB'],
+      ['ok','  dist/assets/index-DLJzTtWa.css    8.22 kB'],
+      ['ok','✓ Build terminé en 4.2s'],
+    ];
+  },
+  test: [
+    ['info','$ npm test'],
+    ['ok','✓ Test Suite — 12 tests passés'],
+    ['ok','✓ Coverage 87%'],
+  ],
+  deploy: (platform, name) => {
+    const cmds = {
+      vercel: [`$ npx vercel --prod`, `  Deploying to ${name}.vercel.app...`, `  ✓ Edge network (200+ PoPs)`, `✓ Production : https://${name}.vercel.app`],
+      netlify: [`$ netlify deploy --dir=dist --prod`, `  Uploading to CDN...`, `  ✓ Site deployed`, `✓ Production : https://${name}.netlify.app`],
+      ghpages: [`$ gh-pages -d dist`, `  Publishing to gh-pages branch...`, `  ✓ Pushed successfully`, `✓ Production : https://username.github.io/${name}`],
+      hostinger: [`$ pm2 restart ${name}`, `  Reloading Nginx...`, `  ✓ App restarted (0 downtime)`, `✓ Production : https://${name}.fr`],
+    };
+    return (cmds[platform]||cmds.vercel).map((l,i)=>i<3?['dim',l]:['ok',l]);
+  }
+};
+
+const URLS = {
+  vercel: (n)=>`https://${n}.vercel.app`,
+  netlify: (n)=>`https://${n}.netlify.app`,
+  ghpages: (n)=>`https://username.github.io/${n}`,
+  hostinger: (n)=>`https://${n}.fr`,
+};
+
+function log(type, msg) {
+  const div = document.createElement('div');
+  div.className = `log-line log-${type}`;
+  div.textContent = msg;
+  const t = document.getElementById('log-terminal');
+  t.appendChild(div);
+  t.scrollTop = t.scrollHeight;
+}
+
+function setStep(id, state, status) {
+  document.getElementById(`step-${id}`).className = `step ${state}`;
+  document.getElementById(`st-${id}`).textContent = status;
+}
+
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function runLogs(lines, delay=60) {
+  for (const [type, msg] of lines) {
+    log(type, msg);
+    await sleep(delay);
+  }
+}
+
+async function lancerPipeline() {
+  const btn = document.getElementById('btn-run');
+  btn.disabled = true;
+  const platform = document.getElementById('platform').value;
+  const fw = document.getElementById('framework').value;
+  const name = document.getElementById('project-name').value || 'mon-app';
+  const start = Date.now();
+
+  document.getElementById('log-terminal').innerHTML = '';
+  document.getElementById('result-box').classList.remove('show');
+  ['source','install','build','test','deploy'].forEach(s => setStep(s,'','En attente'));
+
+  // Source
+  setStep('source','active','▶ En cours...');
+  await runLogs(LOGS.source);
+  setStep('source','done','✓ OK');
+
+  // Install
+  setStep('install','active','▶ En cours...');
+  await runLogs(LOGS.install(fw));
+  setStep('install','done','✓ OK');
+
+  // Build
+  setStep('build','active','▶ En cours...');
+  await runLogs(LOGS.build(fw));
+  setStep('build','done','✓ OK');
+
+  // Test
+  setStep('test','active','▶ En cours...');
+  await runLogs(LOGS.test);
+  setStep('test','done','✓ OK');
+
+  // Deploy
+  setStep('deploy','active','▶ Déploiement...');
+  await runLogs(LOGS.deploy(platform, name));
+  setStep('deploy','done','✓ Déployé !');
+
+  const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+  const resultBox = document.getElementById('result-box');
+  document.getElementById('result-time').textContent = elapsed + 's';
+  document.getElementById('result-size').textContent = '152 kB';
+  document.getElementById('result-url').textContent = URLS[platform](name);
+  resultBox.classList.add('show');
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>

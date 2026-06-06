@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet TE05 — TDD Kata FizzBuzz</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .lab { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; }
+    .lab-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.4rem; }
+    .lab-h { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.7rem; }
+    .tdd-phase {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem;
+      border-radius: 20px; font-size: 0.8rem; font-weight: 800;
+      width: fit-content; margin-bottom: 0.6rem;
+    }
+    .phase-red   { background: rgba(248,81,73,0.15); border: 1px solid rgba(248,81,73,0.4); color: #f87171; }
+    .phase-green { background: rgba(110,159,24,0.15); border: 1px solid rgba(110,159,24,0.4); color: #a3e635; }
+    .phase-blue  { background: rgba(121,192,255,0.12); border: 1px solid rgba(121,192,255,0.3); color: #79c0ff; }
+    textarea.code-area {
+      width: 100%; background: var(--bg-3); border: 1px solid var(--border); color: var(--text);
+      font-family: 'Consolas', monospace; font-size: 0.8rem; padding: 0.7rem;
+      border-radius: var(--radius-sm); resize: vertical; min-height: 80px;
+    }
+    textarea.code-area:focus { outline: none; border-color: var(--tests); }
+    .test-result { padding: 0.5rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.8rem; margin-top: 0.4rem; font-family: 'Consolas', monospace; }
+    .res-red   { background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: #f87171; }
+    .res-green { background: rgba(110,159,24,0.1); border: 1px solid rgba(110,159,24,0.3); color: #a3e635; }
+    .res-idle  { background: var(--bg-3); border: 1px solid var(--border); color: var(--muted); }
+    .step-nav { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
+    .step-dot {
+      width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 800; cursor: pointer; border: 2px solid transparent; transition: all 0.15s;
+    }
+    .dot-red   { background: rgba(248,81,73,0.15); color: #f87171; border-color: rgba(248,81,73,0.3); }
+    .dot-green { background: rgba(110,159,24,0.15); color: #a3e635; border-color: rgba(110,159,24,0.3); }
+    .dot-blue  { background: rgba(121,192,255,0.1); color: #79c0ff; border-color: rgba(121,192,255,0.3); }
+    .dot-current { transform: scale(1.2); box-shadow: 0 0 8px rgba(110,159,24,0.4); }
+    .progress-bar-outer { background: var(--bg-3); border: 1px solid var(--border); border-radius: 20px; height: 8px; overflow: hidden; margin: 0.4rem 0; }
+    .progress-bar-inner { height: 100%; background: linear-gradient(90deg, #4d6e11, #a3e635); border-radius: 20px; transition: width 0.4s ease; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Mini-projet TE05 — TDD Kata FizzBuzz</span>
+  <a class="back-link" href="../cours.html">← TE05 Cours</a>
+</header>
+<div class="container">
+  <div style="background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.6rem 0.9rem;margin-bottom:1rem;font-size:0.78rem;color:#fca5a5">
+    ⚠️ <strong>Sandbox pédagogique</strong> — Ce mini-projet exécute votre code JavaScript localement dans le navigateur via <code>new Function()</code>. Ne saisissez pas de code malveillant ou venant de sources inconnues.
+  </div>
+  <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:0.3rem">🔴🟢🔵 TDD Kata — FizzBuzz</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Pratiquez le cycle Red/Green/Refactor sur le kata FizzBuzz — étape par étape.</p>
+
+  <!-- Progress -->
+  <div style="margin-bottom:1.2rem">
+    <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:0.2rem">
+      <span>Progression</span>
+      <span id="progressLabel">0 / 7 étapes</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- TDD Steps -->
+  <div class="lab" id="stepLab">
+    <div class="lab-title" id="stepLabel">ÉTAPE 1</div>
+    <div id="phaseTag"></div>
+    <div class="lab-h" id="stepTitle">—</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem" id="stepDesc">—</p>
+
+    <div id="testSection">
+      <label style="font-size:0.73rem;color:var(--muted)">Test (fixé)</label>
+      <textarea class="code-area" id="testCode" readonly rows="3"></textarea>
+    </div>
+
+    <div id="implSection" style="margin-top:0.6rem">
+      <label style="font-size:0.73rem;color:var(--muted)">Implémentation (modifiez)</label>
+      <textarea class="code-area" id="implCode" rows="4"></textarea>
+    </div>
+
+    <div style="margin-top:0.6rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="runStep()">▶ Lancer les tests</button>
+      <button class="btn btn-sec" id="nextBtn" style="display:none" onclick="nextStep()">Étape suivante →</button>
+    </div>
+
+    <div class="test-result res-idle" id="stepResult" style="margin-top:0.5rem">— Lancez les tests</div>
+  </div>
+
+  <!-- Step dots navigation -->
+  <div style="margin-bottom:1rem">
+    <div style="font-size:0.73rem;color:var(--muted);margin-bottom:0.4rem">Navigation</div>
+    <div class="step-nav" id="stepDots"></div>
+  </div>
+
+  <!-- Solution reveal -->
+  <div class="lab" id="solutionLab" style="display:none">
+    <div class="lab-title">KATA TERMINÉ 🎉</div>
+    <div class="lab-h">Solution finale — FizzBuzz complète</div>
+    <pre class="code-block"><span class="kw">function</span> <span class="fn">fizzbuzz</span>(n: <span class="ty">number</span>): <span class="ty">string</span> {
+  <span class="kw">const</span> result = [
+    n % <span class="nm">3</span> === <span class="nm">0</span> &amp;&amp; <span class="st">'Fizz'</span>,
+    n % <span class="nm">5</span> === <span class="nm">0</span> &amp;&amp; <span class="st">'Buzz'</span>,
+  ].<span class="fn">filter</span>(<span class="ty">Boolean</span>).<span class="fn">join</span>(<span class="st">''</span>);
+  <span class="kw">return</span> result || String(n);
+}
+
+<span class="cm">// ✅ Tests verts : 1→"1", 3→"Fizz", 5→"Buzz", 15→"FizzBuzz"</span></pre>
+    <p style="font-size:0.82rem;color:var(--muted)">Vous avez pratiqué 7 cycles TDD complets. Le refactoring final (array + filter) rend le code plus élégant tout en gardant tous les tests verts.</p>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const steps = [
+  {
+    phase: 'red', label: 'ÉTAPE 1 — RED',
+    title: 'Premier test : retourner le chiffre comme string',
+    desc: 'Écrivez une implémentation qui fait passer ce test. Elle peut être naïve.',
+    test: `it('retourne "1" pour 1', () => {\n  expect(fizzbuzz(1)).toBe('1');\n});`,
+    solution: `function fizzbuzz(n) {\n  return String(n);\n}`,
+    validate: impl => { try { const fn = new Function('return ' + impl)(); return fn(1) === '1'; } catch { return false; } },
+    hint: 'return String(n);'
+  },
+  {
+    phase: 'green', label: 'ÉTAPE 2 — GREEN',
+    title: 'Test passé ! Refactor possible ?',
+    desc: 'String(n) est déjà propre. Aucun refactoring nécessaire ici. Passez à la suite.',
+    test: `// ✅ expect(fizzbuzz(1)).toBe('1') — PASS`,
+    solution: `function fizzbuzz(n) {\n  return String(n);\n}`,
+    validate: () => true,
+    readOnly: true
+  },
+  {
+    phase: 'red', label: 'ÉTAPE 3 — RED',
+    title: 'Nouveau test : "Fizz" pour multiples de 3',
+    desc: 'Ajoutez la condition pour retourner "Fizz" quand n est multiple de 3.',
+    test: `it('retourne "Fizz" pour 3', () => {\n  expect(fizzbuzz(3)).toBe('Fizz');\n  expect(fizzbuzz(9)).toBe('Fizz');\n});`,
+    solution: `function fizzbuzz(n) {\n  if (n % 3 === 0) return 'Fizz';\n  return String(n);\n}`,
+    validate: impl => {
+      try {
+        const fn = new Function('return ' + impl)();
+        return fn(3) === 'Fizz' && fn(9) === 'Fizz' && fn(1) === '1';
+      } catch { return false; }
+    },
+    hint: 'if (n % 3 === 0) return "Fizz";'
+  },
+  {
+    phase: 'red', label: 'ÉTAPE 4 — RED',
+    title: 'Nouveau test : "Buzz" pour multiples de 5',
+    desc: 'Ajoutez la condition pour "Buzz".',
+    test: `it('retourne "Buzz" pour 5', () => {\n  expect(fizzbuzz(5)).toBe('Buzz');\n  expect(fizzbuzz(10)).toBe('Buzz');\n});`,
+    solution: `function fizzbuzz(n) {\n  if (n % 3 === 0) return 'Fizz';\n  if (n % 5 === 0) return 'Buzz';\n  return String(n);\n}`,
+    validate: impl => {
+      try {
+        const fn = new Function('return ' + impl)();
+        return fn(5) === 'Buzz' && fn(10) === 'Buzz' && fn(3) === 'Fizz';
+      } catch { return false; }
+    },
+    hint: 'if (n % 5 === 0) return "Buzz";'
+  },
+  {
+    phase: 'red', label: 'ÉTAPE 5 — RED',
+    title: 'Cas difficile : "FizzBuzz" pour multiples de 15',
+    desc: 'Ajoutez la condition combinée. Attention à l\'ordre des if !',
+    test: `it('retourne "FizzBuzz" pour 15', () => {\n  expect(fizzbuzz(15)).toBe('FizzBuzz');\n  expect(fizzbuzz(30)).toBe('FizzBuzz');\n});`,
+    solution: `function fizzbuzz(n) {\n  if (n % 3 === 0 && n % 5 === 0) return 'FizzBuzz';\n  if (n % 3 === 0) return 'Fizz';\n  if (n % 5 === 0) return 'Buzz';\n  return String(n);\n}`,
+    validate: impl => {
+      try {
+        const fn = new Function('return ' + impl)();
+        return fn(15) === 'FizzBuzz' && fn(30) === 'FizzBuzz' && fn(3) === 'Fizz' && fn(5) === 'Buzz';
+      } catch { return false; }
+    },
+    hint: 'Vérifiez n%3===0 && n%5===0 EN PREMIER'
+  },
+  {
+    phase: 'green', label: 'ÉTAPE 6 — ALL GREEN',
+    title: 'Tous les tests passent ! Refactor possible.',
+    desc: 'Tous les tests sont verts. L\'implémentation fonctionne. On peut refactorer.',
+    test: `// ✅ 1→"1", 3→"Fizz", 5→"Buzz", 15→"FizzBuzz" — TOUS PASS`,
+    solution: `function fizzbuzz(n) {\n  if (n % 3 === 0 && n % 5 === 0) return 'FizzBuzz';\n  if (n % 3 === 0) return 'Fizz';\n  if (n % 5 === 0) return 'Buzz';\n  return String(n);\n}`,
+    validate: () => true,
+    readOnly: true
+  },
+  {
+    phase: 'refactor', label: 'ÉTAPE 7 — REFACTOR',
+    title: 'Refactoring — version élégante avec array',
+    desc: 'Réécrivez fizzbuzz de manière plus élégante. Les tests doivent toujours passer.',
+    test: `// Tous les tests verts doivent rester verts après refactor`,
+    solution: `function fizzbuzz(n) {\n  const r = [n%3===0&&'Fizz', n%5===0&&'Buzz'].filter(Boolean).join('');\n  return r || String(n);\n}`,
+    validate: impl => {
+      try {
+        const fn = new Function('return ' + impl)();
+        return fn(1)==='1' && fn(3)==='Fizz' && fn(5)==='Buzz' && fn(15)==='FizzBuzz';
+      } catch { return false; }
+    },
+    hint: 'const r = [n%3===0&&"Fizz", n%5===0&&"Buzz"].filter(Boolean).join("")'
+  },
+];
+
+let currentStep = 0;
+const dots = document.getElementById('stepDots');
+
+steps.forEach((s, i) => {
+  const d = document.createElement('div');
+  d.className = 'step-dot ' + (s.phase === 'red' ? 'dot-red' : s.phase === 'green' ? 'dot-green' : 'dot-blue') + (i===0?' dot-current':'');
+  d.textContent = i + 1;
+  d.title = s.label;
+  d.addEventListener('click', () => goToStep(i));
+  dots.appendChild(d);
+});
+
+function goToStep(i) {
+  currentStep = i;
+  renderStep();
+}
+
+function renderStep() {
+  const s = steps[currentStep];
+  document.getElementById('stepLabel').textContent = s.label;
+  document.getElementById('stepTitle').textContent = s.title;
+  document.getElementById('stepDesc').textContent = s.desc;
+  document.getElementById('testCode').value = s.test;
+  document.getElementById('implCode').value = s.solution;
+  document.getElementById('implCode').readOnly = !!s.readOnly;
+  document.getElementById('stepResult').className = 'test-result res-idle';
+  document.getElementById('stepResult').textContent = '— Lancez les tests';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const phaseCls = s.phase === 'red' ? 'phase-red' : s.phase === 'green' ? 'phase-green' : 'phase-blue';
+  const phaseIcon = s.phase === 'red' ? '🔴' : s.phase === 'green' ? '🟢' : '🔵';
+  document.getElementById('phaseTag').innerHTML = `<div class="tdd-phase ${phaseCls}">${phaseIcon} Phase ${s.phase.toUpperCase()}</div>`;
+
+  dots.querySelectorAll('.step-dot').forEach((d, i) => {
+    d.classList.toggle('dot-current', i === currentStep);
+  });
+
+  const prog = currentStep / steps.length;
+  document.getElementById('progressBar').style.width = (prog * 100) + '%';
+  document.getElementById('progressLabel').textContent = currentStep + ' / ' + steps.length + ' étapes';
+}
+
+function runStep() {
+  const s = steps[currentStep];
+  const impl = document.getElementById('implCode').value;
+  const result = document.getElementById('stepResult');
+
+  if (s.readOnly) {
+    result.className = 'test-result res-green';
+    result.textContent = '✅ PASS — Tous les tests verts !';
+    document.getElementById('nextBtn').style.display = '';
+    return;
+  }
+
+  try {
+    const pass = s.validate(impl);
+    if (pass) {
+      result.className = 'test-result res-green';
+      result.textContent = '✅ PASS — Tests verts ! Passez à l\'étape suivante.';
+      document.getElementById('nextBtn').style.display = '';
+    } else {
+      result.className = 'test-result res-red';
+      result.textContent = '❌ FAIL — Tests échouent. Indice : ' + (s.hint || 'vérifiez votre logique');
+    }
+  } catch(e) {
+    result.className = 'test-result res-red';
+    result.textContent = '💥 Erreur de syntaxe : ' + e.message;
+  }
+}
+
+function nextStep() {
+  if (currentStep < steps.length - 1) {
+    currentStep++;
+    renderStep();
+  } else {
+    document.getElementById('stepLab').style.display = 'none';
+    document.getElementById('solutionLab').style.display = '';
+    document.getElementById('progressBar').style.width = '100%';
+    document.getElementById('progressLabel').textContent = steps.length + ' / ' + steps.length + ' étapes ✅';
+  }
+}
+
+renderStep();
+</script>
+</body>
+</html>

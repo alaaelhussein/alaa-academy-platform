@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 01 — PHP Bases</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 220px; flex-shrink: 0; position: sticky; top: 56px;
+      height: calc(100vh - 56px); overflow-y: auto;
+      background: var(--bg-2); border-right: 1px solid var(--border);
+      padding: 1.2rem 0.8rem;
+    }
+    nav.sidebar .nav-section { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2px; padding: 0.4rem 0.6rem; margin-top: 0.8rem; }
+    nav.sidebar a.nav-link {
+      display: block; padding: 0.42rem 0.7rem; border-radius: 6px;
+      font-size: 0.82rem; color: var(--muted); text-decoration: none;
+      transition: all 0.18s; margin-bottom: 0.1rem;
+    }
+    nav.sidebar a.nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    nav.sidebar a.nav-link.active { background: rgba(136,146,190,0.12); color: var(--php); font-weight: 600; }
+
+    .content { flex: 1; max-width: 820px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+    .mod-header { margin-bottom: 2.5rem; }
+    .mod-header h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; background: linear-gradient(135deg, #8892be, #b0b9e8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 0.4rem; }
+    .mod-header p { color: var(--muted); font-size: 0.92rem; }
+    .mod-nav-links { display: flex; gap: 0.6rem; margin-top: 1.2rem; flex-wrap: wrap; }
+
+    .section { margin-bottom: 2rem; background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--php); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h3 { font-size: 0.92rem; font-weight: 700; color: var(--text); margin: 1.2rem 0 0.5rem; }
+    .section p { color: var(--muted); line-height: 1.65; font-size: 0.91rem; margin-bottom: 0.8rem; }
+    .section ul, .section ol { padding-left: 1.5rem; color: var(--muted); font-size: 0.91rem; line-height: 1.7; margin-bottom: 0.8rem; }
+    .section ul li, .section ol li { margin-bottom: 0.25rem; }
+
+    .recap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; margin-top: 0.8rem; }
+    .recap-item { background: rgba(136,146,190,0.06); border: 1px solid rgba(136,146,190,0.18); border-radius: 8px; padding: 0.85rem 1rem; }
+    .recap-item h4 { font-size: 0.8rem; color: var(--php); font-weight: 700; margin-bottom: 0.3rem; }
+    .recap-item p { font-size: 0.79rem; color: var(--muted); margin: 0; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🐘 Formation PHP</span>
+  <span class="header-sub">Module 01 — Bases</span>
+  <a class="back-link" href="../index.html">← Accueil PHP</a>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar nav -->
+  <nav class="sidebar">
+    <div class="nav-section">Sections</div>
+    <a class="nav-link" href="#intro">1. Introduction</a>
+    <a class="nav-link" href="#variables">2. Variables & Types</a>
+    <a class="nav-link" href="#operateurs">3. Opérateurs</a>
+    <a class="nav-link" href="#conditions">4. Conditions</a>
+    <a class="nav-link" href="#boucles">5. Boucles</a>
+    <a class="nav-link" href="#recap">6. Récap</a>
+    <div class="nav-section" style="margin-top:1.5rem">Ressources</div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/index.html">🧠 QCM</a>
+    <a class="nav-link" href="../02-fonctions/cours.html">Suivant →</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="mod-header reveal">
+      <span class="module-num">MODULE 01</span>
+      <h1>PHP — Les Bases</h1>
+      <p>Variables, types, opérateurs, conditions et boucles — le socle de tout script PHP.</p>
+      <div class="mod-nav-links">
+        <a class="btn btn-php" href="mini-projet/index.html">▶ Mini-projet : Calculatrice</a>
+        <a class="btn btn-yellow" href="../quiz/quiz.html?module=P01">🧠 QCM Module 01</a>
+      </div>
+    </div>
+
+    <!-- 1. Introduction -->
+    <section class="section reveal" id="intro">
+      <h2><span class="module-num">1</span> Introduction à PHP</h2>
+      <p>PHP (Hypertext Preprocessor) est un langage côté serveur exécuté par un serveur web (Apache, Nginx) ou via la CLI. Le fichier est traité par l'interpréteur PHP avant d'être envoyé au navigateur.</p>
+
+      <div class="tip">💡 Pour lancer un serveur de développement sans XAMPP : <code>php -S localhost:8000</code> dans le dossier du projet.</div>
+
+      <h3>Balises PHP</h3>
+      <pre><code class="language-php">&lt;?php
+// Balise d'ouverture recommandée
+echo "Bonjour, monde !";
+
+// Balise courte d'affichage (active par défaut en PHP 5.4+)
+// &lt;?= "valeur" ?&gt;
+
+// Dans un fichier HTML
+?&gt;
+&lt;p&gt;Résultat : &lt;?= htmlspecialchars($variable) ?&gt;&lt;/p&gt;</code></pre>
+
+      <h3>Commentaires</h3>
+      <pre><code class="language-php">&lt;?php
+// Commentaire sur une ligne
+# Aussi valide (style shell)
+
+/*
+  Commentaire
+  sur plusieurs lignes
+*/
+
+echo "PHP " . PHP_VERSION; // concaténation avec le point</code></pre>
+
+      <div class="tip">💡 Ne jamais inclure la balise de fermeture <code>?&gt;</code> dans un fichier PHP pur — cela évite les problèmes d'espaces blancs parasites avant les headers HTTP.</div>
+    </section>
+
+    <!-- 2. Variables & Types -->
+    <section class="section reveal" id="variables">
+      <h2><span class="module-num">2</span> Variables &amp; Types</h2>
+      <p>En PHP, toute variable commence par <code>$</code>. PHP est typé dynamiquement : le type est inféré automatiquement. PHP 8 ajoute un typage strict optionnel.</p>
+
+      <pre><code class="language-php">&lt;?php
+// Déclaration — le type est implicite
+$nom      = "Alice";        // string
+$age      = 30;             // int
+$taille   = 1.75;           // float (double)
+$estActif = true;           // bool
+$rien     = null;           // NULL
+
+// Vérifier le type
+echo gettype($nom);         // string
+echo gettype($age);         // integer
+echo gettype($taille);      // double (alias float)
+
+// Inspecter type + valeur
+var_dump($estActif);        // bool(true)
+var_dump($rien);            // NULL
+print_r([1, 2, 3]);         // Affichage lisible des tableaux</code></pre>
+
+      <h3>Casting explicite</h3>
+      <pre><code class="language-php">&lt;?php
+$str = "42";
+$num = (int) $str;     // cast en entier → 42
+$flt = (float) $str;   // cast en float  → 42.0
+$boo = (bool) $str;    // cast en bool   → true (car non vide)
+
+// intval, floatval, strval — fonctions alternatives
+$n = intval("3.7");    // 3 (troncature)</code></pre>
+
+      <h3>Constantes</h3>
+      <pre><code class="language-php">&lt;?php
+// define() — évaluée à l'exécution
+define('VERSION', '1.0.0');
+define('MAX_USERS', 100);
+
+// const — évaluée à la compilation, utilisable dans les classes
+const BASE_URL = 'https://example.com';
+
+echo VERSION;     // 1.0.0 (pas de $ pour les constantes)
+echo PHP_EOL;     // Constante PHP prédéfinie : fin de ligne</code></pre>
+
+      <div class="warn">⚠️ <code>==</code> effectue une coercition de type : <code>"1" == 1</code> est <code>true</code>. Toujours utiliser <code>===</code> pour comparer valeur ET type.</div>
+    </section>
+
+    <!-- 3. Opérateurs -->
+    <section class="section reveal" id="operateurs">
+      <h2><span class="module-num">3</span> Opérateurs</h2>
+
+      <h3>Arithmétiques</h3>
+      <pre><code class="language-php">&lt;?php
+echo 10 + 3;   // 13
+echo 10 - 3;   // 7
+echo 10 * 3;   // 30
+echo 10 / 3;   // 3.333...
+echo 10 % 3;   // 1  (modulo)
+echo 2 ** 8;   // 256 (puissance, PHP 5.6+)</code></pre>
+
+      <h3>Comparaison</h3>
+      <pre><code class="language-php">&lt;?php
+var_dump(1 == "1");   // true  (coercition)
+var_dump(1 === "1");  // false (types différents)
+var_dump(1 != "2");   // true
+var_dump(1 !== "1");  // true  (valeur ou type différent)
+
+// Spaceship operator PHP 7+ : -1, 0, 1
+echo 1 &lt;=&gt; 2;   // -1
+echo 2 &lt;=&gt; 2;   //  0
+echo 3 &lt;=&gt; 2;   //  1</code></pre>
+
+      <h3>Ternaire &amp; Null Coalescent</h3>
+      <pre><code class="language-php">&lt;?php
+$age = 20;
+$statut = $age >= 18 ? 'majeur' : 'mineur';
+echo $statut; // majeur
+
+// Null coalescent ?? (PHP 7+)
+$prenom = $_GET['prenom'] ?? 'Inconnu';
+// Équivalent à : isset($_GET['prenom']) ? $_GET['prenom'] : 'Inconnu'
+
+// Null coalescent affectation ??= (PHP 7.4+)
+$config['timeout'] ??= 30; // assigne 30 seulement si null</code></pre>
+    </section>
+
+    <!-- 4. Conditions -->
+    <section class="section reveal" id="conditions">
+      <h2><span class="module-num">4</span> Conditions</h2>
+
+      <h3>if / elseif / else</h3>
+      <pre><code class="language-php">&lt;?php
+$note = 75;
+
+if ($note >= 90) {
+    echo "Excellent";
+} elseif ($note >= 70) {
+    echo "Bien";           // ← sera affiché
+} elseif ($note >= 50) {
+    echo "Passable";
+} else {
+    echo "Insuffisant";
+}</code></pre>
+
+      <h3>switch</h3>
+      <pre><code class="language-php">&lt;?php
+$jour = 'lundi';
+
+switch ($jour) {
+    case 'lundi':
+    case 'mardi':
+        echo "Début de semaine";
+        break;
+    case 'vendredi':
+        echo "TGIF !";
+        break;
+    default:
+        echo "Milieu de semaine";
+}</code></pre>
+
+      <h3>match — PHP 8 (comparaison stricte)</h3>
+      <pre><code class="language-php">&lt;?php
+$statut = 2;
+
+// match utilise === (pas de coercition de type)
+$label = match($statut) {
+    0       => 'Brouillon',
+    1       => 'Publié',
+    2, 3    => 'Archivé',  // plusieurs valeurs possibles
+    default => 'Inconnu',  // obligatoire si aucun bras ne correspond
+};
+echo $label; // Archivé
+
+// match SANS default → UnhandledMatchError si aucune correspondance</code></pre>
+
+      <div class="tip">💡 <code>match</code> est plus strict et plus concis que <code>switch</code>. Préférez-le en PHP 8 pour les correspondances simples avec retour de valeur.</div>
+    </section>
+
+    <!-- 5. Boucles -->
+    <section class="section reveal" id="boucles">
+      <h2><span class="module-num">5</span> Boucles</h2>
+
+      <h3>for</h3>
+      <pre><code class="language-php">&lt;?php
+for ($i = 1; $i <= 5; $i++) {
+    echo $i . " "; // 1 2 3 4 5
+}</code></pre>
+
+      <h3>while &amp; do-while</h3>
+      <pre><code class="language-php">&lt;?php
+$n = 1;
+while ($n <= 3) {
+    echo $n++;     // 1 2 3
+}
+
+// do-while : s'exécute AU MOINS une fois
+$x = 10;
+do {
+    echo $x;       // affiche 10 même si condition fausse d'emblée
+    $x++;
+} while ($x < 5);</code></pre>
+
+      <h3>foreach — le plus utilisé pour les tableaux</h3>
+      <pre><code class="language-php">&lt;?php
+$fruits = ['pomme', 'banane', 'cerise'];
+foreach ($fruits as $fruit) {
+    echo $fruit . "\n";
+}
+
+// Tableau associatif : clé => valeur
+$personne = ['nom' => 'Alice', 'age' => 30, 'ville' => 'Paris'];
+foreach ($personne as $cle => $valeur) {
+    echo "$cle : $valeur\n";
+}
+
+// Modifier par référence
+foreach ($fruits as &$f) {
+    $f = strtoupper($f); // POMME, BANANE, CERISE
+}
+unset($f); // IMPORTANT : libérer la référence après la boucle</code></pre>
+
+      <h3>break &amp; continue</h3>
+      <pre><code class="language-php">&lt;?php
+for ($i = 0; $i < 10; $i++) {
+    if ($i === 3) continue; // passer 3
+    if ($i === 6) break;    // arrêter à 6
+    echo $i . " ";          // 0 1 2 4 5
+}</code></pre>
+    </section>
+
+    <!-- 6. Récap -->
+    <section class="section reveal" id="recap">
+      <h2><span class="module-num">6</span> Récapitulatif</h2>
+      <div class="recap-grid">
+        <div class="recap-item"><h4><?php echo</h4><p>Balise ouverture + affichage. Ne jamais oublier ?&gt; avant HTML.</p></div>
+        <div class="recap-item"><h4>$var / gettype</h4><p>Variables avec $, gettype() ou var_dump() pour inspecter.</p></div>
+        <div class="recap-item"><h4>=== strict</h4><p>Toujours préférer === à == pour éviter les coercitions surprises.</p></div>
+        <div class="recap-item"><h4>match (PHP 8)</h4><p>Remplace switch avec comparaison stricte et retour de valeur obligatoire.</p></div>
+        <div class="recap-item"><h4>?? coalescent</h4><p>Lecture sécurisée des superglobales : $_GET['key'] ?? 'défaut'.</p></div>
+        <div class="recap-item"><h4>foreach</h4><p>Boucle native sur tableaux, arrays associatifs et objets itérables.</p></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  Formation PHP · Module 01 — Bases
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eX5D3Z7dkNBg3cA==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

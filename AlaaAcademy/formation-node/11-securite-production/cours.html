@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N11 — Sécurité &amp; Production | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N11 — Sécurité &amp; Production</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N11 — Sécurité Prod</div>
+    <a href="#s1" class="nav-link">1. Variables d'environnement</a>
+    <a href="#s2" class="nav-link">2. helmet — Headers sécu</a>
+    <a href="#s3" class="nav-link">3. cors</a>
+    <a href="#s4" class="nav-link">4. Rate Limiting</a>
+    <a href="#s5" class="nav-link">5. Bonnes pratiques prod</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N11" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. Variables d'environnement avec dotenv</h2>
+      <p>
+        Les secrets (JWT_SECRET, mots de passe BDD, clés API) ne doivent <strong>jamais</strong>
+        être écrits en dur dans le code source ni être commités dans Git.
+        <code>dotenv</code> charge un fichier <code>.env</code> local dans <code>process.env</code>.
+      </p>
+
+      <h3>Le problème à éviter</h3>
+      <pre><code class="language-javascript">// ❌ DANGER — ne jamais faire ça
+const JWT_SECRET = 'mon-super-secret-1234';
+const DB_PASSWORD = 'root123';
+
+// ✅ La bonne pratique
+const JWT_SECRET = process.env.JWT_SECRET;
+const DB_PASSWORD = process.env.DB_PASSWORD;</code></pre>
+
+      <h3>Installation et configuration</h3>
+      <pre><code class="language-bash">npm install dotenv</code></pre>
+
+      <h3>Fichier .env (jamais committé)</h3>
+      <pre><code class="language-bash"># .env — fichier LOCAL uniquement, dans .gitignore !
+PORT=3000
+NODE_ENV=development
+JWT_SECRET=un-secret-tres-long-et-aleatoire-genere-avec-openssl
+DB_URL=mongodb://localhost:27017/mon-app
+ADMIN_PASSWORD=MonMotDePasseAdmin!
+
+# Générer un bon secret : openssl rand -hex 64</code></pre>
+
+      <h3>Fichier .env.example (committé — template sans vraies valeurs)</h3>
+      <pre><code class="language-bash"># .env.example — committé dans Git comme template
+PORT=3000
+NODE_ENV=development
+JWT_SECRET=change-this-to-a-random-secret-in-production
+DB_URL=mongodb://localhost:27017/nom-de-votre-app
+ADMIN_PASSWORD=change-this-password</code></pre>
+
+      <h3>Usage dans server.js — dotenv en premier</h3>
+      <pre><code class="language-javascript">// server.js — dotenv.config() DOIT être la première ligne
+require('dotenv').config(); // ← en tout premier, avant tout require
+
+const express = require('express'); // ensuite les autres imports
+
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET;
+const NODE_ENV = process.env.NODE_ENV || 'development';
+
+if (!JWT_SECRET) {
+  console.error('ERREUR : JWT_SECRET non défini. Copiez .env.example vers .env');
+  process.exit(1); // Arrêter si une variable critique manque
+}
+
+console.log(`Serveur en mode : ${NODE_ENV}`);</code></pre>
+
+      <h3>.gitignore</h3>
+      <pre><code class="language-bash"># .gitignore — ne jamais oublier ces lignes
+node_modules/
+.env
+.env.local
+.env.production
+*.log</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ Si vous avez accidentellement committé un <code>.env</code> avec de vrais secrets,
+        changez immédiatement toutes les valeurs exposées. L'historique Git conserve le fichier même après suppression.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. helmet — Sécuriser les headers HTTP</h2>
+      <p>
+        <code>helmet</code> est un middleware Express qui ajoute automatiquement une quinzaine de headers
+        HTTP de sécurité. Ces headers protègent contre des attaques courantes comme le clickjacking,
+        le MIME sniffing, et les injections de scripts.
+      </p>
+
+      <h3>Installation et usage minimal</h3>
+      <pre><code class="language-bash">npm install helmet</code></pre>
+
+      <pre><code class="language-javascript">const express = require('express');
+const helmet = require('helmet');
+
+const app = express();
+
+// Une seule ligne protège contre ~14 vecteurs d'attaque
+app.use(helmet());
+
+// Equivalent à appeler manuellement :
+// app.use(helmet.contentSecurityPolicy())
+// app.use(helmet.crossOriginEmbedderPolicy())
+// app.use(helmet.dnsPrefetchControl())
+// app.use(helmet.frameguard())    ← anti-clickjacking
+// app.use(helmet.hidePoweredBy()) ← cache "X-Powered-By: Express"
+// app.use(helmet.hsts())          ← force HTTPS
+// app.use(helmet.ieNoOpen())
+// app.use(helmet.noSniff())       ← anti-MIME-sniffing
+// app.use(helmet.xssFilter())     ← anti-XSS basique</code></pre>
+
+      <h3>Headers ajoutés par helmet</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Header</th><th>Protection</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>X-Content-Type-Options: nosniff</code></td><td>Empêche le MIME sniffing</td></tr>
+            <tr><td><code>X-Frame-Options: SAMEORIGIN</code></td><td>Empêche le clickjacking (iframes)</td></tr>
+            <tr><td><code>Strict-Transport-Security</code></td><td>Force HTTPS (HSTS)</td></tr>
+            <tr><td><code>X-XSS-Protection: 0</code></td><td>Désactive le filtre XSS buggy des vieux browsers</td></tr>
+            <tr><td><code>X-Powered-By</code> (supprimé)</td><td>Cache la technologie utilisée</td></tr>
+            <tr><td><code>Referrer-Policy</code></td><td>Contrôle les infos de referrer envoyées</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Configuration avancée CSP</h3>
+      <pre><code class="language-javascript">app.use(helmet({
+  // Désactiver CSP si vous avez votre propre config meta HTML
+  contentSecurityPolicy: false,
+  // Ou configurer finement :
+  // contentSecurityPolicy: {
+  //   directives: {
+  //     defaultSrc: ["'self'"],
+  //     scriptSrc: ["'self'", "https://cdnjs.cloudflare.com"],
+  //   }
+  // }
+}));</code></pre>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. cors — Cross-Origin Resource Sharing</h2>
+      <p>
+        Par sécurité, les navigateurs bloquent les requêtes JavaScript vers un domaine différent
+        de celui de la page. <code>cors</code> permet de configurer quels origines ont le droit
+        d'appeler votre API.
+      </p>
+
+      <h3>Installation</h3>
+      <pre><code class="language-bash">npm install cors</code></pre>
+
+      <h3>cors permissif (développement uniquement)</h3>
+      <pre><code class="language-javascript">const cors = require('cors');
+
+// ⚠️ Autorise TOUT — OK pour le dev local, JAMAIS en prod
+app.use(cors());
+
+// Equivalent à : Access-Control-Allow-Origin: *</code></pre>
+
+      <h3>cors restrictif (production)</h3>
+      <pre><code class="language-javascript">const cors = require('cors');
+
+// Liste blanche d'origines autorisées
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
+  'https://monapp.com',
+  'https://www.monapp.com',
+];
+
+app.use(cors({
+  origin(origin, callback) {
+    // Autoriser les requêtes sans origin (ex: curl, Postman)
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS bloqué : ${origin} non autorisé`));
+    }
+  },
+  credentials: true,            // Autoriser les cookies cross-origin
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400,                // Cache preflight 24h (réduit les OPTIONS)
+}));
+
+// .env
+// ALLOWED_ORIGINS=https://monapp.com,http://localhost:5173</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 <strong>cors sur des routes spécifiques :</strong> <code>app.get('/api/public', cors(), handler)</code> —
+        vous pouvez appliquer cors différemment selon les routes (tout ouvrir sur /api/public, restreindre sur /api/private).
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. Rate Limiting — Protection contre les abus</h2>
+      <p>
+        Sans rate limiting, un attaquant peut tenter des milliers de mots de passe (force brute),
+        faire du scraping massif ou saturer votre serveur (DoS). <code>express-rate-limit</code>
+        limite le nombre de requêtes par IP sur une fenêtre de temps.
+      </p>
+
+      <h3>Installation</h3>
+      <pre><code class="language-bash">npm install express-rate-limit</code></pre>
+
+      <h3>Rate limiter global</h3>
+      <pre><code class="language-javascript">const rateLimit = require('express-rate-limit');
+
+// Limite globale : 100 requêtes par 15 minutes par IP
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,   // 15 minutes en millisecondes
+  max: 100,                    // max 100 requêtes par fenêtre
+  standardHeaders: true,       // Retourne RateLimit-* headers (RFC 6585)
+  legacyHeaders: false,        // Désactiver X-RateLimit-* headers
+  message: {
+    success: false,
+    error: 'Trop de requêtes depuis cette IP, réessayez dans 15 minutes'
+  },
+});
+
+app.use(globalLimiter); // Appliqué à toutes les routes</code></pre>
+
+      <h3>Rate limiter strict pour les routes auth</h3>
+      <pre><code class="language-javascript">// Limite plus stricte pour les tentatives de connexion
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,         // 1 minute
+  max: 5,                      // max 5 tentatives par minute
+  message: {
+    success: false,
+    error: 'Trop de tentatives de connexion, réessayez dans 1 minute'
+  },
+  skipSuccessfulRequests: true, // Ne compte pas les requêtes réussies
+});
+
+// Appliquer uniquement aux routes d'auth
+app.use('/auth', authLimiter);
+app.use('/auth/login', authLimiter);
+app.use('/auth/register', authLimiter);</code></pre>
+
+      <h3>Headers retournés au client</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Header</th><th>Valeur exemple</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>RateLimit-Limit</code></td><td>100</td><td>Limite maximale de la fenêtre</td></tr>
+            <tr><td><code>RateLimit-Remaining</code></td><td>87</td><td>Requêtes restantes dans la fenêtre</td></tr>
+            <tr><td><code>RateLimit-Reset</code></td><td>1634567890</td><td>Timestamp de réinitialisation</td></tr>
+            <tr><td><code>Retry-After</code></td><td>60</td><td>Secondes avant de réessayer (si bloqué)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Bonnes pratiques production</h2>
+      <p>
+        Un serveur Express prêt pour la production nécessite plus que du code fonctionnel.
+        Voici les patterns essentiels pour un déploiement robuste et sécurisé.
+      </p>
+
+      <h3>asyncHandler — Éviter les try/catch répétitifs</h3>
+      <pre><code class="language-javascript">// Wrapper qui capture les erreurs des fonctions async
+const asyncHandler = fn => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+
+// Sans asyncHandler (verbeux)
+app.get('/users', async (req, res, next) => {
+  try {
+    const users = await db.getAll();
+    res.json(users);
+  } catch (err) {
+    next(err); // envoyer au error handler
+  }
+});
+
+// Avec asyncHandler (propre)
+app.get('/users', asyncHandler(async (req, res) => {
+  const users = await db.getAll(); // les erreurs sont auto-catchées
+  res.json(users);
+}));</code></pre>
+
+      <h3>Error handler production-ready</h3>
+      <pre><code class="language-javascript">// Error handler Express — 4 paramètres obligatoires
+app.use((err, req, res, next) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const status = err.status || err.statusCode || 500;
+
+  // Logger en dev mais pas les stack traces en prod
+  if (!isProd) {
+    console.error(err.stack);
+  } else {
+    console.error(JSON.stringify({
+      time: new Date().toISOString(),
+      status,
+      message: err.message,
+      path: req.path,
+      method: req.method,
+    }));
+  }
+
+  res.status(status).json({
+    success: false,
+    // En prod : ne jamais exposer les détails d'une erreur 500
+    error: isProd && status === 500 ? 'Erreur interne du serveur' : err.message,
+    // Stack trace uniquement en dev
+    ...(isProd ? {} : { stack: err.stack }),
+  });
+});</code></pre>
+
+      <h3>Checklist déploiement production</h3>
+      <ul>
+        <li><code>NODE_ENV=production</code> — active les optimisations Express</li>
+        <li>JWT_SECRET long et aléatoire (<code>openssl rand -hex 64</code>)</li>
+        <li>HTTPS obligatoire — utiliser un reverse proxy (nginx, Caddy, Cloudflare)</li>
+        <li>Ne jamais exposer les stack traces en production</li>
+        <li><code>.env</code> dans <code>.gitignore</code> — toujours</li>
+        <li>Rate limiting activé sur les routes auth</li>
+        <li>helmet() activé pour les headers de sécurité</li>
+        <li>cors() configuré avec une liste blanche d'origines</li>
+        <li>Logs structurés (JSON) pour faciliter le monitoring</li>
+        <li>Validation des entrées sur toutes les routes publiques</li>
+      </ul>
+
+      <h3>Structurer les erreurs avec un statut</h3>
+      <pre><code class="language-javascript">// Créer des erreurs avec un code HTTP
+function createError(message, status) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+// Utilisation avec asyncHandler
+app.get('/users/:id', asyncHandler(async (req, res) => {
+  const user = await db.findById(req.params.id);
+  if (!user) throw createError('Utilisateur introuvable', 404);
+  if (user.id !== req.user.userId) throw createError('Accès interdit', 403);
+  res.json({ success: true, user });
+}));</code></pre>
+
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../10-authentification/cours.html" class="btn btn-ghost">← N10 JWT</a>
+        <a href="exercices.html" class="btn btn-node">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Ressources — Librairies Essentielles JS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .cheat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .cheat-card { background: rgba(22,27,34,0.70); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 1.6rem; }
+    .cheat-title { font-size: 1rem; font-weight: 700; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.6rem; }
+    .cheat-section { margin-bottom: 1rem; }
+    .cheat-section-label { font-size: 0.68rem; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 0.4rem; }
+    .cheat-card pre { font-size: 0.76rem; line-height: 1.7; padding: 0.8rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; overflow-x: auto; white-space: pre-wrap; }
+    .cheat-card pre code { color: #e6edf3; }
+    .cheat-card .kw { color: #79c0ff; }
+    .cheat-card .fn { color: #d2a8ff; }
+    .cheat-card .str { color: #a5d6ff; }
+    .cheat-card .cmt { color: #8b949e; font-style: italic; }
+    .ext-links { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .ext-link { display: inline-block; padding: 0.5rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #c9d1d9; font-size: 0.82rem; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .ext-link:hover { border-color: rgba(245,158,11,0.4); color: #f59e0b; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">📦 Formation Librairies</span>
+  <span class="header-sub">Ressources &amp; Cheatsheet</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:1100px;margin:2rem auto;padding:0 1.5rem">
+
+  <div style="margin-bottom:2rem" class="reveal">
+    <h1 style="color:var(--lib);font-size:1.6rem;margin-bottom:0.3rem">📚 Cheatsheet — 4 Librairies Essentielles</h1>
+    <p style="color:var(--muted);font-size:0.88rem">Axios · Lodash · Day.js · Zod — toutes les méthodes clés en un coup d'œil</p>
+  </div>
+
+  <div class="cheat-grid">
+
+    <!-- AXIOS -->
+    <div class="cheat-card reveal" style="border-color:rgba(245,158,11,0.15)">
+      <div class="cheat-title" style="color:#f59e0b">📡 Axios</div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Installation CDN</div>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"&gt;&lt;/script&gt;</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Méthodes HTTP</div>
+        <pre><code>axios.get(url[, config])
+axios.post(url, data[, config])
+axios.put(url, data[, config])
+axios.patch(url, data[, config])
+axios.delete(url[, config])</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Configuration</div>
+        <pre><code>{
+  params:  { _limit: 5, page: 1 },  // query string
+  headers: { Authorization: 'Bearer token' },
+  timeout: 5000,
+  baseURL: 'https://api.example.com',
+  signal:  controller.signal        // annulation
+}</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Réponse &amp; Erreurs</div>
+        <pre><code>response.data     // corps JSON parsé
+response.status   // 200, 201, 404…
+response.headers  // en-têtes de réponse
+
+// Dans catch :
+error.response.data
+error.response.status
+error.request    // pas de réponse (réseau)
+error.message    // message d'erreur</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Instance &amp; Intercepteurs</div>
+        <pre><code>const api = axios.create({
+  baseURL: 'https://api.example.com',
+  timeout: 8000
+});
+
+// Requête sortante
+api.interceptors.request.use(config => {
+  config.headers.Authorization = 'Bearer ' + token;
+  return config;
+});
+
+// Réponse entrante
+api.interceptors.response.use(
+  res => res,
+  err => Promise.reject(err)
+);</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Requêtes parallèles</div>
+        <pre><code>const [users, posts] = await Promise.all([
+  axios.get('/users'),
+  axios.get('/posts')
+]);</code></pre>
+      </div>
+    </div>
+
+    <!-- LODASH -->
+    <div class="cheat-card reveal" style="border-color:rgba(210,168,255,0.15)">
+      <div class="cheat-title" style="color:#d2a8ff">🔧 Lodash</div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Installation CDN</div>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js"&gt;&lt;/script&gt;
+// Usage : _.nomDeLaMethode()</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Collections</div>
+        <pre><code>_.map(arr, fn)              // transformer
+_.filter(arr, fn)           // filtrer
+_.find(arr, {key:val})      // trouver un élément
+_.reduce(arr, fn, init)     // réduire
+_.forEach(arr, fn)          // itérer
+_.every(arr, fn)            // tous vérifient ?
+_.some(arr, fn)             // au moins un ?
+_.groupBy(arr, 'key')       // regrouper</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Arrays</div>
+        <pre><code>_.sortBy(arr, ['price','name'])
+_.orderBy(arr, ['price'], ['desc'])
+_.uniq(arr)                 // valeurs uniques
+_.uniqBy(arr, 'id')
+_.flatten([[1,2],[3]])      // [1,2,3]
+_.chunk(arr, 9)             // pages de 9
+_.compact(arr)              // supprime falsy</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Objets</div>
+        <pre><code>_.pick(obj, ['a','b'])      // garder a et b
+_.omit(obj, ['password'])  // exclure password
+_.merge({}, defaults, overrides)
+_.cloneDeep(obj)           // copie profonde
+_.get(obj, 'a.b.c', defaut)
+_.set(obj, 'a.b', valeur)</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Fonctions</div>
+        <pre><code>_.debounce(fn, 300)   // attendre 300ms silence
+_.throttle(fn, 300)   // max 1 appel / 300ms
+_.once(fn)            // s'exécute 1 seule fois
+_.memoize(fn)         // cache les résultats</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Pipeline _.chain()</div>
+        <pre><code>const result = _.chain(data)
+  .filter(p => p.actif)
+  .sortBy('prix')
+  .map(p => p.nom)
+  .value();  // déclenche l'exécution !</code></pre>
+      </div>
+    </div>
+
+    <!-- DAYJS -->
+    <div class="cheat-card reveal" style="border-color:rgba(240,196,25,0.15)">
+      <div class="cheat-title" style="color:#f0c419">📅 Day.js</div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Installation CDN</div>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  dayjs.locale('fr');
+  dayjs.extend(window.dayjs_plugin_relativeTime);
+&lt;/script&gt;</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Créer une date</div>
+        <pre><code>dayjs()                  // maintenant
+dayjs('2024-03-15')      // depuis string ISO
+dayjs.unix(timestamp)    // depuis timestamp UNIX
+dayjs(new Date())        // depuis Date object
+dayjs().isValid()        // vérifier la validité</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Formatage</div>
+        <pre><code>dayjs().format('DD/MM/YYYY')      // 15/03/2024
+dayjs().format('DD MMMM YYYY')   // 15 mars 2024
+dayjs().format('HH:mm:ss')       // 14:30:00
+dayjs().format('dddd')           // vendredi
+
+// Tokens principaux :
+// YYYY MM DD  HH mm ss
+// dddd (jour) MMMM (mois)</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Manipulation (immutable)</div>
+        <pre><code>dayjs().add(7, 'day')
+dayjs().subtract(1, 'month')
+dayjs().startOf('month')    // 1er du mois 00:00
+dayjs().endOf('year')       // 31/12 23:59:59
+dayjs().set('year', 2025)
+dayjs().clone()             // copie indépendante</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Comparaison &amp; Plugins</div>
+        <pre><code>d1.isBefore(d2)
+d1.isAfter(d2)
+d1.isSame(d2, 'day')
+d1.diff(d2, 'day')          // nombre de jours
+d1.diff(d2, 'month')
+
+// Plugin relativeTime
+dayjs().fromNow()            // "il y a quelques secondes"
+dayjs('2020-01-01').from(dayjs()) // "il y a 4 ans"</code></pre>
+      </div>
+    </div>
+
+    <!-- ZOD -->
+    <div class="cheat-card reveal" style="border-color:rgba(63,185,80,0.15)">
+      <div class="cheat-title" style="color:#3fb950">🛡️ Zod</div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Installation CDN</div>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/zod/lib/index.umd.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const { z } = Zod; // accès au namespace
+&lt;/script&gt;</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Types primitifs</div>
+        <pre><code>z.string()    z.number()    z.boolean()
+z.date()      z.null()      z.undefined()
+z.literal('admin')
+z.enum(['user','admin','mod'])
+z.any()       z.unknown()</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Validateurs</div>
+        <pre><code>// Strings
+z.string().min(2).max(50).email().url()
+         .regex(/pattern/).startsWith('https')
+
+// Numbers
+z.number().min(0).max(100).int().positive()
+
+// Modificateurs
+.optional()    // peut être undefined
+.nullable()    // peut être null
+.default(val)  // valeur par défaut</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Objets &amp; Tableaux</div>
+        <pre><code>z.object({ name: z.string(), age: z.number() })
+  .strict()      // rejette les clés inconnues
+  .partial()     // tous les champs optionnels
+  .extend({ bio: z.string() })
+  .pick({ name: true })
+  .omit({ password: true })
+
+z.array(z.string()).min(1).max(10).nonempty()</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">parse vs safeParse</div>
+        <pre><code>// parse — lance une ZodError si invalide
+const data = schema.parse(input);
+
+// safeParse — retourne un résultat
+const result = schema.safeParse(input);
+if (result.success) {
+  use(result.data);
+} else {
+  result.error.issues.forEach(i => {
+    console.log(i.path[0], ':', i.message);
+  });
+}</code></pre>
+      </div>
+
+      <div class="cheat-section">
+        <div class="cheat-section-label">Avancé</div>
+        <pre><code>// Transformation
+z.string().email().transform(v => v.toLowerCase())
+
+// Validation personnalisée
+z.number().refine(n => n % 2 === 0, 'Doit être pair')
+
+// Validation inter-champs
+z.object({ pwd: z.string(), confirm: z.string() })
+ .refine(d => d.pwd === d.confirm, {
+   message: 'Mots de passe différents',
+   path: ['confirm']
+ })</code></pre>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RESSOURCES EXTERNES -->
+  <section class="reveal" style="margin-bottom:3rem">
+    <h2 style="font-size:1rem;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:1rem">Ressources externes</h2>
+    <div class="ext-links">
+      <a class="ext-link" href="#" onclick="return false">📡 Axios — axios-http.com</a>
+      <a class="ext-link" href="#" onclick="return false">🔧 Lodash — lodash.com</a>
+      <a class="ext-link" href="#" onclick="return false">📅 Day.js — day.js.org</a>
+      <a class="ext-link" href="#" onclick="return false">🛡️ Zod — zod.dev</a>
+      <a class="ext-link" href="#" onclick="return false">🌐 JSONPlaceholder — jsonplaceholder.typicode.com</a>
+      <a class="ext-link" href="#" onclick="return false">📦 DummyJSON — dummyjson.com</a>
+      <a class="ext-link" href="#" onclick="return false">📚 MDN — developer.mozilla.org</a>
+    </div>
+  </section>
+
+  <div style="text-align:center;margin-bottom:3rem">
+    <a href="../projet-final/index.html" class="btn btn-lib">→ Projet Final — Hub de données</a>
+  </div>
+
+</main>
+<script src="../shared.js" defer></script>
+</body>
+</html>

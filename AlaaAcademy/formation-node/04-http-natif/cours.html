@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N04 — HTTP Natif | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N04 — HTTP Serveur Natif</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N04 — HTTP Natif</div>
+    <a href="#s1" class="nav-link">1. createServer</a>
+    <a href="#s2" class="nav-link">2. req — Analyser la requête</a>
+    <a href="#s3" class="nav-link">3. res — Construire la réponse</a>
+    <a href="#s4" class="nav-link">4. Routing manuel</a>
+    <a href="#s5" class="nav-link">5. Lire le body POST</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N04" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. http.createServer</h2>
+      <p>
+        Le module <code>http</code> est un module <strong>natif</strong> de Node.js — pas d'installation npm nécessaire.
+        Il permet de créer un serveur HTTP complet en quelques lignes.
+      </p>
+
+      <h3>Imports et création du serveur</h3>
+      <pre><code class="language-javascript">const http = require('http'); // Module natif Node.js
+
+// Créer un serveur HTTP
+// Le callback est appelé à CHAQUE requête entrante
+const server = http.createServer((req, res) => {
+  // req = IncomingMessage  — données de la requête
+  // res = ServerResponse   — pour construire la réponse
+  res.end('Hello depuis Node.js !');
+});
+
+// Démarrer le serveur sur le port 3000
+server.listen(3000, () => {
+  console.log('Serveur démarré sur http://localhost:3000');
+});</code></pre>
+
+      <h3>IncomingMessage (req) et ServerResponse (res)</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Objet</th><th>Rôle</th><th>Propriétés clés</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>req</code></td><td>Requête entrante</td><td><code>method</code>, <code>url</code>, <code>headers</code></td></tr>
+            <tr><td><code>res</code></td><td>Réponse sortante</td><td><code>writeHead()</code>, <code>write()</code>, <code>end()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Serveur complet avec gestion d'erreur</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+const server = http.createServer((req, res) => {
+  console.log(`${req.method} ${req.url}`); // Logger chaque requête
+
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Bonjour le monde !');
+});
+
+// Gestion des erreurs serveur
+server.on('error', (err) => {
+  console.error('Erreur serveur :', err.message);
+  if (err.code === 'EADDRINUSE') {
+    console.error('Le port est déjà utilisé !');
+    process.exit(1);
+  }
+});
+
+server.listen(3000, '127.0.0.1', () => {
+  const addr = server.address();
+  console.log(`Serveur écoutant sur http://${addr.address}:${addr.port}`);
+});</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 Le callback de <code>createServer</code> est un <em>gestionnaire d'événements</em> enregistré sur l'événement <code>request</code>. Vous pouvez aussi écrire <code>server.on('request', handler)</code>.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. req — Analyser la requête</h2>
+      <p>
+        L'objet <code>req</code> (IncomingMessage) contient toutes les informations sur la requête HTTP entrante :
+        méthode, URL, headers, et body (en chunks).
+      </p>
+
+      <h3>Propriétés essentielles de req</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  // Méthode HTTP : GET, POST, PUT, DELETE, PATCH, OPTIONS...
+  console.log('Méthode   :', req.method);      // "GET"
+
+  // URL complète avec query string
+  console.log('URL       :', req.url);          // "/api/users?page=2"
+
+  // Headers de la requête
+  console.log('User-Agent:', req.headers['user-agent']);
+  console.log('Content-Type:', req.headers['content-type']);
+
+  // HTTP version
+  console.log('HTTP      :', req.httpVersion); // "1.1"
+
+  res.end('OK');
+}).listen(3000);</code></pre>
+
+      <h3>Parser l'URL avec new URL()</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  // new URL() nécessite une base (l'hôte)
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  console.log('Pathname :', url.pathname);      // "/api/users"
+  console.log('Search   :', url.search);        // "?page=2&limit=10"
+
+  // URLSearchParams pour lire les query params
+  const page  = url.searchParams.get('page')  ?? '1';
+  const limit = url.searchParams.get('limit') ?? '10';
+  console.log(`Page: ${page}, Limite: ${limit}`);
+
+  res.end(`Page ${page} — ${limit} résultats`);
+}).listen(3000);</code></pre>
+
+      <h3>Logger toutes les requêtes</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  const timestamp = new Date().toISOString();
+  const url = new URL(req.url, `http://localhost`);
+
+  console.log(`[${timestamp}] ${req.method} ${url.pathname}`);
+
+  // Afficher tous les headers
+  console.log('Headers:');
+  for (const [key, value] of Object.entries(req.headers)) {
+    console.log(`  ${key}: ${value}`);
+  }
+
+  res.end('Requête reçue et loggée');
+}).listen(3000, () => {
+  console.log('Logger actif sur http://localhost:3000');
+});</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        💡 <code>req.headers</code> est un objet JavaScript standard. Les noms de headers sont toujours en <strong>minuscules</strong> dans Node.js, quelle que soit la casse envoyée par le client.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. res — Construire la réponse</h2>
+      <p>
+        L'objet <code>res</code> (ServerResponse) permet de construire et envoyer la réponse HTTP :
+        status code, headers, et body.
+      </p>
+
+      <h3>Méthodes principales de res</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Méthode</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>res.writeHead(code, headers)</code></td><td>Définit le status code et les headers</td></tr>
+            <tr><td><code>res.setHeader(name, value)</code></td><td>Définit un header individuel</td></tr>
+            <tr><td><code>res.write(data)</code></td><td>Écrit une partie du body (streaming)</td></tr>
+            <tr><td><code>res.end(data?)</code></td><td>Termine et envoie la réponse</td></tr>
+            <tr><td><code>res.statusCode = N</code></td><td>Définit le status code (propriété)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Réponse JSON structurée</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  // Définir les headers AVANT d'envoyer le body
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'X-Powered-By': 'Node.js',
+  });
+
+  const data = {
+    success: true,
+    message: 'Bienvenue sur l\'API',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+  };
+
+  // JSON.stringify() convertit l'objet en chaîne JSON
+  res.end(JSON.stringify(data));
+}).listen(3000);</code></pre>
+
+      <h3>Différents Content-Types</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+
+  if (url.pathname === '/json') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ type: 'JSON', ok: true }));
+
+  } else if (url.pathname === '/html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<h1>Bonjour depuis Node.js !</h1><p>En HTML natif.</p>');
+
+  } else if (url.pathname === '/text') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Réponse en texte brut');
+
+  } else {
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Route non trouvée' }));
+  }
+}).listen(3000);</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ <strong>res.writeHead() doit être appelé avant tout res.write() ou res.end()</strong>. Après l'envoi des headers, il est impossible de les modifier.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. Routing manuel</h2>
+      <p>
+        Sans framework, le routing consiste à comparer <code>req.method</code> et <code>req.url</code>
+        pour déterminer quel code exécuter.
+      </p>
+
+      <h3>Routing if/else basique</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+const users = [
+  { id: 1, name: 'Alice' },
+  { id: 2, name: 'Bob' },
+];
+
+http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const { pathname } = url;
+
+  res.setHeader('Content-Type', 'application/json');
+
+  // GET /
+  if (req.method === 'GET' && pathname === '/') {
+    return res.end(JSON.stringify({ message: 'API Node.js', version: '1.0' }));
+  }
+
+  // GET /users
+  if (req.method === 'GET' && pathname === '/users') {
+    return res.end(JSON.stringify({ data: users }));
+  }
+
+  // GET /users/:id — avec RegExp
+  const matchUser = pathname.match(/^\/users\/(\d+)$/);
+  if (req.method === 'GET' && matchUser) {
+    const user = users.find(u => u.id === parseInt(matchUser[1]));
+    if (user) return res.end(JSON.stringify({ data: user }));
+    res.writeHead(404);
+    return res.end(JSON.stringify({ error: 'Utilisateur non trouvé' }));
+  }
+
+  // 404 pour toutes les autres routes
+  res.writeHead(404);
+  res.end(JSON.stringify({ error: 'Route non trouvée', url: pathname }));
+}).listen(3000, () => console.log('Serveur sur http://localhost:3000'));</code></pre>
+
+      <h3>Classe Router réutilisable</h3>
+      <pre><code class="language-javascript">class Router {
+  constructor() {
+    this.routes = [];
+  }
+
+  // Ajouter une route
+  add(method, path, handler) {
+    // path peut être une string exacte ou un RegExp
+    this.routes.push({ method: method.toUpperCase(), path, handler });
+  }
+
+  // Raccourcis
+  get(path, handler)    { this.add('GET',    path, handler); }
+  post(path, handler)   { this.add('POST',   path, handler); }
+  put(path, handler)    { this.add('PUT',    path, handler); }
+  delete(path, handler) { this.add('DELETE', path, handler); }
+
+  // Dispatcher une requête
+  dispatch(req, res) {
+    const url = new URL(req.url, 'http://localhost');
+    for (const route of this.routes) {
+      if (route.method !== req.method) continue;
+      const match = (route.path instanceof RegExp)
+        ? url.pathname.match(route.path)
+        : url.pathname === route.path;
+      if (match) {
+        req.params = match.groups ?? {};
+        return route.handler(req, res);
+      }
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Route non trouvée' }));
+  }
+}
+
+// Utilisation
+const router = new Router();
+router.get('/', (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ message: 'Accueil' }));
+});
+router.get(/^\/users\/(?&lt;id&gt;\d+)$/, (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ userId: req.params.id }));
+});
+
+const http = require('http');
+http.createServer((req, res) => router.dispatch(req, res)).listen(3000);</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 Dans la pratique, on utilise <strong>Express</strong> (module N05) plutôt que d'implémenter un router manuellement. Comprendre cette mécanique vous aide à apprécier ce qu'Express apporte.
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Lire le body POST</h2>
+      <p>
+        Contrairement aux headers, le <strong>body</strong> d'une requête n'est pas disponible immédiatement.
+        Il arrive en <em>chunks</em> (morceaux) via des événements. Il faut les accumuler puis les traiter.
+      </p>
+
+      <h3>Lire le body en événements</h3>
+      <pre><code class="language-javascript">const http = require('http');
+
+http.createServer((req, res) => {
+  // Accumuler les chunks
+  let rawBody = '';
+
+  req.on('data', (chunk) => {
+    // chunk est un Buffer — .toString() le convertit en string
+    rawBody += chunk.toString();
+
+    // Sécurité : limiter la taille du body
+    if (rawBody.length > 1e6) { // 1 MB max
+      req.socket.destroy(); // Couper la connexion
+    }
+  });
+
+  req.on('end', () => {
+    // Tout le body est reçu
+    try {
+      const body = JSON.parse(rawBody);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ received: body }));
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'JSON invalide' }));
+    }
+  });
+
+  req.on('error', (err) => {
+    console.error('Erreur lecture body:', err);
+    res.writeHead(500);
+    res.end('Erreur serveur');
+  });
+}).listen(3000);</code></pre>
+
+      <h3>Promesse readBody réutilisable</h3>
+      <pre><code class="language-javascript">// Utilitaire — transformer la lecture du body en Promise
+function readBody(req, maxBytes = 1_000_000) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+
+    req.on('data', (chunk) => {
+      data += chunk.toString();
+      if (data.length > maxBytes) {
+        reject(new Error('Payload trop grand (max 1 MB)'));
+        req.socket.destroy();
+      }
+    });
+
+    req.on('end', () => {
+      try {
+        // Si le body est vide, retourner un objet vide
+        resolve(data.trim() ? JSON.parse(data) : {});
+      } catch {
+        reject(new Error('Body JSON invalide'));
+      }
+    });
+
+    req.on('error', reject);
+  });
+}
+
+// Usage dans le serveur
+const http = require('http');
+
+http.createServer(async (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+
+  if (req.method === 'POST' && req.url === '/echo') {
+    try {
+      const body = await readBody(req);
+      res.writeHead(200);
+      res.end(JSON.stringify({ success: true, data: body }));
+    } catch (e) {
+      res.writeHead(400);
+      res.end(JSON.stringify({ success: false, error: e.message }));
+    }
+    return;
+  }
+
+  res.writeHead(404);
+  res.end(JSON.stringify({ error: 'Route non trouvée' }));
+}).listen(3000, () => console.log('POST /echo disponible'));</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        💡 <code>async/await</code> fonctionne parfaitement avec le callback de <code>createServer</code>.
+        Les erreurs non capturées dans un handler async doivent être gérées avec try/catch pour éviter des crashes silencieux.
+      </div>
+
+      <!-- Navigation bas -->
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+        <a href="exercices.html" class="btn btn-node">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

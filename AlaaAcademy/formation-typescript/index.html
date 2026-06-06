@@ -1,0 +1,407 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation TypeScript complète — 8 modules, types, interfaces, génériques, React, Node.js.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formation TypeScript — Du JS au TS Produit</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(49,120,198,0.08) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(53,73,94,0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+    .hero { text-align: center; padding: clamp(3.5rem,9vh,5.5rem) 1.5rem clamp(2rem,5vh,3rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.73rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem; border: 1px solid var(--border); border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem,6.5vw,3.8rem); font-weight: 800;
+      letter-spacing: -2px; line-height: 1.08;
+      background: linear-gradient(135deg, #3178c6 0%, #60a5fa 50%, #93c5fd 90%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem,2.4vw,1.1rem); color: var(--muted);
+      max-width: 500px; margin: 0 auto 2.8rem; line-height: 1.6;
+    }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.8rem,5vw,3.5rem); flex-wrap: wrap; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem,4.5vw,2.4rem); font-weight: 800; color: var(--ts); line-height: 1; }
+    .stat-label { display: block; font-size: 0.70rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.35rem; }
+    .progress-wrap { max-width: 680px; margin: 0 auto 3.5rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .section-header {
+      max-width: 1100px; margin: 0 auto 0.9rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1rem;
+      max-width: 1100px; margin: 0 auto 2.8rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+    .modules-grid.duo { grid-template-columns: 1fr; max-width: 760px; }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+    .card-top { display: block; text-decoration: none; color: inherit; flex: 1; margin-bottom: 0.8rem; }
+    .card-top:hover h2 { color: var(--ts-lite); }
+    .card-top:hover .module-num { background: rgba(49,120,198,0.18); }
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 0.8rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border);
+      gap: 0.5rem; flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+    .card.advanced { border-color: rgba(96,165,250,0.14); }
+    .card.advanced:hover { border-color: rgba(96,165,250,0.45); box-shadow: var(--glow-b); }
+    .card.advanced .module-num { color: var(--blue); border-color: rgba(121,192,255,0.24); background: rgba(121,192,255,0.07); }
+    .card.advanced .card-top:hover h2 { color: var(--blue); }
+    .card.ressources { border-color: rgba(63,185,80,0.18); }
+    .card.ressources:hover { border-color: var(--green); box-shadow: var(--glow-g); }
+    .card.ressources .module-num { color: var(--green); border-color: rgba(63,185,80,0.24); background: rgba(63,185,80,0.07); }
+    .card.ressources h2 { color: var(--green); }
+    .card.final { border-color: rgba(240,196,25,0.18); }
+    .card.final:hover { border-color: var(--yellow); box-shadow: var(--glow-y); }
+    .card.final .module-num { color: var(--yellow); border-color: rgba(240,196,25,0.24); background: rgba(240,196,25,0.07); }
+    .card.final h2 { color: var(--yellow); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation TypeScript — AlaaAcademy">
+  <meta property="og:description" content="Maîtrisez TypeScript — types, interfaces, génériques, intégration React et Node.js. 8 modules complets.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-typescript/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation TypeScript — AlaaAcademy">
+  <meta name="twitter:description" content="Maîtrisez TypeScript — types, interfaces, génériques, intégration React et Node.js. 8 modules complets.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation typescript, apprendre typescript, cours typescript, types interfaces">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-typescript/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🔷 Formation TypeScript</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../index.html">← Portail</a>
+</header>
+
+<main>
+
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · 8 modules · Pratique</span>
+    <h1 class="reveal">Formation<br>TypeScript</h1>
+    <p class="hero-sub reveal">Des types fondamentaux aux apps React & Node.js — concret, progressif, production-ready</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">8</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">8</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">80+</span><span class="stat-label">Exercices</span></div>
+      <div><span class="stat-num">1</span><span class="stat-label">Projet final</span></div>
+    </div>
+  </section>
+
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 10 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Fondamentaux ══════════════════════════════ -->
+  <div class="section-header reveal"><h2>🔷 Fondamentaux</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-intro-types/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T01</span><h2>Introduction &amp; Types de base</h2></div>
+        <p>Pourquoi TypeScript, string, number, boolean, array, tuple, any, unknown, never, void. Premier projet TS.</p>
+        <div class="tags"><span class="tag">string</span><span class="tag">number</span><span class="tag">unknown</span><span class="tag">never</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="01-intro-types/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-intro-types/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-interfaces-types/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T02</span><h2>Interfaces &amp; Type Aliases</h2></div>
+        <p>interface vs type, union, intersection, literal types, optional properties, readonly, index signatures.</p>
+        <div class="tags"><span class="tag">interface</span><span class="tag">type</span><span class="tag">union</span><span class="tag">readonly</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="02-interfaces-types/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-interfaces-types/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-fonctions-generiques/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T03</span><h2>Fonctions &amp; Génériques</h2></div>
+        <p>Typage des fonctions, surcharge, génériques &lt;T&gt;, contraintes extends, inférence, utility types.</p>
+        <div class="tags"><span class="tag">generics</span><span class="tag">extends</span><span class="tag">Partial</span><span class="tag">Record</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="03-fonctions-generiques/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-fonctions-generiques/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="04">
+      <a href="04-classes-poo/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T04</span><h2>Classes &amp; POO</h2></div>
+        <p>Modificateurs d'accès, constructeur, héritage, abstract, implements, decorators, parameter properties.</p>
+        <div class="tags"><span class="tag">class</span><span class="tag">abstract</span><span class="tag">implements</span><span class="tag">private</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="04-classes-poo/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-classes-poo/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Avancé ═══════════════════════════════════ -->
+  <div class="section-header reveal"><h2>⚙️ Types Avancés &amp; Outillage</h2></div>
+  <div class="modules-grid">
+
+    <div class="card advanced reveal" data-module="05">
+      <a href="05-types-avances/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T05</span><h2>Types Avancés</h2></div>
+        <p>Mapped types, conditional types, infer, template literal types, discriminated unions, type guards.</p>
+        <div class="tags"><span class="tag">keyof</span><span class="tag">typeof</span><span class="tag">infer</span><span class="tag">Exclude</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="05-types-avances/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-types-avances/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="06">
+      <a href="06-config-modules/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T06</span><h2>Configuration &amp; Modules</h2></div>
+        <p>tsconfig.json, strict mode, module/target, paths, declaration files .d.ts, ESLint + Prettier.</p>
+        <div class="tags"><span class="tag">tsconfig</span><span class="tag">strict</span><span class="tag">.d.ts</span><span class="tag">ESLint</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="06-config-modules/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-config-modules/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Intégrations ═════════════════════════════ -->
+  <div class="section-header reveal"><h2>🚀 Intégrations Production</h2></div>
+  <div class="modules-grid">
+
+    <div class="card advanced reveal" data-module="07">
+      <a href="07-typescript-react/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T07</span><h2>TypeScript &amp; React</h2></div>
+        <p>React.FC, Props typage, useState&lt;T&gt;, useRef&lt;T&gt;, événements, custom hooks typés, Context API.</p>
+        <div class="tags"><span class="tag">React.FC</span><span class="tag">useState&lt;T&gt;</span><span class="tag">EventHandler</span><span class="tag">Ref</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="07-typescript-react/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-typescript-react/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="08">
+      <a href="08-typescript-node/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">T08</span><h2>TypeScript &amp; Node.js</h2></div>
+        <p>Express typé, middleware, Request/Response génériques, Zod pour validation, Prisma ORM, env typé.</p>
+        <div class="tags"><span class="tag">Express</span><span class="tag">Request&lt;P,B&gt;</span><span class="tag">Zod</span><span class="tag">Prisma</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-ts" href="08-typescript-node/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-typescript-node/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Ressources + Projet Final ═════════════════ -->
+  <div class="section-header reveal"><h2>📚 Ressources &amp; Projet Final</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card ressources reveal" data-module="ressources">
+      <div class="card-header"><span class="module-num">REF</span><h2>Ressources &amp; Cheatsheet</h2></div>
+      <p>Cheatsheet types, utility types, tsconfig, comparatif JS vs TS, liens officiels.</p>
+      <div class="tags"><span class="tag">cheatsheet</span><span class="tag">utility types</span><span class="tag">best practices</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="ressources-lu"> Consulté</label></div>
+        <div class="btn-group"><a class="btn btn-green" href="ressources/index.html">▶ Ouvrir</a></div>
+      </div>
+    </div>
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header"><span class="module-num">FINAL</span><h2>API REST Typée</h2></div>
+      <p>Projet complet : API Express + TypeScript + Zod + types partagés frontend/backend + validation.</p>
+      <div class="tags"><span class="tag">Express</span><span class="tag">Zod</span><span class="tag">types partagés</span><span class="tag">strict</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="final-fait"> Terminé</label></div>
+        <div class="btn-group"><a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ QCM ════════════════════════════════════════ -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances TypeScript</h2></div>
+  <div class="card reveal" style="border-color:rgba(49,120,198,0.25);background:rgba(49,120,198,0.03);max-width:1100px;margin:0 auto 2.8rem;padding:1.5rem 1.4rem;">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--ts-lite);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs TypeScript</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          8 quiz thématiques (10 questions chacun) + 1 QCM final (10 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(49,120,198,0.10);color:var(--ts-lite);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(49,120,198,0.25);">90 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn btn-ts" href="quiz/index.html" style="font-weight:700;padding:0.65rem 1.4rem;font-size:0.88rem;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation TypeScript &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp;
+  <a href="../index.html">← Portail</a>
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+const STORAGE_KEY = 'formation-ts-progress';
+function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+function saveProgress(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {} }
+
+function updateGlobalProgress() {
+  const progress = loadProgress();
+  const modules = ['01','02','03','04','05','06','07','08'];
+  let completed = 0;
+  modules.forEach(m => {
+    const card = document.querySelector(`[data-module="${m}"]`);
+    if (progress[`${m}-cours`] && progress[`${m}-exercices`] && progress[`${m}-projet`]) {
+      completed++; card?.classList.add('completed');
+    } else { card?.classList.remove('completed'); }
+  });
+  if (progress['final-fait']) { completed++; document.querySelector('[data-module="final"]')?.classList.add('completed'); }
+  if (progress['ressources-lu']) { completed++; document.querySelector('[data-module="ressources"]')?.classList.add('completed'); }
+  const pct = Math.round((completed / 10) * 100);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${completed} / 10 modules complétés`;
+  }));
+}
+
+const progress = loadProgress();
+document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+  cb.checked = !!progress[cb.dataset.key];
+  cb.addEventListener('change', () => {
+    progress[cb.dataset.key] = cb.checked;
+    saveProgress(progress);
+    updateGlobalProgress();
+  });
+});
+updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation TypeScript",
+  "description": "Maîtrisez TypeScript — types, interfaces, génériques, intégration React et Node.js. 8 modules complets.",
+  "url": "https://academy.alaaelhussein.fr/formation-typescript/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 8
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TE06 — Coverage & CI | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.7rem; margin: 0.8rem 0; }
+    .metric-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem; text-align: center;
+    }
+    .metric-name { font-weight: 800; font-size: 0.85rem; color: var(--tests-lite); margin-bottom: 0.3rem; }
+    .metric-pct  { font-size: 1.4rem; font-weight: 900; color: var(--text); }
+    .metric-desc { font-size: 0.73rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.4; }
+    .ci-flow {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      padding: 1rem; background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); margin: 0.8rem 0;
+    }
+    .ci-step {
+      padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
+      background: rgba(110,159,24,0.12); border: 1px solid rgba(110,159,24,0.25); color: var(--tests-lite);
+    }
+    .ci-arrow { color: var(--faint); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE06 — Coverage &amp; CI/CD</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal" id="s1">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.5rem">MODULE TE06</div>
+    <h1 style="font-size:1.55rem;font-weight:800;color:var(--text);margin-bottom:0.5rem">Coverage &amp; Intégration Continue</h1>
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1.8rem">Mesurer la couverture de code, configurer des seuils de qualité et automatiser les tests dans une pipeline CI/CD avec GitHub Actions.</p>
+
+    <h2>1. Les 4 métriques de coverage</h2>
+    <p>La couverture de code mesure quelle proportion de votre code est exécutée lors des tests. Il existe quatre métriques distinctes, chacune révélant un angle différent de la couverture.</p>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-name">Statements</div>
+        <div class="metric-pct">92%</div>
+        <div class="metric-desc">Pourcentage d'expressions exécutées. Chaque ligne <code>let x = 1</code>, <code>return y</code>, etc.</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-name">Branches</div>
+        <div class="metric-pct">78%</div>
+        <div class="metric-desc">Chemins dans les if/else, switch, ternaires, <code>&&</code>, <code>||</code>. Branch coverage &lt; Line coverage.</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-name">Functions</div>
+        <div class="metric-pct">95%</div>
+        <div class="metric-desc">Fonctions et méthodes appelées au moins une fois durant les tests.</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-name">Lines</div>
+        <div class="metric-pct">91%</div>
+        <div class="metric-desc">Lignes source effectivement exécutées (similaire à Statements mais au niveau ligne).</div>
+      </div>
+    </div>
+
+    <h3>Pourquoi les branches sont-elles critiques ?</h3>
+    <pre class="code-block"><span class="kw">function</span> <span class="fn">getDiscount</span>(user: <span class="ty">User</span>): <span class="ty">number</span> {
+  <span class="kw">if</span> (user.isPremium) {    <span class="cm">// branche true</span>
+    <span class="kw">return</span> <span class="nm">0.2</span>;
+  }                        <span class="cm">// branche false ← si jamais testée : bug potentiel</span>
+  <span class="kw">return</span> <span class="nm">0</span>;
+}
+
+<span class="cm">// Ce test couvre 100% des lignes ET la branche true...</span>
+<span class="fn">it</span>(<span class="st">'retourne 20% pour premium'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">getDiscount</span>({ isPremium: <span class="kw">true</span> })).<span class="fn">toBe</span>(<span class="nm">0.2</span>);
+});
+
+<span class="cm">// ...mais 0% de la branche false. Un test manque :</span>
+<span class="fn">it</span>(<span class="st">'retourne 0 pour non-premium'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">getDiscount</span>({ isPremium: <span class="kw">false</span> })).<span class="fn">toBe</span>(<span class="nm">0</span>);
+});</pre>
+
+    <div class="info">
+      <strong>Branch coverage</strong> est généralement plus faible que Line coverage. La différence révèle les chemins d'exécution non testés — souvent là où se cachent les bugs de production.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal" id="s2">
+    <h2>2. Générer un rapport de coverage avec Vitest</h2>
+
+    <h3>Installation du provider</h3>
+    <pre class="code-block"><span class="cm"># Provider V8 (recommandé — natif Node, rapide)</span>
+<span class="fn">npm</span> install -D @vitest/coverage-v8
+
+<span class="cm"># Provider Istanbul (plus détaillé, utile pour les projets complexes)</span>
+<span class="fn">npm</span> install -D @vitest/coverage-istanbul</pre>
+
+    <h3>Configuration vitest.config.ts</h3>
+    <pre class="code-block"><span class="cm">// vitest.config.ts</span>
+<span class="kw">import</span> { defineConfig } <span class="kw">from</span> <span class="st">'vitest/config'</span>;
+
+<span class="kw">export default</span> <span class="fn">defineConfig</span>({
+  test: {
+    coverage: {
+      <span class="cm">// Provider de couverture</span>
+      provider: <span class="st">'v8'</span>,
+
+      <span class="cm">// Formats de rapport générés</span>
+      reporter: [<span class="st">'text'</span>, <span class="st">'html'</span>, <span class="st">'lcov'</span>, <span class="st">'json'</span>],
+
+      <span class="cm">// Dossier de sortie (ignoré par git)</span>
+      reportsDirectory: <span class="st">'./coverage'</span>,
+
+      <span class="cm">// Inclure tous les fichiers source (même non testés)</span>
+      all: <span class="kw">true</span>,
+      include: [<span class="st">'src/**/*.{ts,tsx}'</span>],
+      exclude: [
+        <span class="st">'src/**/*.d.ts'</span>,
+        <span class="st">'src/**/index.ts'</span>,   <span class="cm">// re-exports uniquement</span>
+        <span class="st">'src/test/**'</span>,
+        <span class="st">'src/mocks/**'</span>,
+      ],
+
+      <span class="cm">// Seuils — le CI échoue si non atteints</span>
+      thresholds: {
+        lines:      <span class="nm">80</span>,
+        functions:  <span class="nm">80</span>,
+        branches:   <span class="nm">75</span>,
+        statements: <span class="nm">80</span>,
+      }
+    }
+  }
+});</pre>
+
+    <h3>Commandes</h3>
+    <pre class="code-block"><span class="cm"># Générer le rapport une seule fois (pour CI)</span>
+<span class="fn">npx</span> vitest run --coverage
+
+<span class="cm"># Mode watch avec rapport en temps réel</span>
+<span class="fn">npx</span> vitest --coverage
+
+<span class="cm"># Ouvrir le rapport HTML (après génération)</span>
+<span class="cm"># → ouvrir coverage/index.html dans le navigateur</span>
+
+<span class="cm"># Script package.json recommandé</span>
+<span class="st">"test:coverage"</span>: <span class="st">"vitest run --coverage"</span></pre>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal" id="s3">
+    <h2>3. GitHub Actions — CI pipeline</h2>
+    <p>Une pipeline CI (Continuous Integration) exécute automatiquement les tests à chaque push ou pull request. Elle bloque la fusion si les tests échouent ou si les seuils de coverage ne sont pas atteints.</p>
+
+    <h3>Workflow de base</h3>
+    <pre class="code-block"><span class="cm"># .github/workflows/tests.yml</span>
+name: Tests &amp; Coverage
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      <span class="cm"># 1. Récupérer le code</span>
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      <span class="cm"># 2. Configurer Node.js</span>
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      <span class="cm"># 3. Installer les dépendances</span>
+      - name: Install dependencies
+        run: npm ci
+
+      <span class="cm"># 4. Linting (optionnel mais recommandé)</span>
+      - name: Lint
+        run: npm run lint
+
+      <span class="cm"># 5. Tests avec coverage</span>
+      - name: Test with coverage
+        run: npm run test:coverage
+
+      <span class="cm"># 6. Upload du rapport coverage comme artefact</span>
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7</pre>
+
+    <div class="ci-flow">
+      <span class="ci-step">Push/PR</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">Checkout</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">Setup Node</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">npm ci</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">Lint</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">Tests + Coverage</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">Upload artefact</span>
+      <span class="ci-arrow">→</span>
+      <span class="ci-step">✅ / ❌</span>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal" id="s4">
+    <h2>4. Codecov — rapport coverage intégré dans les PRs</h2>
+    <p>Codecov est un service qui analyse les rapports de coverage et affiche un résumé directement dans les Pull Requests GitHub. Il peut bloquer une fusion si la coverage diminue.</p>
+
+    <h3>Intégration dans le workflow GitHub Actions</h3>
+    <pre class="code-block"><span class="cm"># Ajout après l'étape "Test with coverage"</span>
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: true   <span class="cm"># échoue si l'upload rate</span></pre>
+
+    <h3>Quality Gate avec Codecov</h3>
+    <pre class="code-block"><span class="cm"># codecov.yml — à la racine du projet</span>
+coverage:
+  status:
+    project:
+      default:
+        target: 80%      <span class="cm"># seuil global</span>
+        threshold: 2%    <span class="cm"># tolérance de régression</span>
+    patch:
+      default:
+        target: 70%      <span class="cm"># seuil pour le code ajouté dans la PR</span></pre>
+
+    <div class="warn">
+      <strong>Seuil raisonnable :</strong> viser 80% est un objectif couramment accepté. 100% peut produire des tests artificiels qui gonflent le compteur sans valeur métier. Mieux vaut 80% de tests utiles que 100% incluant des tests triviaux.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal" id="s5">
+    <h2>5. Stratégie de coverage</h2>
+    <p>La coverage est un indicateur, pas un objectif. Un taux élevé ne garantit pas la qualité des tests — il indique seulement que le code a été exécuté.</p>
+
+    <h3>Ce que la coverage ne mesure pas</h3>
+    <pre class="code-block"><span class="cm">// Ce test couvre 100% des lignes... mais ne teste rien d'utile</span>
+<span class="fn">it</span>(<span class="st">'le code s\'exécute'</span>, () =&gt; {
+  <span class="fn">calculateTax</span>(<span class="nm">1000</span>); <span class="cm">// appelé, mais aucune assertion !</span>
+  <span class="fn">expect</span>(<span class="kw">true</span>).<span class="fn">toBe</span>(<span class="kw">true</span>); <span class="cm">// toujours vrai</span>
+});
+<span class="cm">// Coverage : 100% ← TROMPEUR</span>
+
+<span class="cm">// Ce test avec assertions est bien meilleur :</span>
+<span class="fn">it</span>(<span class="st">'calcule la TVA à 20% sur 1000€'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">calculateTax</span>(<span class="nm">1000</span>, <span class="nm">0.20</span>)).<span class="fn">toBe</span>(<span class="nm">200</span>);
+  <span class="fn">expect</span>(<span class="fn">calculateTax</span>(<span class="nm">0</span>, <span class="nm">0.20</span>)).<span class="fn">toBe</span>(<span class="nm">0</span>);
+  <span class="fn">expect</span>(<span class="fn">calculateTax</span>(-<span class="nm">100</span>, <span class="nm">0.20</span>)).<span class="fn">toThrow</span>(); <span class="cm">// cas limite</span>
+});</pre>
+
+    <table class="ts-table">
+      <thead><tr><th>Métrique</th><th>Objectif typique</th><th>Critique à couvrir</th></tr></thead>
+      <tbody>
+        <tr><td>Statements</td><td>≥ 80%</td><td>Toute la logique métier</td></tr>
+        <tr><td>Branches</td><td>≥ 75%</td><td>if/else, cas d'erreur, validations</td></tr>
+        <tr><td>Functions</td><td>≥ 80%</td><td>Fonctions publiques de l'API</td></tr>
+        <tr><td>Lines</td><td>≥ 80%</td><td>Code mort = à supprimer</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip">
+      <strong>Stratégie pratique :</strong> commencez à 60%, progressez vers 80% en ciblant la logique métier critique. Ne sacrifiez pas la qualité des tests pour atteindre un chiffre. Un test avec des assertions précises vaut infiniment mieux qu'un test qui "exécute" du code sans rien vérifier.
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="exercices.html" class="btn btn-primary">📝 Exercices TE06</a>
+      <a href="../quiz/quiz.html?module=TE06" class="btn btn-sec">🎯 QCM TE06</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../projet-final/index.html" class="btn btn-ts">🏆 Projet Final →</a>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">TE06 — Coverage &amp; CI/CD · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

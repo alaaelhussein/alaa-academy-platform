@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>CORS Simulator · F04 Mini-Projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .sim-wrap{max-width:960px;margin:0 auto;padding:1.5rem 1rem;}
+    .tab-bar{display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;flex-wrap:wrap;}
+    .tab-btn{padding:0.55rem 1rem;font-size:0.82rem;font-weight:600;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.18s;}
+    .tab-btn.active{color:var(--sec);border-bottom-color:var(--sec);}
+    .tab-panel{display:none;} .tab-panel.active{display:block;}
+    .panel{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem;margin-bottom:1rem;}
+    .panel-title{font-size:0.75rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:0.8rem;}
+    .request-box,.response-box{font-family:monospace;font-size:0.79rem;line-height:1.7;padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(7,11,20,0.88);min-height:100px;}
+    .field-row{display:flex;gap:0.8rem;margin-bottom:0.8rem;align-items:center;flex-wrap:wrap;}
+    .field-row label{font-size:0.8rem;color:var(--muted);min-width:120px;}
+    .field-row select,.field-row input{flex:1;min-width:160px;}
+    .h-name{color:#d2a8ff;} .h-val{color:#a5d6ff;}
+    .h-ok{color:#86efac;} .h-err{color:#f87171;} .h-warn{color:#f0c419;}
+    .verdict{border-radius:var(--radius-sm);padding:0.9rem 1.1rem;font-size:0.85rem;font-weight:700;margin-top:0.8rem;}
+    .verdict.allowed{background:rgba(63,185,80,0.10);border:1px solid rgba(63,185,80,0.28);color:#86efac;}
+    .verdict.blocked{background:rgba(248,113,113,0.10);border:1px solid rgba(248,113,113,0.28);color:#fca5a5;}
+    .preflight-box{background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.22);border-radius:var(--radius-sm);padding:0.9rem;font-family:monospace;font-size:0.78rem;line-height:1.7;color:#c9d1d9;margin-bottom:0.8rem;}
+    .misconfig-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;margin-bottom:0.7rem;cursor:pointer;transition:border-color 0.18s;}
+    .misconfig-card:hover{border-color:rgba(139,92,246,0.4);}
+    .mc-title{font-size:0.85rem;font-weight:700;margin-bottom:0.3rem;}
+    .mc-impact{font-size:0.75rem;color:#f87171;margin-bottom:0.3rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F04 — CORS Simulator</span>
+  <a class="back-link" href="../cours.html">← F04 Cours</a>
+</header>
+
+<div class="sim-wrap">
+  <div style="margin-bottom:1.2rem;">
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:0.3rem;">🌐 CORS & Clickjacking Simulator</h2>
+    <p style="font-size:0.84rem;color:var(--muted);">Simulez des requêtes cross-origin et observez comment le navigateur applique les règles CORS et anti-clickjacking.</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('cors')">🌐 CORS Simulator</button>
+    <button class="tab-btn" onclick="switchTab('preflight')">✈️ Preflight</button>
+    <button class="tab-btn" onclick="switchTab('clickjacking')">🖼️ Clickjacking</button>
+    <button class="tab-btn" onclick="switchTab('misconfigs')">⚠️ Mauvaises configs</button>
+  </div>
+
+  <!-- TAB 1: CORS -->
+  <div class="tab-panel active" id="tab-cors">
+    <div class="panel">
+      <div class="panel-title">Configuration de la requête</div>
+      <div class="field-row">
+        <label>Origine de la page</label>
+        <select id="req-origin">
+          <option>https://app.example.com</option>
+          <option>https://evil.attacker.com</option>
+          <option>https://partner.trusted.com</option>
+          <option>null</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>URL cible</label>
+        <input type="text" id="req-url" value="https://api.example.com/data">
+      </div>
+      <div class="field-row">
+        <label>Méthode</label>
+        <select id="req-method">
+          <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Header custom</label>
+        <select id="req-header">
+          <option value="">Aucun</option>
+          <option value="Authorization">Authorization: Bearer token</option>
+          <option value="X-Custom">X-Custom-Header: value</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Credentials</label>
+        <select id="req-creds">
+          <option value="omit">omit (sans cookies)</option>
+          <option value="include">include (avec cookies)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Configuration serveur (ACAO)</div>
+      <div class="field-row">
+        <label>Access-Control-Allow-Origin</label>
+        <select id="srv-acao">
+          <option>https://app.example.com</option>
+          <option>*</option>
+          <option>[refléter Origin]</option>
+          <option>null</option>
+          <option>https://other.domain.com</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Allow-Credentials</label>
+        <select id="srv-creds">
+          <option value="false">false</option>
+          <option value="true">true</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="simulateCORS()">▶ Simuler la requête</button>
+
+    <div id="cors-result" style="display:none;margin-top:1rem;">
+      <div class="panel">
+        <div class="panel-title">Requête HTTP</div>
+        <div class="request-box" id="cors-request"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Réponse serveur</div>
+        <div class="response-box" id="cors-response"></div>
+      </div>
+      <div class="verdict" id="cors-verdict"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Preflight -->
+  <div class="tab-panel" id="tab-preflight">
+    <div class="panel">
+      <div class="panel-title">Scénarios Preflight</div>
+      <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Observez comment le navigateur gère les requêtes preflight OPTIONS avant les requêtes non simples.</p>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button class="btn btn-sec" onclick="showPreflight('put-auth')">PUT + Authorization</button>
+        <button class="btn" onclick="showPreflight('delete')">DELETE cross-origin</button>
+        <button class="btn" onclick="showPreflight('get-simple')">GET simple (pas de preflight)</button>
+      </div>
+    </div>
+    <div id="preflight-display" style="display:none;">
+      <div class="panel">
+        <div class="panel-title">Échange complet</div>
+        <div class="preflight-box" id="preflight-exchange"></div>
+      </div>
+      <div class="verdict" id="preflight-verdict"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Clickjacking -->
+  <div class="tab-panel" id="tab-clickjacking">
+    <div class="panel">
+      <div class="panel-title">Simulation Clickjacking</div>
+      <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Observez comment les en-têtes anti-clickjacking protègent contre l'embedding malveillant.</p>
+      <div class="field-row">
+        <label>En-tête de la cible</label>
+        <select id="cj-header" onchange="simulateClickjacking()">
+          <option value="none">Aucun (page non protégée)</option>
+          <option value="deny">X-Frame-Options: DENY</option>
+          <option value="sameorigin">X-Frame-Options: SAMEORIGIN</option>
+          <option value="csp-none">CSP: frame-ancestors 'none'</option>
+          <option value="csp-self">CSP: frame-ancestors 'self'</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Site attaquant</label>
+        <select id="cj-attacker" onchange="simulateClickjacking()">
+          <option value="evil">https://evil.attacker.com (différent)</option>
+          <option value="same">https://bank.example.com (même domaine)</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel" id="cj-result">
+      <div class="panel-title">Résultat</div>
+      <div id="cj-display"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Misconfigs -->
+  <div class="tab-panel" id="tab-misconfigs">
+    <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Explorez les erreurs de configuration CORS courantes et leur impact.</p>
+    <div id="misconfig-list"></div>
+  </div>
+</div>
+
+<footer class="site-footer">F04 — CORS & Clickjacking Simulator · Sécurité Frontend S05</footer>
+<script src="../../shared.js" defer></script>
+<script>
+function switchTab(name) {
+  const tabs = ['cors','preflight','clickjacking','misconfigs'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', tabs[i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function simulateCORS() {
+  const origin = document.getElementById('req-origin').value;
+  const url = document.getElementById('req-url').value;
+  const method = document.getElementById('req-method').value;
+  const customHeader = document.getElementById('req-header').value;
+  const creds = document.getElementById('req-creds').value;
+  const acao = document.getElementById('srv-acao').value;
+  const srvCreds = document.getElementById('srv-creds').value;
+
+  const effectiveAcao = acao === '[refléter Origin]' ? origin : acao;
+
+  const reqLines = [
+    `<span style="color:#79c0ff;">${method} ${url.replace(/.*\/\//,'').replace(/\//,' /')}</span>`,
+    `<span class="h-name">Origin</span>: <span class="h-val">${origin}</span>`,
+    creds === 'include' ? `<span class="h-name">Cookie</span>: <span class="h-val">session=abc123</span>` : '',
+    customHeader ? `<span class="h-name">${customHeader}</span>: <span class="h-val">value</span>` : '',
+  ].filter(Boolean).join('\n');
+
+  const respLines = [
+    `<span style="color:#79c0ff;">HTTP/1.1 200 OK</span>`,
+    `<span class="h-name">Access-Control-Allow-Origin</span>: <span class="h-val">${effectiveAcao}</span>`,
+    srvCreds === 'true' ? `<span class="h-name">Access-Control-Allow-Credentials</span>: <span class="h-val">true</span>` : '',
+    acao === '[refléter Origin]' ? `<span class="h-name">Vary</span>: <span class="h-val">Origin</span>` : '',
+  ].filter(Boolean).join('\n');
+
+  let allowed = true;
+  let reason = '';
+
+  if (effectiveAcao !== '*' && effectiveAcao !== origin) {
+    allowed = false; reason = `Origin "${origin}" ne correspond pas à Access-Control-Allow-Origin "${effectiveAcao}"`;
+  } else if (effectiveAcao === '*' && creds === 'include') {
+    allowed = false; reason = "Access-Control-Allow-Origin: * est incompatible avec credentials: 'include'";
+  } else if (creds === 'include' && srvCreds !== 'true') {
+    allowed = false; reason = "Credentials demandés mais Access-Control-Allow-Credentials: true absent";
+  } else if (effectiveAcao === 'null') {
+    allowed = false; reason = "Origin 'null' — accès refusé par sécurité";
+  } else {
+    reason = `Origin "${origin}" autorisée par le serveur`;
+  }
+
+  document.getElementById('cors-request').innerHTML = reqLines;
+  document.getElementById('cors-response').innerHTML = respLines;
+  document.getElementById('cors-verdict').className = 'verdict ' + (allowed ? 'allowed' : 'blocked');
+  document.getElementById('cors-verdict').textContent = (allowed ? '✓ Requête autorisée — ' : '✗ Requête bloquée — ') + reason;
+  document.getElementById('cors-result').style.display = 'block';
+}
+
+function showPreflight(scenario) {
+  const scenarios = {
+    'put-auth': {
+      exchange: `<span style="color:#f0c419;">--- PREFLIGHT OPTIONS ---</span>\n<span style="color:#79c0ff;">OPTIONS /api/resource HTTP/1.1</span>\n<span class="h-name">Host</span>: <span class="h-val">api.example.com</span>\n<span class="h-name">Origin</span>: <span class="h-val">https://app.example.com</span>\n<span class="h-name">Access-Control-Request-Method</span>: <span class="h-val">PUT</span>\n<span class="h-name">Access-Control-Request-Headers</span>: <span class="h-val">Authorization</span>\n\n<span style="color:#f0c419;">--- RÉPONSE SERVEUR ---</span>\n<span style="color:#79c0ff;">HTTP/1.1 204 No Content</span>\n<span class="h-name">Access-Control-Allow-Origin</span>: <span class="h-val">https://app.example.com</span>\n<span class="h-name">Access-Control-Allow-Methods</span>: <span class="h-val">GET, PUT, DELETE</span>\n<span class="h-name">Access-Control-Allow-Headers</span>: <span class="h-val">Authorization, Content-Type</span>\n<span class="h-name">Access-Control-Max-Age</span>: <span class="h-val">3600</span>\n\n<span style="color:#f0c419;">--- VRAIE REQUÊTE ---</span>\n<span style="color:#79c0ff;">PUT /api/resource HTTP/1.1</span>\n<span class="h-name">Origin</span>: <span class="h-val">https://app.example.com</span>\n<span class="h-name">Authorization</span>: <span class="h-val">Bearer eyJhbGc...</span>`,
+      verdict: 'allowed', msg: '✓ Preflight accepté — la vraie requête PUT est envoyée'
+    },
+    'delete': {
+      exchange: `<span style="color:#f0c419;">--- PREFLIGHT OPTIONS ---</span>\n<span style="color:#79c0ff;">OPTIONS /api/user/42 HTTP/1.1</span>\n<span class="h-name">Origin</span>: <span class="h-val">https://app.example.com</span>\n<span class="h-name">Access-Control-Request-Method</span>: <span class="h-val">DELETE</span>\n\n<span style="color:#f0c419;">--- RÉPONSE SERVEUR ---</span>\n<span style="color:#79c0ff;">HTTP/1.1 403 Forbidden</span>\n<span style="color:#f87171;">Access-Control-Allow-Methods: GET, POST</span>\n<span style="color:#f87171;">(DELETE non autorisé)`,
+      verdict: 'blocked', msg: '✗ Preflight refusé — DELETE non dans Access-Control-Allow-Methods. La vraie requête n\'est pas envoyée.'
+    },
+    'get-simple': {
+      exchange: `<span style="color:#86efac;">--- PAS DE PREFLIGHT (requête simple) ---</span>\n<span style="color:#86efac;">GET avec Accept, Content-Type text/plain, multipart/form-data</span>\n<span style="color:#86efac;">→ Le navigateur envoie directement la requête GET</span>\n\n<span style="color:#79c0ff;">GET /api/public HTTP/1.1</span>\n<span class="h-name">Origin</span>: <span class="h-val">https://app.example.com</span>\n\n<span style="color:#f0c419;">--- RÉPONSE ---</span>\n<span style="color:#79c0ff;">HTTP/1.1 200 OK</span>\n<span class="h-name">Access-Control-Allow-Origin</span>: <span class="h-val">*</span>`,
+      verdict: 'allowed', msg: '✓ Requête simple GET — pas de preflight nécessaire'
+    }
+  };
+  const s = scenarios[scenario];
+  document.getElementById('preflight-exchange').innerHTML = s.exchange;
+  document.getElementById('preflight-verdict').className = 'verdict ' + s.verdict;
+  document.getElementById('preflight-verdict').textContent = s.msg;
+  document.getElementById('preflight-display').style.display = 'block';
+}
+
+function simulateClickjacking() {
+  const header = document.getElementById('cj-header').value;
+  const attacker = document.getElementById('cj-attacker').value;
+  const isCrossOrigin = attacker === 'evil';
+  const display = document.getElementById('cj-display');
+
+  let result = '';
+  const frameBlocked = (header === 'deny') ||
+    (header === 'sameorigin' && isCrossOrigin) ||
+    (header === 'csp-none') ||
+    (header === 'csp-self' && isCrossOrigin);
+
+  if (header === 'none') {
+    result = `<div class="verdict blocked">✗ <strong>Aucune protection</strong> — La page peut être embarquée dans une iframe depuis n'importe quel site. Attaque clickjacking possible.</div>
+    <div class="info" style="margin-top:0.6rem;">📌 Recommandation : ajouter <code>X-Frame-Options: DENY</code> et <code>Content-Security-Policy: frame-ancestors 'none'</code></div>`;
+  } else if (frameBlocked) {
+    result = `<div class="verdict allowed">✓ <strong>Iframe bloquée</strong> — L'en-tête <code>${header}</code> empêche le site attaquant d'embarquer cette page. Le navigateur refuse de charger l'iframe.</div>`;
+  } else {
+    result = `<div class="verdict blocked">⚠️ <strong>Iframe autorisée</strong> — La configuration actuelle autorise ce framing. Possible clickjacking si l'attaquant est du même domaine.</div>`;
+  }
+  display.innerHTML = result;
+}
+
+function renderMisconfigs() {
+  const misconfigs = [
+    { title: 'Access-Control-Allow-Origin: *', impact: 'Tout site peut lire les données de l\'API', detail: 'Avec wildcard *, n\'importe quel site web peut effectuer des requêtes cross-origin et lire les réponses. Acceptable pour les APIs publiques sans authentification, dangereux pour les APIs privées.', fix: 'Utiliser une liste blanche : if (ALLOWED.includes(origin)) res.setHeader("ACAO", origin)' },
+    { title: 'Refléter Origin sans validation', impact: 'Équivalent à * — tout site autorisé', detail: 'Si le serveur reflète l\'en-tête Origin tel quel sans validation, tout attaquant peut lire les réponses en envoyant son propre domaine comme Origin.', fix: 'Valider l\'origin via une liste blanche stricte avant de la refléter' },
+    { title: 'Autoriser Origin: null', impact: 'Page HTML locale peut envoyer des requêtes', detail: 'L\'origine "null" est assignée aux fichiers HTML locaux (file://). Un attaquant peut distribuer une page HTML locale qui enverra des requêtes avec Origin: null et les lire.', fix: 'Refuser systématiquement "null" dans la validation CORS' },
+    { title: 'Regex trop large (.*example\\.com$)', impact: 'evil.example.com est autorisé', detail: 'Une regex de validation comme /.*\\.example\\.com$/ autorise aussi evil.example.com ou prefix-evil.example.com.', fix: 'Ancrer strictement : /^https:\\/\\/(app|api)\\.example\\.com$/' },
+    { title: 'ACAO: * avec credentials', impact: 'Navigateur rejette mais configuration confuse', detail: 'Wildcard * est incompatible avec credentials: include. Le navigateur bloque la requête mais la configuration reste dangereuse.', fix: 'Toujours spécifier une origine exacte quand Allow-Credentials: true' },
+  ];
+
+  document.getElementById('misconfig-list').innerHTML = misconfigs.map((m, i) => `
+    <div class="misconfig-card" onclick="toggleMisconfig(${i})">
+      <div class="mc-title">⚠️ ${m.title}</div>
+      <div class="mc-impact">Impact : ${m.impact}</div>
+      <div id="mc-detail-${i}" style="display:none;font-size:0.78rem;color:var(--muted);margin-top:0.5rem;">
+        <p>${m.detail}</p>
+        <div class="tip" style="margin-top:0.5rem;">✓ Correction : ${m.fix}</div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleMisconfig(i) {
+  const el = document.getElementById('mc-detail-' + i);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+renderMisconfigs();
+simulateClickjacking();
+</script>
+</body>
+</html>

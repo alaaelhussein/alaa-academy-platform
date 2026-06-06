@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D01 — Introduction Docker | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D01 — Introduction &amp; Concepts</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D01 — Introduction</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que Docker ?</a>
+    <a href="#archi" class="nav-link">2. Architecture Docker</a>
+    <a href="#vsvms" class="nav-link">3. Conteneurs vs VMs</a>
+    <a href="#install" class="nav-link">4. Installation &amp; setup</a>
+    <a href="#premieres" class="nav-link">5. Premières commandes</a>
+    <a href="#lifecycle" class="nav-link">6. Cycle de vie</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D01" class="nav-link" style="color:#79c0ff">→ QCM D01</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — Qu'est-ce que Docker ? -->
+    <section id="intro" class="section reveal">
+      <h2>1. Qu'est-ce que Docker ?</h2>
+      <p>
+        <strong style="color:var(--docker)">Docker</strong> est une plateforme open-source de
+        <strong>conteneurisation</strong> qui permet d'empaqueter une application avec toutes ses
+        dépendances dans une unité standardisée appelée <em>conteneur</em>. Lancé en 2013 par
+        Solomon Hykes, Docker a révolutionné le déploiement logiciel avec le principe
+        <em>"Build once, run anywhere"</em>.
+      </p>
+
+      <h3>Pourquoi Docker ?</h3>
+      <p>Le problème classique du développement : <em>"Ça marche sur ma machine !"</em>. Docker résout
+      cela en encapsulant l'environnement complet — OS libs, runtime, config — dans une image portable.</p>
+
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Problème</th><th>Sans Docker</th><th>Avec Docker</th></tr></thead>
+          <tbody>
+            <tr><td>Dépendances conflictuelles</td><td>Python 2 vs Python 3 sur la même machine</td><td>Chaque conteneur a son propre env</td></tr>
+            <tr><td>Déploiement reproductible</td><td>"Works on my machine"</td><td>Même image, même comportement partout</td></tr>
+            <tr><td>Isolation des services</td><td>Processus partagent le même OS</td><td>Namespaces + cgroups isolent tout</td></tr>
+            <tr><td>Démarrage rapide</td><td>VM : 30–60 secondes</td><td>Conteneur : &lt; 1 seconde</td></tr>
+            <tr><td>Portabilité</td><td>Config spécifique à l'OS</td><td>Tourne sur Linux/Mac/Windows/Cloud</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- S2 — Architecture -->
+    <section id="archi" class="section reveal">
+      <h2>2. Architecture Docker</h2>
+      <p>Docker utilise une architecture <strong>client-serveur</strong> :</p>
+
+      <pre><code><span class="docker-cmd">Docker CLI</span>  (client)
+    │  REST API
+    ▼
+<span class="docker-cmd">Docker Daemon</span>  (<span class="docker-flag">dockerd</span>)  — tourne en arrière-plan
+    │
+    ├── <span class="docker-arg">Images</span>      — templates read-only
+    ├── <span class="docker-arg">Conteneurs</span>  — instances en cours d'exécution
+    ├── <span class="docker-arg">Volumes</span>     — stockage persistant
+    └── <span class="docker-arg">Réseaux</span>     — communication inter-conteneurs
+
+<span class="docker-cmd">Docker Hub / Registry</span>  — stockage distant des images</code></pre>
+
+      <h3>Composants clés</h3>
+      <ul>
+        <li><strong>Docker Client</strong> — La CLI (<code>docker</code>) que vous utilisez au terminal.</li>
+        <li><strong>Docker Daemon (dockerd)</strong> — Le service qui gère réellement les conteneurs.</li>
+        <li><strong>Images</strong> — Modèles immuables en couches (layers) pour créer des conteneurs.</li>
+        <li><strong>Conteneurs</strong> — Instances en cours d'exécution d'une image.</li>
+        <li><strong>Registry</strong> — Dépôt d'images. Docker Hub est le registre public par défaut.</li>
+      </ul>
+
+      <pre><code><span class="cm"># Flux typique</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">nginx</span>        <span class="cm"># Télécharge l'image depuis Docker Hub</span>
+<span class="docker-cmd">docker run</span>  <span class="docker-arg">nginx</span>        <span class="cm"># Crée et démarre un conteneur</span>
+<span class="docker-cmd">docker ps</span>               <span class="cm"># Liste les conteneurs actifs</span>
+<span class="docker-cmd">docker stop</span> <span class="docker-arg">container_id</span>  <span class="cm"># Arrête le conteneur</span></code></pre>
+    </section>
+
+    <!-- S3 — Conteneurs vs VMs -->
+    <section id="vsvms" class="section reveal">
+      <h2>3. Conteneurs vs Machines Virtuelles</h2>
+      <p>Les conteneurs et les VMs offrent toutes deux de l'isolation, mais de façon fondamentalement différente.</p>
+
+      <pre><code><span class="cm">╔═══════════════════════════╗   ╔═══════════════════════════╗</span>
+<span class="cm">║  Machine Virtuelle (VM)   ║   ║     Conteneur Docker      ║</span>
+<span class="cm">╠═══════════════════════════╣   ╠═══════════════════════════╣</span>
+<span class="cm">║  App A   ║  App B         ║   ║  App A  ║  App B          ║</span>
+<span class="cm">║  Bins/Libs║  Bins/Libs     ║   ║  Bins   ║  Bins           ║</span>
+<span class="cm">║  Guest OS ║  Guest OS      ║   ╠═════════╩═════════════════╣</span>
+<span class="cm">╠═══════════╩════════════════╣   ║   Docker Engine           ║</span>
+<span class="cm">║      Hyperviseur           ║   ╠═══════════════════════════╣</span>
+<span class="cm">╠════════════════════════════╣   ║   OS Hôte (Linux kernel)  ║</span>
+<span class="cm">║   OS Hôte                  ║   ╠═══════════════════════════╣</span>
+<span class="cm">╠════════════════════════════╣   ║   Infrastructure          ║</span>
+<span class="cm">║   Infrastructure            ║   ╚═══════════════════════════╝</span>
+<span class="cm">╚════════════════════════════╝</span></code></pre>
+
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Critère</th><th>VM</th><th>Conteneur</th></tr></thead>
+          <tbody>
+            <tr><td>Démarrage</td><td>30–120 s</td><td>&lt; 1 s</td></tr>
+            <tr><td>Taille</td><td>Plusieurs Go</td><td>Quelques Mo</td></tr>
+            <tr><td>Isolation</td><td>Complète (kernel dédié)</td><td>Process-level (namespaces)</td></tr>
+            <tr><td>Performance</td><td>Overhead hyperviseur</td><td>Quasi-natif</td></tr>
+            <tr><td>Portabilité</td><td>Image lourde</td><td>Image légère, rapide</td></tr>
+            <tr><td>Cas d'usage</td><td>OS différents, isolation forte</td><td>Microservices, CI/CD</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Technologies sous-jacentes</h3>
+      <p>Docker exploite les primitives Linux :</p>
+      <ul>
+        <li><strong>Namespaces</strong> — Isolation PID, réseau, montages, utilisateurs, IPC</li>
+        <li><strong>cgroups</strong> — Limitation CPU, mémoire, I/O par conteneur</li>
+        <li><strong>Union FS</strong> — Layers en overlay (OverlayFS) pour les images</li>
+      </ul>
+    </section>
+
+    <!-- S4 — Installation -->
+    <section id="install" class="section reveal">
+      <h2>4. Installation &amp; Vérification</h2>
+
+      <h3>Docker Desktop (Windows/Mac)</h3>
+      <pre><code><span class="cm"># Télécharger depuis docs.docker.com/get-docker/</span>
+<span class="cm"># Installer Docker Desktop — inclut Docker Engine + CLI + Compose</span>
+
+<span class="cm"># Vérifier l'installation</span>
+<span class="docker-cmd">docker</span> <span class="docker-flag">--version</span>
+<span class="cm"># Docker version 24.0.x, build xxxxxxx</span>
+
+<span class="docker-cmd">docker compose</span> <span class="docker-flag">version</span>
+<span class="cm"># Docker Compose version v2.x.x</span>
+
+<span class="docker-cmd">docker</span> <span class="docker-flag">info</span>
+<span class="cm"># Détails complets du daemon : version, OS, CPUs, mémoire...</span></code></pre>
+
+      <h3>Linux (Ubuntu/Debian)</h3>
+      <pre><code><span class="cm"># Mise à jour apt et installation des dépendances</span>
+sudo apt-get update
+sudo apt-get install ca-certificates curl
+
+<span class="cm"># Ajout de la clé GPG officielle Docker</span>
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+  -o /etc/apt/keyrings/docker.asc
+
+<span class="cm"># Ajout du dépôt Docker</span>
+echo "deb [arch=$(dpkg --print-architecture) \
+  signed-by=/etc/apt/keyrings/docker.asc] \
+  https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+<span class="cm"># Installation</span>
+sudo apt-get update
+sudo apt-get install docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+<span class="cm"># Ajouter votre user au groupe docker (éviter sudo)</span>
+sudo usermod -aG docker $USER
+newgrp docker</code></pre>
+
+      <h3>Premier test</h3>
+      <pre><code><span class="docker-cmd">docker run</span> <span class="docker-arg">hello-world</span>
+<span class="cm"># Hello from Docker!</span>
+<span class="cm"># This message shows that your installation appears to be working correctly.</span></code></pre>
+    </section>
+
+    <!-- S5 — Premières commandes -->
+    <section id="premieres" class="section reveal">
+      <h2>5. Premières commandes essentielles</h2>
+
+      <h3>Gérer les images</h3>
+      <pre><code><span class="docker-cmd">docker pull</span> <span class="docker-arg">ubuntu:22.04</span>       <span class="cm"># Télécharger une image</span>
+<span class="docker-cmd">docker images</span>                   <span class="cm"># Lister les images locales</span>
+<span class="docker-cmd">docker image ls</span>                 <span class="cm"># Identique à docker images</span>
+<span class="docker-cmd">docker image rm</span> <span class="docker-arg">ubuntu:22.04</span>    <span class="cm"># Supprimer une image</span>
+<span class="docker-cmd">docker image prune</span>              <span class="cm"># Supprimer toutes les images inutilisées</span></code></pre>
+
+      <h3>Gérer les conteneurs</h3>
+      <pre><code><span class="cm"># Lancer un conteneur interactif</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-it</span> <span class="docker-arg">ubuntu:22.04 bash</span>
+
+<span class="cm"># Lancer en arrière-plan (detached)</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">mon-nginx</span> <span class="docker-arg">nginx</span>
+
+<span class="cm"># Lister les conteneurs actifs</span>
+<span class="docker-cmd">docker ps</span>
+
+<span class="cm"># Lister tous les conteneurs (incluant arrêtés)</span>
+<span class="docker-cmd">docker ps</span> <span class="docker-flag">-a</span>
+
+<span class="cm"># Arrêter / Démarrer / Supprimer</span>
+<span class="docker-cmd">docker stop</span>    <span class="docker-arg">mon-nginx</span>
+<span class="docker-cmd">docker start</span>   <span class="docker-arg">mon-nginx</span>
+<span class="docker-cmd">docker rm</span>      <span class="docker-arg">mon-nginx</span>
+<span class="docker-cmd">docker rm</span> <span class="docker-flag">-f</span>   <span class="docker-arg">mon-nginx</span>  <span class="cm"># Force stop + remove</span></code></pre>
+
+      <h3>Inspecter et déboguer</h3>
+      <pre><code><span class="docker-cmd">docker logs</span> <span class="docker-arg">mon-nginx</span>          <span class="cm"># Voir les logs</span>
+<span class="docker-cmd">docker logs</span> <span class="docker-flag">-f</span> <span class="docker-arg">mon-nginx</span>       <span class="cm"># Suivre les logs en temps réel</span>
+<span class="docker-cmd">docker inspect</span> <span class="docker-arg">mon-nginx</span>        <span class="cm"># JSON détaillé de la config</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-flag">-it</span> <span class="docker-arg">mon-nginx bash</span>  <span class="cm"># Shell dans le conteneur actif</span>
+<span class="docker-cmd">docker stats</span>                    <span class="cm"># Métriques CPU/RAM en temps réel</span></code></pre>
+    </section>
+
+    <!-- S6 — Cycle de vie -->
+    <section id="lifecycle" class="section reveal">
+      <h2>6. Cycle de vie d'un conteneur</h2>
+      <pre><code><span class="cm">         docker create</span>
+<span class="cm">  ─────────────────────────→  [CREATED]</span>
+<span class="cm">                                  │  docker start</span>
+<span class="cm">                                  ▼</span>
+<span class="cm">  [EXITED] ←──────────────  [RUNNING]</span>
+<span class="cm">     │       docker stop        │  docker pause</span>
+<span class="cm">     │                          ▼</span>
+<span class="cm">     │  docker start       [PAUSED]</span>
+<span class="cm">     └──────────────────→       │  docker unpause</span>
+<span class="cm">                                ▼</span>
+<span class="cm">                           [RUNNING]</span>
+<span class="cm">            docker rm ↓</span>
+<span class="cm">                     [DELETED]</span></code></pre>
+
+      <h3>Options importantes de docker run</h3>
+      <pre><code><span class="docker-cmd">docker run</span> \
+  <span class="docker-flag">--name</span>       <span class="docker-arg">mon-app</span>         <span class="cm"># Nom du conteneur</span>
+  <span class="docker-flag">-d</span>                            <span class="cm"># Mode détaché (background)</span>
+  <span class="docker-flag">-it</span>                           <span class="cm"># Interactif + pseudo-TTY</span>
+  <span class="docker-flag">-p</span>           <span class="docker-arg">8080:80</span>         <span class="cm"># Port hôte:port conteneur</span>
+  <span class="docker-flag">-e</span>           <span class="docker-arg">NODE_ENV=prod</span>   <span class="cm"># Variable d'environnement</span>
+  <span class="docker-flag">-v</span>           <span class="docker-arg">/data:/app/data</span> <span class="cm"># Volume (bind mount)</span>
+  <span class="docker-flag">--rm</span>                          <span class="cm"># Supprimer à l'arrêt</span>
+  <span class="docker-flag">--restart</span>    <span class="docker-arg">unless-stopped</span> <span class="cm"># Politique de redémarrage</span>
+  <span class="docker-arg">nginx:alpine</span>                  <span class="cm"># Image:tag</span></code></pre>
+
+      <div class="tip">
+        <strong>Nettoyage rapide :</strong> <code>docker system prune</code> supprime tous les conteneurs
+        arrêtés, toutes les images non utilisées et les réseaux orphelins. Ajouter <code>-a</code> pour
+        supprimer aussi les images sans tag.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  D01 — Introduction &amp; Concepts &nbsp;·&nbsp;
+  <a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;
+  <a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;
+  <a href="../quiz/quiz.html?module=D01">QCM →</a>
+</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Inscription — AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:     #0a0e1a;
+      --bg-2:   #0d1117;
+      --glass:  rgba(22, 27, 34, 0.80);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-h: rgba(255, 255, 255, 0.18);
+      --text:   #e6edf3;
+      --muted:  #8b949e;
+      --radius: 14px;
+      --accent: #8b5cf6;
+      --error:  #f87171;
+      --success: #34d399;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+      background-image: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(109,40,217,0.15), transparent 70%);
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.5rem 2rem;
+      width: 100%; max-width: 440px;
+      backdrop-filter: blur(20px);
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 0.65rem;
+      justify-content: center; margin-bottom: 2rem;
+      text-decoration: none; color: var(--text);
+    }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+    .logo-text { font-weight: 800; font-size: 1.1rem; }
+    .logo-text em { font-style: normal; color: #a78bfa; }
+
+    h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.4rem; text-align: center; }
+    .subtitle { color: var(--muted); font-size: 0.87rem; text-align: center; margin-bottom: 2rem; }
+
+    .form-group { margin-bottom: 1.2rem; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 0.9rem;
+      padding: 0.7rem 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+
+    /* Indicateur de force du mot de passe */
+    .pw-strength {
+      display: flex; gap: 4px; margin-top: 0.4rem;
+    }
+    .pw-bar {
+      flex: 1; height: 3px; border-radius: 2px;
+      background: var(--border); transition: background 0.3s;
+    }
+    .pw-bar.weak   { background: #f87171; }
+    .pw-bar.medium { background: #fbbf24; }
+    .pw-bar.strong { background: #34d399; }
+    .pw-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
+
+    .btn {
+      width: 100%; padding: 0.75rem;
+      background: var(--accent); border: none; border-radius: 9px;
+      color: #fff; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; margin-top: 0.5rem;
+    }
+    .btn:hover:not(:disabled) { background: #a78bfa; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,92,246,0.4); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .error-box {
+      display: none;
+      background: rgba(248,113,113,0.1);
+      border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 9px; color: var(--error);
+      font-size: 0.85rem; padding: 0.65rem 0.9rem; margin-bottom: 1rem;
+    }
+
+    /* Écran de succès après inscription */
+    .success-screen {
+      display: none; text-align: center; padding: 1rem 0;
+    }
+    .success-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .success-screen h2 { font-size: 1.2rem; margin-bottom: 0.6rem; }
+    .success-screen p { color: var(--muted); font-size: 0.87rem; line-height: 1.6; }
+
+    .links { text-align: center; margin-top: 1.5rem; font-size: 0.82rem; color: var(--muted); }
+    .links a { color: #a78bfa; text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+
+    .terms { font-size: 0.76rem; color: var(--muted); text-align: center; margin-top: 1rem; }
+    .terms a { color: #a78bfa; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <a href="/index.html" class="logo">
+    <div class="logo-icon">🎓</div>
+    <div class="logo-text">Alaa<em>Academy</em></div>
+  </a>
+
+  <!-- Formulaire d'inscription -->
+  <div id="form-screen">
+    <h1>Créer un compte</h1>
+    <p class="subtitle">Gratuit — accès à toutes les formations</p>
+
+    <div id="error-box" class="error-box"></div>
+
+    <form id="register-form" novalidate>
+      <div class="form-group">
+        <label for="name">Prénom et nom</label>
+        <input type="text" id="name" name="name" placeholder="Alaa El Hussein" autocomplete="name" required>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Adresse email</label>
+        <input type="email" id="email" name="email" placeholder="toi@exemple.fr" autocomplete="email" required>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" placeholder="Min. 8 caractères" autocomplete="new-password" required>
+        <div class="pw-strength">
+          <div class="pw-bar" id="pw-bar-1"></div>
+          <div class="pw-bar" id="pw-bar-2"></div>
+          <div class="pw-bar" id="pw-bar-3"></div>
+          <div class="pw-bar" id="pw-bar-4"></div>
+        </div>
+        <div class="pw-hint" id="pw-hint">Au moins 8 caractères</div>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">Créer mon compte</button>
+    </form>
+
+    <p class="terms">En t'inscrivant tu acceptes les conditions d'utilisation.</p>
+    <div class="links">Déjà un compte ? <a href="/login.html">Se connecter</a></div>
+  </div>
+
+  <!-- Écran affiché après inscription réussie -->
+  <div id="success-screen" class="success-screen">
+    <div class="success-icon">📧</div>
+    <h2>Vérifie ton email !</h2>
+    <p>Un lien de confirmation a été envoyé à <strong id="sent-email"></strong>.<br>
+    Clique sur le lien dans l'email pour activer ton compte.</p>
+    <div class="links" style="margin-top:1.5rem">
+      <a href="/login.html">Retour à la connexion</a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { register } from '/js/auth.js';
+
+  // Indicateur de force du mot de passe
+  document.getElementById('password').addEventListener('input', (e) => {
+    const val = e.target.value;
+    const bars = [
+      document.getElementById('pw-bar-1'),
+      document.getElementById('pw-bar-2'),
+      document.getElementById('pw-bar-3'),
+      document.getElementById('pw-bar-4'),
+    ];
+    const hint = document.getElementById('pw-hint');
+
+    // Calcul de la force (0-4)
+    let score = 0;
+    if (val.length >= 8)  score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const levels = ['', 'weak', 'medium', 'strong', 'strong'];
+    const hints  = ['Au moins 8 caractères', 'Faible', 'Moyen', 'Bon', 'Très fort'];
+
+    bars.forEach((bar, i) => {
+      bar.className = 'pw-bar' + (i < score ? ' ' + levels[score] : '');
+    });
+    hint.textContent = hints[score];
+    hint.style.color = score >= 3 ? '#34d399' : score >= 2 ? '#fbbf24' : 'var(--muted)';
+  });
+
+  // Soumission du formulaire
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name     = document.getElementById('name').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const btn      = document.getElementById('submit-btn');
+    const errBox   = document.getElementById('error-box');
+
+    errBox.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Création…';
+
+    try {
+      await register(name, email, password);
+      // Succès → afficher l'écran de confirmation email
+      document.getElementById('form-screen').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+      document.getElementById('sent-email').textContent = email;
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Créer mon compte';
+    }
+  });
+</script>
+</body>
+</html>

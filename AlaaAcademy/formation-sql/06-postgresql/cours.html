@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 06 — PostgreSQL : Fonctionnalités Avancées</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #336791; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #33679140; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #336791; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #336791; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #33679118; color: #336791; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #336791, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">06</span></div>
+    <div><h1>🐘 PostgreSQL</h1><p>PostgreSQL — fonctionnalités avancées</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="pg-vs-mysql">
+      <h2><span class="num">01</span> PostgreSQL vs MySQL — les différences clés</h2>
+      <p>PostgreSQL et MySQL sont les deux BDD relationnelles les plus populaires. PostgreSQL est souvent considéré comme plus <strong>complet</strong> techniquement.</p>
+      <table>
+        <thead>
+          <tr><th>Fonctionnalité</th><th>PostgreSQL</th><th>MySQL</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Type JSON avancé</td><td>✅ JSONB (indexable, opérateurs)</td><td>JSON (moins d'opérateurs)</td></tr>
+          <tr><td>Full-text search</td><td>✅ Natif, puissant, multilingue</td><td>Basique</td></tr>
+          <tr><td>ARRAY</td><td>✅ Type natif</td><td>Non supporté</td></tr>
+          <tr><td>UUID</td><td>✅ Type natif + gen_random_uuid()</td><td>CHAR(36) ou fonction</td></tr>
+          <tr><td>Transactions</td><td>ACID complet, DDL transactionnel</td><td>ACID (InnoDB)</td></tr>
+          <tr><td>Hébergement mutualisé</td><td>Moins répandu</td><td>✅ Disponible partout (XAMPP)</td></tr>
+          <tr><td>Performance écriture</td><td>Très performant</td><td>Légèrement plus rapide en écriture simple</td></tr>
+          <tr><td>Extensions</td><td>✅ PostGIS, pg_vector, timescaledb...</td><td>Moins d'extensions</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>Pour un projet Node.js/TypeScript moderne, <strong>PostgreSQL est le meilleur choix</strong>. Pour un site PHP sur hébergement mutualisé, MySQL reste roi car disponible partout.</span></div>
+    </section>
+
+    <section id="types-avances">
+      <h2><span class="num">02</span> Types avancés PostgreSQL</h2>
+      <pre><code class="language-sql">-- UUID natif
+CREATE TABLE users (
+  id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE NOT NULL
+);
+
+-- SERIAL (auto-increment PostgreSQL)
+CREATE TABLE posts (
+  id   SERIAL PRIMARY KEY,
+  -- SERIAL = INTEGER NOT NULL DEFAULT nextval('posts_id_seq')
+  -- BIGSERIAL pour les grands ID
+  title VARCHAR(200)
+);
+
+-- ARRAY : tableau de valeurs
+CREATE TABLE articles (
+  id   SERIAL PRIMARY KEY,
+  tags TEXT[],     -- tableau de textes
+  scores INT[]     -- tableau d'entiers
+);
+
+INSERT INTO articles (tags, scores) VALUES (ARRAY['sql','bdd'], ARRAY[90, 85]);
+SELECT * FROM articles WHERE 'sql' = ANY(tags);  -- contient 'sql'
+
+-- ENUM personnalisé
+CREATE TYPE order_status AS ENUM ('pending', 'paid', 'shipped', 'delivered', 'cancelled');
+CREATE TABLE orders (
+  id     SERIAL PRIMARY KEY,
+  status order_status DEFAULT 'pending'
+);
+
+-- JSONB : JSON binaire indexable
+CREATE TABLE products (
+  id   SERIAL PRIMARY KEY,
+  meta JSONB
+);</code></pre>
+    </section>
+
+    <section id="jsonb">
+      <h2><span class="num">03</span> JSONB — stocker et requêter du JSON</h2>
+      <pre><code class="language-sql">-- Stocker des données JSON
+ALTER TABLE products ADD COLUMN meta JSONB;
+
+UPDATE products
+SET meta = '{"tags": ["promo", "nouveauté"], "stock": 42, "dimensions": {"w": 10, "h": 5}}'
+WHERE id = 1;
+
+-- Opérateurs JSONB
+SELECT * FROM products WHERE meta->>'stock' > '10';       -- comparaison string
+SELECT * FROM products WHERE (meta->>'stock')::int > 10;  -- comparaison int
+
+-- @> : contient (containment)
+SELECT * FROM products WHERE meta @> '{"tags": ["promo"]}';
+
+-- Extraire une valeur imbriquée
+SELECT meta #>> '{dimensions,w}' AS width FROM products;
+
+-- Indexer JSONB pour les performances
+CREATE INDEX idx_products_meta ON products USING gin(meta);
+
+-- Mettre à jour une clé JSONB
+UPDATE products
+SET meta = jsonb_set(meta, '{stock}', '35')
+WHERE id = 1;</code></pre>
+      <div class="tip">💡 <span><code>JSONB</code> stocke le JSON en format binaire optimisé. Contrairement à <code>JSON</code> qui stocke le texte brut, <code>JSONB</code> est indexable, déduplique les clés et supporte plus d'opérateurs. Utilise toujours <code>JSONB</code>.</span></div>
+    </section>
+
+    <section id="fulltext">
+      <h2><span class="num">04</span> Full-text search et psql</h2>
+      <pre><code class="language-sql">-- Full-text search natif PostgreSQL
+-- to_tsvector : transforme le texte en vecteur de recherche
+-- to_tsquery  : transforme la recherche en requête
+
+SELECT title, content
+FROM articles
+WHERE to_tsvector('french', title || ' ' || content) @@ to_tsquery('french', 'base & données');
+
+-- Index GIN pour accélérer la recherche
+ALTER TABLE articles ADD COLUMN search_vec tsvector
+  GENERATED ALWAYS AS (to_tsvector('french', title || ' ' || coalesce(content,''))) STORED;
+
+CREATE INDEX idx_articles_search ON articles USING gin(search_vec);
+
+-- Recherche avec ranking
+SELECT title, ts_rank(search_vec, to_tsquery('french', 'sql & avancé')) AS rank
+FROM articles
+WHERE search_vec @@ to_tsquery('french', 'sql & avancé')
+ORDER BY rank DESC;</code></pre>
+      <p><strong>Commandes psql essentielles</strong></p>
+      <pre><code class="language-bash"># Connexion
+psql -h localhost -U postgres -d myapp
+
+# Dans psql :
+\l          # lister les bases de données
+\c myapp    # se connecter à myapp
+\dt         # lister les tables
+\d users    # décrire la table users
+\i file.sql # exécuter un fichier SQL
+\q          # quitter</code></pre>
+    </section>
+
+    <section id="connexion">
+      <h2><span class="num">05</span> Connexion depuis Node.js et Python</h2>
+      <p><strong>Node.js avec le package pg</strong></p>
+      <pre><code class="language-bash">npm install pg</code></pre>
+      <pre><code class="language-javascript">import pg from 'pg';
+const { Pool } = pg;
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+});
+
+// Requête paramétrée ($1, $2... en PostgreSQL)
+const { rows } = await pool.query(
+  'SELECT * FROM users WHERE email = $1',
+  [email]
+);
+
+// Avec postgres.js (alternative moderne)
+// npm install postgres
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
+
+const users = await sql`SELECT * FROM users WHERE role = ${role} LIMIT ${limit}`;
+</code></pre>
+      <p><strong>Python avec psycopg2</strong></p>
+      <pre><code class="language-python">import psycopg2
+import os
+
+conn = psycopg2.connect(os.environ['DATABASE_URL'])
+cur = conn.cursor()
+
+cur.execute('SELECT * FROM users WHERE email = %s', (email,))
+user = cur.fetchone()
+
+cur.close()
+conn.close()</code></pre>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>PostgreSQL est plus complet que MySQL : JSONB, ARRAY, UUID natif, full-text search avancé</li>
+        <li><code>JSONB</code> est le type JSON de choix — indexable, opérateurs puissants</li>
+        <li><code>gen_random_uuid()</code> génère des UUID v4 nativement</li>
+        <li>Full-text search natif avec <code>to_tsvector</code> + <code>to_tsquery</code> + index GIN</li>
+        <li>En Node.js : utilise <code>pg</code> (Pool) ou <code>postgres</code> (plus moderne) avec <code>$1</code> comme placeholders</li>
+        <li>En production, toujours activer SSL : <code>ssl: { rejectUnauthorized: false }</code></li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=06" class="btn-quiz">🧠 Passer le QCM du module 06</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>F03 — Security Headers · Sécurité Frontend</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F03 — Security Headers</span>
+  <a class="back-link" href="../index.html">← Formation</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">F03 — Security Headers</div>
+    <a class="nav-link" href="#intro">Vue d'ensemble</a>
+    <a class="nav-link" href="#hsts">HSTS</a>
+    <a class="nav-link" href="#xcto">X-Content-Type-Options</a>
+    <a class="nav-link" href="#referrer">Referrer-Policy</a>
+    <a class="nav-link" href="#permissions">Permissions-Policy</a>
+    <a class="nav-link" href="#coep">COEP & CORP</a>
+    <a class="nav-link" href="#audit">Audit & Score</a>
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Headers Analyzer</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=F03">📝 QCM F03</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="intro">
+      <h1>📋 Security Headers</h1>
+      <p>Les en-têtes HTTP de sécurité constituent une défense en profondeur côté serveur. Ils instruisent le navigateur sur le comportement sécurisé à adopter pour la page, indépendamment du code JavaScript.</p>
+
+      <h2>Vue d'ensemble des en-têtes essentiels</h2>
+      <table>
+        <thead><tr><th>En-tête</th><th>Protection</th><th>Impact si absent</th></tr></thead>
+        <tbody>
+          <tr><td><code>Strict-Transport-Security</code></td><td>Force HTTPS</td><td>Downgrade vers HTTP possible</td></tr>
+          <tr><td><code>X-Content-Type-Options</code></td><td>Anti-MIME sniffing</td><td>Exécution de fichiers déguisés</td></tr>
+          <tr><td><code>X-Frame-Options</code></td><td>Anti-clickjacking</td><td>Framing malveillant</td></tr>
+          <tr><td><code>Referrer-Policy</code></td><td>Contrôle fuite URL</td><td>Données sensibles dans referer</td></tr>
+          <tr><td><code>Permissions-Policy</code></td><td>Désactive APIs navigateur</td><td>Accès caméra/micro par tiers</td></tr>
+          <tr><td><code>Content-Security-Policy</code></td><td>Anti-XSS, injection</td><td>XSS, injection de ressources</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="hsts">
+      <h2>HSTS — Strict-Transport-Security</h2>
+      <p>HSTS (<em>HTTP Strict Transport Security</em>) force le navigateur à n'utiliser que HTTPS pour communiquer avec le domaine, même si l'utilisateur tape <code>http://</code>.</p>
+
+      <pre><code><span class="cm"># Configuration minimale</span>
+<span class="header-name">Strict-Transport-Security</span>: <span class="header-val">max-age=31536000</span>
+
+<span class="cm"># Avec sous-domaines (recommandé)</span>
+<span class="header-name">Strict-Transport-Security</span>: <span class="header-val">max-age=31536000; includeSubDomains</span>
+
+<span class="cm"># Avec preload (liste navigateurs)</span>
+<span class="header-name">Strict-Transport-Security</span>: <span class="header-val">max-age=63072000; includeSubDomains; preload</span></code></pre>
+
+      <h3>Fonctionnement</h3>
+      <ul>
+        <li><code>max-age</code> : durée en secondes pendant laquelle le navigateur mémorise la règle</li>
+        <li><code>includeSubDomains</code> : étend la règle à tous les sous-domaines</li>
+        <li><code>preload</code> : inscription dans la liste HSTS préchargée des navigateurs (soumission sur hstspreload.org)</li>
+      </ul>
+
+      <div class="warn">HSTS ne protège que si le premier accès était déjà en HTTPS. Pour les nouveaux visiteurs, la première connexion HTTP reste vulnérable — c'est pourquoi la liste preload existe.</div>
+
+      <h3>Désactiver HSTS (si besoin)</h3>
+      <pre><code><span class="cm"># Envoyer max-age=0 pour effacer la mémorisation</span>
+<span class="header-name">Strict-Transport-Security</span>: <span class="header-val">max-age=0</span></code></pre>
+    </div>
+
+    <div class="section" id="xcto">
+      <h2>X-Content-Type-Options — Anti-MIME Sniffing</h2>
+      <p>Certains navigateurs tentent de "deviner" le type MIME d'une ressource si l'en-tête <code>Content-Type</code> est absent ou semble incorrect. Cela peut permettre à un attaquant de faire exécuter un script JavaScript déguisé en image.</p>
+
+      <pre><code><span class="cm"># Désactive le MIME sniffing</span>
+<span class="header-name">X-Content-Type-Options</span>: <span class="header-val">nosniff</span></code></pre>
+
+      <h3>Exemple d'attaque bloquée</h3>
+      <p>Sans cet en-tête : un attaquant upload <code>image.png</code> contenant du JavaScript. Le navigateur détecte le contenu JS et l'exécute malgré l'extension.</p>
+      <p>Avec <code>nosniff</code> : le navigateur respecte strictement le <code>Content-Type</code> déclaré.</p>
+
+      <div class="tip">Cet en-tête est une mesure simple à 1 ligne qui protège contre une classe d'attaques bien réelle. À déployer systématiquement.</div>
+    </div>
+
+    <div class="section" id="referrer">
+      <h2>Referrer-Policy — Contrôle du Referer</h2>
+      <p>L'en-tête HTTP <code>Referer</code> expose l'URL de la page d'origine lors de chaque navigation ou chargement de ressource. Si l'URL contient des tokens, données personnelles ou paramètres sensibles, cela constitue une fuite d'information.</p>
+
+      <pre><code><span class="cm"># Valeurs possibles (du plus permissif au plus strict)</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">unsafe-url</span>              <span class="cm"># Envoie l'URL complète toujours</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">no-referrer-when-downgrade</span> <span class="cm"># Par défaut si absent</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">origin</span>                  <span class="cm"># Envoie seulement l'origine</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">strict-origin</span>           <span class="cm"># Origine seulement, HTTPS→HTTP bloqué</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">strict-origin-when-cross-origin</span> <span class="cm"># ✓ Recommandé</span>
+<span class="header-name">Referrer-Policy</span>: <span class="header-val">no-referrer</span>             <span class="cm"># Aucun referer envoyé</span></code></pre>
+
+      <h3>Recommandation</h3>
+      <p><code>strict-origin-when-cross-origin</code> est le meilleur compromis : envoie l'URL complète pour les requêtes same-origin (utile pour les analytics internes), mais seulement l'origine pour les requêtes cross-origin.</p>
+    </div>
+
+    <div class="section" id="permissions">
+      <h2>Permissions-Policy — Contrôle des APIs</h2>
+      <p>Anciennement <em>Feature-Policy</em>, cet en-tête contrôle quelles APIs du navigateur peuvent être utilisées par la page et les iframes embarquées.</p>
+
+      <pre><code><span class="cm"># Désactiver toutes les fonctionnalités sensibles</span>
+<span class="header-name">Permissions-Policy</span>:
+  <span class="header-val">camera=(),</span>
+  <span class="header-val">microphone=(),</span>
+  <span class="header-val">geolocation=(),</span>
+  <span class="header-val">payment=(),</span>
+  <span class="header-val">usb=()</span>
+
+<span class="cm"># Autoriser certaines fonctionnalités pour soi uniquement</span>
+<span class="header-name">Permissions-Policy</span>:
+  <span class="header-val">camera=(self),</span>
+  <span class="header-val">geolocation=(self "https://maps.example.com")</span></code></pre>
+
+      <h3>APIs contrôlables</h3>
+      <table>
+        <thead><tr><th>Fonctionnalité</th><th>Valeur désactivée</th></tr></thead>
+        <tbody>
+          <tr><td>Caméra</td><td><code>camera=()</code></td></tr>
+          <tr><td>Microphone</td><td><code>microphone=()</code></td></tr>
+          <tr><td>Géolocalisation</td><td><code>geolocation=()</code></td></tr>
+          <tr><td>Paiement</td><td><code>payment=()</code></td></tr>
+          <tr><td>Capteur accéléromètre</td><td><code>accelerometer=()</code></td></tr>
+          <tr><td>Plein écran</td><td><code>fullscreen=(self)</code></td></tr>
+          <tr><td>Notifications push</td><td><code>push=()</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="coep">
+      <h2>COEP & CORP — Isolation cross-origin</h2>
+      <p>Ces en-têtes permettent d'activer l'isolation cross-origin (<code>crossOriginIsolated</code>), nécessaire pour utiliser <code>SharedArrayBuffer</code> et d'autres APIs haute performance.</p>
+
+      <pre><code><span class="cm"># Cross-Origin Embedder Policy</span>
+<span class="header-name">Cross-Origin-Embedder-Policy</span>: <span class="header-val">require-corp</span>
+
+<span class="cm"># Cross-Origin Opener Policy</span>
+<span class="header-name">Cross-Origin-Opener-Policy</span>: <span class="header-val">same-origin</span>
+
+<span class="cm"># Cross-Origin Resource Policy</span>
+<span class="header-name">Cross-Origin-Resource-Policy</span>: <span class="header-val">same-origin</span>
+<span class="cm"># ou pour les ressources publiques</span>
+<span class="header-name">Cross-Origin-Resource-Policy</span>: <span class="header-val">cross-origin</span></code></pre>
+
+      <div class="info">COEP + COOP ensemble activent <code>crossOriginIsolated = true</code> dans <code>window</code>, ce qui protège contre les attaques Spectre tout en permettant les SharedArrayBuffers.</div>
+    </div>
+
+    <div class="section" id="audit">
+      <h2>Audit de sécurité des en-têtes</h2>
+      <p>Pour auditer les en-têtes d'un site, plusieurs outils sont disponibles :</p>
+
+      <h3>Outils en ligne</h3>
+      <ul>
+        <li><strong>securityheaders.com</strong> — audit rapide avec score A+ à F</li>
+        <li><strong>observatory.mozilla.org</strong> — audit complet par Mozilla</li>
+        <li><strong>Lighthouse</strong> (Chrome DevTools) — audit intégré dans le navigateur</li>
+      </ul>
+
+      <h3>Configuration Nginx minimale sécurisée</h3>
+      <pre><code><span class="cm"># nginx.conf — en-têtes de sécurité</span>
+add_header Strict-Transport-Security <span class="str">"max-age=31536000; includeSubDomains"</span> always;
+add_header X-Content-Type-Options <span class="str">"nosniff"</span> always;
+add_header X-Frame-Options <span class="str">"DENY"</span> always;
+add_header Referrer-Policy <span class="str">"strict-origin-when-cross-origin"</span> always;
+add_header Permissions-Policy <span class="str">"camera=(), microphone=(), geolocation=()"</span> always;
+add_header Content-Security-Policy <span class="str">"default-src 'self'; object-src 'none'; base-uri 'self'"</span> always;</code></pre>
+
+      <h3>Configuration Apache</h3>
+      <pre><code>Header always set Strict-Transport-Security <span class="str">"max-age=31536000; includeSubDomains"</span>
+Header always set X-Content-Type-Options <span class="str">"nosniff"</span>
+Header always set X-Frame-Options <span class="str">"DENY"</span>
+Header always set Referrer-Policy <span class="str">"strict-origin-when-cross-origin"</span></code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-sec">✏️ Exercices F03</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔨 Headers Analyzer</a>
+        <a href="../quiz/quiz.html?module=F03" class="btn">📝 QCM F03</a>
+        <a href="../04-clickjacking-cors/cours.html" class="btn">→ F04 Clickjacking</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">F03 — Security Headers · Sécurité Frontend S05</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

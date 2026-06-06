@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 13 — Warp</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; }
+    .module-badge { background: #21262d; color: #7C5CBF; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #7C5CBF40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #7C5CBF; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #7C5CBF; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #7C5CBF18; color: #7C5CBF; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: #1a3a2a; border-left: 3px solid #3fb950; color: #aff3c4; }
+    .tip .icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg,#7C5CBF,#5a3e9e); color: #fff; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="site-header">
+    <div><span class="module-badge">13</span></div>
+    <div>
+      <h1>⚡ Warp</h1>
+      <p>Le terminal nouvelle génération avec IA intégrée et UX moderne</p>
+    </div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+
+  <main>
+
+  <section id="intro">
+    <h2><span class="num">01</span> Introduction</h2>
+    <p>Warp est un terminal nouvelle génération développé en Rust, disponible sur macOS et Linux (Windows en bêta). Son concept principal : les <strong>blocks</strong> — chaque commande et sa sortie sont groupées visuellement, rendant la navigation dans l'historique bien plus intuitive.</p>
+    <p>En 2026, Warp s'est imposé comme le terminal préféré des développeurs grâce à son IA intégrée (Warp AI), son éditeur de commandes multi-ligne, et ses workflows partageables. C'est une rupture radicale avec les terminaux traditionnels.</p>
+    <div class="tip"><span class="icon">💡</span><span>Warp est gratuit pour usage individuel. Disponible sur warp.dev — la version Linux est sortie fin 2024.</span></div>
+  </section>
+
+  <section id="installation">
+    <h2><span class="num">02</span> Installation &amp; Setup</h2>
+    <pre><code class="language-bash"># macOS via Homebrew
+brew install --cask warp
+
+# Ou télécharger directement sur warp.dev
+
+# Linux (Ubuntu/Debian)
+curl -fsSL https://releases.warp.dev/stable/v0.2024.xx.xx.stable/warp-terminal_amd64.deb -o warp.deb
+sudo dpkg -i warp.deb</code></pre>
+    <p>À la première ouverture, Warp propose un tutoriel. Configure ton shell préféré (Zsh/Bash) dans les Settings. Warp importe automatiquement ton <code>~/.zshrc</code> et tes alias.</p>
+  </section>
+
+  <section id="fonctionnalites">
+    <h2><span class="num">03</span> Fonctionnalités clés</h2>
+    <p><strong>Blocks</strong> — chaque commande + son output = un bloc cliquable. Tu peux copier juste l'output, chercher dedans, ou partager un bloc avec une URL.</p>
+    <p><strong>Warp AI</strong> — tape <code>#</code> suivi d'une description en langage naturel : "<code># lister tous les ports en écoute</code>" et Warp génère la commande. Appuie sur Tab pour l'accepter.</p>
+    <p><strong>Éditeur multi-ligne</strong> — la zone de saisie est un vrai éditeur : copier-coller, déplacer le curseur, éditer des commandes longues confortablement.</p>
+    <p><strong>Workflows</strong> — sauvegarde des commandes complexes avec des paramètres variables et partage-les avec ton équipe.</p>
+    <pre><code class="language-bash"># Warp AI en action — exemples de prompts
+# Appuyer sur Ctrl+` pour ouvrir l'AI dans Warp
+
+# Prompt : "trouver les fichiers modifiés dans les 24h"
+find . -mtime -1 -type f
+
+# Prompt : "tuer le processus qui utilise le port 3000"
+lsof -ti:3000 | xargs kill -9
+
+# Prompt : "compresser un dossier en tar.gz"
+tar -czf archive.tar.gz ./dossier/
+
+# Prompt : "afficher les 10 fichiers les plus lourds"
+du -sh * | sort -rh | head -10</code></pre>
+  </section>
+
+  <section id="tips">
+    <h2><span class="num">04</span> Tips &amp; Raccourcis Warp</h2>
+    <ul>
+      <li><code>Ctrl+`</code> — ouvrir Warp AI (génération de commandes en langage naturel)</li>
+      <li><code>Ctrl+R</code> — recherche dans l'historique (améliorée par rapport au terminal classique)</li>
+      <li><code>Ctrl+Shift+R</code> — recherche dans les Blocks de la session actuelle</li>
+      <li>Clic sur un Block → menu contextuel pour copier, partager, ou bookmarker</li>
+      <li><code>Ctrl+D</code> — fermer le terminal / déconnecter SSH</li>
+      <li>Les Workflows (<code>Ctrl+Shift+W</code>) = snippets de commandes réutilisables</li>
+      <li>Synchronisation des configs sur plusieurs machines avec un compte Warp</li>
+    </ul>
+  </section>
+
+  <section id="cas-usage">
+    <h2><span class="num">05</span> Cas d'usage réel</h2>
+    <p>Utiliser Warp pour déboguer un problème de déploiement :</p>
+    <pre><code class="language-bash"># Scénario : le serveur ne répond plus après un déploiement
+
+# 1. Warp AI : "voir les logs du service systemd mon-app"
+sudo journalctl -u mon-app -n 50 --no-pager
+
+# 2. Dans le Block des logs, chercher "ERROR" directement
+# → Clic sur le block > Rechercher dans les résultats
+
+# 3. Warp AI : "redémarrer le service mon-app"
+sudo systemctl restart mon-app
+
+# 4. Warp AI : "vérifier le statut du service mon-app"
+sudo systemctl status mon-app
+
+# 5. Partager le block de statut avec le collègue
+# → Clic sur le block > Partager > Copier le lien</code></pre>
+    <div class="tip"><span class="icon">🚀</span><span>La fonction de partage de Blocks est parfaite pour le debugging en équipe — tu peux partager exactement ce que tu vois dans ton terminal avec un lien.</span></div>
+  </section>
+
+  <section id="retenir">
+    <h2><span class="num">06</span> À retenir</h2>
+    <ul>
+      <li>Les Blocks transforment l'output des commandes en unités navigables et partageables</li>
+      <li>Warp AI génère des commandes depuis le langage naturel avec <code>#</code></li>
+      <li>L'éditeur multi-ligne change complètement le confort d'utilisation pour les longues commandes</li>
+      <li>Les Workflows remplacent les alias pour les commandes paramétrables</li>
+      <li>Compatible avec tes configs Zsh/Bash existantes — migration transparente</li>
+    </ul>
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="../quiz/quiz.html?module=13" class="btn-quiz">🧠 Passer le QCM du module 13</a>
+    </div>
+  </section>
+
+  </main>
+
+  <footer>
+    <p>Formation Outils Dev 2026-2027 · <a href="../index.html">Retour à la formation</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

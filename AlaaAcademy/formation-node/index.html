@@ -1,0 +1,493 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation Node.js & Express complète — 11 modules pratiques, API REST, JWT, middleware, production.">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formation Node.js & Express — Du zéro au niveau Production</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(104,160,99,0.07) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(2,110,0,0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: clamp(3.5rem,9vh,5.5rem) 1.5rem clamp(2rem,5vh,3rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.73rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem; border: 1px solid var(--border); border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem,6.5vw,3.8rem); font-weight: 800;
+      letter-spacing: -2px; line-height: 1.08;
+      background: linear-gradient(135deg, #68a063 0%, #026e00 50%, #79c0ff 90%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem,2.4vw,1.1rem); color: var(--muted);
+      max-width: 520px; margin: 0 auto 2.8rem; line-height: 1.6;
+    }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.8rem,5vw,3.5rem); flex-wrap: wrap; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem,4.5vw,2.4rem); font-weight: 800; color: var(--node); line-height: 1; }
+    .stat-label { display: block; font-size: 0.70rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.35rem; }
+
+    /* ── PROGRESS ── */
+    .progress-wrap { max-width: 680px; margin: 0 auto 3.5rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--muted); margin-bottom: 0.6rem; }
+
+    /* ── SECTION LABEL ── */
+    .section-header {
+      max-width: 1100px; margin: 0 auto 0.9rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── GRILLE MODULES ── */
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1rem;
+      max-width: 1100px; margin: 0 auto 2.8rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+    .modules-grid.duo { grid-template-columns: 1fr; max-width: 760px; }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── CARD INTÉRIEUR ── */
+    .card-top {
+      display: block; text-decoration: none; color: inherit; flex: 1; margin-bottom: 0.8rem;
+    }
+    .card-top:hover h2 { color: var(--node); }
+    .card-top:hover .module-num { background: rgba(104,160,99,0.18); }
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 0.8rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border);
+      gap: 0.5rem; flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    /* ── VARIANT Express ── */
+    .card.express { border-color: rgba(121,192,255,0.14); }
+    .card.express:hover { border-color: rgba(121,192,255,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-b); }
+    .card.express .module-num { color: var(--blue); border-color: rgba(121,192,255,0.24); background: rgba(121,192,255,0.07); }
+    .card.express .card-top:hover h2 { color: var(--blue); }
+    .card.express .card-top:hover .module-num { background: rgba(121,192,255,0.18); }
+
+    /* ── VARIANT Production ── */
+    .card.production { border-color: rgba(210,168,255,0.14); }
+    .card.production:hover { border-color: rgba(210,168,255,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-p); }
+    .card.production .module-num { color: var(--purple); border-color: rgba(210,168,255,0.24); background: rgba(210,168,255,0.07); }
+    .card.production .card-top:hover h2 { color: var(--purple); }
+    .card.production .card-top:hover .module-num { background: rgba(210,168,255,0.18); }
+
+    /* ── VARIANT Ressources ── */
+    .card.ressources { border-color: rgba(63,185,80,0.18); }
+    .card.ressources:hover { border-color: var(--green); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-g); }
+    .card.ressources .module-num { color: var(--green); border-color: rgba(63,185,80,0.24); background: rgba(63,185,80,0.07); }
+    .card.ressources h2 { color: var(--green); }
+
+    /* ── VARIANT Final ── */
+    .card.final { border-color: rgba(240,196,25,0.18); }
+    .card.final:hover { border-color: var(--yellow); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-y); }
+    .card.final .module-num { color: var(--yellow); border-color: rgba(240,196,25,0.24); background: rgba(240,196,25,0.07); }
+    .card.final h2 { color: var(--yellow); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation Node.js & Express — AlaaAcademy">
+  <meta property="og:description" content="JavaScript côté serveur — Express, API REST, JWT, bcrypt, sécurité production. 11 modules avec exemples concrets.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-node/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation Node.js & Express — AlaaAcademy">
+  <meta name="twitter:description" content="JavaScript côté serveur — Express, API REST, JWT, bcrypt, sécurité production. 11 modules avec exemples concrets.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation nodejs, apprendre node.js, cours express js, api rest node">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-node/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../formation-vue/index.html">← Formation Vue 3</a>
+</header>
+
+<main>
+
+  <!-- ═══ Hero ══════════════════════════════════════ -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · 11 modules · Backend JS</span>
+    <h1 class="reveal">Formation<br>Node.js & Express</h1>
+    <p class="hero-sub reveal">Du serveur HTTP natif à l'API REST sécurisée — pratique, concret, progressif</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">11</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">11</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">110+</span><span class="stat-label">Exercices</span></div>
+      <div><span class="stat-num">1</span><span class="stat-label">Blog API</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ Progression ════════════════════════════════ -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 13 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Node.js Pur ═══════════════════════════════ -->
+  <div class="section-header reveal"><h2>🟢 Node.js — Les Bases</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-intro-node/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">01</span><h2>Introduction Node.js</h2></div>
+        <p>Event loop, modules CommonJS, npm, package.json. Le point de départ du backend JS.</p>
+        <div class="tags"><span class="tag">require()</span><span class="tag">module.exports</span><span class="tag">npm</span><span class="tag">event loop</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="01-intro-node/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-intro-node/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-modules-npm/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">02</span><h2>Modules &amp; NPM</h2></div>
+        <p>CommonJS vs ESM, modules natifs (fs, path, os, crypto), npm, semantic versioning.</p>
+        <div class="tags"><span class="tag">fs</span><span class="tag">path</span><span class="tag">os</span><span class="tag">semver</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="02-modules-npm/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-modules-npm/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-filesystem/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">03</span><h2>Système de Fichiers</h2></div>
+        <p>fs.readFile/writeFile, fs.promises, path.join, __dirname, streams, fs.watch.</p>
+        <div class="tags"><span class="tag">fs.promises</span><span class="tag">path.join</span><span class="tag">streams</span><span class="tag">async/await</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="03-filesystem/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-filesystem/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="04">
+      <a href="04-http-natif/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">04</span><h2>HTTP Serveur Natif</h2></div>
+        <p>http.createServer, req.method/url, res.writeHead, routing manuel sans framework.</p>
+        <div class="tags"><span class="tag">createServer</span><span class="tag">req/res</span><span class="tag">routing</span><span class="tag">JSON</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="04-http-natif/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-http-natif/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Express.js ═══════════════════════════════ -->
+  <div class="section-header reveal"><h2>⚡ Express.js</h2></div>
+  <div class="modules-grid">
+
+    <div class="card express reveal" data-module="05">
+      <a href="05-express-bases/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">05</span><h2>Express — Bases</h2></div>
+        <p>app.get/post/put/delete, req.params/query/body, res.json/status. Premier serveur Express.</p>
+        <div class="tags"><span class="tag">app.get</span><span class="tag">req.params</span><span class="tag">res.json</span><span class="tag">REST</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="05-express-bases/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-express-bases/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card express reveal" data-module="06">
+      <a href="06-middleware/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">06</span><h2>Middleware Express</h2></div>
+        <p>app.use(), express.json(), express.static(), middleware custom, error handler, morgan, cors.</p>
+        <div class="tags"><span class="tag">app.use</span><span class="tag">next()</span><span class="tag">morgan</span><span class="tag">error handler</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="06-middleware/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-middleware/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card express reveal" data-module="07">
+      <a href="07-routing/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">07</span><h2>Routing Modulaire</h2></div>
+        <p>express.Router(), architecture MVC, router.route() chaîné, fichiers de routes séparés.</p>
+        <div class="tags"><span class="tag">Router()</span><span class="tag">MVC</span><span class="tag">controllers</span><span class="tag">prefixes</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="07-routing/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-routing/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card express reveal" data-module="08">
+      <a href="08-rest-api/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">08</span><h2>REST API CRUD</h2></div>
+        <p>Principes REST, status codes corrects, réponses JSON standardisées, pagination, filtrage.</p>
+        <div class="tags"><span class="tag">200/201/404</span><span class="tag">pagination</span><span class="tag">validation</span><span class="tag">CRUD</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="08-rest-api/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-rest-api/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Production ════════════════════════════════ -->
+  <div class="section-header reveal"><h2>🔒 Données · Auth · Production</h2></div>
+  <div class="modules-grid">
+
+    <div class="card production reveal" data-module="09">
+      <a href="09-base-de-donnees/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">09</span><h2>Base de Données</h2></div>
+        <p>JSON file DB, fs.promises CRUD, class DataBase, IDs uniques, seed data. Intro SQLite.</p>
+        <div class="tags"><span class="tag">JSON DB</span><span class="tag">CRUD persist</span><span class="tag">UUID</span><span class="tag">SQLite</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="09-cours"> Cours</label>
+          <label><input type="checkbox" data-key="09-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="09-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="09-base-de-donnees/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="09-base-de-donnees/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card production reveal" data-module="10">
+      <a href="10-authentification/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">10</span><h2>Authentification JWT</h2></div>
+        <p>jsonwebtoken, bcryptjs, middleware verifyToken, routes protégées, register/login.</p>
+        <div class="tags"><span class="tag">JWT</span><span class="tag">bcrypt</span><span class="tag">verifyToken</span><span class="tag">Bearer</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="10-cours"> Cours</label>
+          <label><input type="checkbox" data-key="10-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="10-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="10-authentification/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="10-authentification/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card production reveal" data-module="11">
+      <a href="11-securite-production/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">11</span><h2>Sécurité &amp; Production</h2></div>
+        <p>dotenv, helmet, cors, rate-limit, validation avancée, bonnes pratiques production.</p>
+        <div class="tags"><span class="tag">dotenv</span><span class="tag">helmet</span><span class="tag">cors</span><span class="tag">rate-limit</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="11-cours"> Cours</label>
+          <label><input type="checkbox" data-key="11-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="11-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-node" href="11-securite-production/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="11-securite-production/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Ressources + Projet Final ═════════════════ -->
+  <div class="section-header reveal"><h2>📚 Ressources &amp; Projet Final</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card ressources reveal" data-module="ressources">
+      <div class="card-header"><span class="module-num">REF</span><h2>Ressources &amp; Cheatsheet</h2></div>
+      <p>Cheatsheet Node.js, Express, REST API, JWT, modules natifs, bonnes pratiques.</p>
+      <div class="tags"><span class="tag">cheatsheet</span><span class="tag">express API</span><span class="tag">best practices</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="ressources-lu"> Consulté</label></div>
+        <div class="btn-group"><a class="btn btn-green" href="ressources/index.html">▶ Ouvrir</a></div>
+      </div>
+    </div>
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header"><span class="module-num">FINAL</span><h2>Blog API — Projet Final</h2></div>
+      <p>API REST Blog complète : auth JWT, CRUD articles/commentaires, JSON DB, helmet, cors, rate-limit.</p>
+      <div class="tags"><span class="tag">Express</span><span class="tag">JWT</span><span class="tag">REST API</span><span class="tag">production</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="final-fait"> Terminé</label></div>
+        <div class="btn-group"><a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ QCM ════════════════════════════════════════ -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances Node.js</h2></div>
+  <div class="card reveal" style="border-color:rgba(104,160,99,0.25);background:rgba(104,160,99,0.03);max-width:1100px;margin:0 auto 2.8rem;padding:1.5rem 1.4rem;">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--node);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs Node.js</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          11 quiz thématiques (10 questions chacun) + 1 QCM final (20 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(104,160,99,0.10);color:var(--node);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(104,160,99,0.25);">130 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn btn-node" href="quiz/index.html" style="font-weight:700;padding:0.65rem 1.4rem;font-size:0.88rem;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation Node.js &amp; Express &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp;
+  <a href="../formation-vue/index.html">← Formation Vue 3</a>
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+const STORAGE_KEY = 'formation-node-progress';
+function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+function saveProgress(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {} }
+
+function updateGlobalProgress() {
+  const progress = loadProgress();
+  const modules = ['01','02','03','04','05','06','07','08','09','10','11'];
+  let completed = 0;
+  modules.forEach(m => {
+    const card = document.querySelector(`[data-module="${m}"]`);
+    if (progress[`${m}-cours`] && progress[`${m}-exercices`] && progress[`${m}-projet`]) {
+      completed++; card?.classList.add('completed');
+    } else { card?.classList.remove('completed'); }
+  });
+  if (progress['final-fait']) { completed++; document.querySelector('[data-module="final"]')?.classList.add('completed'); }
+  if (progress['ressources-lu']) { document.querySelector('[data-module="ressources"]')?.classList.add('completed'); }
+  const pct = Math.round((completed / 13) * 100);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${completed} / 13 modules complétés`;
+  }));
+}
+
+const progress = loadProgress();
+document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+  cb.checked = !!progress[cb.dataset.key];
+  cb.addEventListener('change', () => {
+    progress[cb.dataset.key] = cb.checked;
+    saveProgress(progress);
+    updateGlobalProgress();
+  });
+});
+updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation Node.js & Express",
+  "description": "JavaScript côté serveur — Express, API REST, JWT, bcrypt, sécurité production. 11 modules avec exemples concrets.",
+  "url": "https://academy.alaaelhussein.fr/formation-node/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 11
+}
+</script>
+</body>
+</html>

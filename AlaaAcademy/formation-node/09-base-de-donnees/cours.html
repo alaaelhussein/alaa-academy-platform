@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N09 — Bases de Données avec Node.js | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N09 — Bases de Données avec Node.js</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N09 — Sommaire</div>
+    <a href="#pourquoi"   class="nav-link">1. Pourquoi une BDD ?</a>
+    <a href="#jsondb"     class="nav-link">2. JSON File DB</a>
+    <a href="#integration" class="nav-link">3. JsonDB + Express</a>
+    <a href="#sqlite"     class="nav-link">4. SQLite</a>
+    <a href="#mongodb"    class="nav-link">5. MongoDB</a>
+    <a href="#pratiques"  class="nav-link">6. Bonnes pratiques</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--yellow)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.5rem">N09 — Bases de Données avec Node.js</h1>
+      <p style="color:var(--muted);font-size:0.9rem">Persister les données au-delà du redémarrage : JSON files, SQLite et MongoDB.</p>
+    </div>
+
+    <!-- SECTION 1 -->
+    <section id="pourquoi" class="section">
+      <h2 class="section-title">1. Pourquoi une base de données ?</h2>
+
+      <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+        <h3 style="color:var(--node);font-size:1rem;margin-bottom:0.8rem">Limites des données en mémoire</h3>
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          Dans les modules précédents, toutes les données étaient stockées dans des tableaux JavaScript.
+          Cette approche a des limites critiques en production :
+        </p>
+        <ul style="color:var(--muted);font-size:0.88rem;line-height:2;margin:0.8rem 0 0 1.2rem">
+          <li><strong style="color:var(--text)">Perte au redémarrage</strong> — toutes les données disparaissent quand <code>node server.js</code> s'arrête</li>
+          <li><strong style="color:var(--text)">Pas de partage</strong> — impossible avec plusieurs processus ou serveurs</li>
+          <li><strong style="color:var(--text)">Pas de requêtes complexes</strong> — filtres, tris et jointures sont limités</li>
+          <li><strong style="color:var(--text)">Mémoire vive</strong> — les données grossissent → la RAM se remplit</li>
+        </ul>
+      </div>
+
+      <div class="card" style="padding:1.2rem">
+        <h3 style="color:var(--node);font-size:1rem;margin-bottom:0.8rem">Choix selon la situation</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:0.83rem">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="padding:0.5rem;text-align:left;color:var(--node)">Situation</th>
+              <th style="padding:0.5rem;text-align:left;color:var(--node)">Solution recommandée</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)">
+              <td style="padding:0.5rem;color:var(--muted)">Apprentissage / prototype / &lt; 1000 entrées</td>
+              <td style="padding:0.5rem;color:var(--text)"><code>JsonDB</code> (fichier JSON)</td>
+            </tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)">
+              <td style="padding:0.5rem;color:var(--muted)">App locale / embarquée / petite API</td>
+              <td style="padding:0.5rem;color:var(--text)">SQLite (better-sqlite3)</td>
+            </tr>
+            <tr>
+              <td style="padding:0.5rem;color:var(--muted)">API scalable / données flexibles / cloud</td>
+              <td style="padding:0.5rem;color:var(--text)">MongoDB (mongoose)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="jsondb" class="section">
+      <h2 class="section-title">2. JSON File DB — Classe JsonDB</h2>
+
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;line-height:1.7">
+        La solution la plus simple pour apprendre la persistence sans base de données externe :
+        on lit/écrit un fichier <code>.json</code> sur le disque à chaque opération.
+      </p>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1rem 0 0.5rem">Construction de la classe</h3>
+      <div class="code-block">
+        <pre><code>const fs   = require('fs');
+const path = require('path');
+
+class JsonDB {
+  constructor(filename) {
+    // Chemin absolu vers le fichier JSON
+    this.filepath = path.join(__dirname, filename);
+    // Charger les données au démarrage
+    this.data = this._load();
+  }
+
+  // Charger depuis le disque (ou retourner {} en cas d'erreur)
+  _load() {
+    try {
+      return JSON.parse(fs.readFileSync(this.filepath, 'utf-8'));
+    } catch {
+      return {};
+    }
+  }
+
+  // Sauvegarder sur le disque
+  _save() {
+    fs.writeFileSync(this.filepath, JSON.stringify(this.data, null, 2));
+  }
+
+  // CRUD
+  findAll() { return this.data.items || []; }
+
+  findById(id) {
+    return this.findAll().find(item => item.id === parseInt(id));
+  }
+
+  insert(item) {
+    const all = this.findAll();
+    const ids = all.map(i => i.id);
+    item.id        = ids.length ? Math.max(...ids) + 1 : 1;
+    item.createdAt = new Date().toISOString();
+    all.push(item);
+    this.data.items = all;
+    this._save();
+    return item;
+  }
+
+  update(id, data) {
+    const all = this.findAll();
+    const idx = all.findIndex(i => i.id === parseInt(id));
+    if (idx === -1) return null;
+    all[idx] = { ...all[idx], ...data, id: parseInt(id) };
+    this.data.items = all;
+    this._save();
+    return all[idx];
+  }
+
+  delete(id) {
+    const all    = this.findAll();
+    const next   = all.filter(i => i.id !== parseInt(id));
+    if (next.length === all.length) return false;
+    this.data.items = next;
+    this._save();
+    return true;
+  }
+}</code></pre>
+      </div>
+
+      <div class="card" style="padding:1rem;margin-top:1rem;background:rgba(104,160,99,0.06);border-color:rgba(104,160,99,0.2)">
+        <p style="font-size:0.84rem;color:var(--muted);margin:0">
+          <strong style="color:var(--node)">Principes clés :</strong>
+          <code>readFileSync</code> + <code>JSON.parse</code> pour lire,
+          <code>JSON.stringify</code> + <code>writeFileSync</code> pour écrire.
+          L'auto-increment utilise <code>Math.max(...ids) + 1</code>.
+          Le <code>try/catch</code> dans <code>_load()</code> gère le cas où le fichier n'existe pas encore.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="integration" class="section">
+      <h2 class="section-title">3. Utiliser JsonDB avec Express</h2>
+
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;line-height:1.7">
+        Instancier <code>JsonDB</code> une seule fois au démarrage et l'utiliser dans toutes les routes.
+      </p>
+
+      <div class="code-block">
+        <pre><code>const express = require('express');
+const JsonDB  = require('./db');  // ou définir la classe inline
+const app     = express();
+app.use(express.json());
+
+const db = new JsonDB('articles.json');
+
+// GET /articles — lister
+app.get('/articles', (req, res) => {
+  res.json({ success: true, data: db.findAll() });
+});
+
+// GET /articles/:id
+app.get('/articles/:id', (req, res) => {
+  const article = db.findById(req.params.id);
+  if (!article)
+    return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.json({ success: true, data: article });
+});
+
+// POST /articles
+app.post('/articles', (req, res) => {
+  const { titre, auteur } = req.body;
+  if (!titre || !auteur)
+    return res.status(400).json({ success: false, error: 'titre et auteur requis' });
+  const article = db.insert({ titre, auteur });
+  res.status(201).json({ success: true, data: article });
+});
+
+// PUT /articles/:id
+app.put('/articles/:id', (req, res) => {
+  const article = db.update(req.params.id, req.body);
+  if (!article)
+    return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.json({ success: true, data: article });
+});
+
+// DELETE /articles/:id
+app.delete('/articles/:id', (req, res) => {
+  if (!db.delete(req.params.id))
+    return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.status(204).send();
+});
+
+app.listen(3009, () => console.log('🟢 API Articles — http://localhost:3009'));</code></pre>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sqlite" class="section">
+      <h2 class="section-title">4. Introduction à SQLite</h2>
+
+      <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+        <h3 style="color:var(--node);font-size:1rem;margin-bottom:0.8rem">Concepts SQLite</h3>
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          SQLite est un moteur de base de données relationnelle stocké dans un seul fichier <code>.db</code>.
+          Parfait pour les applications locales, les tests et les API légères.
+          Avec <code>better-sqlite3</code>, les requêtes sont <strong>synchrones</strong> (pas de callbacks/promesses).
+        </p>
+      </div>
+
+      <div class="code-block">
+        <pre><code>// npm install better-sqlite3
+
+const Database = require('better-sqlite3');
+const db       = new Database('app.db');
+
+// Créer une table
+db.exec(`
+  CREATE TABLE IF NOT EXISTS articles (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    titre     TEXT    NOT NULL,
+    auteur    TEXT    NOT NULL,
+    createdAt TEXT    DEFAULT (datetime('now'))
+  )
+`);
+
+// Insérer
+const insert = db.prepare('INSERT INTO articles (titre, auteur) VALUES (?, ?)');
+const info   = insert.run('Node.js', 'Alice');
+console.log('ID inséré :', info.lastInsertRowid);
+
+// Lister
+const all = db.prepare('SELECT * FROM articles').all();
+console.log(all);
+
+// Trouver par ID
+const one = db.prepare('SELECT * FROM articles WHERE id = ?').get(1);
+
+// Supprimer
+db.prepare('DELETE FROM articles WHERE id = ?').run(1);</code></pre>
+      </div>
+
+      <div class="card" style="padding:1rem;margin-top:1rem;background:rgba(88,166,255,0.06);border-color:rgba(88,166,255,0.2)">
+        <p style="font-size:0.84rem;color:var(--muted);margin:0">
+          <strong style="color:#58a6ff">Quand utiliser SQLite ?</strong>
+          Application desktop (Electron), API locale, tests d'intégration, données structurées avec relations (jointures), quand on veut du SQL sans serveur de base de données.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="mongodb" class="section">
+      <h2 class="section-title">5. Introduction à MongoDB</h2>
+
+      <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+        <h3 style="color:var(--node);font-size:1rem;margin-bottom:0.8rem">MongoDB + Mongoose</h3>
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          MongoDB est une base de données NoSQL orientée document (JSON/BSON).
+          <code>Mongoose</code> est l'ODM (Object-Document Mapper) pour Node.js — il ajoute des schémas, la validation et des méthodes utilitaires.
+        </p>
+      </div>
+
+      <div class="code-block">
+        <pre><code>// npm install mongoose
+
+const mongoose = require('mongoose');
+
+// Connexion
+mongoose.connect('mongodb://localhost:27017/formation')
+  .then(() => console.log('MongoDB connecté'))
+  .catch(err => console.error(err));
+
+// Schéma + Modèle
+const articleSchema = new mongoose.Schema({
+  titre:     { type: String, required: true, minLength: 3 },
+  auteur:    { type: String, required: true },
+  contenu:   String,
+  tags:      [String],
+  createdAt: { type: Date, default: Date.now }
+});
+
+const Article = mongoose.model('Article', articleSchema);
+
+// Créer
+const article = await Article.create({ titre: 'Node.js', auteur: 'Alice' });
+
+// Lister (async/await)
+const articles = await Article.find({ auteur: 'Alice' }).sort('-createdAt').limit(10);
+
+// Trouver par ID
+const one = await Article.findById('64abc123...');
+
+// Mettre à jour
+await Article.findByIdAndUpdate('64abc123...', { titre: 'Nouveau titre' }, { new: true });
+
+// Supprimer
+await Article.findByIdAndDelete('64abc123...');</code></pre>
+      </div>
+
+      <div class="card" style="padding:1rem;margin-top:1rem;background:rgba(63,185,80,0.06);border-color:rgba(63,185,80,0.2)">
+        <p style="font-size:0.84rem;color:var(--muted);margin:0">
+          <strong style="color:#3fb950">Quand utiliser MongoDB ?</strong>
+          Données avec structure variable, applications cloud, API RESTful à grande échelle, schémas qui évoluent souvent, intégration facile avec des frontends JavaScript.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="pratiques" class="section">
+      <h2 class="section-title">6. Bonnes pratiques</h2>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+
+        <div class="card" style="padding:1rem">
+          <h3 style="color:var(--node);font-size:0.9rem;margin-bottom:0.6rem">Validation avant sauvegarde</h3>
+          <div class="code-block" style="margin:0">
+            <pre style="margin:0"><code>// ✅ Toujours valider AVANT d'écrire
+app.post('/articles', (req, res) => {
+  const { titre, auteur } = req.body;
+  if (!titre || !auteur)
+    return res.status(400).json({
+      success: false,
+      error: 'Champs requis manquants'
+    });
+  // Seulement ici on écrit en base
+  const article = db.insert({ titre, auteur });
+  res.status(201).json({ success: true, data: article });
+});</code></pre>
+          </div>
+        </div>
+
+        <div class="card" style="padding:1rem">
+          <h3 style="color:var(--node);font-size:0.9rem;margin-bottom:0.6rem">Gestion des erreurs fichier</h3>
+          <div class="code-block" style="margin:0">
+            <pre style="margin:0"><code>// ✅ try/catch autour des I/O
+_load() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(this.filepath, 'utf-8')
+    );
+  } catch (err) {
+    // Fichier absent ou JSON corrompu
+    console.warn('Nouveau fichier DB créé');
+    return { items: [] };
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="card" style="padding:1rem">
+          <h3 style="color:var(--node);font-size:0.9rem;margin-bottom:0.6rem">Données de seed</h3>
+          <div class="code-block" style="margin:0">
+            <pre style="margin:0"><code>// seed.js — peupler la BDD initiale
+const db = new JsonDB('articles.json');
+
+if (db.findAll().length === 0) {
+  ['Node.js', 'Express', 'REST API']
+    .forEach((titre, i) => {
+      db.insert({
+        titre,
+        auteur: 'Formateur',
+        contenu: 'Contenu ' + (i + 1)
+      });
+    });
+  console.log('Seed terminé ✅');
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="card" style="padding:1rem">
+          <h3 style="color:var(--node);font-size:0.9rem;margin-bottom:0.6rem">Pagination systématique</h3>
+          <div class="code-block" style="margin:0">
+            <pre style="margin:0"><code>// ✅ Toujours paginer les listes
+app.get('/articles', (req, res) => {
+  const all   = db.findAll();
+  const page  = parseInt(req.query.page)  || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const start = (page - 1) * limit;
+  const data  = all.slice(start, start + limit);
+  res.json({
+    success: true,
+    data,
+    total: all.length,
+    page,
+    limit
+  });
+});</code></pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+      <a href="exercices.html" class="btn btn-node">Exercices →</a>
+    </div>
+
+  </main>
+</div>
+<script src="../shared.js" defer></script>
+</body>
+</html>

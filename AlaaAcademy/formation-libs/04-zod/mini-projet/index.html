@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formulaire d'Inscription â€” Mini-projet Zod</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh}
+    header{background:rgba(22,27,34,0.9);border-bottom:1px solid rgba(255,255,255,0.08);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+    .logo{font-weight:700;font-size:1rem;color:#f59e0b}
+    .back-link{color:#8b949e;font-size:0.82rem;text-decoration:none;padding:0.4rem 0.8rem;border:1px solid rgba(255,255,255,0.08);border-radius:6px}
+    .back-link:hover{color:#e6edf3}
+    .main{max-width:900px;margin:0 auto;padding:2rem 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+    @media(max-width:700px){.main{grid-template-columns:1fr}}
+    h1{font-size:1.4rem;font-weight:700;margin-bottom:0.3rem}
+    .subtitle{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem}
+    .form-card{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.8rem}
+    .field{margin-bottom:1.1rem}
+    label{display:block;font-size:0.78rem;font-weight:600;color:#8b949e;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.5px}
+    input,textarea{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.65rem 0.9rem;color:#e6edf3;font-size:0.88rem;outline:none;transition:border-color 0.2s;font-family:inherit}
+    textarea{resize:vertical;min-height:70px}
+    input:focus,textarea:focus{border-color:rgba(245,158,11,0.5)}
+    input.valid{border-color:rgba(63,185,80,0.5)}
+    input.invalid,textarea.invalid{border-color:rgba(248,81,73,0.5)}
+    .field-error{font-size:0.74rem;color:#f85149;margin-top:0.25rem;min-height:1rem;display:block}
+    .field-ok{font-size:0.74rem;color:#3fb950;margin-top:0.25rem;min-height:1rem;display:block}
+    .strength-bar{height:4px;border-radius:2px;margin-top:0.3rem;transition:all 0.3s;background:rgba(255,255,255,0.08)}
+    .btn-submit{width:100%;padding:0.8rem;background:#f59e0b;color:#0d1117;border:none;border-radius:10px;font-weight:700;font-size:0.95rem;cursor:pointer;transition:opacity 0.2s;margin-top:0.5rem}
+    .btn-submit:hover{opacity:0.85}
+    .preview-card{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:1.8rem;position:sticky;top:80px}
+    .preview-title{font-size:0.72rem;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:1.2rem}
+    .preview-avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#b45309);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;color:#0d1117;margin:0 auto 1rem}
+    .preview-name{font-size:1.1rem;font-weight:700;text-align:center;margin-bottom:0.2rem;min-height:1.4rem}
+    .preview-email{font-size:0.82rem;color:#8b949e;text-align:center;margin-bottom:1rem;min-height:1rem}
+    .preview-bio{font-size:0.82rem;color:#c9d1d9;text-align:center;font-style:italic;min-height:2rem}
+    .preview-badges{display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;margin-top:1rem}
+    .badge{font-size:0.72rem;padding:0.2rem 0.6rem;border-radius:20px;font-weight:600}
+    .badge-valid{background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.3)}
+    .badge-invalid{background:rgba(248,81,73,0.08);color:#f85149;border:1px solid rgba(248,81,73,0.2)}
+    .validation-status{margin-top:1.2rem;padding:0.8rem;border-radius:8px;font-size:0.82rem;text-align:center}
+    .status-ok{background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.25);color:#3fb950}
+    .status-ko{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.15);color:#f85149}
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:#161b22;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem;max-width:440px;width:90%;text-align:center}
+    .modal-emoji{font-size:3rem;margin-bottom:0.8rem}
+    .modal-title{font-size:1.2rem;font-weight:700;margin-bottom:0.5rem}
+    .modal-body{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;line-height:1.6}
+    .modal-close{padding:0.6rem 1.5rem;background:#f59e0b;color:#0d1117;border:none;border-radius:8px;font-weight:700;cursor:pointer}
+    .dl-btn{position:fixed;bottom:1.5rem;right:1.5rem;background:#f59e0b;color:#0d1117;border:none;padding:0.7rem 1.2rem;border-radius:10px;font-weight:700;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 16px rgba(245,158,11,0.3)}
+    .dl-btn:hover{opacity:0.85}
+  </style>
+</head>
+<body>
+<header>
+  <span class="logo">ðŸ›¡ï¸ Formulaire d'Inscription â€” Mini-projet Zod</span>
+  <a href="../cours.html" class="back-link">â† L04 Zod</a>
+</header>
+
+<div class="main">
+  <!-- FORMULAIRE -->
+  <div>
+    <h1>CrÃ©er un compte</h1>
+    <p class="subtitle">Validation temps rÃ©el avec Zod Â· Erreurs instantanÃ©es Â· AperÃ§u dynamique</p>
+
+    <div class="form-card">
+      <div class="field">
+        <label for="f-nom">Nom complet *</label>
+        <input id="f-nom" type="text" placeholder="Alice Dupont" oninput="livePreview()" onblur="validerChamp('nom')">
+        <span class="field-error" id="err-nom"></span>
+      </div>
+      <div class="field">
+        <label for="f-email">Email *</label>
+        <input id="f-email" type="email" placeholder="alice@example.com" oninput="livePreview()" onblur="validerChamp('email')">
+        <span class="field-error" id="err-email"></span>
+      </div>
+      <div class="field">
+        <label for="f-mdp">Mot de passe *</label>
+        <input id="f-mdp" type="password" placeholder="Min 8 chars, 1 maj, 1 chiffre" oninput="updateStrength()" onblur="validerChamp('motDePasse')">
+        <div class="strength-bar" id="strength-bar"></div>
+        <span class="field-error" id="err-motDePasse"></span>
+      </div>
+      <div class="field">
+        <label for="f-conf">Confirmer le mot de passe *</label>
+        <input id="f-conf" type="password" placeholder="RÃ©pÃ©tez le mot de passe" onblur="validerChamp('confirmMotDePasse')">
+        <span class="field-error" id="err-confirmMotDePasse"></span>
+      </div>
+      <div class="field">
+        <label for="f-age">Ã‚ge (optionnel)</label>
+        <input id="f-age" type="number" placeholder="25" min="16" max="120" onblur="validerChamp('age')" style="width:120px">
+        <span class="field-error" id="err-age"></span>
+      </div>
+      <div class="field">
+        <label for="f-bio">Bio (optionnel, max 200 chars)</label>
+        <textarea id="f-bio" placeholder="Parlez-nous de vousâ€¦" oninput="livePreview(); countBio()" onblur="validerChamp('bio')"></textarea>
+        <span id="bio-count" style="font-size:0.72rem;color:#8b949e">0 / 200</span>
+        <span class="field-error" id="err-bio"></span>
+      </div>
+      <button class="btn-submit" onclick="soumettre()">CrÃ©er mon compte â†’</button>
+    </div>
+  </div>
+
+  <!-- APERÃ‡U -->
+  <div class="preview-card">
+    <div class="preview-title">AperÃ§u du profil</div>
+    <div class="preview-avatar" id="prev-avatar">?</div>
+    <div class="preview-name" id="prev-name" style="color:#8b949e">Votre nom</div>
+    <div class="preview-email" id="prev-email">votre@email.com</div>
+    <div class="preview-bio" id="prev-bio">Votre bio apparaÃ®tra iciâ€¦</div>
+    <div class="preview-badges" id="prev-badges">
+      <span class="badge badge-invalid">Email invalide</span>
+      <span class="badge badge-invalid">Mot de passe faible</span>
+    </div>
+    <div class="validation-status status-ko" id="validation-status">
+      Formulaire incomplet
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SUCCÃˆS -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-emoji">ðŸŽ‰</div>
+    <div class="modal-title">Compte crÃ©Ã© !</div>
+    <div class="modal-body" id="modal-body">Bienvenue !</div>
+    <button class="modal-close" onclick="fermerModal()">Fermer</button>
+  </div>
+</div>
+
+<button class="dl-btn" onclick="telecharger()">â¬‡ TÃ©lÃ©charger l'app</button>
+
+<script src="https://cdn.jsdelivr.net/npm/zod/lib/index.umd.js"></script>
+<script>
+const { z } = Zod;
+
+const InscriptionSchema = z.object({
+  nom:               z.string().min(2, 'Nom trop court (min 2 caractÃ¨res)').max(50, 'Nom trop long'),
+  email:             z.string().email('Adresse email invalide'),
+  motDePasse:        z.string()
+                       .min(8, 'Mot de passe trop court (min 8 caractÃ¨res)')
+                       .regex(/[A-Z]/, 'Doit contenir au moins une majuscule')
+                       .regex(/[0-9]/, 'Doit contenir au moins un chiffre'),
+  confirmMotDePasse: z.string(),
+  age:               z.union([z.number().min(16,'Doit avoir au moins 16 ans').max(120,'Ã‚ge invalide'), z.undefined()]),
+  bio:               z.string().max(200,'Bio trop longue (max 200 caractÃ¨res)').optional(),
+}).refine(d => d.motDePasse === d.confirmMotDePasse, {
+  message: 'Les mots de passe ne correspondent pas',
+  path: ['confirmMotDePasse'],
+});
+
+const champSchema = {
+  nom:               z.string().min(2,'Nom trop court (min 2 caractÃ¨res)').max(50,'Nom trop long'),
+  email:             z.string().email('Adresse email invalide'),
+  motDePasse:        z.string().min(8,'Min 8 caractÃ¨res').regex(/[A-Z]/,'Doit contenir une majuscule').regex(/[0-9]/,'Doit contenir un chiffre'),
+  confirmMotDePasse: z.string().min(1,'Confirmez votre mot de passe'),
+  age:               z.union([z.number().min(16,'Min 16 ans').max(120,'Ã‚ge invalide'), z.undefined()]),
+  bio:               z.string().max(200,'Bio trop longue').optional(),
+};
+
+function lireValeurs() {
+  const age = document.getElementById('f-age').value;
+  return {
+    nom:               document.getElementById('f-nom').value,
+    email:             document.getElementById('f-email').value,
+    motDePasse:        document.getElementById('f-mdp').value,
+    confirmMotDePasse: document.getElementById('f-conf').value,
+    age:               age ? parseFloat(age) : undefined,
+    bio:               document.getElementById('f-bio').value || undefined,
+  };
+}
+
+function validerChamp(champ) {
+  const vals = lireValeurs();
+  let val = vals[champ];
+
+  if (champ === 'confirmMotDePasse') {
+    const ok = val === vals.motDePasse && val.length > 0;
+    afficherErreur(champ, ok ? null : 'Les mots de passe ne correspondent pas');
+    const el = document.getElementById('f-conf');
+    if (el) { el.className = val.length === 0 ? '' : (ok ? 'valid' : 'invalid'); }
+    return ok;
+  }
+
+  const schema = champSchema[champ];
+  if (!schema) return true;
+  const res = schema.safeParse(val);
+  const msg = res.success ? null : res.error.issues[0]?.message;
+  afficherErreur(champ, msg);
+  const inputId = {nom:'f-nom',email:'f-email',motDePasse:'f-mdp',age:'f-age',bio:'f-bio'}[champ];
+  const el = document.getElementById(inputId);
+  if (el && val) el.className = res.success ? 'valid' : 'invalid';
+  return res.success;
+}
+
+function afficherErreur(champ, msg) {
+  const el = document.getElementById('err-' + champ);
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = msg ? 'field-error' : 'field-ok';
+}
+
+function updateStrength() {
+  const mdp = document.getElementById('f-mdp').value;
+  const bar = document.getElementById('strength-bar');
+  let score = 0;
+  if (mdp.length >= 8) score++;
+  if (/[A-Z]/.test(mdp)) score++;
+  if (/[0-9]/.test(mdp)) score++;
+  if (/[^A-Za-z0-9]/.test(mdp)) score++;
+  const colors = ['#f85149','#f0c419','#3fb950','#3fb950'];
+  const widths = ['25%','50%','75%','100%'];
+  bar.style.background = score > 0 ? colors[score-1] : 'rgba(255,255,255,0.08)';
+  bar.style.width = score > 0 ? widths[score-1] : '0%';
+  livePreview();
+}
+
+function countBio() {
+  const bio = document.getElementById('f-bio').value;
+  document.getElementById('bio-count').textContent = bio.length + ' / 200';
+  document.getElementById('bio-count').style.color = bio.length > 180 ? '#f85149' : '#8b949e';
+}
+
+function livePreview() {
+  const vals = lireValeurs();
+  const nom = vals.nom.trim();
+  const email = vals.email.trim();
+  const bio = (vals.bio || '').trim();
+
+  document.getElementById('prev-avatar').textContent = nom ? nom.charAt(0).toUpperCase() : '?';
+  document.getElementById('prev-name').textContent = nom || 'Votre nom';
+  document.getElementById('prev-name').style.color = nom ? '#e6edf3' : '#8b949e';
+  document.getElementById('prev-email').textContent = email || 'votre@email.com';
+  document.getElementById('prev-bio').textContent = bio || 'Votre bio apparaÃ®tra iciâ€¦';
+
+  // Badges de validation en temps rÃ©el
+  const badges = [];
+  if (z.string().email().safeParse(email).success) badges.push({ok:true,label:'Email valide'});
+  else badges.push({ok:false,label:'Email invalide'});
+
+  const mdpOk = z.string().min(8).regex(/[A-Z]/).regex(/[0-9]/).safeParse(vals.motDePasse).success;
+  if (mdpOk) badges.push({ok:true,label:'Mot de passe fort'});
+  else badges.push({ok:false,label:'Mot de passe faible'});
+
+  if (vals.motDePasse && vals.confirmMotDePasse === vals.motDePasse)
+    badges.push({ok:true,label:'Mots de passe OK'});
+
+  document.getElementById('prev-badges').innerHTML = badges.map(b =>
+    `<span class="badge ${b.ok?'badge-valid':'badge-invalid'}">${b.label}</span>`
+  ).join('');
+
+  // Statut global
+  const result = InscriptionSchema.safeParse(vals);
+  const statusEl = document.getElementById('validation-status');
+  if (result.success) {
+    statusEl.className = 'validation-status status-ok';
+    statusEl.textContent = 'âœ“ Formulaire valide â€” prÃªt Ã  soumettre';
+  } else {
+    statusEl.className = 'validation-status status-ko';
+    statusEl.textContent = result.error.issues.length + ' erreur(s) Ã  corriger';
+  }
+}
+
+function soumettre() {
+  const vals = lireValeurs();
+  // Valider tous les champs
+  ['nom','email','motDePasse','confirmMotDePasse','age','bio'].forEach(c => validerChamp(c));
+
+  const result = InscriptionSchema.safeParse(vals);
+  if (result.success) {
+    const d = result.data;
+    document.getElementById('modal-body').innerHTML =
+      `Bienvenue <strong>${esc(d.nom)}</strong> !<br><br>
+       Email : ${esc(d.email)}<br>
+       ${d.age ? 'Ã‚ge : ' + d.age + ' ans<br>' : ''}
+       ${d.bio ? 'Bio : ' + esc(d.bio) + '<br>' : ''}
+       <br><span style="color:#3fb950;font-size:0.8rem">âœ“ Toutes les donnÃ©es ont Ã©tÃ© validÃ©es par Zod</span>`;
+    document.getElementById('modal').classList.add('open');
+  } else {
+    const nbErreurs = result.error.issues.length;
+    document.getElementById('validation-status').textContent = nbErreurs + ' erreur(s) â€” corrigez avant de soumettre';
+  }
+}
+
+function fermerModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function telecharger() {
+  const a = document.createElement('a');
+  a.href = window.location.href;
+  a.download = 'formulaire-inscription-zod.html';
+  a.click();
+}
+
+function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

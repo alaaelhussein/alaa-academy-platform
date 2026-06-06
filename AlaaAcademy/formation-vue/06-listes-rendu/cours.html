@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V06 — Listes &amp; Rendu Conditionnel | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V06 — Listes &amp; Rendu Conditionnel</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V06 — Listes &amp; Rendu</div>
+    <a href="#s1" class="nav-link">1. v-for avancé</a>
+    <a href="#s2" class="nav-link">2. :key — importance</a>
+    <a href="#s3" class="nav-link">3. Mutations vs remplacement</a>
+    <a href="#s4" class="nav-link">4. v-if + v-for</a>
+    <a href="#s5" class="nav-link">5. Tri &amp; filtrage computed</a>
+    <a href="#s6" class="nav-link">6. Listes virtualisées</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V06" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ═══ S1 ═══════════════════════════════════════ -->
+    <section id="s1" class="section reveal">
+      <h2>1. v-for avancé — tableaux, objets, ranges</h2>
+      <p><code>v-for</code> est la directive de rendu de liste de Vue. Elle supporte plusieurs sources de données.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">v-for sur un tableau</h3>
+      <pre><code class="language-html">&lt;!-- Valeur seule --&gt;
+&lt;li v-for="fruit in fruits"&gt;{{ fruit }}&lt;/li&gt;
+
+&lt;!-- Valeur + index --&gt;
+&lt;li v-for="(fruit, index) in fruits"&gt;
+  {{ index + 1 }}. {{ fruit }}
+&lt;/li&gt;
+
+&lt;!-- Objet dans tableau --&gt;
+&lt;li v-for="(produit, i) in produits" :key="produit.id"&gt;
+  {{ i + 1 }}. {{ produit.nom }} — {{ produit.prix }}€
+&lt;/li&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">v-for sur un objet</h3>
+      <pre><code class="language-html">&lt;!-- Valeur seule --&gt;
+&lt;li v-for="valeur in utilisateur"&gt;{{ valeur }}&lt;/li&gt;
+
+&lt;!-- Clé + valeur --&gt;
+&lt;li v-for="(valeur, cle) in utilisateur"&gt;
+  &lt;strong&gt;{{ cle }}:&lt;/strong&gt; {{ valeur }}
+&lt;/li&gt;
+
+&lt;!-- Clé + valeur + index --&gt;
+&lt;li v-for="(valeur, cle, index) in utilisateur"&gt;
+  {{ index }}. {{ cle }}: {{ valeur }}
+&lt;/li&gt;</code></pre>
+
+      <pre><code class="language-javascript">data() {
+  return {
+    utilisateur: {
+      nom: 'Alice',
+      email: 'alice@test.fr',
+      role: 'admin',
+      age: 28
+    }
+  };
+}
+// Rendu : nom: Alice / email: alice@test.fr / role: admin / age: 28</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">v-for avec un range (n in N)</h3>
+      <pre><code class="language-html">&lt;!-- Affiche les chiffres 1 à 5 --&gt;
+&lt;span v-for="n in 5" :key="n"&gt;{{ n }}&lt;/span&gt;
+&lt;!-- → 1 2 3 4 5 --&gt;
+
+&lt;!-- Étoiles de notation --&gt;
+&lt;span v-for="i in 5" :key="i"&gt;
+  {{ i &lt;= note ? '★' : '☆' }}
+&lt;/span&gt;
+
+&lt;!-- Grille de placeholder --&gt;
+&lt;div v-for="n in nombreColonnes" :key="n" class="skeleton"&gt;&lt;/div&gt;</code></pre>
+
+      <div class="tip">
+        <strong>v-for vs Array.map() :</strong> <code>v-for</code> est déclaratif et réactif : quand le tableau change, le DOM se met à jour automatiquement. Pas besoin de manipuler le DOM manuellement.
+      </div>
+    </section>
+
+    <!-- ═══ S2 ═══════════════════════════════════════ -->
+    <section id="s2" class="section reveal">
+      <h2>2. :key — l'importance d'une clé stable</h2>
+      <p>La prop <code>:key</code> aide Vue à identifier chaque élément de liste. Elle est <strong>obligatoire</strong> et doit être <strong>unique et stable</strong>.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Pourquoi :key est crucial</h3>
+      <pre><code class="language-html">&lt;!-- ❌ Sans :key : Vue réutilise les nœuds dans le mauvais ordre --&gt;
+&lt;li v-for="item in items"&gt;{{ item.nom }}&lt;/li&gt;
+
+&lt;!-- ❌ :key="index" : instable si on ajoute/supprime au milieu --&gt;
+&lt;li v-for="(item, i) in items" :key="i"&gt;{{ item.nom }}&lt;/li&gt;
+
+&lt;!-- ✅ :key="id" stable : Vue peut optimiser les mises à jour --&gt;
+&lt;li v-for="item in items" :key="item.id"&gt;{{ item.nom }}&lt;/li&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Problème avec l'index comme clé</h3>
+      <pre><code class="language-javascript">// État initial : [A, B, C] avec keys [0, 1, 2]
+// Si on supprime B → [A, C] avec keys [0, 1]
+// Vue pense que c'est B qui a changé, pas qu'il a été supprimé
+// → Animations incorrectes, état de composants perdus
+
+// Avec :key="item.id", Vue sait exactement quel élément est supprimé
+// → Comportement correct, animation précise</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Quand utiliser l'index ?</h3>
+      <pre><code class="language-html">&lt;!-- ✅ OK si la liste est statique (jamais réordonnée/supprimée) --&gt;
+&lt;div v-for="(tab, i) in onglets" :key="i"&gt;{{ tab }}&lt;/div&gt;
+
+&lt;!-- ✅ OK pour les ranges (1 to N) --&gt;
+&lt;div v-for="n in 5" :key="n"&gt;{{ n }}&lt;/div&gt;
+
+&lt;!-- ❌ JAMAIS pour des listes dynamiques avec CRUD --&gt;</code></pre>
+
+      <div class="warn">
+        <strong>Règle :</strong> Utilisez toujours un identifiant unique (UUID, id de base de données) comme <code>:key</code> pour les listes dynamiques. Si vos données n'ont pas d'id, générez-en un (<code>Date.now() + Math.random()</code> à la création).
+      </div>
+    </section>
+
+    <!-- ═══ S3 ═══════════════════════════════════════ -->
+    <section id="s3" class="section reveal">
+      <h2>3. Mutations vs remplacement de tableau</h2>
+      <p>Vue observe les méthodes de mutation de tableau (qui modifient le tableau en place) et déclenche les mises à jour du DOM automatiquement.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Méthodes mutantes (réactives)</h3>
+      <pre><code class="language-javascript">// Ces méthodes MODIFIENT le tableau original — Vue les détecte
+this.items.push(nouvelItem)      // Ajouter à la fin
+this.items.pop()                 // Supprimer le dernier
+this.items.shift()               // Supprimer le premier
+this.items.unshift(item)         // Ajouter au début
+this.items.splice(index, 1)      // Supprimer à un index
+this.items.splice(index, 0, item)// Insérer à un index
+this.items.sort((a, b) => ...)   // Trier en place
+this.items.reverse()             // Inverser en place</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Méthodes non-mutantes (retournent un nouveau tableau)</h3>
+      <pre><code class="language-javascript">// Ces méthodes retournent un NOUVEAU tableau — réaffecter pour déclencher la réactivité
+this.items = this.items.filter(i => i.actif)
+this.items = this.items.map(i => ({ ...i, lu: true }))
+this.items = this.items.concat(autresItems)
+this.items = [...this.items, nouvelItem]  // spread</code></pre>
+
+      <div class="info">
+        <strong>Vue 3 :</strong> Grâce à la réactivité basée sur Proxy, Vue 3 détecte aussi les modifications d'index direct (<code>this.items[0] = nouvelItem</code>) — ce qui n'était pas le cas dans Vue 2 !
+      </div>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Patterns CRUD courants</h3>
+      <pre><code class="language-javascript">methods: {
+  // Ajouter
+  ajouterItem(item) {
+    this.items.push({ id: Date.now(), ...item });
+  },
+
+  // Supprimer
+  supprimerItem(id) {
+    this.items = this.items.filter(i => i.id !== id);
+    // Ou : this.items.splice(this.items.findIndex(i => i.id === id), 1);
+  },
+
+  // Modifier
+  modifierItem(id, changes) {
+    const item = this.items.find(i => i.id === id);
+    if (item) Object.assign(item, changes);
+    // Ou : this.items = this.items.map(i => i.id === id ? {...i, ...changes} : i);
+  },
+
+  // Basculer un booléen
+  toggleFavori(id) {
+    const item = this.items.find(i => i.id === id);
+    if (item) item.favori = !item.favori;
+  }
+}</code></pre>
+    </section>
+
+    <!-- ═══ S4 ═══════════════════════════════════════ -->
+    <section id="s4" class="section reveal">
+      <h2>4. v-if + v-for — priorité et &lt;template&gt;</h2>
+      <p>En Vue 3, <strong><code>v-if</code> a une priorité plus haute que <code>v-for</code></strong>. Cela signifie que <code>v-if</code> s'évalue en premier — ce qui peut causer des bugs si vous les combinez sur le même élément.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Ne pas combiner sur le même élément</h3>
+      <pre><code class="language-html">&lt;!-- ❌ Mauvais : v-if sur le même élément que v-for --&gt;
+&lt;li
+  v-for="item in items"
+  v-if="item.actif"    &lt;!-- v-if est évalué en PREMIER --&gt;
+  :key="item.id"
+&gt;
+  &lt;!-- En Vue 3 : item est accessible car v-if sur même nœud --&gt;
+  &lt;!-- MAIS : selon la version ça peut planter si item n'existe pas --&gt;
+&lt;/li&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Solution : wrapper &lt;template&gt;</h3>
+      <pre><code class="language-html">&lt;!-- ✅ Bon : v-for sur &lt;template&gt; (wrapper sans rendu) --&gt;
+&lt;template v-for="item in items" :key="item.id"&gt;
+  &lt;li v-if="item.actif"&gt;
+    {{ item.nom }}
+  &lt;/li&gt;
+&lt;/template&gt;
+
+&lt;!-- ✅ Encore mieux : utiliser computed pour filtrer --&gt;
+&lt;li v-for="item in itemsActifs" :key="item.id"&gt;
+  {{ item.nom }}
+&lt;/li&gt;</code></pre>
+
+      <pre><code class="language-javascript">computed: {
+  // Filtrage dans computed : plus propre et plus performant
+  itemsActifs() {
+    return this.items.filter(i => i.actif);
+  }
+}</code></pre>
+
+      <div class="tip">
+        <strong>Conseil :</strong> Préférez toujours un <code>computed</code> pour filtrer. Le template reste lisible, et le filtrage est mis en cache automatiquement.
+      </div>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">v-if conditionnel sur les sections</h3>
+      <pre><code class="language-html">&lt;!-- Section entière conditionnelle --&gt;
+&lt;template v-if="items.length &gt; 0"&gt;
+  &lt;h3&gt;{{ items.length }} résultats&lt;/h3&gt;
+  &lt;ul&gt;
+    &lt;li v-for="item in items" :key="item.id"&gt;{{ item.nom }}&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;
+&lt;template v-else&gt;
+  &lt;p class="empty-state"&gt;Aucun résultat trouvé.&lt;/p&gt;
+&lt;/template&gt;</code></pre>
+    </section>
+
+    <!-- ═══ S5 ═══════════════════════════════════════ -->
+    <section id="s5" class="section reveal">
+      <h2>5. Tri et filtrage réactifs avec computed</h2>
+      <p>Utilisez des propriétés <code>computed</code> pour trier et filtrer les listes. C'est plus propre que de modifier le tableau source et les résultats sont <em>mis en cache</em>.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Filtre par recherche</h3>
+      <pre><code class="language-javascript">data() {
+  return {
+    contacts: [
+      { id: 1, nom: 'Alice Martin', email: 'alice@test.fr' },
+      { id: 2, nom: 'Bob Dupont',   email: 'bob@test.fr' },
+      { id: 3, nom: 'Alice Wang',   email: 'awang@test.fr' }
+    ],
+    recherche: ''
+  };
+},
+computed: {
+  contactsFiltres() {
+    const q = this.recherche.toLowerCase().trim();
+    if (!q) return this.contacts;
+    return this.contacts.filter(c =>
+      c.nom.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q)
+    );
+  }
+}</code></pre>
+      <pre><code class="language-html">&lt;input v-model="recherche" placeholder="Rechercher..." /&gt;
+&lt;p&gt;{{ contactsFiltres.length }} / {{ contacts.length }} contacts&lt;/p&gt;
+&lt;li v-for="c in contactsFiltres" :key="c.id"&gt;{{ c.nom }}&lt;/li&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Tri dynamique</h3>
+      <pre><code class="language-javascript">data() {
+  return {
+    triChamp: 'nom',
+    triOrdre: 'asc'  // 'asc' ou 'desc'
+  };
+},
+computed: {
+  contactsTries() {
+    return [...this.contactsFiltres].sort((a, b) => {
+      const va = a[this.triChamp];
+      const vb = b[this.triChamp];
+      const compare = String(va).localeCompare(String(vb));
+      return this.triOrdre === 'asc' ? compare : -compare;
+    });
+  }
+},
+methods: {
+  changerTri(champ) {
+    if (this.triChamp === champ) {
+      this.triOrdre = this.triOrdre === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.triChamp = champ;
+      this.triOrdre = 'asc';
+    }
+  }
+}</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Pagination</h3>
+      <pre><code class="language-javascript">data() {
+  return {
+    pageCourante: 1,
+    itemsParPage: 5
+  };
+},
+computed: {
+  totalPages() {
+    return Math.ceil(this.contactsTries.length / this.itemsParPage);
+  },
+  contactsPage() {
+    const debut = (this.pageCourante - 1) * this.itemsParPage;
+    return this.contactsTries.slice(debut, debut + this.itemsParPage);
+  }
+},
+watch: {
+  // Revenir à la page 1 si la recherche change
+  recherche() { this.pageCourante = 1; }
+}</code></pre>
+    </section>
+
+    <!-- ═══ S6 ═══════════════════════════════════════ -->
+    <section id="s6" class="section reveal">
+      <h2>6. Listes virtualisées — aperçu pour les grandes listes</h2>
+      <p>Quand une liste contient des milliers d'éléments, le rendu de tous les nœuds DOM en même temps est coûteux. La <strong>virtualisation</strong> résout ce problème en ne rendant que les éléments visibles à l'écran.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Principe de la virtualisation</h3>
+      <pre><code class="language-javascript">// Sans virtualisation : 10 000 items = 10 000 nœuds DOM
+// Avec virtualisation : 10 000 items = seulement ~20 nœuds DOM visibles
+
+// Le composant calcule quels items sont dans la fenêtre visible
+// et ne crée les nœuds que pour ceux-là</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Implémentation simple (sans librairie)</h3>
+      <pre><code class="language-javascript">data() {
+  return {
+    items: Array.from({ length: 10000 }, (_, i) => ({
+      id: i,
+      nom: `Item ${i + 1}`
+    })),
+    defilement: 0,
+    hauteurItem: 40,
+    hauteurFenetre: 400,
+    margeHaut: 5  // Nombre d'items "buffer" au-dessus
+  };
+},
+computed: {
+  indexDebut() {
+    return Math.max(0, Math.floor(this.defilement / this.hauteurItem) - this.margeHaut);
+  },
+  indexFin() {
+    const visible = Math.ceil(this.hauteurFenetre / this.hauteurItem);
+    return Math.min(this.items.length, this.indexDebut + visible + this.margeHaut * 2);
+  },
+  itemsVisibles() {
+    return this.items.slice(this.indexDebut, this.indexFin);
+  },
+  hauteurTotale() {
+    return this.items.length * this.hauteurItem;
+  },
+  offsetHaut() {
+    return this.indexDebut * this.hauteurItem;
+  }
+}</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Librairies pour Vue 3</h3>
+      <pre><code class="language-javascript">// Option 1 : @vueuse/virtual-list (VueUse)
+import { useVirtualList } from '@vueuse/core';
+
+const { list, containerProps, wrapperProps } = useVirtualList(
+  myItems,
+  { itemHeight: 40, overscan: 5 }
+);
+
+// Option 2 : vue-virtual-scroller
+// import { RecycleScroller } from 'vue-virtual-scroller'</code></pre>
+
+      <div class="info">
+        <strong>Quand virtualiser ?</strong> Au-delà de 100-200 éléments dans une liste, envisagez la virtualisation si chaque élément est complexe. Pour des listes simples, Vue optimise déjà bien jusqu'à ~1000 éléments.
+      </div>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">📝 Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=V06" class="btn" style="color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM</a>
+        <a href="../07-vue-router/cours.html" class="btn btn-vue">Suivant →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V06 Listes &amp; Rendu Conditionnel</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

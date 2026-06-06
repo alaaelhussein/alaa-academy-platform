@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>S08 — Cryptographie & Données Exposées | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S08 — Cryptographie & Données Exposées</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">S08 — Cryptographie</div>
+    <a href="#s1" class="nav-link">1. A02 — Crypto Failures</a>
+    <a href="#s2" class="nav-link">2. Hachage mots de passe</a>
+    <a href="#s3" class="nav-link">3. Chiffrement données</a>
+    <a href="#s4" class="nav-link">4. TLS & HTTPS</a>
+    <a href="#s5" class="nav-link">5. Gestion des secrets</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=S08" class="nav-link" style="color:var(--purple)">→ QCM S08</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:0.5rem">MODULE S08</div>
+      <h1>Cryptographie & Données Exposées</h1>
+      <p>A02 OWASP 2021 — Cryptographic Failures (anciennement "Sensitive Data Exposure"). Les données sensibles sont exposées à cause d'une cryptographie absente, faible, ou mal implémentée.</p>
+
+      <h2>1. Scénarios de défaillance cryptographique</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.7rem;margin-top:0.8rem">
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🔑</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--sec)">Algorithmes faibles</div>
+          <div style="font-size:0.74rem;color:var(--muted)">MD5, SHA1, DES — cassables en quelques heures/jours</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🧂</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--yellow)">Pas de sel</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Rainbow tables permettent de casser des milliers de hash simultanément</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">📡</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--blue)">HTTP non chiffré</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Données en clair sur le réseau — interception man-in-the-middle</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🔓</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--green)">Clés exposées</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Secrets dans le code, clés hardcodées, rotation absente</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Hachage sécurisé des mots de passe</h2>
+
+      <h3>Algorithmes — comparaison</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Algorithme</th><th>Usage correct</th><th>Résistance GPU</th><th>Recommandation</th></tr></thead>
+          <tbody>
+            <tr><td><code>MD5</code></td><td>❌ Jamais</td><td>Très faible (10^10/s)</td><td>Obsolète</td></tr>
+            <tr><td><code>SHA1</code></td><td>❌ Jamais</td><td>Très faible</td><td>Obsolète</td></tr>
+            <tr><td><code>SHA-256</code></td><td>❌ Seul</td><td>Faible (rapide)</td><td>Intégrité seulement</td></tr>
+            <tr><td><code>bcrypt</code></td><td>✅ Oui</td><td>Forte (lent par design)</td><td>✅ Recommandé</td></tr>
+            <tr><td><code>argon2id</code></td><td>✅ Oui</td><td>Très forte</td><td>✅ Meilleur choix 2024</td></tr>
+            <tr><td><code>PBKDF2</code></td><td>✅ Conditionnel</td><td>Moyenne</td><td>Acceptable (FIPS)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>bcrypt en pratique (Node.js)</h3>
+      <pre><code><span class="kw">const</span> bcrypt = require(<span class="str">'bcrypt'</span>);
+
+<span class="cm">// Hachage (coût = 12 recommandé)</span>
+<span class="kw">const</span> SALT_ROUNDS = 12;
+<span class="kw">const</span> hash = await bcrypt.hash(password, SALT_ROUNDS);
+<span class="cm">// Exemple : $2b$12$8Hqn.../jM7K4l7s2fP → 60 caractères</span>
+
+<span class="cm">// Vérification</span>
+<span class="kw">const</span> isValid = await bcrypt.compare(inputPassword, storedHash);
+
+<span class="cm">// Le salt est inclus dans le hash — bcrypt le gère automatiquement</span>
+<span class="cm">// Même mdp → hash DIFFÉRENT à chaque fois (sel aléatoire)</span>
+
+<span class="cm">// ❌ Ne jamais faire :</span>
+<span class="sec-danger">const hash = md5(password);                    // Pas de sel, rapide</span>
+<span class="sec-danger">const hash = sha256(password + 'fixedSalt');   // Sel statique = mauvais</span>
+<span class="sec-danger">const hash = sha256(password);                 // Sans sel = rainbow table</span></code></pre>
+
+      <h3>Pourquoi pas SHA-256 seul ?</h3>
+      <pre><code><span class="cm">// SHA-256 est RAPIDE → vulnérable au brute force GPU</span>
+SHA-256 : ~10 milliards de hash/seconde sur RTX 4090
+bcrypt (cost=12) : ~200 hash/seconde sur RTX 4090
+
+<span class="cm">// Avec 10^10 h/s, un mdp de 8 chars (chiffres+lettres) crack en</span>
+SHA-256 : ~ 3 secondes
+bcrypt  : ~150 ans</code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Chiffrement des données sensibles</h2>
+
+      <h3>Chiffrement symétrique — AES-256-GCM</h3>
+      <pre><code><span class="kw">const</span> crypto = require(<span class="str">'crypto'</span>);
+
+<span class="cm">// AES-256-GCM : authenticated encryption</span>
+<span class="kw">function</span> encrypt(plaintext, key) {
+  <span class="kw">const</span> iv = crypto.randomBytes(12);            <span class="cm">// IV aléatoire</span>
+  <span class="kw">const</span> cipher = crypto.createCipheriv(<span class="str">'aes-256-gcm'</span>, key, iv);
+  <span class="kw">const</span> encrypted = Buffer.concat([
+    cipher.update(plaintext, <span class="str">'utf8'</span>),
+    cipher.final()
+  ]);
+  <span class="kw">const</span> tag = cipher.getAuthTag();               <span class="cm">// Authentification</span>
+  <span class="kw">return</span> { iv, encrypted, tag };
+}
+
+<span class="kw">function</span> decrypt(encryptedData, key) {
+  <span class="kw">const</span> decipher = crypto.createDecipheriv(<span class="str">'aes-256-gcm'</span>, key, encryptedData.iv);
+  decipher.setAuthTag(encryptedData.tag);        <span class="cm">// Vérifie l'intégrité</span>
+  <span class="kw">return</span> decipher.update(encryptedData.encrypted) + decipher.final(<span class="str">'utf8'</span>);
+}</code></pre>
+
+      <h3>Données sensibles à chiffrer en DB</h3>
+      <ul>
+        <li>Numéros de carte bancaire (PCI-DSS)</li>
+        <li>Numéros de sécurité sociale / CNI</li>
+        <li>Données médicales (HIPAA)</li>
+        <li>Tokens d'API tiers</li>
+        <li>Clés de récupération</li>
+      </ul>
+
+      <div class="info">
+        <strong>💡 Hash vs Chiffrement :</strong> Le hachage (bcrypt) est à sens unique — impossible de retrouver le texte original. Le chiffrement (AES) est réversible — utilisez-le quand vous devez lire la valeur originale. Pour les mots de passe : toujours bcrypt.
+      </div>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. TLS & HTTPS</h2>
+
+      <h3>Niveaux de sécurité TLS</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Version</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><code>SSL 3.0</code></td><td style="color:#f87171">Cassé (POODLE 2014)</td><td>Désactiver</td></tr>
+            <tr><td><code>TLS 1.0</code></td><td style="color:#f87171">Déprécié (BEAST)</td><td>Désactiver</td></tr>
+            <tr><td><code>TLS 1.1</code></td><td style="color:#fb923c">Déprécié (2021)</td><td>Désactiver</td></tr>
+            <tr><td><code>TLS 1.2</code></td><td style="color:#fbbf24">Acceptable</td><td>Configurer soigneusement</td></tr>
+            <tr><td><code>TLS 1.3</code></td><td style="color:#86efac">Recommandé ✅</td><td>Activer en priorité</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Configuration nginx (TLS sécurisé)</h3>
+      <pre><code><span class="cm"># nginx.conf</span>
+server {
+    listen 443 ssl http2;
+    <span class="sec-safe">ssl_protocols TLSv1.2 TLSv1.3;</span>
+    <span class="sec-safe">ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384;</span>
+    ssl_prefer_server_ciphers off;
+    <span class="sec-safe">ssl_session_timeout 1d;
+    ssl_session_cache shared:MozSSL:10m;
+    ssl_session_tickets off;</span>
+    <span class="sec-safe">add_header Strict-Transport-Security "max-age=63072000" always;</span>
+}
+server {
+    listen 80;
+    return 301 https://$host$request_uri;  <span class="cm"># Forcer HTTPS</span>
+}</code></pre>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Gestion des secrets & clés</h2>
+
+      <h3>Ne jamais hardcoder des secrets</h3>
+      <pre><code><span class="cm">// ❌ JAMAIS dans le code</span>
+<span class="sec-danger">const DB_PASSWORD = 'mySecretPass123';
+const JWT_SECRET = 'super-secret-key';
+const API_KEY = 'sk-1234567890abcdef';</span>
+
+<span class="cm">// ✅ Variables d'environnement</span>
+<span class="sec-safe">const DB_PASSWORD = process.env.DB_PASSWORD;
+const JWT_SECRET = process.env.JWT_SECRET;</span>
+
+<span class="cm">// ✅ .env (local uniquement — dans .gitignore)</span>
+<span class="sec-safe">DATABASE_URL=postgresql://user:password@localhost/db
+JWT_SECRET=random-64-char-string
+STRIPE_SECRET=sk_live_...</span>
+
+<span class="cm">// ✅ Gestionnaires de secrets (production)</span>
+<span class="cm">// HashiCorp Vault, AWS Secrets Manager, Azure Key Vault</span>
+<span class="kw">const</span> secret = await secretsManager.getSecretValue({ SecretId: <span class="str">'prod/myapp/db'</span> });</code></pre>
+
+      <h3>Rotation des clés</h3>
+      <pre><code><span class="cm">// JWT avec rotation de clés</span>
+<span class="kw">const</span> KEYS = {
+  current: { id: <span class="str">'key-2024'</span>, secret: process.env.JWT_SECRET_CURRENT },
+  previous: { id: <span class="str">'key-2023'</span>, secret: process.env.JWT_SECRET_PREVIOUS },
+};
+
+<span class="kw">function</span> verifyToken(token) {
+  <span class="cm">// Essayer d'abord avec la clé courante, puis l'ancienne</span>
+  <span class="kw">for</span> (<span class="kw">const</span> key <span class="kw">of</span> Object.values(KEYS)) {
+    <span class="kw">try</span> { <span class="kw">return</span> jwt.verify(token, key.secret); }
+    <span class="kw">catch</span> (e) { <span class="kw">continue</span>; }
+  }
+  <span class="kw">throw new</span> Error(<span class="str">'Token invalide'</span>);
+}</code></pre>
+
+      <h3>Checklist cryptographique</h3>
+      <ul>
+        <li>Mots de passe : bcrypt (cost≥12) ou argon2id — jamais MD5/SHA1</li>
+        <li>Données sensibles : AES-256-GCM ou ChaCha20-Poly1305</li>
+        <li>Communications : TLS 1.2+ (préférer 1.3)</li>
+        <li>Secrets : variables d'environnement ou gestionnaire de secrets</li>
+        <li>IDs aléatoires : <code>crypto.randomBytes(32)</code> — jamais <code>Math.random()</code></li>
+        <li>Audit régulier : scanner le code pour secrets hardcodés (trufflehog, gitleaks)</li>
+      </ul>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔐 Password Hasher</a>
+        <a href="../quiz/quiz.html?module=S08" class="btn btn-blue">📝 QCM S08</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S08 — Cryptographie & Données Exposées</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

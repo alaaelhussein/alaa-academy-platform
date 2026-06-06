@@ -1,0 +1,179 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Dashboard Veille Marché</title>
+  <style>
+    /* ===================== RESET & BASE ===================== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --border:  #30363d;
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --faint:   #484f58;
+      --green:   #3fb950;
+      --red:     #f85149;
+      --yellow:  #f0c419;
+      --blue:    #79c0ff;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* ===================== HEADER ===================== */
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 100;
+    }
+    .logo { font-size: 1.1rem; font-weight: 700; color: var(--yellow); }
+    .header-right { display: flex; align-items: center; gap: 1rem; }
+    #derniere-maj { font-size: 0.78rem; color: var(--faint); }
+    #btn-refresh {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--blue); border-radius: 7px; padding: 0.4rem 0.9rem;
+      font-size: 0.9rem; cursor: pointer; font-weight: 700;
+    }
+    #btn-refresh:hover { background: var(--border); }
+    #btn-refresh:disabled { opacity: 0.5; }
+
+    /* ===================== MAIN ===================== */
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
+
+    /* ===================== STATS ===================== */
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .stat-val   { font-size: 1.8rem; font-weight: 700; }
+    .stat-sub   { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ===================== CONTROLS ===================== */
+    .controls { display: flex; gap: 0.7rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    #search {
+      flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); padding: 0.6rem 1rem; font-size: 0.88rem; outline: none;
+    }
+    #search:focus { border-color: var(--blue); }
+    .filter-btns { display: flex; gap: 0.4rem; }
+    [data-filtre] {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 0.4rem 0.8rem; font-size: 0.78rem; cursor: pointer;
+    }
+    [data-filtre].actif { background: var(--yellow); color: var(--bg); border-color: var(--yellow); font-weight: 700; }
+
+    /* ===================== GRID ===================== */
+    .actifs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+
+    .actif-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.3rem; position: relative;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .actif-card:hover { border-color: var(--yellow); transform: translateY(-2px); }
+    .actif-card.favori { border-color: #f0c41960; }
+
+    .actif-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .actif-identite { display: flex; align-items: center; gap: 0.7rem; }
+    .actif-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .actif-nom  { font-weight: 700; font-size: 0.95rem; }
+    .actif-sym  { font-size: 0.75rem; color: var(--muted); font-family: monospace; }
+
+    .btn-favori { background: none; border: none; font-size: 1.3rem; cursor: pointer; opacity: 0.3; transition: opacity 0.2s; }
+    .btn-favori.actif, .btn-favori:hover { opacity: 1; }
+
+    .actif-badge { position: absolute; top: 0.8rem; right: 0.8rem; font-size: 0.65rem; padding: 0.1rem 0.4rem; border-radius: 20px; background: var(--border); color: var(--muted); }
+    .actif-prix { font-size: 1.8rem; font-weight: 300; letter-spacing: -1px; margin-bottom: 0.3rem; }
+    .actif-variation { font-size: 0.85rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 5px; display: inline-block; margin-bottom: 1rem; }
+    .positif { background: #1f3d2b; color: var(--green); }
+    .negatif { background: #3d1f1f; color: var(--red); }
+    .neutre  { background: var(--border); color: var(--muted); }
+
+    .sparkline-container { height: 50px; margin-bottom: 1rem; }
+    canvas.sparkline { width: 100%; height: 100%; }
+
+    .actif-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .actif-stat-item { background: #21262d; border-radius: 8px; padding: 0.5rem 0.7rem; }
+    .actif-stat-label { font-size: 0.68rem; color: var(--muted); }
+    .actif-stat-val   { font-size: 0.88rem; font-weight: 600; }
+
+    /* ===================== STATES ===================== */
+    .placeholder {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 4rem; color: var(--muted); text-align: center; gap: 0.8rem;
+    }
+    .placeholder.erreur { color: var(--red); background: #1a0f0f; border-radius: 12px; border: 1px solid var(--border); }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { text-align: center; color: var(--faint); font-size: 0.75rem; padding: 2rem; border-top: 1px solid var(--border); margin-top: 3rem; }
+
+    @media (max-width: 600px) {
+      .stats-bar { grid-template-columns: 1fr; }
+      header { padding: 1rem; }
+      #derniere-maj { display: none; }
+    }
+  <link rel="stylesheet" href="../shared.css">
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📈 Veille Marché</div>
+  <div class="header-right">
+    <span id="derniere-maj">—</span>
+    <button id="btn-refresh">↻</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Actifs suivis</div>
+      <div class="stat-val" id="stat-actifs">—</div>
+      <div class="stat-sub">Cryptos & indices</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Favoris</div>
+      <div class="stat-val" id="stat-favoris">0</div>
+      <div class="stat-sub">Sauvegardés</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Meilleure perf. 24h</div>
+      <div class="stat-val" id="stat-best" style="color: var(--green)">—</div>
+      <div class="stat-sub" id="stat-best-nom">—</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="🔍 Rechercher un actif...">
+    <div class="filter-btns">
+      <button data-filtre="tout"   class="actif">Tout</button>
+      <button data-filtre="favori">⭐ Favoris</button>
+      <button data-filtre="hausse">📈 Hausse</button>
+      <button data-filtre="baisse">📉 Baisse</button>
+    </div>
+  </div>
+
+  <div class="actifs-grid" id="actifs-grid">
+    <div class="placeholder"><div class="spinner"></div><span>Initialisation...</span></div>
+  </div>
+</main>
+
+<footer>
+  Données : CoinGecko API (gratuite) ·
+  Projet Final Formation JS — Modules 01 à 11 ·
+  <code>npm run dev</code> pour lancer
+</footer>
+
+<!-- MODULE 11 : Vite entry point — importe src/main.js comme module ES6 -->
+<script type="module" src="/src/main.js"></script>
+
+  <script src="../shared.js" defer></script>
+</body>
+</html>

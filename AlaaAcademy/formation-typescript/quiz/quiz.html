@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>Quiz TypeScript</title>
+<style>
+:root {
+  --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+  --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+  --text: #e2e8f0; --text2: #94a3b8;
+  --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --ok: #22c55e; --ko: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+/* NAV */
+.nav { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.nav a { color: var(--ts-lite); text-decoration: none; font-size: .85rem; }
+.nav a:hover { text-decoration: underline; }
+.nav .sep { color: var(--text2); }
+.nav .title { font-weight: 700; color: var(--text); margin-left: auto; margin-right: auto; font-size: 1.05rem; }
+
+/* CONTAINER */
+.container { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+
+/* MODULE SELECTOR */
+.module-select-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 32px; }
+.module-select-wrap h2 { font-size: 1.1rem; color: var(--text2); margin-bottom: 16px; font-weight: 500; }
+.module-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.mod-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: .9rem; transition: all .2s; }
+.mod-btn:hover { border-color: var(--ts); color: var(--ts-lite); }
+.mod-btn.active { background: rgba(49,120,198,.15); border-color: var(--ts); color: var(--ts-lite); }
+.mod-btn.done { border-color: var(--ok); color: var(--ok); }
+.mod-btn .score-badge { font-size: .75rem; opacity: .7; margin-left: 6px; }
+
+/* QUIZ AREA */
+#quiz-area { display: none; }
+#quiz-area.visible { display: block; }
+
+.quiz-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.quiz-header h2 { font-size: 1.3rem; font-weight: 700; color: var(--ts-lite); }
+.quiz-progress { margin-left: auto; font-size: .85rem; color: var(--text2); }
+.progress-bar { height: 6px; background: var(--bg3); border-radius: 3px; margin-bottom: 24px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--ts); border-radius: 3px; transition: width .4s; }
+
+/* QCM CARD */
+.qcm-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; transition: border-color .2s; }
+.qcm-card .q-num { font-size: .75rem; color: var(--ts-lite); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+.qcm-card .q-text { font-size: 1rem; line-height: 1.5; margin-bottom: 16px; }
+.qcm-opts { display: flex; flex-direction: column; gap: 8px; }
+.qcm-opt { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 12px 16px; border-radius: 8px; cursor: pointer; text-align: left; font-size: .92rem; transition: all .2s; }
+.qcm-opt:hover:not(.disabled) { border-color: var(--ts); background: rgba(49,120,198,.1); }
+.qcm-opt.disabled { cursor: default; pointer-events: none; }
+.qcm-opt.selected-correct { background: rgba(34,197,94,.15); border-color: var(--ok); color: #86efac; }
+.qcm-opt.selected-wrong  { background: rgba(239,68,68,.15); border-color: var(--ko); color: #fca5a5; }
+.qcm-opt.show-correct    { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.4); }
+.qcm-feedback { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 8px; font-size: .88rem; line-height: 1.5; }
+.qcm-feedback.ok { display: block; background: rgba(34,197,94,.1); border-left: 3px solid var(--ok); color: #bbf7d0; }
+.qcm-feedback.ko { display: block; background: rgba(239,68,68,.1); border-left: 3px solid var(--ko); color: #fecaca; }
+
+/* RESULT PANEL */
+#result-panel { display: none; text-align: center; padding: 40px 20px; }
+#result-panel.visible { display: block; }
+.result-score { font-size: 3.5rem; font-weight: 900; color: var(--ts-lite); }
+.result-label { font-size: 1.1rem; color: var(--text2); margin-top: 8px; }
+.result-emoji { font-size: 2.5rem; margin: 16px 0; }
+.result-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+.btn { padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: .95rem; font-weight: 600; transition: all .2s; text-decoration: none; }
+.btn-ts { background: var(--ts); color: #fff; }
+.btn-ts:hover { background: var(--ts-dark); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { border-color: var(--ts); color: var(--ts-lite); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="../index.html">← Formation TypeScript</a>
+  <span class="sep">/</span>
+  <a href="index.html">Hub Quiz</a>
+  <span class="title">Quiz TypeScript</span>
+</nav>
+
+<div class="container">
+
+  <div class="module-select-wrap">
+    <h2>Choisir un module</h2>
+    <div class="module-grid" id="mod-grid"></div>
+  </div>
+
+  <div id="quiz-area">
+    <div class="quiz-header">
+      <h2 id="quiz-title">Module</h2>
+      <div class="quiz-progress"><span id="q-current">0</span> / <span id="q-total">10</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div id="questions-list"></div>
+  </div>
+
+  <div id="result-panel">
+    <div class="result-score" id="res-score">0/10</div>
+    <div class="result-emoji" id="res-emoji">🎉</div>
+    <div class="result-label" id="res-label">Félicitations !</div>
+    <div class="result-actions">
+      <button class="btn btn-ts" onclick="restartQuiz()">Recommencer</button>
+      <button class="btn btn-ghost" onclick="showReview()">Revoir les réponses</button>
+      <a class="btn btn-ghost" href="index.html">Hub Quiz</a>
+    </div>
+  </div>
+
+</div>
+
+<script src="data.js"></script>
+<script>
+const LS_KEY_PREFIX = 'sec-ts-quiz-';
+const MODULES = ['T01','T02','T03','T04','T05','T06','T07','T08','TFINAL'];
+
+let currentModule = null;
+let answered = 0;
+let correct = 0;
+let reviewing = false;
+
+function lireResultat(mod) {
+  try { return JSON.parse(localStorage.getItem(LS_KEY_PREFIX + mod) || 'null'); } catch { return null; }
+}
+
+function sauvegarder(mod, score, total) {
+  try { localStorage.setItem(LS_KEY_PREFIX + mod, JSON.stringify({ score, total, date: Date.now() })); } catch {}
+}
+
+function buildModGrid() {
+  const grid = document.getElementById('mod-grid');
+  grid.innerHTML = '';
+  MODULES.forEach(m => {
+    const data = QUIZ_DATA_TS[m];
+    if (!data) return;
+    const saved = lireResultat(m);
+    const btn = document.createElement('button');
+    btn.className = 'mod-btn' + (saved ? ' done' : '');
+    btn.dataset.mod = m;
+    let label = data.label;
+    if (saved) label += `<span class="score-badge">${saved.score}/${saved.total}</span>`;
+    btn.innerHTML = label;
+    btn.onclick = () => startQuiz(m);
+    grid.appendChild(btn);
+  });
+}
+
+function startQuiz(mod) {
+  currentModule = mod;
+  answered = 0;
+  correct = 0;
+  reviewing = false;
+
+  document.querySelectorAll('.mod-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+
+  const data = QUIZ_DATA_TS[mod];
+  document.getElementById('quiz-title').textContent = data.label;
+  document.getElementById('q-total').textContent = data.questions.length;
+  document.getElementById('q-current').textContent = '0';
+  document.getElementById('progress-fill').style.width = '0%';
+
+  renderQuestions(data.questions, false);
+
+  document.getElementById('quiz-area').classList.add('visible');
+  document.getElementById('result-panel').classList.remove('visible');
+  document.getElementById('quiz-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderQuestions(questions, readonly) {
+  const list = document.getElementById('questions-list');
+  list.innerHTML = '';
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'qcm-card';
+    card.id = `q-card-${qi}`;
+
+    const num = document.createElement('div');
+    num.className = 'q-num';
+    num.textContent = `Question ${qi + 1}`;
+    card.appendChild(num);
+
+    const qText = document.createElement('div');
+    qText.className = 'q-text';
+    qText.textContent = q.q;
+    card.appendChild(qText);
+
+    const opts = document.createElement('div');
+    opts.className = 'qcm-opts';
+    q.opts.forEach((opt, oi) => {
+      const btn = document.createElement('button');
+      btn.className = 'qcm-opt' + (readonly ? ' disabled' : '');
+      btn.textContent = opt;
+      if (!readonly) {
+        btn.onclick = () => answer(qi, oi, q.correct, q.expl, card);
+      }
+      opts.appendChild(btn);
+    });
+    card.appendChild(opts);
+
+    const fb = document.createElement('div');
+    fb.className = 'qcm-feedback';
+    fb.id = `q-fb-${qi}`;
+    card.appendChild(fb);
+
+    list.appendChild(card);
+  });
+}
+
+function answer(qi, chosen, correctIdx, expl, card) {
+  if (card.classList.contains('answered')) return;
+  card.classList.add('answered');
+
+  const opts = card.querySelectorAll('.qcm-opt');
+  opts.forEach((o, i) => {
+    o.classList.add('disabled');
+    if (i === correctIdx) o.classList.add('show-correct');
+    if (i === chosen && chosen !== correctIdx) o.classList.add('selected-wrong');
+    if (i === chosen && chosen === correctIdx) o.classList.add('selected-correct');
+  });
+
+  const ok = chosen === correctIdx;
+  if (ok) correct++;
+  answered++;
+
+  const fb = card.querySelector('.qcm-feedback');
+  fb.className = `qcm-feedback ${ok ? 'ok' : 'ko'}`;
+  fb.textContent = (ok ? '✓ ' : '✗ ') + expl;
+
+  const total = QUIZ_DATA_TS[currentModule].questions.length;
+  document.getElementById('q-current').textContent = answered;
+  document.getElementById('progress-fill').style.width = `${(answered / total) * 100}%`;
+
+  if (answered === total) {
+    setTimeout(() => showResult(correct, total), 600);
+  }
+}
+
+function showResult(score, total) {
+  sauvegarder(currentModule, score, total);
+  buildModGrid();
+
+  document.getElementById('res-score').textContent = `${score}/${total}`;
+  const pct = Math.round(score / total * 100);
+  let emoji = '😅', label = 'Continue à t\'entraîner !';
+  if (pct >= 90) { emoji = '🏆'; label = 'Excellent ! Maîtrise parfaite.'; }
+  else if (pct >= 70) { emoji = '🎉'; label = 'Très bien ! Bonne maîtrise.'; }
+  else if (pct >= 50) { emoji = '👍'; label = 'Pas mal, quelques révisions utiles.'; }
+
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-label').textContent = `${pct}% — ${label}`;
+  document.getElementById('result-panel').classList.add('visible');
+  document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restartQuiz() {
+  document.getElementById('result-panel').classList.remove('visible');
+  startQuiz(currentModule);
+}
+
+function showReview() {
+  document.getElementById('result-panel').classList.remove('visible');
+  const data = QUIZ_DATA_TS[currentModule];
+  renderQuestions(data.questions, false);
+  document.getElementById('quiz-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Init
+buildModGrid();
+
+// Check URL param ?module=T01
+const urlMod = new URLSearchParams(location.search).get('module');
+if (urlMod && QUIZ_DATA_TS[urlMod]) startQuiz(urlMod);
+</script>
+</body>
+</html>

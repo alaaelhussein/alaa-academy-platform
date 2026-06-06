@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projet Final — UI Kit Animé | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .app-header {
+      background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .app-header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .app-header-sub   { font-size: 0.75rem; color: var(--muted); }
+
+    .app-body { display: flex; height: calc(100vh - 57px); }
+
+    /* Sidebar steps */
+    .steps-panel {
+      width: 220px; flex-shrink: 0; border-right: 1px solid var(--border);
+      padding: 1.2rem 0.8rem; overflow-y: auto; background: rgba(10,14,26,0.5);
+    }
+    .steps-title { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.8rem; padding: 0 0.5rem; }
+    .step-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.5rem 0.6rem; border-radius: var(--radius-sm);
+      font-size: 0.80rem; color: var(--muted); cursor: pointer;
+      transition: var(--transition); margin-bottom: 0.2rem;
+    }
+    .step-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .step-item.active { background: rgba(168,85,247,0.12); color: var(--css); }
+    .step-item.done   { color: var(--green); }
+    .step-check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.65rem; transition: 0.2s; }
+    .step-item.done .step-check { background: rgba(63,185,80,0.18); border-color: var(--green); color: var(--green); }
+    .step-item.active .step-check { border-color: var(--css); }
+
+    /* Main area */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 1.2rem; gap: 0.2rem; background: rgba(10,14,26,0.6); flex-shrink: 0; }
+    .tab { padding: 0.65rem 0.9rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--css); border-bottom-color: var(--css); }
+
+    .editors { flex: 1; display: flex; overflow: hidden; }
+    .editor-pane { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+    .editor-pane:last-child { border-right: none; }
+    .editor-label { font-size: 0.71rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.3); }
+    textarea.editor {
+      flex: 1; width: 100%; background: #070b14; color: #e6edf3;
+      border: none; padding: 1rem; font-family: 'Consolas', monospace;
+      font-size: 0.80rem; line-height: 1.65; resize: none; outline: none;
+    }
+
+    .preview-area { width: 400px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); }
+    @media (max-width: 1024px) { .preview-area { width: 320px; } }
+    .preview-label { font-size: 0.71rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.3); }
+    iframe.preview { flex: 1; border: none; width: 100%; }
+
+    .action-bar { display: flex; gap: 0.5rem; padding: 0.65rem 1rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.25); flex-shrink: 0; }
+
+    /* Progress tracking */
+    .progress-summary { padding: 0.8rem; border-top: 1px solid var(--border); margin-top: auto; }
+    .progress-frac { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+    .progress-bar-sm { background: rgba(255,255,255,0.06); border-radius: 20px; height: 5px; overflow: hidden; }
+    .progress-fill-sm { height: 100%; background: linear-gradient(90deg, #a855f7, #9333ea); border-radius: 20px; transition: width 0.5s ease; }
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <a href="../index.html" class="back-link" style="margin-left:0">← Sommaire</a>
+  <div>
+    <div class="app-header-title">🚀 Projet Final — UI Kit Animé</div>
+    <div class="app-header-sub">Formation CSS Avancé · Modal + Hamburger + Loader + Thème</div>
+  </div>
+  <button class="btn btn-green" onclick="exportHTML()" style="margin-left:auto">⬇ Exporter HTML</button>
+</div>
+
+<div class="app-body">
+
+  <!-- Steps sidebar -->
+  <div class="steps-panel">
+    <div class="steps-title">Étapes</div>
+    <div id="stepsList"></div>
+    <div class="progress-summary">
+      <div class="progress-frac"><span>Progression</span><span id="stepFrac">0/6</span></div>
+      <div class="progress-bar-sm"><div class="progress-fill-sm" id="stepProgress" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Editor + Preview -->
+  <div class="main-area">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('css')">CSS</div>
+      <div class="tab" onclick="switchTab('html')">HTML</div>
+    </div>
+    <div class="editors">
+      <div class="editor-pane" id="paneCss">
+        <div class="editor-label">✏️ styles.css</div>
+        <textarea class="editor" id="cssEditor" oninput="updatePreview()"></textarea>
+      </div>
+      <div class="editor-pane" id="paneHtml" style="display:none">
+        <div class="editor-label">✏️ index.html (body uniquement)</div>
+        <textarea class="editor" id="htmlEditor" oninput="updatePreview()"></textarea>
+      </div>
+      <div class="preview-area">
+        <div class="preview-label">👁️ Aperçu en direct</div>
+        <iframe class="preview" id="previewFrame"></iframe>
+        <div class="action-bar">
+          <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+          <button class="btn btn-green" onclick="loadSolution()">💡 Solution complète</button>
+          <button class="btn" onclick="markAllDone()" title="Marquer tout fait">✅ Tout valider</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STEPS = [
+  { id: 'modal',      label: 'Modal animé',           desc: 'Modal avec @keyframes d\'entrée + bouton fermeture CSS' },
+  { id: 'hamburger',  label: 'Menu hamburger',         desc: '3 barres → croix avec transform + transition' },
+  { id: 'loader',     label: 'Loader / Spinner',       desc: 'Spinner CSS + skeleton screen animé' },
+  { id: 'theme',      label: 'Toggle thème clair/sombre', desc: 'Variables CSS + :has() ou :checked' },
+  { id: 'transitions',label: 'Transitions soignées',  desc: 'Hover cards, focus inputs, bouton ripple' },
+  { id: 'responsive', label: 'Layout responsive',      desc: 'Container queries + clamp() + @container' },
+];
+
+const STORAGE_KEY = 'ca-projet-final-steps';
+let done = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let activeStep = 0;
+
+function renderSteps() {
+  const list = document.getElementById('stepsList');
+  list.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = ['step-item', done[s.id] ? 'done' : '', i === activeStep ? 'active' : ''].filter(Boolean).join(' ');
+    el.innerHTML = `<div class="step-check">${done[s.id] ? '✓' : ''}</div><span>${s.label}</span>`;
+    el.onclick = () => { activeStep = i; renderSteps(); };
+    list.appendChild(el);
+  });
+  const count = Object.values(done).filter(Boolean).length;
+  document.getElementById('stepFrac').textContent = `${count}/${STEPS.length}`;
+  document.getElementById('stepProgress').style.width = `${Math.round(count / STEPS.length * 100)}%`;
+}
+
+function markStep(id) {
+  done[id] = true;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
+  renderSteps();
+}
+
+function markAllDone() {
+  STEPS.forEach(s => { done[s.id] = true; });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
+  renderSteps();
+}
+
+let activeTab = 'css';
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('paneCss').style.display  = tab === 'css'  ? 'flex' : 'none';
+  document.getElementById('paneHtml').style.display = tab === 'html' ? 'flex' : 'none';
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'css') || (i === 1 && tab === 'html'));
+  });
+}
+
+const INIT_CSS = `/* ═══════════════════════════════════════════════
+   UI Kit Animé — Formation CSS Avancé
+   Construisez : Modal + Hamburger + Loader + Thème
+   ═══════════════════════════════════════════════ */
+
+/* ─── Variables & base ─────────────────────────── */
+:root {
+  --color-bg:   #0a0e1a;
+  --color-text: #e6edf3;
+  --color-card: rgba(22,27,34,0.70);
+  --color-border: rgba(255,255,255,0.08);
+  --accent: #a855f7;
+  --accent-2: #9333ea;
+  --green: #3fb950;
+  --radius: 12px;
+}
+
+/* ─── Étape 1 : Modal CSS pur ───────────────────── */
+/* Utilisez :target ou checkbox pour ouvrir sans JS */
+/* @keyframes pour animer l'entrée */
+
+/* ─── Étape 2 : Hamburger ───────────────────────── */
+/* 3 <span> + transform pour la croix */
+
+/* ─── Étape 3 : Loaders ─────────────────────────── */
+/* spinner + dots + skeleton */
+
+/* ─── Étape 4 : Thème clair/sombre ──────────────── */
+/* :checked ~ body ou :has(#theme:checked) */
+
+/* ─── Étape 5 : Transitions soignées ───────────── */
+/* cards hover + focus ring + button glow */
+
+/* ─── Étape 6 : Container queries ──────────────── */
+/* @container + clamp() */
+`;
+
+const INIT_HTML = `<!-- ── Navigation avec hamburger ── -->
+<nav class="nav">
+  <div class="nav__logo">✨ UI Kit</div>
+  <div class="nav__links">
+    <a href="#">Accueil</a>
+    <a href="#">Cours</a>
+    <a href="#">Quiz</a>
+  </div>
+  <label class="hamburger" for="menu-toggle">
+    <span></span><span></span><span></span>
+  </label>
+  <input type="checkbox" id="menu-toggle" hidden>
+</nav>
+
+<!-- ── Toggle thème ── -->
+<label class="theme-toggle" for="theme-toggle" title="Toggle thème">
+  <input type="checkbox" id="theme-toggle" hidden>
+  <span>🌙</span>
+</label>
+
+<!-- ── Bouton modal ── -->
+<div class="demo-section">
+  <h2>Modal CSS pur</h2>
+  <a href="#modal" class="btn btn-primary">Ouvrir la modal →</a>
+</div>
+
+<!-- ── Modal ── -->
+<div class="modal" id="modal">
+  <div class="modal__backdrop"></div>
+  <div class="modal__box">
+    <div class="modal__header">
+      <h3>🎉 Bravo !</h3>
+      <a href="#" class="modal__close">✕</a>
+    </div>
+    <div class="modal__body">
+      <p>Vous avez terminé la formation CSS Avancé.</p>
+    </div>
+    <div class="modal__footer">
+      <a href="#" class="btn btn-primary">Continuer →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Loaders ── -->
+<div class="demo-section">
+  <h2>Loaders</h2>
+  <div class="loaders-row">
+    <div class="spinner"></div>
+    <div class="dots"><span></span><span></span><span></span></div>
+  </div>
+  <div class="skeletons">
+    <div class="skeleton" style="width:55%;height:18px"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton" style="width:80%"></div>
+  </div>
+</div>
+
+<!-- ── Cards avec container query ── -->
+<div class="demo-section">
+  <h2>Cards responsive</h2>
+  <div class="cards-grid">
+    <div class="card-wrapper">
+      <div class="card"><h3>Transitions</h3><p>CA01 — Fluides et naturelles</p></div>
+    </div>
+    <div class="card-wrapper">
+      <div class="card"><h3>Animations</h3><p>CA02 — @keyframes & fill-mode</p></div>
+    </div>
+    <div class="card-wrapper">
+      <div class="card"><h3>Transforms</h3><p>CA03 — 2D & 3D GPU</p></div>
+    </div>
+  </div>
+</div>`;
+
+const SOLUTION_CSS = `:root {
+  --color-bg:   #0a0e1a;
+  --color-text: #e6edf3;
+  --color-card: rgba(22,27,34,0.70);
+  --color-border: rgba(255,255,255,0.08);
+  --accent: #a855f7;
+  --accent-2: #9333ea;
+  --green: #3fb950;
+  --radius: 12px;
+}
+
+/* ── Thème clair ── */
+:has(#theme-toggle:checked) {
+  --color-bg: #f0f0f8;
+  --color-text: #1a1a2e;
+  --color-card: rgba(255,255,255,0.85);
+  --color-border: rgba(0,0,0,0.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--color-bg); color: var(--color-text);
+  font-family: system-ui, sans-serif; padding: 0; min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ── Navigation ── */
+.nav {
+  display: flex; align-items: center; gap: 1rem; padding: 0.85rem 1.4rem;
+  background: rgba(10,14,26,0.92); border-bottom: 1px solid var(--color-border);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav__logo { font-weight: 800; color: var(--accent); font-size: 1rem; flex: 1; }
+.nav__links { display: flex; gap: 1.2rem; }
+.nav__links a { color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+.nav__links a:hover { color: #fff; }
+
+/* ── Hamburger ── */
+.hamburger {
+  width: 28px; height: 20px; display: flex; flex-direction: column;
+  justify-content: space-between; cursor: pointer; padding: 2px 0;
+}
+.hamburger span {
+  display: block; height: 2px; background: var(--color-text);
+  border-radius: 2px; transition: transform 0.3s ease, opacity 0.3s ease;
+  transform-origin: center;
+}
+#menu-toggle:checked ~ .nav .hamburger span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+#menu-toggle:checked ~ .nav .hamburger span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+#menu-toggle:checked ~ .nav .hamburger span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+/* ── Toggle thème ── */
+.theme-toggle {
+  position: fixed; top: 70px; right: 1rem;
+  background: var(--color-card); border: 1px solid var(--color-border);
+  border-radius: 50%; width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1.1rem; z-index: 200;
+  transition: transform 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.theme-toggle:hover { transform: rotate(20deg) scale(1.1); }
+
+/* ── Demo sections ── */
+.demo-section { max-width: 860px; margin: 2rem auto; padding: 0 1.5rem; }
+.demo-section h2 { font-size: 1rem; font-weight: 700; margin-bottom: 1.2rem; color: var(--accent); }
+
+/* ── Modal ── */
+@keyframes modalIn { from { opacity: 0; transform: translateY(30px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal { display: none; position: fixed; inset: 0; z-index: 500; align-items: center; justify-content: center; }
+.modal:target { display: flex; }
+.modal__backdrop {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  animation: backdropIn 0.3s ease;
+}
+.modal__box {
+  position: relative; z-index: 1;
+  background: #0d1117; border: 1px solid var(--color-border);
+  border-radius: var(--radius); width: min(480px, 90vw);
+  animation: modalIn 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+.modal__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--color-border);
+}
+.modal__header h3 { font-size: 1.05rem; font-weight: 700; }
+.modal__close {
+  color: rgba(255,255,255,0.4); text-decoration: none; font-size: 1.1rem;
+  transition: color 0.2s; line-height: 1;
+}
+.modal__close:hover { color: #fff; }
+.modal__body { padding: 1.4rem; font-size: 0.9rem; color: rgba(255,255,255,0.7); }
+.modal__footer { padding: 1rem 1.4rem; border-top: 1px solid var(--color-border); display: flex; justify-content: flex-end; }
+
+/* ── Boutons ── */
+.btn { display: inline-flex; align-items: center; padding: 0.5rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer; border: none; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(168,85,247,0.4); }
+
+/* ── Loaders ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bounce-dot { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes shimmer { from { background-position: -300px 0; } to { background-position: 300px 0; } }
+
+.loaders-row { display: flex; align-items: center; gap: 2rem; margin-bottom: 1.2rem; }
+.spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(168,85,247,0.2); border-top-color: var(--accent); animation: spin 0.85s linear infinite; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: bounce-dot 0.8s ease-in-out infinite; }
+.dots span:nth-child(2) { animation-delay: 0.12s; }
+.dots span:nth-child(3) { animation-delay: 0.24s; }
+
+.skeletons { display: flex; flex-direction: column; gap: 0.5rem; }
+.skeleton { height: 13px; border-radius: 5px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 600px 100%; animation: shimmer 1.6s infinite; }
+
+/* ── Cards + Container Query ── */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px,100%), 1fr)); gap: 1rem; }
+.card-wrapper { container-type: inline-size; }
+.card {
+  background: var(--color-card); border: 1px solid var(--color-border);
+  border-radius: var(--radius); padding: clamp(0.9rem, 3cqi, 1.4rem);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.card:hover { transform: translateY(-5px); box-shadow: 0 16px 40px rgba(168,85,247,0.18); }
+.card h3 { font-size: clamp(0.88rem, 3cqi, 1rem); font-weight: 700; margin-bottom: 0.3rem; color: var(--accent); }
+.card p  { font-size: clamp(0.75rem, 2.5cqi, 0.85rem); color: rgba(255,255,255,0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}`;
+
+document.getElementById('cssEditor').value = INIT_CSS;
+document.getElementById('htmlEditor').value = INIT_HTML;
+
+function updatePreview() {
+  const css  = document.getElementById('cssEditor').value;
+  const html = document.getElementById('htmlEditor').value;
+  const doc  = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><style>${css}</style></head><body>${html}</body></html>`;
+  document.getElementById('previewFrame').srcdoc = doc;
+}
+
+function loadSolution() {
+  document.getElementById('cssEditor').value  = SOLUTION_CSS;
+  document.getElementById('htmlEditor').value = INIT_HTML;
+  updatePreview();
+  markAllDone();
+}
+
+function exportHTML() {
+  const css  = document.getElementById('cssEditor').value;
+  const html = document.getElementById('htmlEditor').value;
+  const full = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI Kit Animé — CSS Avancé</title>
+  <style>${css}</style>
+</head>
+<body>${html}</body>
+</html>`;
+  const blob = new Blob([full], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'ui-kit-anime.html';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Init
+renderSteps();
+updatePreview();
+</script>
+<script src="../shared.js"></script>
+</body>
+</html>

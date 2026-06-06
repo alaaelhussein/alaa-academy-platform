@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD04 — MongoDB Fondamentaux</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(71,162,72,.2); color: var(--mongo); }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid var(--mongo); padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .88rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(71,162,72,.15); }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: var(--mongo); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD04</h3>
+    <a href="#intro" class="nav-link">Introduction</a>
+    <a href="#documents" class="nav-link">Documents & BSON</a>
+    <a href="#crud" class="nav-link">CRUD</a>
+    <a href="#operateurs" class="nav-link">Opérateurs</a>
+    <a href="#index" class="nav-link">Index</a>
+    <a href="#schema" class="nav-link">Design de schéma</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:var(--mongo);text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🍃 BD04 — MongoDB Fondamentaux</h1>
+    <div class="module-meta">
+      <span class="badge badge-mongo">MongoDB 7</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">NoSQL · Document</span>
+    </div>
+
+    <section id="intro" class="reveal">
+      <h2>1. Introduction à MongoDB</h2>
+      <p>MongoDB est une base de données NoSQL orientée documents. Les données sont stockées en BSON (Binary JSON) dans des collections, sans schéma fixe obligatoire.</p>
+      <h3>Concepts clés</h3>
+      <table>
+        <thead><tr><th>SQL</th><th>MongoDB</th></tr></thead>
+        <tbody>
+          <tr><td>Base de données</td><td>Database</td></tr>
+          <tr><td>Table</td><td>Collection</td></tr>
+          <tr><td>Ligne / Enregistrement</td><td>Document (BSON)</td></tr>
+          <tr><td>Colonne</td><td>Champ (field)</td></tr>
+          <tr><td>JOIN</td><td>$lookup (ou embedding)</td></tr>
+          <tr><td>INDEX</td><td>Index (B-Tree, text, geo, TTL)</td></tr>
+          <tr><td>PRIMARY KEY</td><td>_id (ObjectId par défaut)</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-bash"># Installation driver Node.js
+npm install mongodb
+
+# Connexion rapide
+mongosh "mongodb://localhost:27017/myapp"</code></pre>
+    </section>
+
+    <section id="documents" class="reveal">
+      <h2>2. Documents & BSON</h2>
+      <pre><code class="language-javascript">// Structure d'un document MongoDB
+{
+  _id: ObjectId("64a5f2c..."),
+  name: "Alice Dupont",
+  email: "alice@example.com",
+  age: 28,
+  tags: ["admin", "verified"],
+  address: {
+    street: "12 Rue de la Paix",
+    city: "Paris",
+    zip: "75001"
+  },
+  orders: [
+    { orderId: 101, total: 49.99, date: ISODate("2024-01-15") }
+  ],
+  createdAt: ISODate("2024-01-01T00:00:00Z"),
+  active: true
+}</code></pre>
+      <p>Types BSON : String, Integer (32/64-bit), Boolean, Double, Array, Object, ObjectId, Date, Null, Binary, Decimal128, Regular Expression.</p>
+    </section>
+
+    <section id="crud" class="reveal">
+      <h2>3. CRUD</h2>
+      <pre><code class="language-javascript">const { MongoClient, ObjectId } = require('mongodb');
+const client = new MongoClient(process.env.MONGODB_URI);
+await client.connect();
+const db = client.db('myapp');
+const users = db.collection('users');
+
+// --- CREATE ---
+// insertOne
+const result = await users.insertOne({
+  name: 'Bob Martin',
+  email: 'bob@example.com',
+  role: 'user',
+  createdAt: new Date()
+});
+console.log(result.insertedId); // ObjectId
+
+// insertMany
+await users.insertMany([
+  { name: 'Alice', email: 'alice@example.com' },
+  { name: 'Charlie', email: 'charlie@example.com' }
+]);
+
+// --- READ ---
+// findOne
+const user = await users.findOne({ email: 'bob@example.com' });
+
+// find avec filtres
+const admins = await users
+  .find({ role: 'admin', active: true })
+  .sort({ name: 1 })
+  .limit(20)
+  .skip(0)
+  .project({ name: 1, email: 1, _id: 0 })
+  .toArray();
+
+// findById
+const byId = await users.findOne({ _id: new ObjectId('64a5f2c...') });
+
+// --- UPDATE ---
+// updateOne
+await users.updateOne(
+  { email: 'bob@example.com' },
+  { $set: { role: 'admin', updatedAt: new Date() } }
+);
+
+// updateMany
+await users.updateMany(
+  { role: 'user' },
+  { $set: { verified: false } }
+);
+
+// findOneAndUpdate (retourne le doc mis à jour)
+const updated = await users.findOneAndUpdate(
+  { _id: new ObjectId('...') },
+  { $inc: { loginCount: 1 } },
+  { returnDocument: 'after' }
+);
+
+// --- DELETE ---
+await users.deleteOne({ _id: new ObjectId('...') });
+await users.deleteMany({ active: false, createdAt: { $lt: new Date('2020-01-01') } });</code></pre>
+    </section>
+
+    <section id="operateurs" class="reveal">
+      <h2>4. Opérateurs de requête</h2>
+      <h3>Comparaison</h3>
+      <pre><code class="language-javascript">// $eq, $ne, $gt, $gte, $lt, $lte, $in, $nin
+await products.find({
+  price: { $gte: 10, $lte: 100 },
+  category: { $in: ['electronics', 'gaming'] },
+  stock: { $gt: 0 }
+}).toArray();
+
+// $exists, $type
+await users.find({ phone: { $exists: true, $ne: null } }).toArray();</code></pre>
+      <h3>Logiques</h3>
+      <pre><code class="language-javascript">// $and, $or, $nor, $not
+await products.find({
+  $or: [
+    { price: { $lt: 20 } },
+    { featured: true }
+  ]
+}).toArray();</code></pre>
+      <h3>Tableaux</h3>
+      <pre><code class="language-javascript">// $push, $addToSet, $pull, $pop
+await users.updateOne(
+  { _id: userId },
+  { $addToSet: { tags: 'premium' } }  // ajoute si absent
+);
+await users.updateOne(
+  { _id: userId },
+  { $pull: { tags: 'trial' } }  // supprime
+);
+
+// $elemMatch
+await orders.find({
+  items: { $elemMatch: { productId: 'P001', qty: { $gte: 2 } } }
+}).toArray();</code></pre>
+      <h3>Mise à jour</h3>
+      <pre><code class="language-javascript">// $set, $unset, $inc, $mul, $rename, $currentDate
+await products.updateOne(
+  { _id: productId },
+  {
+    $set: { name: 'New Name' },
+    $inc: { stock: -1, viewCount: 1 },
+    $currentDate: { updatedAt: true }
+  }
+);</code></pre>
+    </section>
+
+    <section id="index" class="reveal">
+      <h2>5. Index MongoDB</h2>
+      <pre><code class="language-javascript">// Index simple
+await users.createIndex({ email: 1 }, { unique: true });
+
+// Index composé
+await orders.createIndex({ userId: 1, createdAt: -1 });
+
+// Index text (full-text search)
+await articles.createIndex(
+  { title: 'text', body: 'text' },
+  { weights: { title: 10, body: 1 }, default_language: 'french' }
+);
+
+// Recherche full-text
+await articles.find({ $text: { $search: 'postgresql index' } })
+  .sort({ score: { $meta: 'textScore' } })
+  .toArray();
+
+// Index TTL (expiration automatique)
+await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+// Index sparse (ignore les docs sans le champ)
+await users.createIndex({ phone: 1 }, { sparse: true });
+
+// Lister les index
+await users.listIndexes().toArray();
+
+// Supprimer un index
+await users.dropIndex('email_1');</code></pre>
+    </section>
+
+    <section id="schema" class="reveal">
+      <h2>6. Design de schéma</h2>
+      <h3>Embedding vs Références</h3>
+      <table>
+        <thead><tr><th>Critère</th><th>Embedding (imbriqué)</th><th>Référence (_id)</th></tr></thead>
+        <tbody>
+          <tr><td>Lecture</td><td>1 requête</td><td>2 requêtes / $lookup</td></tr>
+          <tr><td>Mise à jour partagée</td><td>Difficile (dupliqué)</td><td>Facile (1 endroit)</td></tr>
+          <tr><td>Cardinalité</td><td>1:few (< quelques dizaines)</td><td>1:many (milliers+)</td></tr>
+          <tr><td>Taille doc</td><td>Peut dépasser 16 Mo</td><td>Stable</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-javascript">// Embedding (1-to-few) — adresse dans user
+{ _id: ..., name: 'Alice', address: { street: '...', city: 'Paris' } }
+
+// Référence (1-to-many) — orders dans collection séparée
+{ _id: ..., userId: ObjectId('...'), total: 49.99, items: [...] }</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD03/cours.html" class="btn-nav-page">← BD03</a>
+        <a href="../../quiz/quiz.html?module=BD04" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD04</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD04 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

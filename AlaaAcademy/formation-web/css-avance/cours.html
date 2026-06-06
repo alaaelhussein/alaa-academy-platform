@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>H03 — CSS Avancé | Formation Web</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../index.html" class="logo">Formation Web</a>
+  <nav>
+    <a href="../index.html">Accueil</a>
+    <a href="cours.html" style="color:var(--text)">H03 Cours</a>
+    <a href="exercices.html">Exercices</a>
+    <a href="mini-projet/index.html">Mini-projet</a>
+    <a href="../quiz/quiz.html?module=H03" class="btn btn-blue btn-sm">QCM</a>
+  </nav>
+</header>
+
+<div class="cours-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-title">H03 — CSS Avancé</div>
+    <a href="#animations" class="sidebar-link">Animations &amp; Transitions</a>
+    <a href="#transforms" class="sidebar-link">Transformations 2D/3D</a>
+    <a href="#pseudo" class="sidebar-link">Pseudo-éléments avancés</a>
+    <a href="#glassmorphism" class="sidebar-link">Glassmorphism</a>
+    <a href="#scrollbar" class="sidebar-link">Scrollbar custom</a>
+    <a href="#clip-mask" class="sidebar-link">Clip-path &amp; Mask</a>
+    <a href="#filters" class="sidebar-link">Filtres CSS</a>
+    <a href="#container-queries" class="sidebar-link">Container Queries</a>
+    <a href="#has-is-where" class="sidebar-link">:has() :is() :where()</a>
+    <a href="#best-practices" class="sidebar-link">Architecture CSS</a>
+    <div class="sidebar-section-title">Pratique</div>
+    <a href="exercices.html" class="sidebar-link">Exercices</a>
+    <a href="mini-projet/index.html" class="sidebar-link">Animation Studio</a>
+    <a href="../quiz/quiz.html?module=H03" class="sidebar-link">QCM</a>
+  </aside>
+
+  <main class="cours-content">
+
+    <div class="cours-header reveal">
+      <div class="module-num">MODULE H03</div>
+      <h1>CSS Avancé</h1>
+      <p class="cours-desc">Animations, transformations 3D, glassmorphism, container queries et architecture CSS moderne.</p>
+      <div class="cours-meta">
+        <span class="meta-item">Durée ~4h</span>
+        <span class="meta-item">10 exercices</span>
+        <span class="meta-item">Animation Studio</span>
+        <span class="meta-item">QCM 10 questions</span>
+      </div>
+    </div>
+
+    <!-- 1. ANIMATIONS -->
+    <section class="cours-section reveal" id="animations">
+      <h2>1. Animations &amp; Transitions</h2>
+      <h3>Transitions</h3>
+      <pre><code class="language-css">/* ── Transition simple ── */
+.btn {
+  background: #3b82f6;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+
+/* ── Transition complète ── */
+/* transition: propriété durée timing-function délai */
+transition: all 0.3s ease;
+transition: opacity 0.4s ease-in-out, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+/* ── Timing functions ── */
+transition-timing-function: linear;
+transition-timing-function: ease;            /* défaut */
+transition-timing-function: ease-in;         /* commence lentement */
+transition-timing-function: ease-out;        /* finit lentement */
+transition-timing-function: ease-in-out;     /* commence et finit lentement */
+transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);</code></pre>
+      <h3>Animations @keyframes</h3>
+      <pre><code class="language-css">/* ── Définir une animation ── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.05); }
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Appliquer une animation ── */
+.card {
+  animation: fadeInUp 0.5s ease forwards;
+  /* animation: nom durée timing délai iterations direction fill-mode */
+}
+
+/* ── Propriétés d'animation ── */
+.loader {
+  animation-name: spin;
+  animation-duration: 1s;
+  animation-timing-function: linear;
+  animation-delay: 0s;
+  animation-iteration-count: infinite;   /* ou nombre */
+  animation-direction: normal;           /* reverse | alternate | alternate-reverse */
+  animation-fill-mode: forwards;         /* none | forwards | backwards | both */
+  animation-play-state: running;         /* ou paused */
+}
+
+/* ── Accessibilité : respecter prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}</code></pre>
+    </section>
+
+    <!-- 2. TRANSFORMS -->
+    <section class="cours-section reveal" id="transforms">
+      <h2>2. Transformations 2D &amp; 3D</h2>
+      <pre><code class="language-css">/* ── 2D ── */
+.el {
+  transform: translateX(50px);
+  transform: translateY(-20px);
+  transform: translate(50px, -20px);    /* x, y */
+  transform: scale(1.2);               /* uniforme */
+  transform: scaleX(2) scaleY(0.5);
+  transform: rotate(45deg);
+  transform: skewX(15deg);
+  transform: skewY(10deg);
+
+  /* Combinaisons (de droite à gauche) */
+  transform: translateY(-4px) scale(1.02);
+
+  /* Origine de la transformation */
+  transform-origin: center center;    /* défaut */
+  transform-origin: top left;
+  transform-origin: 50% 50%;
+}
+
+/* ── 3D ── */
+.scene {
+  perspective: 1000px;             /* sur le parent */
+  perspective-origin: 50% 50%;
+}
+.card-3d {
+  transform-style: preserve-3d;   /* sur le parent 3D */
+  transform: rotateY(30deg);
+  transform: rotateX(15deg) translateZ(50px);
+}
+
+/* ── Flip card (exemple complet) ── */
+.flip-container {
+  perspective: 1000px;
+  width: 300px; height: 200px;
+}
+.flipper {
+  transform-style: preserve-3d;
+  transition: transform 0.6s;
+  position: relative; width: 100%; height: 100%;
+}
+.flip-container:hover .flipper {
+  transform: rotateY(180deg);
+}
+.front, .back {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;     /* cache la face inversée */
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.back { transform: rotateY(180deg); background: #3b82f6; color: white; }</code></pre>
+    </section>
+
+    <!-- 3. PSEUDO-ELEMENTS -->
+    <section class="cours-section reveal" id="pseudo">
+      <h2>3. Pseudo-éléments avancés</h2>
+      <pre><code class="language-css">/* ── ::before et ::after ── */
+.badge {
+  position: relative;
+}
+.badge::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(135deg, #f78166, #d2a8ff);
+  border-radius: inherit;
+  z-index: -1;         /* derrière l'élément */
+}
+
+/* ── Effet underline animé ── */
+.nav-link {
+  position: relative;
+  text-decoration: none;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 0; height: 2px;
+  background: #3b82f6;
+  transition: width 0.3s ease;
+}
+.nav-link:hover::after { width: 100%; }
+
+/* ── Compteur CSS ── */
+ol.fancy {
+  counter-reset: item;
+  list-style: none;
+}
+ol.fancy li {
+  counter-increment: item;
+}
+ol.fancy li::before {
+  content: counter(item, decimal-leading-zero) '.';
+  color: #3b82f6;
+  font-weight: 700;
+  margin-right: 0.5rem;
+}
+
+/* ── Sélection de texte ── */
+::selection {
+  background: rgba(59, 130, 246, 0.3);
+  color: inherit;
+}</code></pre>
+    </section>
+
+    <!-- 4. GLASSMORPHISM -->
+    <section class="cours-section reveal" id="glassmorphism">
+      <h2>4. Glassmorphism</h2>
+      <p>Le glassmorphism crée un effet de verre dépoli — très utilisé dans les interfaces modernes.</p>
+      <pre><code class="language-css">/* ── Fond nécessaire (gradient ou image) ── */
+body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+}
+
+/* ── Verre de base ── */
+.glass {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+}
+
+/* ── Variante sombre ── */
+.glass-dark {
+  background: rgba(10, 14, 26, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+/* ── Carte glassmorphisme complète ── */
+.glass-card {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ── Bouton glassmorphisme ── */
+.glass-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(8px);
+  color: white;
+  transition: background 0.2s;
+}
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}</code></pre>
+      <div class="warn-box"><strong>Support navigateur</strong> backdrop-filter est bien supporté (Chrome, Firefox, Safari), mais vérifiez le fallback pour les anciens navigateurs.</div>
+    </section>
+
+    <!-- 5. SCROLLBAR -->
+    <section class="cours-section reveal" id="scrollbar">
+      <h2>5. Scrollbar personnalisée</h2>
+      <pre><code class="language-css">/* ── Webkit (Chrome, Safari, Edge) ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* ── Standard CSS (Firefox) ── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.2) transparent;
+}
+
+/* ── Scroll snap ── */
+.carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 1rem;
+  scrollbar-width: none; /* cacher la scrollbar */
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel-item {
+  flex-shrink: 0;
+  width: 80%;
+  scroll-snap-align: start;
+}</code></pre>
+    </section>
+
+    <!-- 6. CLIP-PATH & MASK -->
+    <section class="cours-section reveal" id="clip-mask">
+      <h2>6. Clip-path &amp; Mask</h2>
+      <pre><code class="language-css">/* ── clip-path ── */
+.circle    { clip-path: circle(50%); }
+.triangle  { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+.hexagon   { clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+.diagonal  { clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%); }
+
+/* Inset (rectangle avec marges et radius) */
+.card-clip { clip-path: inset(0 round 12px); }
+
+/* Animation de clip-path */
+.reveal-clip {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.6s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.reveal-clip.visible { clip-path: inset(0 0% 0 0); }
+
+/* ── mask-image ── */
+.gradient-fade {
+  mask-image: linear-gradient(to right, black 60%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 60%, transparent 100%);
+}
+
+/* Mask avec image */
+.masked {
+  mask-image: url('mask-shape.svg');
+  mask-size: cover;
+  -webkit-mask-image: url('mask-shape.svg');
+}</code></pre>
+    </section>
+
+    <!-- 7. FILTERS -->
+    <section class="cours-section reveal" id="filters">
+      <h2>7. Filtres CSS</h2>
+      <pre><code class="language-css">/* ── filter ── */
+img.effect {
+  filter: blur(4px);
+  filter: brightness(1.5);
+  filter: contrast(200%);
+  filter: grayscale(100%);
+  filter: hue-rotate(90deg);
+  filter: invert(100%);
+  filter: opacity(50%);
+  filter: saturate(300%);
+  filter: sepia(100%);
+  filter: drop-shadow(4px 4px 8px rgba(0,0,0,0.5));
+
+  /* Combinaison */
+  filter: contrast(150%) brightness(1.1) saturate(120%);
+}
+
+/* Hover effet cin&eacute;matique */
+.photo {
+  filter: grayscale(80%) contrast(110%);
+  transition: filter 0.4s ease;
+}
+.photo:hover { filter: none; }
+
+/* ── backdrop-filter ── */
+.frosted-glass {
+  backdrop-filter: blur(16px) saturate(1.8) brightness(1.1);
+  /* uniquement sur l'arrière-plan derrière l'élément */
+}
+
+/* ── mix-blend-mode ── */
+.text-overlay {
+  mix-blend-mode: multiply;  /* screen | overlay | difference | exclusion */
+  color: white;
+}</code></pre>
+    </section>
+
+    <!-- 8. CONTAINER QUERIES -->
+    <section class="cours-section reveal" id="container-queries">
+      <h2>8. Container Queries (CSS moderne)</h2>
+      <p>Les Container Queries permettent de styler un composant en fonction de la taille de son <strong>conteneur</strong> plutôt que de la fenêtre.</p>
+      <pre><code class="language-css">/* ── Définir un conteneur ── */
+.card-wrapper {
+  container-type: inline-size;
+  container-name: card;        /* optionnel */
+}
+
+/* ── Styler selon la taille du conteneur ── */
+@container card (min-width: 400px) {
+  .card {
+    display: flex;
+    flex-direction: row;
+  }
+}
+@container card (max-width: 300px) {
+  .card h2 { font-size: 0.9rem; }
+  .card img { display: none; }
+}
+
+/* ── Utilisation avec sidebar ── */
+.sidebar-widget { container-type: inline-size; }
+
+@container (min-width: 250px) {
+  .widget-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ── Container query units ── */
+.element {
+  font-size: 3cqi;     /* cqi = 1% de la taille inline du conteneur */
+  padding: 2cqb;       /* cqb = 1% de la taille block */
+  width: 50cqw;        /* cqw = 1% de la largeur du conteneur */
+}</code></pre>
+      <div class="tip-box"><strong>Container Queries vs Media Queries</strong> Media queries = taille de fenêtre globale. Container queries = taille locale du composant. Idéal pour les design systems réutilisables.</div>
+    </section>
+
+    <!-- 9. HAS IS WHERE -->
+    <section class="cours-section reveal" id="has-is-where">
+      <h2>9. :has() :is() :where()</h2>
+      <pre><code class="language-css">/* ── :is() — groupe de sélecteurs ── */
+:is(h1, h2, h3, h4) { margin-bottom: 1rem; }
+/* équivalent à : h1, h2, h3, h4 { ... } */
+
+:is(article, section, aside) p { color: #64748b; }
+/* équivalent à : article p, section p, aside p */
+
+/* ── :where() — comme :is() mais spécificité 0 ── */
+:where(h1, h2, h3) { font-weight: 700; }
+/* Utile dans les resets — facile à écraser */
+
+/* ── :has() — parent selector ── */
+/* Styler un parent selon son contenu */
+.card:has(img) {
+  /* La carte a une image → padding différent */
+  padding: 0;
+}
+.card:has(img) .card-body {
+  padding: 1rem;
+}
+
+/* Styler un label selon son input */
+label:has(input:checked) {
+  font-weight: 700;
+  color: #3b82f6;
+}
+
+/* Formulaire valide / invalide */
+form:has(input:invalid) button[type="submit"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Section sans image */
+.hero:not(:has(img)) { text-align: center; }
+
+/* ── :not() avancé ── */
+.card:not(:last-child) { border-bottom: 1px solid #e2e8f0; }
+a:not([href^="http"]):not([href^="mailto"]) { color: inherit; }</code></pre>
+    </section>
+
+    <!-- 10. ARCHITECTURE -->
+    <section class="cours-section reveal" id="best-practices">
+      <h2>10. Architecture CSS moderne</h2>
+      <h3>Méthodes BEM</h3>
+      <pre><code class="language-css">/* ── BEM (Block Element Modifier) ── */
+/* block__element--modifier */
+
+/* Block */
+.card { ... }
+
+/* Elements (appartiennent au block) */
+.card__header { ... }
+.card__body   { ... }
+.card__footer { ... }
+.card__title  { ... }
+.card__image  { ... }
+
+/* Modifiers (variantes) */
+.card--featured   { border-color: gold; }
+.card--dark       { background: #1e293b; }
+.card__title--sm  { font-size: 0.9rem; }
+
+/* Usage HTML */
+/* &lt;div class="card card--featured"&gt;
+     &lt;div class="card__header"&gt;
+       &lt;h2 class="card__title"&gt;Titre&lt;/h2&gt;
+     &lt;/div&gt;
+     &lt;div class="card__body"&gt;...&lt;/div&gt;
+   &lt;/div&gt; */</code></pre>
+      <h3>Architecture en couches (Cascade Layers)</h3>
+      <pre><code class="language-css">/* ── @layer ── */
+@layer reset, base, components, utilities;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; }
+}
+
+@layer base {
+  body { font-family: system-ui; color: #1e293b; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+}
+
+@layer components {
+  .btn { padding: 0.5rem 1rem; border-radius: 6px; }
+  .card { background: white; border-radius: 12px; padding: 1.5rem; }
+}
+
+@layer utilities {
+  .text-center { text-align: center; }
+  .flex        { display: flex; }
+  .hidden      { display: none; }
+}
+
+/* ── Nesting CSS (natif, sans Sass) ── */
+.card {
+  background: white;
+  border-radius: 12px;
+
+  & h2 { font-size: 1.1rem; }        /* .card h2 */
+  & .card-body { padding: 1rem; }     /* .card .card-body */
+  &:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+
+  @media (max-width: 768px) {
+    padding: 1rem;                    /* media query nested */
+  }
+}</code></pre>
+    </section>
+
+    <!-- QCM BANNER -->
+    <div class="qcm-banner reveal">
+      <div class="qcm-info">
+        <h3>Testez vos connaissances CSS Avancé</h3>
+        <p>10 questions — animations, transforms, glassmorphism, container queries</p>
+      </div>
+      <a href="../quiz/quiz.html?module=H03" class="btn btn-blue">Passer le QCM</a>
+    </div>
+
+    <nav class="modules-nav">
+      <a href="../css-fondamentaux/cours.html" class="nav-btn">
+        <div class="nav-dir">← Précédent</div>
+        <div class="nav-title">H02 CSS Fondamentaux</div>
+      </a>
+      <a href="../bootstrap/cours.html" class="nav-btn next">
+        <div class="nav-dir">Suivant →</div>
+        <div class="nav-title">H04 Bootstrap 5</div>
+      </a>
+    </nav>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Web — CSS Avancé — © 2026 Alaa El Hussein</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

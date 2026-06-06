@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>L03 — Day.js | Formation Librairies</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">📅 Formation Librairies</span>
+  <span class="header-sub">L03 — Day.js</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">L03 — Day.js</div>
+    <a href="#intro" class="nav-link">1. Pourquoi Day.js ?</a>
+    <a href="#creation" class="nav-link">2. Parsing &amp; création</a>
+    <a href="#formatage" class="nav-link">3. Formatage</a>
+    <a href="#manipulation" class="nav-link">4. Manipulation</a>
+    <a href="#comparaison" class="nav-link">5. Comparaison</a>
+    <a href="#plugins" class="nav-link">6. Plugins</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--lib)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="intro" class="section reveal">
+      <h2>1. Pourquoi Day.js ?</h2>
+      <p>
+        <strong style="color:var(--yellow)">Day.js</strong> est une bibliothèque légère de manipulation de dates —
+        seulement <strong>2 KB</strong> minifiée et gzippée. Elle offre une API presque identique à
+        <strong>Moment.js</strong> mais sans les 300 KB de baggage.
+      </p>
+
+      <h3>Le problème avec les dates natives</h3>
+      <p>
+        L'objet <code>Date</code> de JavaScript natif est réputé pour ses comportements incohérents :
+        mois indexés à 0, parsing ambigu, absence d'immutabilité, formatage limité. Day.js résout tous ces problèmes
+        avec une API intuitive et prévisible.
+      </p>
+      <pre><code>// Problème natif — month 0 = janvier, 11 = décembre
+const d = new Date(2024, 0, 15); // 15 janvier 2024 ✓ mais peu lisible
+
+// Avec Day.js — clair et intuitif
+const d = dayjs('2024-01-15'); // 15 janvier 2024 ✓</code></pre>
+
+      <h3>Day.js vs Moment.js vs date-fns</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Critère</th><th>Day.js</th><th>Moment.js</th><th>date-fns</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Taille (gzip)</td><td style="color:var(--green)">~2 KB</td><td style="color:var(--red)">~72 KB</td><td>~13 KB (tree-shakable)</td></tr>
+            <tr><td>API chaînable</td><td style="color:var(--green)">Oui</td><td style="color:var(--green)">Oui</td><td>Non (fonctions)</td></tr>
+            <tr><td>Immutable</td><td style="color:var(--green)">Oui</td><td style="color:var(--red)">Non (v2)</td><td style="color:var(--green)">Oui</td></tr>
+            <tr><td>Plugins</td><td style="color:var(--green)">Oui</td><td style="color:var(--green)">Oui</td><td>Intégrés</td></tr>
+            <tr><td>Compatibilité Moment</td><td style="color:var(--green)">Très proche</td><td>—</td><td>Non</td></tr>
+            <tr><td>TypeScript</td><td style="color:var(--green)">Types inclus</td><td>Oui (@types)</td><td style="color:var(--green)">Natif</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Immutabilité — une propriété clé</h3>
+      <p>Chaque opération Day.js retourne un <strong>nouvel objet</strong>, sans modifier l'original.</p>
+      <pre><code>const base = dayjs('2024-06-15');
+const demain = base.add(1, 'day');
+const hierr  = base.subtract(1, 'day');
+
+console.log(base.format());   // 2024-06-15 — inchangé !
+console.log(demain.format()); // 2024-06-16
+console.log(hierr.format());  // 2024-06-14</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        Day.js est maintenu activement et recommandé comme remplacement de Moment.js depuis son passage
+        en mode "maintenance only" en 2020.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="creation" class="section reveal">
+      <h2>2. Parsing &amp; création</h2>
+      <p>
+        Day.js accepte de nombreux formats d'entrée pour créer des objets de date.
+        La fonction <code>dayjs()</code> est le point d'entrée principal.
+      </p>
+
+      <h3>Méthodes de création</h3>
+      <pre><code>// Date actuelle
+const maintenant = dayjs();
+
+// Depuis une chaîne ISO 8601
+const iso = dayjs('2024-01-15');
+const iso2 = dayjs('2024-01-15T14:30:00');
+
+// Depuis un timestamp Unix (secondes)
+const unix = dayjs.unix(1705276200);
+
+// Depuis un objet Date natif
+const native = dayjs(new Date(2024, 0, 15));
+
+// Depuis un timestamp ms
+const ms = dayjs(1705276200000);
+
+// Depuis un objet littéral
+const obj = dayjs({ year: 2024, month: 0, day: 15 }); // month: 0 = janvier</code></pre>
+
+      <h3>Validation avec .isValid()</h3>
+      <pre><code>dayjs('2024-01-15').isValid();    // true
+dayjs('pas-une-date').isValid();   // false
+dayjs('2024-13-01').isValid();     // false (mois 13)
+dayjs(null).isValid();             // false
+dayjs(undefined).isValid();        // true (= maintenant)
+dayjs('').isValid();               // false</code></pre>
+
+      <h3>Accéder aux composantes</h3>
+      <pre><code>const d = dayjs('2024-06-15T14:30:45');
+
+d.year();        // 2024
+d.month();       // 5  ← attention : 0-indexé (0 = janv, 5 = juin)
+d.date();        // 15 (jour du mois)
+d.day();         // 6  (jour de la semaine, 0 = dimanche)
+d.hour();        // 14
+d.minute();      // 30
+d.second();      // 45
+d.millisecond(); // 0
+d.valueOf();     // timestamp ms (1718455845000)</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        Attention : <code>.month()</code> retourne 0–11 (héritage JavaScript). Pour afficher "Juin" utilisez
+        <code>.format('MMMM')</code> avec la locale française.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="formatage" class="section reveal">
+      <h2>3. Formatage</h2>
+      <p>
+        La méthode <code>.format()</code> convertit un objet Day.js en chaîne selon un patron de tokens.
+        Avec la locale française, les noms de jours et de mois sont traduits automatiquement.
+      </p>
+
+      <h3>Exemples de formatage</h3>
+      <pre><code>const d = dayjs('2024-06-15T14:30:00');
+
+d.format('DD/MM/YYYY');           // "15/06/2024"
+d.format('DD/MM/YYYY HH:mm');     // "15/06/2024 14:30"
+d.format('YYYY-MM-DD');           // "2024-06-15"  (ISO)
+d.format('DD MMMM YYYY');         // "15 juin 2024"  (avec locale fr)
+d.format('dddd D MMMM YYYY');     // "samedi 15 juin 2024"
+d.format('HH:mm:ss');             // "14:30:00"
+d.format('[Le] DD/MM [à] HH[h]mm'); // "Le 15/06 à 14h30"  (texte entre [])</code></pre>
+
+      <h3>Table des tokens</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Token</th><th>Signification</th><th>Exemple</th></tr></thead>
+          <tbody>
+            <tr><td><code>YYYY</code></td><td>Année 4 chiffres</td><td>2024</td></tr>
+            <tr><td><code>YY</code></td><td>Année 2 chiffres</td><td>24</td></tr>
+            <tr><td><code>MMMM</code></td><td>Mois long (locale)</td><td>juin</td></tr>
+            <tr><td><code>MMM</code></td><td>Mois court (locale)</td><td>juin</td></tr>
+            <tr><td><code>MM</code></td><td>Mois 2 chiffres</td><td>06</td></tr>
+            <tr><td><code>M</code></td><td>Mois sans zéro</td><td>6</td></tr>
+            <tr><td><code>DD</code></td><td>Jour 2 chiffres</td><td>05</td></tr>
+            <tr><td><code>D</code></td><td>Jour sans zéro</td><td>5</td></tr>
+            <tr><td><code>dddd</code></td><td>Jour semaine long</td><td>samedi</td></tr>
+            <tr><td><code>ddd</code></td><td>Jour semaine court</td><td>sam</td></tr>
+            <tr><td><code>HH</code></td><td>Heure 24h 2 chiffres</td><td>14</td></tr>
+            <tr><td><code>hh</code></td><td>Heure 12h 2 chiffres</td><td>02</td></tr>
+            <tr><td><code>mm</code></td><td>Minutes 2 chiffres</td><td>30</td></tr>
+            <tr><td><code>ss</code></td><td>Secondes 2 chiffres</td><td>00</td></tr>
+            <tr><td><code>A</code></td><td>AM / PM</td><td>PM</td></tr>
+            <tr><td><code>x</code></td><td>Timestamp Unix ms</td><td>1718455800000</td></tr>
+            <tr><td><code>X</code></td><td>Timestamp Unix s</td><td>1718455800</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Activer la locale française</h3>
+      <pre><code>&lt;!-- Charger Day.js + locale fr + plugin relativeTime --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  dayjs.locale('fr');
+  dayjs.extend(window.dayjs_plugin_relativeTime);
+
+  // Maintenant :
+  dayjs('2024-06-15').format('dddd D MMMM YYYY');
+  // → "samedi 15 juin 2024"
+&lt;/script&gt;</code></pre>
+
+      <h3>.toISOString() et .toString()</h3>
+      <pre><code>const d = dayjs('2024-06-15');
+
+d.toISOString();  // "2024-06-15T00:00:00.000Z"
+d.toString();     // "Sat Jun 15 2024 00:00:00 GMT+0000"
+d.toDate();       // objet Date natif
+d.valueOf();      // 1718409600000 (timestamp ms)</code></pre>
+
+      <div class="info">
+        Le texte placé entre crochets <code>[]</code> dans le patron de format est traité littéralement et non
+        comme des tokens — pratique pour insérer des mots ou caractères spéciaux.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="manipulation" class="section reveal">
+      <h2>4. Manipulation</h2>
+      <p>
+        Day.js offre des méthodes de manipulation fluides et chaînables.
+        Toutes retournent un <strong>nouvel objet Day.js</strong> (immutabilité).
+      </p>
+
+      <h3>.add() et .subtract()</h3>
+      <pre><code>const aujourd = dayjs('2024-06-15');
+
+// Ajouter
+aujourd.add(7, 'day');      // 22 juin 2024
+aujourd.add(2, 'month');    // 15 août 2024
+aujourd.add(1, 'year');     // 15 juin 2025
+aujourd.add(3, 'hour');     // 15 juin 2024 03:00
+
+// Soustraire
+aujourd.subtract(1, 'week');   // 8 juin 2024
+aujourd.subtract(6, 'month');  // 15 décembre 2023
+
+// Unités disponibles
+// year(s), month(s), week(s), day(s), hour(s), minute(s), second(s), millisecond(s)</code></pre>
+
+      <h3>.startOf() et .endOf()</h3>
+      <pre><code>const d = dayjs('2024-06-15T14:30:45');
+
+d.startOf('year');   // 2024-01-01 00:00:00
+d.startOf('month');  // 2024-06-01 00:00:00
+d.startOf('week');   // 2024-06-09 00:00:00  (dimanche, semaine anglaise)
+d.startOf('day');    // 2024-06-15 00:00:00
+d.startOf('hour');   // 2024-06-15 14:00:00
+
+d.endOf('month');    // 2024-06-30 23:59:59
+d.endOf('year');     // 2024-12-31 23:59:59
+d.endOf('day');      // 2024-06-15 23:59:59</code></pre>
+
+      <h3>.set() pour modifier un composant</h3>
+      <pre><code>const d = dayjs('2024-06-15');
+
+d.set('year', 2025);    // 2025-06-15
+d.set('month', 11);     // 2024-12-15  (0-indexé : 11 = déc)
+d.set('date', 1);       // 2024-06-01
+d.set('hour', 9);       // 2024-06-15 09:00:00
+
+// Chaîner les modifications
+d.set('year', 2025).set('month', 0).set('date', 1);
+// → 2025-01-01</code></pre>
+
+      <h3>.clone() — copie explicite</h3>
+      <pre><code>const original = dayjs('2024-06-15');
+const copie = original.clone();
+
+// Les deux sont indépendants
+copie.add(30, 'day').format(); // 2024-07-15
+original.format();              // 2024-06-15 — inchangé</code></pre>
+
+      <h3>Cas pratique — calculer des échéances</h3>
+      <pre><code>const commande = dayjs('2024-06-01');
+const livraison = commande.add(5, 'day');
+const expiration = commande.add(30, 'day');
+const finMois    = commande.endOf('month');
+
+console.log('Livraison :', livraison.format('DD/MM/YYYY'));  // 06/06/2024
+console.log('Expire le :', expiration.format('DD/MM/YYYY')); // 01/07/2024
+console.log('Fin de mois :', finMois.format('DD/MM/YYYY'));  // 30/06/2024</code></pre>
+    </section>
+
+    <!-- S5 -->
+    <section id="comparaison" class="section reveal">
+      <h2>5. Comparaison</h2>
+      <p>
+        Day.js propose plusieurs méthodes pour comparer des dates entre elles.
+      </p>
+
+      <h3>.isBefore() et .isAfter()</h3>
+      <pre><code>const a = dayjs('2024-01-01');
+const b = dayjs('2024-06-15');
+const c = dayjs('2024-06-15');
+
+a.isBefore(b);       // true
+b.isAfter(a);        // true
+b.isSame(c);         // true
+
+// Comparer par unité (ignore les unités inférieures)
+a.isBefore(b, 'year');   // false (même année 2024)
+a.isBefore(b, 'month');  // true  (jan < juin)
+
+b.isSame(c, 'day');      // true
+b.isSame(c, 'month');    // true</code></pre>
+
+      <h3>.diff() — différence entre deux dates</h3>
+      <pre><code>const debut = dayjs('2024-01-01');
+const fin   = dayjs('2024-06-15');
+
+fin.diff(debut, 'day');    // 166 (jours)
+fin.diff(debut, 'month');  // 5   (mois complets)
+fin.diff(debut, 'year');   // 0   (moins d'un an)
+fin.diff(debut, 'hour');   // 3984
+
+// Avec décimales
+fin.diff(debut, 'month', true); // 5.467...
+
+// Date de naissance → âge
+const naissance = dayjs('1995-03-20');
+const age = dayjs().diff(naissance, 'year');
+console.log('Âge :', age); // 29</code></pre>
+
+      <h3>.isValid() — vérifier une date</h3>
+      <pre><code>function validerDate(str) {
+  const d = dayjs(str);
+  if (!d.isValid()) {
+    console.error('Date invalide :', str);
+    return null;
+  }
+  return d;
+}
+
+validerDate('2024-06-15');    // objet Day.js valide
+validerDate('2024-02-30');    // null (30 fév n'existe pas)
+validerDate('abc');            // null</code></pre>
+
+      <h3>Tri d'un tableau de dates</h3>
+      <pre><code>const dates = [
+  '2024-06-15',
+  '2024-01-01',
+  '2024-12-31',
+  '2024-03-20'
+];
+
+// Trier du plus ancien au plus récent
+const triees = dates.sort((a, b) =>
+  dayjs(a).isBefore(dayjs(b)) ? -1 : 1
+);
+// ['2024-01-01', '2024-03-20', '2024-06-15', '2024-12-31']
+
+// Date la plus récente
+const plusRecent = dates.reduce((max, d) =>
+  dayjs(d).isAfter(dayjs(max)) ? d : max
+);</code></pre>
+    </section>
+
+    <!-- S6 -->
+    <section id="plugins" class="section reveal">
+      <h2>6. Plugins</h2>
+      <p>
+        Day.js est extensible par des plugins. Chaque plugin ajoute des fonctionnalités
+        sans alourdir le bundle de base.
+      </p>
+
+      <h3>Charger les plugins via CDN</h3>
+      <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/duration.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/isBetween.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  dayjs.locale('fr');
+  dayjs.extend(window.dayjs_plugin_relativeTime);
+  dayjs.extend(window.dayjs_plugin_duration);
+  dayjs.extend(window.dayjs_plugin_isBetween);
+&lt;/script&gt;</code></pre>
+
+      <h3>relativeTime — temps relatif</h3>
+      <pre><code>// Nécessite : dayjs.extend(window.dayjs_plugin_relativeTime)
+dayjs.locale('fr'); // pour avoir les messages en français
+
+const hier = dayjs().subtract(1, 'day');
+const semaine = dayjs().subtract(7, 'day');
+const futur = dayjs().add(3, 'hour');
+
+hier.fromNow();         // "il y a un jour"
+semaine.fromNow();      // "il y a 7 jours"
+futur.fromNow();        // "dans 3 heures"
+
+// .from(autreDate) — relatif à une autre date
+const ref = dayjs('2024-01-01');
+dayjs('2024-06-15').from(ref);  // "dans 6 mois"</code></pre>
+
+      <h3>duration — durées</h3>
+      <pre><code>// Nécessite : dayjs.extend(window.dayjs_plugin_duration)
+const duree = dayjs.duration(2, 'hours').add(30, 'minutes');
+
+duree.hours();    // 2
+duree.minutes();  // 30
+duree.asMinutes(); // 150
+duree.humanize(); // "3 heures" (avec locale fr)</code></pre>
+
+      <h3>isBetween — vérifier une plage</h3>
+      <pre><code>// Nécessite : dayjs.extend(window.dayjs_plugin_isBetween)
+const date = dayjs('2024-06-15');
+const debut = dayjs('2024-01-01');
+const fin   = dayjs('2024-12-31');
+
+date.isBetween(debut, fin);         // true
+date.isBetween(debut, fin, 'day', '[]'); // true (inclusif)</code></pre>
+
+      <h3>Plugins disponibles</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Plugin</th><th>Fonctionnalité</th></tr></thead>
+          <tbody>
+            <tr><td><code>relativeTime</code></td><td>fromNow(), from() — temps relatif en langage naturel</td></tr>
+            <tr><td><code>duration</code></td><td>dayjs.duration() — créer et manipuler des durées</td></tr>
+            <tr><td><code>isBetween</code></td><td>.isBetween() — vérifier si une date est dans une plage</td></tr>
+            <tr><td><code>customParseFormat</code></td><td>Parser des formats non-ISO : "15/06/2024"</td></tr>
+            <tr><td><code>weekOfYear</code></td><td>.week() — numéro de semaine dans l'année</td></tr>
+            <tr><td><code>utc</code></td><td>Manipuler des dates en UTC</td></tr>
+            <tr><td><code>timezone</code></td><td>Fuseaux horaires (nécessite utc)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        Pour un projet en production, préférez importer Day.js via npm avec tree-shaking :
+        <code>import dayjs from 'dayjs'; import relativeTime from 'dayjs/plugin/relativeTime';</code>
+      </div>
+    </section>
+
+    <!-- Navigation bas -->
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+      <a href="exercices.html" class="btn btn-lib">Exercices →</a>
+    </div>
+
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"></script>
+<script>
+  dayjs.locale('fr');
+  dayjs.extend(window.dayjs_plugin_relativeTime);
+</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

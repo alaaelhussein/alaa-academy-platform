@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Benchmark Vue — V11 Mini-projet | Formation Vue 3</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a; --bg-2: #0d1117; --bg-3: #161b22;
+      --vue: #42b883; --text: #e6edf3; --muted: #8b949e;
+      --border: rgba(255,255,255,0.08);
+      --green: #3fb950; --red: #f85149;
+      --yellow: #f0c419; --blue: #79c0ff; --orange: #f78166;
+      --radius: 12px; --radius-sm: 8px;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    header {
+      background: rgba(10,14,26,0.92); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border); padding: 0.85rem 1.6rem;
+      display: flex; align-items: center; gap: 1rem;
+      position: sticky; top: 0; z-index: 100;
+    }
+    header h1 { font-size: 0.95rem; font-weight: 700; color: var(--vue); }
+    header span { font-size: 0.76rem; color: var(--muted); }
+    header a {
+      margin-left: auto; text-decoration: none; font-size: 0.79rem;
+      color: var(--muted); border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem; border-radius: 6px; transition: all 0.2s;
+    }
+    header a:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+    .app { max-width: 1300px; margin: 0 auto; padding: 2rem 1.2rem; }
+
+    /* Controls */
+    .controls {
+      display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;
+      margin-bottom: 2rem; padding: 1.2rem;
+      background: rgba(22,27,34,0.7); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .control-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+    .btn {
+      padding: 0.5rem 1rem; border-radius: 6px;
+      border: 1px solid var(--border); cursor: pointer;
+      font-size: 0.83rem; font-weight: 600; transition: all 0.2s;
+      color: var(--muted); background: rgba(255,255,255,0.04);
+    }
+    .btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .btn-vue { color: var(--vue); border-color: rgba(66,184,131,0.3); }
+    .btn-vue:hover { background: rgba(66,184,131,0.12); border-color: rgba(66,184,131,0.6); }
+    .btn-red { color: var(--red); border-color: rgba(248,81,73,0.3); }
+    .btn-red:hover { background: rgba(248,81,73,0.10); border-color: rgba(248,81,73,0.6); }
+    .btn-yellow { color: var(--yellow); border-color: rgba(240,196,25,0.3); }
+    .btn-yellow:hover { background: rgba(240,196,25,0.10); border-color: rgba(240,196,25,0.6); }
+    .search-input {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 0.45rem 0.8rem;
+      font-size: 0.85rem; outline: none; transition: border-color 0.2s; width: 160px;
+    }
+    .search-input:focus { border-color: rgba(66,184,131,0.45); }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+    }
+    .stat { text-align: center; }
+    .stat-num { display: block; font-size: 1.5rem; font-weight: 800; color: var(--vue); }
+    .stat-label { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Columns grid */
+    .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+    @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+
+    .col-card {
+      background: rgba(22,27,34,0.7); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .col-header {
+      padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .col-title { font-size: 0.9rem; font-weight: 700; }
+    .col-badge {
+      font-size: 0.7rem; padding: 0.18rem 0.55rem; border-radius: 20px;
+      font-weight: 700; font-family: monospace;
+    }
+    .badge-red    { background: rgba(248,81,73,0.10); color: var(--red); border: 1px solid rgba(248,81,73,0.2); }
+    .badge-green  { background: rgba(63,185,80,0.10); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+    .badge-blue   { background: rgba(121,192,255,0.10); color: var(--blue); border: 1px solid rgba(121,192,255,0.2); }
+    .badge-vue    { background: rgba(66,184,131,0.10); color: var(--vue); border: 1px solid rgba(66,184,131,0.2); }
+
+    .col-search { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border); }
+    .col-search input {
+      width: 100%; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text); padding: 0.38rem 0.65rem; font-size: 0.8rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .col-search input:focus { border-color: rgba(66,184,131,0.4); }
+
+    .col-body { height: 340px; overflow-y: auto; font-size: 0.79rem; }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.32rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.03);
+      transition: background 0.15s; cursor: pointer;
+    }
+    .item-row:hover { background: rgba(255,255,255,0.03); }
+    .item-row.selected { background: rgba(66,184,131,0.08); color: var(--vue); }
+    .item-id { color: var(--muted); font-family: monospace; font-size: 0.72rem; min-width: 36px; }
+    .item-val { font-size: 0.72rem; color: var(--muted); font-family: monospace; }
+
+    /* Perf log */
+    .perf-log {
+      margin-top: 1.5rem;
+      background: rgba(7,11,20,0.85); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1rem;
+      max-height: 200px; overflow-y: auto;
+      font-family: monospace; font-size: 0.78rem;
+    }
+    .perf-entry { padding: 0.12rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .perf-entry.slow { color: var(--red); }
+    .perf-entry.fast { color: var(--green); }
+    .perf-entry.info { color: var(--vue); }
+    .perf-entry.warn { color: var(--yellow); }
+
+    /* Perf badge inline */
+    .render-time {
+      font-size: 0.68rem; color: var(--muted); margin-top: 0.3rem;
+      font-family: monospace;
+    }
+    .render-time.fast { color: var(--green); }
+    .render-time.slow { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>💚 Formation Vue 3</h1>
+  <span>V11 — Benchmark Performance</span>
+  <a href="../../index.html">← Accueil</a>
+</header>
+
+<div id="app" class="app">
+
+  <!-- Contrôles globaux -->
+  <div class="controls">
+    <span class="control-label">Liste :</span>
+    <button class="btn btn-vue" @click="generateList(500)">500 items</button>
+    <button class="btn btn-vue" @click="generateList(2000)">2 000 items</button>
+    <button class="btn btn-vue" @click="generateList(5000)">5 000 items</button>
+
+    <span class="control-label" style="margin-left:0.8rem">Actions :</span>
+    <button class="btn btn-yellow" @click="forceRerender">⚡ Force re-render</button>
+    <button class="btn btn-red" @click="selectedId = null; perfLogs = []">↺ Reset</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-num">{{ items.length.toLocaleString() }}</span>
+      <span class="stat-label">Items total</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" :style="{ color: renderCount > 5 ? 'var(--yellow)' : 'var(--green)' }">
+        {{ renderCount }}
+      </span>
+      <span class="stat-label">Re-rendus</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" :style="{ color: lastRenderMs > 50 ? 'var(--red)' : 'var(--green)' }">
+        {{ lastRenderMs }}ms
+      </span>
+      <span class="stat-label">Dernier rendu</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" style="color:var(--blue)">{{ rerenderTs }}</span>
+      <span class="stat-label">Timestamp</span>
+    </div>
+  </div>
+
+  <!-- Trois colonnes -->
+  <div class="columns">
+
+    <!-- Colonne 1 — Non optimisé -->
+    <div class="col-card">
+      <div class="col-header">
+        <span class="col-title">Non optimisé</span>
+        <span class="col-badge badge-red">:key="index"</span>
+      </div>
+      <div class="col-search">
+        <input v-model="query1" placeholder="Rechercher..." />
+      </div>
+      <div class="col-body">
+        <div
+          v-for="(item, index) in filteredUnoptimized"
+          :key="index"
+          class="item-row"
+          :class="{ selected: item.id === selectedId }"
+          @click="selectedId = item.id"
+        >
+          <span class="item-id">#{{ item.id }}</span>
+          <span>{{ item.name }}</span>
+          <span class="item-val">{{ item.value.toFixed(3) }}</span>
+        </div>
+      </div>
+      <div style="padding:0.7rem 0.9rem;border-top:1px solid var(--border)">
+        <div class="render-time" :class="{ slow: renderTimeCol1 > 30, fast: renderTimeCol1 <= 10 }">
+          Résultats: {{ filteredUnoptimized.length }} — Rendu: {{ renderTimeCol1 }}ms
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne 2 — Optimisé (v-memo + computed) -->
+    <div class="col-card">
+      <div class="col-header">
+        <span class="col-title">Optimisé</span>
+        <div style="display:flex;gap:0.4rem">
+          <span class="col-badge badge-vue">v-memo</span>
+          <span class="col-badge badge-green">computed</span>
+        </div>
+      </div>
+      <div class="col-search">
+        <input v-model="query2" placeholder="Rechercher..." />
+      </div>
+      <div class="col-body">
+        <div
+          v-for="item in filteredOptimized"
+          :key="item.id"
+          v-memo="[item.id === selectedId]"
+          class="item-row"
+          :class="{ selected: item.id === selectedId }"
+          @click="selectedId = item.id"
+        >
+          <span class="item-id">#{{ item.id }}</span>
+          <span>{{ item.name }}</span>
+          <span class="item-val">{{ item.value.toFixed(3) }}</span>
+        </div>
+      </div>
+      <div style="padding:0.7rem 0.9rem;border-top:1px solid var(--border)">
+        <div class="render-time" :class="{ slow: renderTimeCol2 > 30, fast: renderTimeCol2 <= 10 }">
+          Résultats: {{ filteredOptimized.length }} — Rendu: {{ renderTimeCol2 }}ms
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne 3 — Virtualisé (window virtuel simulé) -->
+    <div class="col-card">
+      <div class="col-header">
+        <span class="col-title">Virtualisé</span>
+        <span class="col-badge badge-blue">window virtual</span>
+      </div>
+      <div class="col-search">
+        <input v-model="query3" placeholder="Rechercher..." />
+      </div>
+      <div class="col-body" ref="virtualBody" @scroll="onScroll">
+        <!-- Spacer haut -->
+        <div :style="{ height: virtualTopPad + 'px' }"></div>
+        <!-- Seulement les items visibles -->
+        <div
+          v-for="item in virtualVisible"
+          :key="item.id"
+          class="item-row"
+          :class="{ selected: item.id === selectedId }"
+          @click="selectedId = item.id"
+          style="height:32px"
+        >
+          <span class="item-id">#{{ item.id }}</span>
+          <span>{{ item.name }}</span>
+          <span class="item-val">{{ item.value.toFixed(3) }}</span>
+        </div>
+        <!-- Spacer bas -->
+        <div :style="{ height: virtualBottomPad + 'px' }"></div>
+      </div>
+      <div style="padding:0.7rem 0.9rem;border-top:1px solid var(--border)">
+        <div class="render-time fast">
+          Total: {{ filteredVirtual.length }} — DOM: {{ virtualVisible.length }} items
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log de performance -->
+  <div style="margin-top:1.5rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+      <span style="font-size:0.82rem;color:var(--muted)">📊 Logs de performance</span>
+      <button class="btn" style="font-size:0.72rem;padding:0.2rem 0.6rem" @click="perfLogs = []">Effacer</button>
+    </div>
+    <div class="perf-log">
+      <div v-for="(l, i) in [...perfLogs].reverse().slice(0, 60)" :key="i" class="perf-entry" :class="l.type">
+        {{ l.text }}
+      </div>
+      <div v-if="perfLogs.length === 0" style="color:var(--muted);font-style:italic">Lance une action pour voir les logs</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const { createApp, ref, computed, watch, onMounted, onUpdated, nextTick } = Vue;
+
+const ITEM_HEIGHT = 32;
+const VISIBLE_COUNT = 12;
+
+createApp({
+  setup() {
+    // ── Data ──
+    const items = ref([]);
+    const query1 = ref('');
+    const query2 = ref('');
+    const query3 = ref('');
+    const selectedId = ref(null);
+    const renderCount = ref(0);
+    const lastRenderMs = ref(0);
+    const rerenderTs = ref('—');
+    const perfLogs = ref([]);
+    const renderTimeCol1 = ref(0);
+    const renderTimeCol2 = ref(0);
+    const virtualBody = ref(null);
+    const scrollTop = ref(0);
+
+    function addLog(text, type = '') {
+      perfLogs.value.push({ text: new Date().toLocaleTimeString() + ' — ' + text, type });
+    }
+
+    // ── Generate list ──
+    function generateList(n) {
+      const t0 = performance.now();
+      items.value = Array.from({ length: n }, (_, i) => ({
+        id: i + 1,
+        name: 'Item ' + String(i + 1).padStart(4, '0'),
+        value: Math.random()
+      }));
+      const t1 = performance.now();
+      addLog(`Génération de ${n} items : ${(t1 - t0).toFixed(1)}ms`, 'info');
+    }
+
+    // ── Computed filtered ──
+    const filteredUnoptimized = computed(() => {
+      const q = query1.value.toLowerCase();
+      return q ? items.value.filter(i => i.name.toLowerCase().includes(q)) : items.value;
+    });
+
+    const filteredOptimized = computed(() => {
+      const q = query2.value.toLowerCase();
+      return q ? items.value.filter(i => i.name.toLowerCase().includes(q)) : items.value;
+    });
+
+    const filteredVirtual = computed(() => {
+      const q = query3.value.toLowerCase();
+      return q ? items.value.filter(i => i.name.toLowerCase().includes(q)) : items.value;
+    });
+
+    // ── Virtual scroll ──
+    const startIdx = computed(() => Math.floor(scrollTop.value / ITEM_HEIGHT));
+    const virtualVisible = computed(() => {
+      const start = Math.max(0, startIdx.value - 2);
+      const end   = Math.min(filteredVirtual.value.length, start + VISIBLE_COUNT + 4);
+      return filteredVirtual.value.slice(start, end);
+    });
+    const virtualTopPad = computed(() => Math.max(0, startIdx.value - 2) * ITEM_HEIGHT);
+    const virtualBottomPad = computed(() => {
+      const total = filteredVirtual.value.length;
+      const end   = Math.min(total, startIdx.value + VISIBLE_COUNT + 4 - 2);
+      return (total - end) * ITEM_HEIGHT;
+    });
+
+    function onScroll(e) {
+      scrollTop.value = e.target.scrollTop;
+    }
+
+    // ── Force re-render ──
+    function forceRerender() {
+      const t0 = performance.now();
+      const prev = selectedId.value;
+      selectedId.value = prev === null ? -999 : null;
+      nextTick(() => {
+        selectedId.value = prev;
+        const t1 = performance.now();
+        lastRenderMs.value = Math.round(t1 - t0);
+        rerenderTs.value = new Date().toLocaleTimeString();
+        renderCount.value++;
+        const speed = lastRenderMs.value > 50 ? 'slow' : lastRenderMs.value > 20 ? 'warn' : 'fast';
+        addLog(
+          `Force re-render (${items.value.length} items) : ${lastRenderMs.value}ms`,
+          speed
+        );
+      });
+    }
+
+    // ── Watch queries pour log ──
+    watch(query1, (q) => {
+      const t0 = performance.now();
+      nextTick(() => {
+        const t1 = performance.now();
+        renderTimeCol1.value = Math.round(t1 - t0);
+        if (q) addLog(`Col1 (non-opt) filtre "${q}" : ${filteredUnoptimized.value.length} résultats — ${renderTimeCol1.value}ms`, renderTimeCol1.value > 30 ? 'slow' : 'fast');
+      });
+    });
+
+    watch(query2, (q) => {
+      const t0 = performance.now();
+      nextTick(() => {
+        const t1 = performance.now();
+        renderTimeCol2.value = Math.round(t1 - t0);
+        if (q) addLog(`Col2 (optimisé) filtre "${q}" : ${filteredOptimized.value.length} résultats — ${renderTimeCol2.value}ms`, 'fast');
+      });
+    });
+
+    onMounted(() => {
+      generateList(2000);
+      addLog('Montage — Vue DevTools conseillé pour profiler !', 'info');
+    });
+
+    onUpdated(() => {
+      renderCount.value++;
+    });
+
+    return {
+      items, query1, query2, query3, selectedId,
+      renderCount, lastRenderMs, rerenderTs, perfLogs,
+      renderTimeCol1, renderTimeCol2,
+      filteredUnoptimized, filteredOptimized, filteredVirtual,
+      virtualBody, virtualVisible, virtualTopPad, virtualBottomPad,
+      onScroll, generateList, forceRerender
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

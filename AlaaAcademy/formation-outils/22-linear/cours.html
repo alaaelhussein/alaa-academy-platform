@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 22 — Linear</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; }
+    .module-badge { background: #21262d; color: #5E6AD2; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #5E6AD240; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #5E6AD2; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #5E6AD2; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #5E6AD218; color: #5E6AD2; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: #1a3a2a; border-left: 3px solid #3fb950; color: #aff3c4; }
+    .tip .icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg,#5E6AD2,#4452bb); color: #fff; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="site-header">
+    <div><span class="module-badge">22</span></div>
+    <div>
+      <h1>📋 Linear</h1>
+      <p>Gestion de projet pour développeurs — issues, sprints et roadmap ultra-rapides</p>
+    </div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+
+  <main>
+
+  <section id="intro">
+    <h2><span class="num">01</span> Introduction</h2>
+    <p>Linear est un outil de gestion de projet conçu spécifiquement pour les équipes de développement. Sa promesse : vitesse et simplicité. L'interface est rapide (tout fonctionne au clavier), les issues sont liées aux commits GitHub, et les sprints sont gérés automatiquement.</p>
+    <p>En 2026, Linear est devenu l'alternative préférée à Jira pour les startups et équipes tech. Son design minimaliste et son focus sur la performance (pas de chargement, navigation instantanée) en font l'outil de prédilection des développeurs qui détestent les outils lourds.</p>
+    <div class="tip"><span class="icon">💡</span><span>Linear est gratuit pour les équipes jusqu'à 250 issues. L'interface keyboard-first est sa force — apprendre les raccourcis clavier dès le départ.</span></div>
+  </section>
+
+  <section id="installation">
+    <h2><span class="num">02</span> Setup et structure</h2>
+    <p>Linear s'utilise via le web (linear.app) ou l'application desktop (recommandée pour les performances). La structure :</p>
+    <ul>
+      <li><strong>Workspace</strong> — ton organisation ou projet global</li>
+      <li><strong>Teams</strong> — groupes de travail (Frontend, Backend, Design)</li>
+      <li><strong>Projects</strong> — fonctionnalités ou versions (v2.0, Auth system)</li>
+      <li><strong>Cycles</strong> — sprints avec durée définie</li>
+      <li><strong>Issues</strong> — tâches individuelles avec priorité, assigné, statut</li>
+    </ul>
+    <pre><code class="language-text"># Workflow de création d'une issue
+
+Raccourci : C (créer une issue)
+→ Titre : "Ajouter la pagination à la liste des utilisateurs"
+→ Priorité : Medium
+→ Assigné : Alaa
+→ Cycle actuel : Sprint 4
+→ Labels : Backend, API
+→ Estimation : 3 points
+
+L'issue reçoit un identifiant : ENG-42</code></pre>
+  </section>
+
+  <section id="fonctionnalites">
+    <h2><span class="num">03</span> Intégration GitHub</h2>
+    <p>L'intégration GitHub de Linear est sa fonctionnalité la plus puissante. En incluant l'identifiant d'une issue dans le nom de ta branche ou ton message de commit, Linear met à jour automatiquement le statut.</p>
+    <pre><code class="language-bash"># Conventions de nommage de branches avec Linear
+# Format : team-number/description
+git checkout -b eng-42/user-list-pagination
+
+# Dans le commit message, Linear détecte l'issue
+git commit -m "feat: ajouter la pagination cursor-based
+
+Fixes ENG-42"
+# → L'issue ENG-42 passe automatiquement en "Done"
+
+# Ou dans la PR title/description
+# "feat: add pagination (ENG-42)"
+# → L'issue passe en "In Review" quand la PR est ouverte
+# → "Done" quand la PR est mergée</code></pre>
+    <p>Linear peut aussi créer automatiquement des branches depuis les issues (Settings > GitHub > Branch creation).</p>
+  </section>
+
+  <section id="tips">
+    <h2><span class="num">04</span> Raccourcis clavier</h2>
+    <ul>
+      <li><code>C</code> — créer une nouvelle issue</li>
+      <li><code>G then I</code> — aller dans Inbox</li>
+      <li><code>G then A</code> — aller dans My Issues</li>
+      <li><code>G then P</code> — aller dans Projects</li>
+      <li><code>Cmd/Ctrl + K</code> — palette de commandes</li>
+      <li><code>P</code> — changer la priorité de l'issue sélectionnée</li>
+      <li><code>A</code> — assigner l'issue</li>
+      <li><code>S</code> — changer le statut</li>
+      <li>Glisser-déposer entre les colonnes du board Kanban</li>
+    </ul>
+  </section>
+
+  <section id="cas-usage">
+    <h2><span class="num">05</span> Workflow de sprint complet</h2>
+    <pre><code class="language-text">Sprint 2 semaines — Workflow Linear :
+
+Lundi matin (Sprint planning) :
+1. Créer un nouveau Cycle (2 semaines)
+2. Sélectionner les issues prioritaires depuis le Backlog
+3. Les assigner aux membres de l'équipe
+4. Estimer en story points
+
+Quotidien (standup) :
+- Vue "My Issues" → voir ses tâches en cours
+- Update le statut : Todo → In Progress → In Review → Done
+- Les PRs GitHub mettent à jour les statuts automatiquement
+
+Vendredi (sprint review) :
+- Vue Cycles → voir le taux de complétion
+- Issues non terminées → reporter au sprint suivant
+- Créer les issues pour le prochain sprint
+
+Intégration Slack :
+- Notifications Linear dans #dev-issues
+- "ENG-42 moved to Done by Alaa"</code></pre>
+    <div class="tip"><span class="icon">🚀</span><span>En solo, Linear reste utile comme to-do list technique avancée — priorités, estimation, et historique complet de tes décisions de développement.</span></div>
+  </section>
+
+  <section id="retenir">
+    <h2><span class="num">06</span> À retenir</h2>
+    <ul>
+      <li>Linear = Jira mais rapide et conçu pour les développeurs</li>
+      <li>L'intégration GitHub synchronise automatiquement les statuts des issues</li>
+      <li>Convention de nommage de branches : <code>team-number/description</code></li>
+      <li>Le keyboard-first design est sa force — apprends les raccourcis</li>
+      <li>Gratuit pour les petites équipes — plan gratuit très généreux</li>
+    </ul>
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="../quiz/quiz.html?module=22" class="btn-quiz">🧠 Passer le QCM du module 22</a>
+    </div>
+  </section>
+
+  </main>
+
+  <footer>
+    <p>Formation Outils Dev 2026-2027 · <a href="../index.html">Retour à la formation</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>Quiz Tests & Qualité</title>
+<style>
+:root {
+  --bg: #0a0e0a; --bg2: #0d120d; --bg3: #141a14;
+  --tests: #6E9F18; --tests-dark: #4d6e11; --tests-lite: #a3e635;
+  --text: #e6edf3; --text2: #8b949e;
+  --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --ok: #3fb950; --ko: #f85149;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+button { color: inherit; font-family: inherit; font-size: inherit; }
+
+.nav { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.nav a { color: var(--tests-lite); text-decoration: none; font-size: .85rem; }
+.nav a:hover { text-decoration: underline; }
+.nav .sep { color: var(--text2); }
+.nav .title { font-weight: 700; color: var(--text); margin-left: auto; margin-right: auto; font-size: 1.05rem; }
+
+.container { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+
+.module-select-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 32px; }
+.module-select-wrap h2 { font-size: 1rem; color: var(--text2); margin-bottom: 16px; font-weight: 500; }
+.module-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.mod-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: .88rem; transition: all .2s; }
+.mod-btn:hover { border-color: var(--tests); color: var(--tests-lite); }
+.mod-btn.active { background: rgba(110,159,24,.15); border-color: var(--tests); color: var(--tests-lite); }
+.mod-btn.done { border-color: var(--ok); color: var(--ok); }
+.mod-btn .score-badge { font-size: .75rem; opacity: .75; margin-left: 6px; }
+
+#quiz-area { display: none; }
+#quiz-area.visible { display: block; }
+
+.quiz-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.quiz-header h2 { font-size: 1.2rem; font-weight: 700; color: var(--tests-lite); }
+.quiz-progress { margin-left: auto; font-size: .85rem; color: var(--text2); }
+.progress-bar { height: 5px; background: var(--bg3); border-radius: 3px; margin-bottom: 24px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--tests); border-radius: 3px; transition: width .4s; }
+
+.qcm-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 14px; transition: border-color .2s; }
+.qcm-card .q-num { font-size: .72rem; color: var(--tests-lite); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.qcm-card .q-text { font-size: .97rem; line-height: 1.55; margin-bottom: 14px; }
+.qcm-opts { display: flex; flex-direction: column; gap: 8px; }
+.qcm-opt { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 11px 15px; border-radius: 8px; cursor: pointer; text-align: left; font-size: .9rem; transition: all .2s; }
+.qcm-opt:hover:not(.disabled) { border-color: var(--tests); background: rgba(110,159,24,.1); }
+.qcm-opt.disabled { cursor: default; pointer-events: none; }
+.qcm-opt.selected-correct { background: rgba(63,185,80,.15); border-color: var(--ok); color: #86efac; opacity: 1 !important; }
+.qcm-opt.selected-wrong   { background: rgba(248,81,73,.15); border-color: var(--ko); color: #fca5a5; opacity: 1 !important; }
+.qcm-opt.show-correct     { background: rgba(63,185,80,.08); border-color: rgba(63,185,80,.4); color: #6ee7a0; opacity: 1 !important; }
+.qcm-feedback { display: none; margin-top: 10px; padding: 11px 14px; border-radius: 8px; font-size: .86rem; line-height: 1.5; }
+.qcm-feedback.ok { display: block; background: rgba(63,185,80,.1); border-left: 3px solid var(--ok); color: #bbf7d0; }
+.qcm-feedback.ko { display: block; background: rgba(248,81,73,.1); border-left: 3px solid var(--ko); color: #fecaca; }
+
+#result-panel { display: none; text-align: center; padding: 40px 20px; }
+#result-panel.visible { display: block; }
+.result-score { font-size: 3.5rem; font-weight: 900; color: var(--tests-lite); }
+.result-label { font-size: 1.1rem; color: var(--text2); margin-top: 8px; }
+.result-emoji { font-size: 2.5rem; margin: 16px 0; }
+.result-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+.btn { padding: 11px 22px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-size: .93rem; font-weight: 600; transition: all .2s; text-decoration: none; display: inline-block; }
+.btn-tests { background: var(--tests); color: #fff; border-color: var(--tests); }
+.btn-tests:hover { background: var(--tests-dark); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { border-color: var(--tests); color: var(--tests-lite); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="../index.html">← Formation Tests</a>
+  <span class="sep">/</span>
+  <a href="index.html">Hub Quiz</a>
+  <span class="title">Quiz Tests &amp; Qualité</span>
+</nav>
+
+<div class="container">
+
+  <div class="module-select-wrap">
+    <h2>Choisir un module</h2>
+    <div class="module-grid" id="mod-grid"></div>
+  </div>
+
+  <div id="quiz-area">
+    <div class="quiz-header">
+      <h2 id="quiz-title">Module</h2>
+      <div class="quiz-progress"><span id="q-current">0</span> / <span id="q-total">10</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div id="questions-list"></div>
+  </div>
+
+  <div id="result-panel">
+    <div class="result-score" id="res-score">0/10</div>
+    <div class="result-emoji" id="res-emoji">🎉</div>
+    <div class="result-label" id="res-label">Félicitations !</div>
+    <div class="result-actions">
+      <button class="btn btn-tests" onclick="restartQuiz()">Recommencer</button>
+      <button class="btn btn-ghost" onclick="showReview()">Revoir les réponses</button>
+      <a class="btn btn-ghost" href="index.html">Hub Quiz</a>
+    </div>
+  </div>
+
+</div>
+
+<script src="data.js"></script>
+<script>
+const LS_KEY_PREFIX = 'sec-tests-quiz-';
+const MODULES = ['TE01','TE02','TE03','TE04','TE05','TE06','TEFINAL'];
+
+let currentModule = null;
+let answered = 0;
+let correct = 0;
+let reviewing = false;
+
+function lireResultat(mod) {
+  try { return JSON.parse(localStorage.getItem(LS_KEY_PREFIX + mod) || 'null'); } catch { return null; }
+}
+
+function sauvegarder(mod, score, total) {
+  try { localStorage.setItem(LS_KEY_PREFIX + mod, JSON.stringify({ score, total, date: Date.now() })); } catch {}
+}
+
+function buildModGrid() {
+  const grid = document.getElementById('mod-grid');
+  grid.innerHTML = '';
+  MODULES.forEach(m => {
+    const data = QUIZ_DATA_TESTS[m];
+    if (!data) return;
+    const saved = lireResultat(m);
+    const btn = document.createElement('button');
+    btn.className = 'mod-btn' + (saved ? ' done' : '');
+    btn.dataset.mod = m;
+    let label = data.label;
+    if (saved) label += `<span class="score-badge">${saved.score}/${saved.total}</span>`;
+    btn.innerHTML = label;
+    btn.onclick = () => startQuiz(m);
+    grid.appendChild(btn);
+  });
+}
+
+function startQuiz(mod) {
+  currentModule = mod;
+  answered = 0;
+  correct = 0;
+  reviewing = false;
+
+  document.querySelectorAll('.mod-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+
+  const data = QUIZ_DATA_TESTS[mod];
+  document.getElementById('quiz-title').textContent = data.label;
+  document.getElementById('q-total').textContent = data.questions.length;
+  document.getElementById('q-current').textContent = '0';
+  document.getElementById('progress-fill').style.width = '0%';
+
+  renderQuestions(data.questions, false);
+
+  document.getElementById('quiz-area').classList.add('visible');
+  document.getElementById('result-panel').classList.remove('visible');
+  document.getElementById('quiz-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderQuestions(questions, readonly) {
+  const list = document.getElementById('questions-list');
+  list.innerHTML = '';
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'qcm-card';
+    card.id = 'q-card-' + qi;
+    card.innerHTML = `
+      <div class="q-num">Question ${qi + 1}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="qcm-opts" id="opts-${qi}"></div>
+      <div class="qcm-feedback" id="fb-${qi}"></div>
+    `;
+    const optsEl = card.querySelector(`#opts-${qi}`);
+    q.opts.forEach((opt, oi) => {
+      const btn = document.createElement('button');
+      btn.className = 'qcm-opt';
+      btn.textContent = opt;
+      if (readonly) btn.classList.add('disabled');
+      btn.onclick = () => answer(qi, oi);
+      optsEl.appendChild(btn);
+    });
+    list.appendChild(card);
+  });
+}
+
+function answer(qi, oi) {
+  if (reviewing) return;
+  const data = QUIZ_DATA_TESTS[currentModule];
+  const q = data.questions[qi];
+  const opts = document.querySelectorAll(`#opts-${qi} .qcm-opt`);
+  const fb = document.getElementById('fb-' + qi);
+
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[q.correct].classList.add('show-correct');
+
+  const ok = oi === q.correct;
+  if (ok) {
+    opts[oi].classList.add('selected-correct');
+    correct++;
+  } else {
+    opts[oi].classList.add('selected-wrong');
+  }
+
+  fb.className = 'qcm-feedback ' + (ok ? 'ok' : 'ko');
+  fb.textContent = (ok ? '✓ ' : '✗ ') + q.expl;
+
+  answered++;
+  document.getElementById('q-current').textContent = answered;
+  document.getElementById('progress-fill').style.width = (answered / data.questions.length * 100) + '%';
+
+  if (answered === data.questions.length) {
+    setTimeout(() => showResult(), 600);
+  }
+}
+
+function showResult() {
+  const total = QUIZ_DATA_TESTS[currentModule].questions.length;
+  sauvegarder(currentModule, correct, total);
+  buildModGrid();
+
+  document.getElementById('res-score').textContent = correct + '/' + total;
+  const pct = correct / total;
+  let emoji = '😞', label = 'À retravailler';
+  if (pct >= 0.9) { emoji = '🏆'; label = 'Excellent !'; }
+  else if (pct >= 0.7) { emoji = '✅'; label = 'Bien joué !'; }
+  else if (pct >= 0.5) { emoji = '📚'; label = 'Continuez à réviser !'; }
+
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-label').textContent = label + ' (' + Math.round(pct * 100) + '%)';
+  document.getElementById('result-panel').classList.add('visible');
+  document.getElementById('quiz-area').classList.remove('visible');
+  document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restartQuiz() {
+  document.getElementById('result-panel').classList.remove('visible');
+  startQuiz(currentModule);
+}
+
+function showReview() {
+  reviewing = true;
+  const data = QUIZ_DATA_TESTS[currentModule];
+  renderQuestions(data.questions, false);
+
+  data.questions.forEach((q, qi) => {
+    const opts = document.querySelectorAll(`#opts-${qi} .qcm-opt`);
+    const fb = document.getElementById('fb-' + qi);
+    opts.forEach(o => o.classList.add('disabled'));
+    opts[q.correct].classList.add('show-correct');
+    fb.className = 'qcm-feedback ok';
+    fb.textContent = '✓ ' + q.expl;
+  });
+
+  document.getElementById('result-panel').classList.remove('visible');
+  document.getElementById('quiz-area').classList.add('visible');
+  document.getElementById('quiz-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Auto-start via URL param
+const urlMod = new URLSearchParams(location.search).get('module');
+buildModGrid();
+if (urlMod && QUIZ_DATA_TESTS[urlMod]) startQuiz(urlMod);
+</script>
+</body>
+</html>

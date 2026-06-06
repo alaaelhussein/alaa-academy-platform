@@ -1,0 +1,443 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation Laravel Backend complète — 8 modules pratiques, Eloquent ORM, Blade, Sanctum, PHPUnit, Docker.">
+  <title>Formation Laravel Backend — Eloquent · Blade · Sanctum</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(255, 45, 32, 0.08) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(136, 146, 190, 0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    .hero { text-align: center; padding: clamp(3.5rem, 9vh, 5.5rem) 1.5rem clamp(2rem, 5vh, 3rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.73rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem; border: 1px solid var(--border);
+      border-radius: 20px; background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 6.5vw, 3.8rem); font-weight: 800;
+      letter-spacing: -2px; line-height: 1.08;
+      background: linear-gradient(135deg, #FF2D20 0%, #ff6b5b 45%, #8892be 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub { font-size: clamp(0.95rem, 2.4vw, 1.1rem); color: var(--muted); max-width: 520px; margin: 0 auto 2.8rem; line-height: 1.6; }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.8rem, 5vw, 3.5rem); flex-wrap: wrap; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem, 4.5vw, 2.4rem); font-weight: 800; color: var(--laravel); line-height: 1; }
+    .stat-label { display: block; font-size: 0.70rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.35rem; }
+
+    .progress-wrap { max-width: 680px; margin: 0 auto 3.5rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--muted); margin-bottom: 0.6rem; }
+
+    .section-header {
+      max-width: 1100px; margin: 0 auto 0.9rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1rem;
+      max-width: 1100px; margin: 0 auto 2.8rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+    .modules-grid.duo { grid-template-columns: 1fr; max-width: 760px; }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    .card-top { display: block; text-decoration: none; color: inherit; flex: 1; margin-bottom: 0.8rem; }
+    .card-top:hover h2          { color: var(--laravel); }
+    .card-top:hover .module-num { background: rgba(255,45,32,0.22); }
+
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 0.8rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border);
+      gap: 0.5rem; flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .card.advanced .card-top:hover h2          { color: var(--php); }
+    .card.advanced .card-top:hover .module-num { background: rgba(136,146,190,0.18); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation Laravel — Framework PHP MVC — AlaaAcademy">
+  <meta property="og:description" content="Architecture MVC, Eloquent ORM, Blade, middleware, auth intégrée, Artisan. 8 modules complets.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-laravel/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation Laravel — Framework PHP MVC — AlaaAcademy">
+  <meta name="twitter:description" content="Architecture MVC, Eloquent ORM, Blade, middleware, auth intégrée, Artisan. 8 modules complets.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation laravel, apprendre laravel, cours eloquent orm, laravel mvc">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-laravel/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · Auto-formation</span>
+    <h1 class="reveal">Formation<br>Laravel Backend</h1>
+    <p class="hero-sub reveal">Architecture MVC, Eloquent ORM, Blade, Auth, Tests, Docker — du modèle au déploiement</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">8</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">8</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">90</span><span class="stat-label">Questions QCM</span></div>
+      <div><span class="stat-num">~14h</span><span class="stat-label">de contenu</span></div>
+    </div>
+  </section>
+
+  <!-- Progression -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 9 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Fondamentaux (01–03) -->
+  <div class="section-header reveal"><h2>Fondamentaux</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-php-moderne/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">01</span><h2>PHP 8.x Moderne</h2></div>
+        <p>Types stricts, match, enums, readonly, constructor promotion, Fibers, Composer, namespaces.</p>
+        <div class="tags">
+          <span class="tag">readonly</span><span class="tag">match()</span>
+          <span class="tag">Enums</span><span class="tag">Fibers</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="01-php-moderne/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-php-moderne/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA01">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-laravel-fondamentaux/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">02</span><h2>Laravel Fondamentaux</h2></div>
+        <p>Installation, cycle de vie, routing, controllers, request/response, Artisan, configuration.</p>
+        <div class="tags">
+          <span class="tag">Route::resource</span><span class="tag">Controller</span>
+          <span class="tag">Artisan</span><span class="tag">.env</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="02-laravel-fondamentaux/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-laravel-fondamentaux/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA02">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-blade-vues/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">03</span><h2>Blade &amp; Vues</h2></div>
+        <p>Layouts, components, directives, slots, stacks, formulaires, intro Livewire.</p>
+        <div class="tags">
+          <span class="tag">@extends</span><span class="tag">&lt;x-component&gt;</span>
+          <span class="tag">@csrf</span><span class="tag">Livewire</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="03-blade-vues/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-blade-vues/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA03">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /fondamentaux -->
+
+  <!-- Intermédiaire (04–06) -->
+  <div class="section-header reveal"><h2>Intermédiaire</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="04">
+      <a href="04-eloquent-orm/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">04</span><h2>Eloquent ORM</h2></div>
+        <p>Models, migrations, relations (hasMany, belongsToMany, pivot), factories, seeders, scopes, observers.</p>
+        <div class="tags">
+          <span class="tag">hasMany</span><span class="tag">belongsToMany</span>
+          <span class="tag">Factory</span><span class="tag">SoftDeletes</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="04-eloquent-orm/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-eloquent-orm/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA04">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="05">
+      <a href="05-middleware-auth/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">05</span><h2>Middleware &amp; Auth</h2></div>
+        <p>Middleware, Laravel Breeze, sessions, guards, Gates, Policies, RBAC, Sanctum tokens.</p>
+        <div class="tags">
+          <span class="tag">Middleware</span><span class="tag">Gate</span>
+          <span class="tag">Policy</span><span class="tag">Sanctum</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="05-middleware-auth/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-middleware-auth/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA05">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="06">
+      <a href="06-api-rest-sanctum/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">06</span><h2>API REST &amp; Sanctum</h2></div>
+        <p>API Resources, Form Requests, pagination, versioning, gestion d'erreurs JSON, docs Swagger.</p>
+        <div class="tags">
+          <span class="tag">JsonResource</span><span class="tag">FormRequest</span>
+          <span class="tag">paginate()</span><span class="tag">throttle</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="06-api-rest-sanctum/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-api-rest-sanctum/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA06">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /intermédiaire -->
+
+  <!-- Avancé (07–08) -->
+  <div class="section-header reveal"><h2>Avancé</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card advanced reveal" data-module="07">
+      <a href="07-tests-phpunit/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">07</span><h2>Tests PHPUnit</h2></div>
+        <p>Unit &amp; Feature tests, HTTP tests, assertions DB, mocking (Mail, Queue, Notification), coverage ≥ 80%.</p>
+        <div class="tags">
+          <span class="tag">RefreshDatabase</span><span class="tag">actingAs</span>
+          <span class="tag">Mail::fake()</span><span class="tag">assertJson</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="07-tests-phpunit/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-tests-phpunit/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA07">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="08">
+      <a href="08-queues-deploiement/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">08</span><h2>Queues &amp; Déploiement</h2></div>
+        <p>Jobs, Events, Notifications, Scheduling, Docker PHP-FPM+Nginx, Horizon, checklist production.</p>
+        <div class="tags">
+          <span class="tag">Queue::dispatch</span><span class="tag">Event</span>
+          <span class="tag">Dockerfile</span><span class="tag">Horizon</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-laravel-sm" href="08-queues-deploiement/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-queues-deploiement/mini-projet/index.html">▶ Projet</a>
+          <a class="btn" href="quiz/quiz.html?module=LA08">🧠 QCM</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /avancé -->
+
+  <!-- Projet Final -->
+  <div class="section-header reveal" style="margin-top:1rem"><h2>Projet Final</h2></div>
+  <div class="modules-grid duo">
+    <div class="card final reveal" data-module="final">
+      <div class="card-header">
+        <span class="module-num">FINAL</span>
+        <h2>Blog CMS Laravel</h2>
+      </div>
+      <p>Application complète : Laravel 11 + Eloquent + Blade + Sanctum + PHPUnit + Docker. Posts, catégories, tags, commentaires, rôles.</p>
+      <div class="tags">
+        <span class="tag">Laravel 11</span><span class="tag">Eloquent</span>
+        <span class="tag">Sanctum</span><span class="tag">PHPUnit</span><span class="tag">Docker</span>
+      </div>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="final-fait"> Terminé</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a>
+          <a class="btn" href="quiz/quiz.html?module=LAFINAL">🏆 QCM Final</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QCM -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances</h2></div>
+  <div class="card reveal" style="max-width:1100px;margin:0 auto 3rem;border-color:rgba(255,45,32,0.28);background:rgba(255,45,32,0.04);">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--laravel);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs Laravel Backend</h2>
+        <p style="color:var(--muted);font-size:0.83rem;line-height:1.5;">
+          8 quiz thématiques (10 questions chacun) + 1 QCM final (10 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(255,45,32,0.12);color:var(--laravel);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(255,45,32,0.28);">90 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Validé à 80%</span>
+          <span style="font-size:0.72rem;background:rgba(136,146,190,0.12);color:var(--php);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(136,146,190,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn" href="quiz/index.html" style="background:rgba(255,45,32,0.15);color:var(--laravel);border:1px solid rgba(255,45,32,0.38);font-weight:700;padding:0.65rem 1.4rem;border-radius:8px;text-decoration:none;white-space:nowrap;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">Formation Laravel Backend &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp; © 2026 Alaa El Hussein</footer>
+
+<script src="shared.js" defer></script>
+<script>
+  var STORAGE_KEY = 'formation-laravel-progress';
+
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch(e) { return {}; }
+  }
+  function saveProgress(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+  }
+  function updateGlobalProgress() {
+    var progress = loadProgress();
+    var modules = ['01','02','03','04','05','06','07','08'];
+    var completed = 0;
+    modules.forEach(function(m) {
+      var card = document.querySelector('[data-module="' + m + '"]');
+      if (progress[m+'-cours'] && progress[m+'-exercices'] && progress[m+'-projet']) {
+        completed++;
+        if (card) card.classList.add('completed');
+      } else {
+        if (card) card.classList.remove('completed');
+      }
+    });
+    if (progress['final-fait']) {
+      completed++;
+      var fc = document.querySelector('[data-module="final"]');
+      if (fc) fc.classList.add('completed');
+    }
+    var pct = Math.round((completed / 9) * 100);
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('progress-text').textContent = completed + ' / 9 modules complétés';
+      });
+    });
+  }
+
+  var progress = loadProgress();
+  document.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+    cb.checked = !!progress[cb.dataset.key];
+    cb.addEventListener('change', function() {
+      progress[cb.dataset.key] = cb.checked;
+      saveProgress(progress);
+      updateGlobalProgress();
+    });
+  });
+  updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation Laravel — Framework PHP MVC",
+  "description": "Architecture MVC, Eloquent ORM, Blade, middleware, auth intégrée, Artisan. 8 modules complets.",
+  "url": "https://academy.alaaelhussein.fr/formation-laravel/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 8
+}
+</script>
+</body>
+</html>

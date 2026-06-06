@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>F04 — Clickjacking & CORS · Sécurité Frontend</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F04 — Clickjacking & CORS</span>
+  <a class="back-link" href="../index.html">← Formation</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">F04 — Clickjacking & CORS</div>
+    <a class="nav-link" href="#clickjacking">Clickjacking</a>
+    <a class="nav-link" href="#xfo">X-Frame-Options</a>
+    <a class="nav-link" href="#frame-ancestors">frame-ancestors CSP</a>
+    <a class="nav-link" href="#cors-intro">CORS — Introduction</a>
+    <a class="nav-link" href="#cors-headers">En-têtes CORS</a>
+    <a class="nav-link" href="#preflight">Preflight OPTIONS</a>
+    <a class="nav-link" href="#cors-credentials">Credentials & CORS</a>
+    <a class="nav-link" href="#cors-misconfig">Mauvaises configurations</a>
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 CORS Simulator</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=F04">📝 QCM F04</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="clickjacking">
+      <h1>🖼️ Clickjacking</h1>
+      <p>Le <strong>clickjacking</strong> (ou UI Redressing) est une attaque où un attaquant superpose une iframe transparente contenant votre page au-dessus d'un contenu trompeur. La victime croit cliquer sur un bouton innocent mais clique en réalité sur un élément de votre page (validation de virement, changement de mot de passe, publication…).</p>
+
+      <h2>Mécanisme de l'attaque</h2>
+      <pre><code><span class="cm">&lt;!-- Page de l'attaquant --&gt;</span>
+<span class="kw">&lt;style&gt;</span>
+  iframe {
+    position: absolute;
+    opacity: 0.001; <span class="cm">/* quasi-invisible */</span>
+    z-index: 2;
+    width: 500px; height: 400px;
+  }
+  .lure-button {
+    position: absolute;
+    top: 200px; left: 150px; <span class="cm">/* aligné sur le bouton de la cible */</span>
+    z-index: 1;
+  }
+<span class="kw">&lt;/style&gt;</span>
+
+<span class="kw">&lt;iframe</span> <span class="fn">src</span>=<span class="str">"https://bank.example.com/transfer?amount=500"</span><span class="kw">&gt;&lt;/iframe&gt;</span>
+<span class="kw">&lt;button</span> <span class="fn">class</span>=<span class="str">"lure-button"</span><span class="kw">&gt;</span>Gagner un iPhone gratuit !<span class="kw">&lt;/button&gt;</span></code></pre>
+
+      <div class="warn">La victime voit le bouton "Gagner un iPhone" mais clique sur le bouton "Confirmer le virement" de la banque — invisible à cause de l'opacité quasi nulle.</div>
+    </div>
+
+    <div class="section" id="xfo">
+      <h2>X-Frame-Options — Protection historique</h2>
+      <p>L'en-tête <code>X-Frame-Options</code> est la défense classique contre le clickjacking. Il indique si votre page peut être embarquée dans une iframe.</p>
+
+      <pre><code><span class="cm"># Interdit tout framing</span>
+<span class="header-name">X-Frame-Options</span>: <span class="header-val">DENY</span>
+
+<span class="cm"># Autorise seulement le framing par la même origine</span>
+<span class="header-name">X-Frame-Options</span>: <span class="header-val">SAMEORIGIN</span>
+
+<span class="cm"># ⚠ Obsolète — ALLOW-FROM n'est plus supporté</span>
+<span class="header-name">X-Frame-Options</span>: <span class="header-val">ALLOW-FROM https://partner.example.com</span></code></pre>
+
+      <h3>Limites</h3>
+      <ul>
+        <li><code>ALLOW-FROM</code> n'est pas supporté par les navigateurs modernes</li>
+        <li>Pas de support pour une liste de domaines</li>
+        <li>Remplacé par <code>frame-ancestors</code> dans CSP</li>
+      </ul>
+    </div>
+
+    <div class="section" id="frame-ancestors">
+      <h2>frame-ancestors CSP — La solution moderne</h2>
+      <p>La directive CSP <code>frame-ancestors</code> remplace et surpasse <code>X-Frame-Options</code>. Elle offre plus de flexibilité et prend en charge les listes de domaines.</p>
+
+      <pre><code><span class="cm"># Interdit tout framing</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">frame-ancestors 'none'</span>
+
+<span class="cm"># Autorise seulement la même origine</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">frame-ancestors 'self'</span>
+
+<span class="cm"># Autorise des partenaires spécifiques</span>
+<span class="header-name">Content-Security-Policy</span>:
+  <span class="csp-val">frame-ancestors 'self' https://partner.example.com https://embed.trusted.com</span></code></pre>
+
+      <h3>frame-ancestors vs X-Frame-Options</h3>
+      <table>
+        <thead><tr><th>Critère</th><th>X-Frame-Options</th><th>frame-ancestors (CSP)</th></tr></thead>
+        <tbody>
+          <tr><td>Support moderne</td><td>Oui</td><td>Oui</td></tr>
+          <tr><td>Liste de domaines</td><td>Non</td><td>Oui</td></tr>
+          <tr><td>Wildcards</td><td>Non</td><td>Oui</td></tr>
+          <tr><td>Priorité</td><td>Ignoré si CSP présente</td><td>Prioritaire</td></tr>
+        </tbody>
+      </table>
+
+      <div class="tip">Déployez les deux par précaution : <code>X-Frame-Options: DENY</code> pour les vieux navigateurs + <code>frame-ancestors 'none'</code> dans CSP pour les navigateurs modernes.</div>
+    </div>
+
+    <div class="section" id="cors-intro">
+      <h2>CORS — Cross-Origin Resource Sharing</h2>
+      <p>La <strong>Same-Origin Policy</strong> (SOP) empêche par défaut le JavaScript d'une page de faire des requêtes vers un autre domaine. CORS est le mécanisme officiel pour <em>assouplir</em> cette restriction de manière contrôlée.</p>
+
+      <h3>Définition d'une "origine"</h3>
+      <p>Deux URLs ont la même origine si elles partagent : le <strong>schéma</strong> (http/https), l'<strong>hôte</strong> (domaine), et le <strong>port</strong>.</p>
+
+      <table>
+        <thead><tr><th>URL</th><th>Même origine que https://example.com:443 ?</th></tr></thead>
+        <tbody>
+          <tr><td><code>https://example.com/page</code></td><td>✓ Oui</td></tr>
+          <tr><td><code>http://example.com/page</code></td><td>✗ Non (schéma différent)</td></tr>
+          <tr><td><code>https://api.example.com/</code></td><td>✗ Non (hôte différent)</td></tr>
+          <tr><td><code>https://example.com:8080/</code></td><td>✗ Non (port différent)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="cors-headers">
+      <h2>En-têtes CORS</h2>
+      <p>CORS fonctionne grâce à des en-têtes de réponse que le serveur envoie pour autoriser des origines spécifiques.</p>
+
+      <h3>En-têtes de réponse (serveur → client)</h3>
+      <pre><code><span class="cm"># Autoriser une origine spécifique</span>
+<span class="header-name">Access-Control-Allow-Origin</span>: <span class="header-val">https://app.example.com</span>
+
+<span class="cm"># Autoriser toutes les origines (⚠ dangereux)</span>
+<span class="header-name">Access-Control-Allow-Origin</span>: <span class="header-val">*</span>
+
+<span class="cm"># Méthodes autorisées</span>
+<span class="header-name">Access-Control-Allow-Methods</span>: <span class="header-val">GET, POST, PUT, DELETE, OPTIONS</span>
+
+<span class="cm"># En-têtes autorisés dans la requête</span>
+<span class="header-name">Access-Control-Allow-Headers</span>: <span class="header-val">Content-Type, Authorization, X-Custom-Header</span>
+
+<span class="cm"># En-têtes exposés au JavaScript du client</span>
+<span class="header-name">Access-Control-Expose-Headers</span>: <span class="header-val">X-Rate-Limit, X-Request-Id</span>
+
+<span class="cm"># Durée de mise en cache du preflight (secondes)</span>
+<span class="header-name">Access-Control-Max-Age</span>: <span class="header-val">86400</span></code></pre>
+
+      <h3>En-têtes de requête (client → serveur)</h3>
+      <pre><code><span class="cm"># Envoyé automatiquement par le navigateur</span>
+<span class="header-name">Origin</span>: <span class="header-val">https://app.example.com</span></code></pre>
+    </div>
+
+    <div class="section" id="preflight">
+      <h2>Requêtes Preflight (OPTIONS)</h2>
+      <p>Pour les requêtes "non simples" (méthodes autre que GET/POST, ou headers personnalisés), le navigateur envoie d'abord une requête <code>OPTIONS</code> pour vérifier que le serveur accepte la vraie requête.</p>
+
+      <pre><code><span class="cm">-- PREFLIGHT (envoyé automatiquement par le navigateur) --</span>
+<span class="http-method">OPTIONS</span> /api/data HTTP/1.1
+<span class="header-name">Host</span>: <span class="header-val">api.example.com</span>
+<span class="header-name">Origin</span>: <span class="header-val">https://app.otherdomain.com</span>
+<span class="header-name">Access-Control-Request-Method</span>: <span class="header-val">PUT</span>
+<span class="header-name">Access-Control-Request-Headers</span>: <span class="header-val">Authorization</span>
+
+<span class="cm">-- RÉPONSE DU SERVEUR --</span>
+<span class="http-method">HTTP/1.1 204 No Content</span>
+<span class="header-name">Access-Control-Allow-Origin</span>: <span class="header-val">https://app.otherdomain.com</span>
+<span class="header-name">Access-Control-Allow-Methods</span>: <span class="header-val">GET, PUT, DELETE</span>
+<span class="header-name">Access-Control-Allow-Headers</span>: <span class="header-val">Authorization</span>
+<span class="header-name">Access-Control-Max-Age</span>: <span class="header-val">3600</span></code></pre>
+
+      <h3>Requêtes simples (pas de preflight)</h3>
+      <ul>
+        <li>Méthodes : <code>GET</code>, <code>HEAD</code>, <code>POST</code></li>
+        <li>Headers autorisés : <code>Accept</code>, <code>Content-Type</code> (valeurs texte/plain, multipart, URL-encoded)</li>
+        <li>Pas de headers personnalisés</li>
+      </ul>
+    </div>
+
+    <div class="section" id="cors-credentials">
+      <h2>CORS avec Credentials (cookies)</h2>
+      <p>Par défaut, les requêtes cross-origin n'envoient pas les cookies ni les credentials. Pour les inclure :</p>
+
+      <pre><code><span class="cm">// Côté client — JavaScript</span>
+fetch(<span class="str">'https://api.example.com/user'</span>, {
+  <span class="fn">credentials</span>: <span class="str">'include'</span> <span class="cm">// envoie les cookies</span>
+});
+
+<span class="cm">// Avec XMLHttpRequest</span>
+<span class="kw">const</span> xhr = <span class="kw">new</span> XMLHttpRequest();
+xhr.withCredentials = <span class="kw">true</span>;</code></pre>
+
+      <pre><code><span class="cm"># Côté serveur — réponse obligatoire</span>
+<span class="header-name">Access-Control-Allow-Origin</span>: <span class="header-val">https://app.example.com</span>  <span class="cm">← NE PEUT PAS être *</span>
+<span class="header-name">Access-Control-Allow-Credentials</span>: <span class="header-val">true</span></code></pre>
+
+      <div class="warn">Avec <code>credentials: 'include'</code>, le serveur <strong>ne peut pas</strong> utiliser <code>Access-Control-Allow-Origin: *</code>. Il doit spécifier l'origine exacte.</div>
+    </div>
+
+    <div class="section" id="cors-misconfig">
+      <h2>Mauvaises configurations CORS fréquentes</h2>
+
+      <table>
+        <thead><tr><th>Erreur</th><th>Impact</th><th>Correction</th></tr></thead>
+        <tbody>
+          <tr><td><code>Access-Control-Allow-Origin: *</code> sur API authentifiée</td><td>Tout site peut lire les données</td><td>Whitelister les origines autorisées</td></tr>
+          <tr><td>Refléter Origin sans validation</td><td>Équivalent à wildcard</td><td>Valider via liste blanche stricte</td></tr>
+          <tr><td><code>.*example\.com$</code> — regex trop large</td><td>evil.example.com contourne</td><td>Ancrer le pattern : <code>^https://app\.example\.com$</code></td></tr>
+          <tr><td><code>null</code> autorisé dans Origin</td><td>Fichier HTML local → CSRF</td><td>Refuser <code>null</code> systématiquement</td></tr>
+          <tr><td>Credentials + wildcard</td><td>Navigateur rejette mais confuse</td><td>Toujours spécifier l'origine exacte</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Exemple de validation CORS sécurisée (Node.js)</h3>
+      <pre><code><span class="kw">const</span> ALLOWED_ORIGINS = [
+  <span class="str">'https://app.example.com'</span>,
+  <span class="str">'https://admin.example.com'</span>
+];
+
+app.<span class="fn">use</span>((req, res, next) => {
+  <span class="kw">const</span> origin = req.headers.origin;
+  <span class="kw">if</span> (ALLOWED_ORIGINS.<span class="fn">includes</span>(origin)) {
+    res.<span class="fn">setHeader</span>(<span class="str">'Access-Control-Allow-Origin'</span>, origin);
+    res.<span class="fn">setHeader</span>(<span class="str">'Vary'</span>, <span class="str">'Origin'</span>); <span class="cm">// important pour le cache</span>
+  }
+  next();
+});</code></pre>
+
+      <div class="tip">Toujours ajouter <code>Vary: Origin</code> quand vous reflétez l'origine dans <code>Access-Control-Allow-Origin</code> — sinon les proxies peuvent servir une réponse mise en cache à la mauvaise origine.</div>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-sec">✏️ Exercices F04</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔨 CORS Simulator</a>
+        <a href="../quiz/quiz.html?module=F04" class="btn">📝 QCM F04</a>
+        <a href="../05-npm-audit/cours.html" class="btn">→ F05 npm Audit</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">F04 — Clickjacking & CORS · Sécurité Frontend S05</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

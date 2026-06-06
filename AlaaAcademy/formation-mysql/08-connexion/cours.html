@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 08 — Connexion PHP & Node.js | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .lang-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+    .lang-tab { font-size: 0.72rem; font-weight: 700; padding: 0.25rem 0.7rem; border-radius: 6px;
+      border: 1px solid var(--border); color: var(--muted); }
+    .lang-tab.php  { background: rgba(136,146,190,0.12); color: #8892be; border-color: rgba(136,146,190,0.3); }
+    .lang-tab.node { background: rgba(63,185,80,0.10);   color: #3fb950; border-color: rgba(63,185,80,0.3); }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 08 — Connexion PHP &amp; Node.js</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#pdo">PDO (PHP)</a>
+  <a class="nav-link" href="#pdo-crud">CRUD avec PDO</a>
+  <a class="nav-link" href="#pdo-transaction">Transactions PDO</a>
+  <a class="nav-link" href="#mysql2">mysql2 (Node.js)</a>
+  <a class="nav-link" href="#node-crud">CRUD Node.js</a>
+  <a class="nav-link" href="#securite">Sécurité SQLi</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL08">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../07-avance/cours.html">← 07 Avancé</a>
+  <a class="nav-link" href="../projet-final/index.html">Projet Final →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="pdo">
+    <h2>🐘 PDO — PHP Data Objects</h2>
+    <p>PDO est l'interface PHP standard pour accéder aux bases de données. Elle supporte MySQL, SQLite, PostgreSQL et plus, avec une API unifiée.</p>
+
+    <div class="lang-tabs"><span class="lang-tab php">PHP</span></div>
+    <pre><code class="language-php"><?php
+// Connexion PDO avec les options recommandées
+$dsn = 'mysql:host=localhost;dbname=formation_mysql;charset=utf8mb4';
+$options = [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,  // lève des exceptions
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,         // tableaux associatifs
+    PDO::ATTR_EMULATE_PREPARES   => false,                    // types natifs (int, float)
+];
+
+try {
+    $pdo = new PDO($dsn, $_ENV['DB_USER'], $_ENV['DB_PASS'], $options);
+} catch (PDOException $e) {
+    // Ne jamais afficher $e->getMessage() à l'utilisateur en production
+    error_log($e->getMessage());
+    throw new RuntimeException('Erreur de connexion', 0, $e);
+}</code></pre>
+
+    <div class="warn">Ne stockez jamais les identifiants de connexion en dur dans le code. Utilisez des variables d'environnement (<code>$_ENV</code>) ou un fichier <code>.env</code> hors de la racine web et hors du dépôt Git.</div>
+  </div>
+
+  <div class="section reveal" id="pdo-crud">
+    <h2>⚙️ CRUD avec PDO</h2>
+
+    <div class="lang-tabs"><span class="lang-tab php">PHP</span></div>
+    <pre><code class="language-php"><?php
+// ── READ ─────────────────────────────────────────────────
+// Tous les produits
+$stmt = $pdo->query('SELECT * FROM produits ORDER BY nom');
+$produits = $stmt->fetchAll();  // tableau de tableaux associatifs
+
+// Un produit par id (avec paramètre)
+$stmt = $pdo->prepare('SELECT * FROM produits WHERE id = :id');
+$stmt->execute([':id' => $id]);
+$produit = $stmt->fetch();  // false si non trouvé
+
+// ── CREATE ───────────────────────────────────────────────
+$stmt = $pdo->prepare(
+    'INSERT INTO produits (nom, prix, stock, categorie_id)
+     VALUES (:nom, :prix, :stock, :cat)'
+);
+$stmt->execute([
+    ':nom'   => $nom,
+    ':prix'  => $prix,
+    ':stock' => $stock,
+    ':cat'   => $categorie_id,
+]);
+$newId = (int) $pdo->lastInsertId();
+
+// ── UPDATE ───────────────────────────────────────────────
+$stmt = $pdo->prepare('UPDATE produits SET prix = :prix, stock = :stock WHERE id = :id');
+$stmt->execute([':prix' => $prix, ':stock' => $stock, ':id' => $id]);
+$nbModifies = $stmt->rowCount();
+
+// ── DELETE ───────────────────────────────────────────────
+$stmt = $pdo->prepare('DELETE FROM produits WHERE id = :id');
+$stmt->execute([':id' => $id]);
+
+// ── Comptage ─────────────────────────────────────────────
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM produits WHERE categorie_id = :cat');
+$stmt->execute([':cat' => $catId]);
+$count = (int) $stmt->fetchColumn();</code></pre>
+  </div>
+
+  <div class="section reveal" id="pdo-transaction">
+    <h2>🔒 Transactions PDO</h2>
+
+    <div class="lang-tabs"><span class="lang-tab php">PHP</span></div>
+    <pre><code class="language-php"><?php
+function passerCommande(PDO $pdo, int $clientId, array $produits): int {
+    try {
+        $pdo->beginTransaction();
+
+        // Créer la commande
+        $stmt = $pdo->prepare('INSERT INTO commandes (client_id, total) VALUES (:cid, 0)');
+        $stmt->execute([':cid' => $clientId]);
+        $cmdId = (int) $pdo->lastInsertId();
+
+        $total = 0;
+        $stmtLigne = $pdo->prepare(
+            'INSERT INTO commande_produits (commande_id, produit_id, quantite, prix_unitaire)
+             VALUES (:cmd, :prod, :qty, :prix)'
+        );
+        $stmtStock = $pdo->prepare('UPDATE produits SET stock = stock - :qty WHERE id = :id AND stock >= :qty');
+
+        foreach ($produits as $item) {
+            // Réduire le stock (vérifie que stock >= quantité)
+            $stmtStock->execute([':qty' => $item['quantite'], ':id' => $item['id']]);
+            if ($stmtStock->rowCount() === 0) {
+                throw new RuntimeException("Stock insuffisant pour le produit #{$item['id']}");
+            }
+            $stmtLigne->execute([
+                ':cmd'  => $cmdId,
+                ':prod' => $item['id'],
+                ':qty'  => $item['quantite'],
+                ':prix' => $item['prix'],
+            ]);
+            $total += $item['quantite'] * $item['prix'];
+        }
+
+        // Mettre à jour le total
+        $pdo->prepare('UPDATE commandes SET total = :total WHERE id = :id')
+            ->execute([':total' => round($total, 2), ':id' => $cmdId]);
+
+        $pdo->commit();
+        return $cmdId;
+
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}</code></pre>
+  </div>
+
+  <div class="section reveal" id="mysql2">
+    <h2>🟢 mysql2 — Node.js</h2>
+    <p><code>mysql2</code> est le driver MySQL le plus utilisé en Node.js. Il supporte les Promises, les requêtes préparées et les pools de connexions.</p>
+
+    <div class="lang-tabs"><span class="lang-tab node">Node.js</span></div>
+    <pre><code class="language-javascript">// npm install mysql2
+
+const mysql = require('mysql2/promise');
+
+// Pool de connexions (recommandé en production)
+const pool = mysql.createPool({
+  host:             process.env.DB_HOST || 'localhost',
+  user:             process.env.DB_USER || 'root',
+  password:         process.env.DB_PASS || '',
+  database:         'formation_mysql',
+  charset:          'utf8mb4',
+  waitForConnections: true,
+  connectionLimit:    10,     // max connexions simultanées
+  queueLimit:         0,      // 0 = pas de limite d'attente
+});
+
+// Test de connexion
+async function testConnexion() {
+  const [rows] = await pool.query('SELECT 1 AS ok');
+  console.log('MySQL connecté :', rows[0]);
+}
+testConnexion();</code></pre>
+  </div>
+
+  <div class="section reveal" id="node-crud">
+    <h2>⚙️ CRUD avec mysql2</h2>
+
+    <div class="lang-tabs"><span class="lang-tab node">Node.js</span></div>
+    <pre><code class="language-javascript">// ── READ ─────────────────────────────────────────────────
+async function getProduits(categorieId = null) {
+  let sql   = 'SELECT p.*, c.nom AS categorie FROM produits p LEFT JOIN categories c ON p.categorie_id = c.id';
+  const params = [];
+  if (categorieId !== null) {
+    sql += ' WHERE p.categorie_id = ?';
+    params.push(categorieId);
+  }
+  const [rows] = await pool.query(sql, params);
+  return rows;
+}
+
+async function getProduit(id) {
+  const [rows] = await pool.query('SELECT * FROM produits WHERE id = ?', [id]);
+  return rows[0] || null;
+}
+
+// ── CREATE ───────────────────────────────────────────────
+async function creerProduit({ nom, prix, stock, categorieId }) {
+  const [result] = await pool.query(
+    'INSERT INTO produits (nom, prix, stock, categorie_id) VALUES (?, ?, ?, ?)',
+    [nom, prix, stock, categorieId]
+  );
+  return result.insertId;
+}
+
+// ── UPDATE ───────────────────────────────────────────────
+async function majProduit(id, { nom, prix, stock }) {
+  const [result] = await pool.query(
+    'UPDATE produits SET nom = ?, prix = ?, stock = ? WHERE id = ?',
+    [nom, prix, stock, id]
+  );
+  return result.affectedRows;
+}
+
+// ── DELETE ───────────────────────────────────────────────
+async function supprimerProduit(id) {
+  const [result] = await pool.query('DELETE FROM produits WHERE id = ?', [id]);
+  return result.affectedRows;
+}
+
+// ── Transaction ──────────────────────────────────────────
+async function passerCommande(clientId, produits) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [res] = await conn.query('INSERT INTO commandes (client_id, total) VALUES (?, 0)', [clientId]);
+    const cmdId = res.insertId;
+    let total = 0;
+
+    for (const item of produits) {
+      const [upd] = await conn.query(
+        'UPDATE produits SET stock = stock - ? WHERE id = ? AND stock >= ?',
+        [item.quantite, item.id, item.quantite]
+      );
+      if (upd.affectedRows === 0) throw new Error(`Stock insuffisant pour produit #${item.id}`);
+
+      await conn.query(
+        'INSERT INTO commande_produits (commande_id, produit_id, quantite, prix_unitaire) VALUES (?, ?, ?, ?)',
+        [cmdId, item.id, item.quantite, item.prix]
+      );
+      total += item.quantite * item.prix;
+    }
+
+    await conn.query('UPDATE commandes SET total = ? WHERE id = ?', [total.toFixed(2), cmdId]);
+    await conn.commit();
+    return cmdId;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();  // TOUJOURS libérer la connexion
+  }
+}</code></pre>
+  </div>
+
+  <div class="section reveal" id="securite">
+    <h2>🛡️ Prévenir l'injection SQL</h2>
+
+    <pre><code class="language-sql">-- Attaque par injection SQL
+-- Si le code PHP fait : "SELECT * FROM users WHERE email = '" . $email . "'"
+-- et que l'utilisateur entre : alice@mail.fr' OR '1'='1
+-- La requête devient : SELECT * FROM users WHERE email = 'alice@mail.fr' OR '1'='1'
+-- => retourne TOUS les utilisateurs !</code></pre>
+
+    <div class="lang-tabs"><span class="lang-tab php">PHP</span></div>
+    <pre><code class="language-php"><?php
+// MAUVAIS : concaténation directe → injection SQL possible
+$stmt = $pdo->query("SELECT * FROM produits WHERE nom = '$nom'");  // DANGER
+
+// BON : requête préparée → les paramètres sont des données, jamais du code
+$stmt = $pdo->prepare('SELECT * FROM produits WHERE nom = :nom');
+$stmt->execute([':nom' => $nom]);  // SQL et données séparés</code></pre>
+
+    <div class="lang-tabs"><span class="lang-tab node">Node.js</span></div>
+    <pre><code class="language-javascript">// MAUVAIS
+const sql = `SELECT * FROM produits WHERE nom = '${nom}'`;  // DANGER
+pool.query(sql);
+
+// BON : placeholders ? toujours
+pool.query('SELECT * FROM produits WHERE nom = ?', [nom]);</code></pre>
+
+    <div class="warn">Ne faites <strong>jamais</strong> confiance aux données entrées par un utilisateur. Toujours utiliser des requêtes préparées avec des placeholders (<code>?</code> ou <code>:param</code>) pour passer les valeurs externes.</div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 08 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>F05 — npm Audit & Supply Chain · Sécurité Frontend</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F05 — npm Audit & Supply Chain</span>
+  <a class="back-link" href="../index.html">← Formation</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">F05 — npm Audit</div>
+    <a class="nav-link" href="#npm-audit">npm audit</a>
+    <a class="nav-link" href="#lockfile">Lockfile & sécurité</a>
+    <a class="nav-link" href="#supply-chain">Attaques supply chain</a>
+    <a class="nav-link" href="#cve">CVE & NVD</a>
+    <a class="nav-link" href="#bonnes-pratiques">Bonnes pratiques</a>
+    <a class="nav-link" href="#ci">Intégration CI/CD</a>
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Audit Simulator</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=F05">📝 QCM F05</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="npm-audit">
+      <h1>📦 npm Audit & Sécurité des Dépendances</h1>
+      <p>Un projet JavaScript moderne dépend de centaines (voire milliers) de packages npm. Chacun de ces packages représente un vecteur d'attaque potentiel si une vulnérabilité y est découverte.</p>
+
+      <h2>La commande npm audit</h2>
+      <p><code>npm audit</code> analyse le <code>package-lock.json</code> et interroge la base de données des vulnérabilités de npm pour détecter les packages affectés.</p>
+
+      <pre><code><span class="cm"># Audit de base</span>
+npm audit
+
+<span class="cm"># Sortie JSON (pour intégration CI)</span>
+npm audit --json
+
+<span class="cm"># Corriger automatiquement les vulnérabilités</span>
+npm audit fix
+
+<span class="cm"># Forcer les mises à jour majeures (⚠ breaking changes possibles)</span>
+npm audit fix --force
+
+<span class="cm"># Afficher seulement à partir d'un niveau de sévérité</span>
+npm audit --audit-level=moderate</code></pre>
+
+      <h3>Exemple de sortie npm audit</h3>
+      <pre><code>found <span class="num">3</span> vulnerabilities (<span class="csp-val">1 moderate</span>, <span class="csp-danger">2 high</span>)
+
+  lodash  &lt;<span class="num">4.17.21</span>
+  Severity: <span class="csp-danger">high</span>
+  Prototype Pollution — https://npmjs.com/advisories/1065
+  fix available via <span class="csp-safe">npm audit fix</span>
+  node_modules/lodash
+
+  axios  &lt;<span class="num">0.21.2</span>
+  Severity: <span class="csp-val">moderate</span>
+  Server-Side Request Forgery — GHSA-4w2v-q235-vp99
+  fix available via <span class="csp-safe">npm audit fix</span>
+  node_modules/axios</code></pre>
+
+      <h3>Niveaux de sévérité</h3>
+      <table>
+        <thead><tr><th>Niveau</th><th>Score CVSS</th><th>Action recommandée</th></tr></thead>
+        <tbody>
+          <tr><td><span class="crit-info">Info</span></td><td>0.0</td><td>Documentation uniquement</td></tr>
+          <tr><td><span class="crit-low">Low</span></td><td>0.1 — 3.9</td><td>Corriger lors de la prochaine mise à jour</td></tr>
+          <tr><td><span class="crit-medium">Moderate</span></td><td>4.0 — 6.9</td><td>Corriger dans les 30 jours</td></tr>
+          <tr><td><span class="crit-high">High</span></td><td>7.0 — 8.9</td><td>Corriger dans les 7 jours</td></tr>
+          <tr><td><span class="crit-critical">Critical</span></td><td>9.0 — 10.0</td><td>Corriger immédiatement</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="lockfile">
+      <h2>Lockfile & Intégrité des packages</h2>
+      <p>Le fichier <code>package-lock.json</code> (npm) ou <code>yarn.lock</code> (Yarn) verrouille les versions exactes de toutes les dépendances et leurs empreintes cryptographiques.</p>
+
+      <pre><code><span class="cm">// Extrait de package-lock.json</span>
+{
+  <span class="str">"lockfileVersion"</span>: <span class="num">3</span>,
+  <span class="str">"packages"</span>: {
+    <span class="str">"node_modules/react"</span>: {
+      <span class="str">"version"</span>: <span class="str">"18.2.0"</span>,
+      <span class="str">"resolved"</span>: <span class="str">"https://registry.npmjs.org/react/-/react-18.2.0.tgz"</span>,
+      <span class="str">"integrity"</span>: <span class="str">"sha512-/3IjMdb2L9QbBdWiW5e3P2/npwMBaU9mHCSCUzNln0ZCYbcfTsGbTJrU/kGemdH2IWmB2ioZ+zkxtmq6g09fA=="</span>
+    }
+  }
+}</code></pre>
+
+      <p>Le hash <code>integrity</code> (format SRI) garantit que le package téléchargé correspond exactement à celui qui a été verrouillé. Toute altération est détectée.</p>
+
+      <div class="warn">Ne jamais supprimer ni ignorer le <code>package-lock.json</code> dans le <code>.gitignore</code>. Il est essentiel à la reproductibilité et la sécurité des builds.</div>
+
+      <h3>npm ci vs npm install</h3>
+      <table>
+        <thead><tr><th>Commande</th><th>Lockfile</th><th>Utilisation</th></tr></thead>
+        <tbody>
+          <tr><td><code>npm install</code></td><td>Peut modifier</td><td>Développement local</td></tr>
+          <tr><td><code>npm ci</code></td><td>Strict — erreur si différent</td><td>CI/CD — production</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="supply-chain">
+      <h2>Attaques supply chain</h2>
+      <p>Une attaque supply chain compromet la chaîne de livraison logicielle — non pas votre code, mais les bibliothèques que vous utilisez.</p>
+
+      <h3>Types d'attaques courantes</h3>
+
+      <h3>Typosquatting</h3>
+      <p>Publication d'un package malveillant avec un nom proche du package légitime :</p>
+      <pre><code><span class="csp-safe">lodash</span>     → package légitime
+<span class="csp-danger">lodaash</span>    → typosquatting (une lettre ajoutée)
+<span class="csp-danger">node-lodash</span> → variante malveillante</code></pre>
+
+      <h3>Dependency Confusion</h3>
+      <p>En 2021, un chercheur en sécurité a découvert que si une entreprise utilise un package npm privé, npm peut être trompé pour télécharger un package public portant le même nom (mais avec une version supérieure) depuis le registre public.</p>
+
+      <h3>Compromission du maintainer</h3>
+      <p>Prise de contrôle du compte d'un mainteneur populaire pour injecter du code malveillant dans une mise à jour légitime. Exemple : event-stream (2018), ua-parser-js (2021), colors.js (2022).</p>
+
+      <h3>Postinstall scripts malveillants</h3>
+      <pre><code><span class="cm">// package.json d'un package malveillant</span>
+{
+  <span class="str">"scripts"</span>: {
+    <span class="str">"postinstall"</span>: <span class="str">"node steal-env.js"</span>
+  }
+}</code></pre>
+      <p>Les scripts <code>postinstall</code> s'exécutent automatiquement lors de <code>npm install</code>.</p>
+    </div>
+
+    <div class="section" id="cve">
+      <h2>CVE & Bases de données de vulnérabilités</h2>
+
+      <h3>Format CVE</h3>
+      <p>Un CVE (<em>Common Vulnerabilities and Exposures</em>) est un identifiant unique pour une vulnérabilité publiée :</p>
+      <pre><code>CVE-<span class="num">ANNÉE</span>-<span class="num">NUMÉRO</span>
+Exemple : CVE-2021-44228  <span class="cm">← Log4Shell</span>
+          CVE-2023-44487  <span class="cm">← HTTP/2 Rapid Reset</span></code></pre>
+
+      <h3>Ressources de référence</h3>
+      <table>
+        <thead><tr><th>Source</th><th>URL</th><th>Contenu</th></tr></thead>
+        <tbody>
+          <tr><td>NVD</td><td>nvd.nist.gov</td><td>Base officielle NIST avec scores CVSS</td></tr>
+          <tr><td>npm Advisories</td><td>npmjs.com/advisories</td><td>Vulnérabilités spécifiques npm</td></tr>
+          <tr><td>GitHub Advisories</td><td>github.com/advisories</td><td>GHSA — base de GitHub</td></tr>
+          <tr><td>Snyk Vuln DB</td><td>snyk.io/vuln</td><td>Base commerciale (gratuite pour OS)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="bonnes-pratiques">
+      <h2>Bonnes pratiques</h2>
+
+      <h3>Réduire la surface d'attaque</h3>
+      <ul>
+        <li>Minimiser le nombre de dépendances — chaque package est un vecteur potentiel</li>
+        <li>Préférer des packages avec peu de dépendances transitives</li>
+        <li>Vérifier la popularité et l'activité de maintenance (GitHub stars, derniers commits)</li>
+        <li>Utiliser <code>npm ls</code> pour visualiser l'arbre de dépendances</li>
+      </ul>
+
+      <h3>Auditer régulièrement</h3>
+      <pre><code><span class="cm"># Vérifier les packages obsolètes</span>
+npm outdated
+
+<span class="cm"># Mettre à jour de façon contrôlée</span>
+npm update
+
+<span class="cm"># Outil de mise à jour interactive</span>
+npx npm-check-updates -i</code></pre>
+
+      <h3>Vérifier avant d'installer</h3>
+      <pre><code><span class="cm"># Examiner le package avant installation</span>
+npm pack &lt;package&gt; --dry-run
+
+<span class="cm"># Voir ce qui sera exécuté à l'installation</span>
+npm install --ignore-scripts  <span class="cm">← désactive les postinstall</span></code></pre>
+
+      <div class="info">Utilisez <strong>Socket Security</strong> (socket.dev) ou <strong>Snyk</strong> pour détecter automatiquement les packages suspects avant qu'ils n'entrent dans votre projet.</div>
+    </div>
+
+    <div class="section" id="ci">
+      <h2>Intégration CI/CD</h2>
+      <p>Automatisez les audits dans votre pipeline pour détecter les nouvelles vulnérabilités à chaque commit :</p>
+
+      <pre><code><span class="cm"># GitHub Actions — workflow de sécurité</span>
+name: Security Audit
+on: [push, pull_request]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      <span class="cm"># Échoue si vulnérabilité High ou Critical détectée</span></code></pre>
+
+      <h3>Outils complémentaires</h3>
+      <table>
+        <thead><tr><th>Outil</th><th>Type</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td>Dependabot</td><td>GitHub natif</td><td>PRs automatiques de mise à jour</td></tr>
+          <tr><td>Renovate Bot</td><td>Open source</td><td>Gestion avancée des mises à jour</td></tr>
+          <tr><td>Snyk</td><td>SaaS</td><td>Audit continu + fix automatique</td></tr>
+          <tr><td>OWASP Dependency-Check</td><td>Open source</td><td>Audit pour Java, .NET, JS</td></tr>
+        </tbody>
+      </table>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-sec">✏️ Exercices F05</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔨 Audit Simulator</a>
+        <a href="../quiz/quiz.html?module=F05" class="btn">📝 QCM F05</a>
+        <a href="../quiz/index.html" class="btn">🏆 QCM Final</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">F05 — npm Audit & Supply Chain · Sécurité Frontend S05</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

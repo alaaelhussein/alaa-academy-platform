@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T06 — Configuration & Modules · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T06 — Configuration &amp; Modules</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>⚙️ tsconfig.json essentiel</h2>
+    <pre class="code-block">{
+  <span class="st">"compilerOptions"</span>: {
+    <span class="cm">// Cible de compilation</span>
+    <span class="st">"target"</span>: <span class="st">"ES2022"</span>,       <span class="cm">// version JS générée</span>
+    <span class="st">"module"</span>: <span class="st">"ESNext"</span>,       <span class="cm">// système de modules</span>
+    <span class="st">"moduleResolution"</span>: <span class="st">"bundler"</span>, <span class="cm">// résolution modules</span>
+    <span class="st">"lib"</span>: [<span class="st">"ES2022"</span>, <span class="st">"DOM"</span>],  <span class="cm">// bibliothèques disponibles</span>
+
+    <span class="cm">// Strictness (TOUJOURS activer en production)</span>
+    <span class="st">"strict"</span>: <span class="kw">true</span>,           <span class="cm">// active tout le strict mode</span>
+    <span class="st">"noUncheckedIndexedAccess"</span>: <span class="kw">true</span>, <span class="cm">// arr[i] peut être undefined</span>
+    <span class="st">"exactOptionalPropertyTypes"</span>: <span class="kw">true</span>,
+
+    <span class="cm">// Output</span>
+    <span class="st">"outDir"</span>: <span class="st">"./dist"</span>,
+    <span class="st">"rootDir"</span>: <span class="st">"./src"</span>,
+    <span class="st">"declaration"</span>: <span class="kw">true</span>,     <span class="cm">// génère les .d.ts</span>
+    <span class="st">"sourceMap"</span>: <span class="kw">true</span>,
+
+    <span class="cm">// Paths alias</span>
+    <span class="st">"baseUrl"</span>: <span class="st">"."</span>,
+    <span class="st">"paths"</span>: {
+      <span class="st">"@/*"</span>: [<span class="st">"./src/*"</span>],
+      <span class="st">"@types/*"</span>: [<span class="st">"./src/types/*"</span>]
+    }
+  },
+  <span class="st">"include"</span>: [<span class="st">"src"</span>],
+  <span class="st">"exclude"</span>: [<span class="st">"node_modules"</span>, <span class="st">"dist"</span>]
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔒 Strict mode — ce qu'il active</h2>
+    <table class="ts-table">
+      <thead><tr><th>Option</th><th>Effet</th></tr></thead>
+      <tbody>
+        <tr><td><code>strictNullChecks</code></td><td><code>null</code>/<code>undefined</code> ne sont plus assignables à d'autres types</td></tr>
+        <tr><td><code>strictFunctionTypes</code></td><td>Vérification contravariante des paramètres de fonctions</td></tr>
+        <tr><td><code>strictPropertyInitialization</code></td><td>Chaque propriété de classe doit être initialisée</td></tr>
+        <tr><td><code>noImplicitAny</code></td><td>Interdit les <code>any</code> implicites — doit être annoté</td></tr>
+        <tr><td><code>noImplicitThis</code></td><td>Interdit <code>this</code> implicitement typé <code>any</code></td></tr>
+        <tr><td><code>alwaysStrict</code></td><td>Ajoute <code>"use strict"</code> dans les fichiers générés</td></tr>
+      </tbody>
+    </table>
+    <div class="tip"><strong>Règle d'or :</strong> activez <code>"strict": true</code> dès le début du projet. Activer strict sur un projet existant = douloureux. Partir strict = propre.</div>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📦 Modules ES6 avec TypeScript</h2>
+    <pre class="code-block"><span class="cm">// types.ts — fichier de types</span>
+<span class="kw">export interface</span> <span class="ts-type">User</span> {
+  id: <span class="ts-type">number</span>;
+  name: <span class="ts-type">string</span>;
+}
+<span class="kw">export type</span> <span class="ts-type">UserId</span> = <span class="ts-type">User</span>[<span class="st">"id"</span>];
+
+<span class="cm">// utils.ts</span>
+<span class="kw">import type</span> { <span class="ts-type">User</span> } <span class="kw">from</span> <span class="st">"./types"</span>; <span class="cm">// import de type (effacé à la compile)</span>
+<span class="kw">export function</span> <span class="fn">formatUser</span>(u: <span class="ts-type">User</span>): <span class="ts-type">string</span> {
+  <span class="kw">return</span> <span class="st">`[${u.id}] ${u.name}`</span>;
+}
+
+<span class="cm">// index.ts</span>
+<span class="kw">import</span> { <span class="fn">formatUser</span> } <span class="kw">from</span> <span class="st">"./utils"</span>;
+<span class="kw">import type</span> { <span class="ts-type">User</span> } <span class="kw">from</span> <span class="st">"./types"</span>;</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📄 Fichiers de déclaration .d.ts</h2>
+    <pre class="code-block"><span class="cm">// Typer une librairie JS sans types</span>
+<span class="cm">// src/types/legacy-lib.d.ts</span>
+<span class="kw">declare module</span> <span class="st">"legacy-lib"</span> {
+  <span class="kw">export function</span> <span class="fn">doSomething</span>(val: <span class="ts-type">string</span>): <span class="ts-type">number</span>;
+  <span class="kw">export const</span> VERSION: <span class="ts-type">string</span>;
+}
+
+<span class="cm">// Augmenter un module existant</span>
+<span class="kw">declare module</span> <span class="st">"express"</span> {
+  <span class="kw">interface</span> <span class="ts-type">Request</span> {
+    user?: { id: <span class="ts-type">number</span>; role: <span class="ts-type">string</span> };
+  }
+}
+
+<span class="cm">// Déclarer des variables globales</span>
+<span class="kw">declare</span> <span class="kw">const</span> __APP_VERSION__: <span class="ts-type">string</span>;
+<span class="kw">declare</span> <span class="kw">function</span> <span class="fn">fetch</span>(url: <span class="ts-type">string</span>): <span class="ts-type">Promise</span>&lt;<span class="ts-type">Response</span>&gt;;</pre>
+    <div class="info">Les types officiels sont dans <code>@types/nom-du-paquet</code> sur npm. Ex : <code>npm install -D @types/node @types/express</code></div>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔍 ESLint + TypeScript</h2>
+    <pre class="code-block"><span class="cm"># Installation</span>
+npm install -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin
+
+<span class="cm">// .eslintrc.json</span>
+{
+  <span class="st">"parser"</span>: <span class="st">"@typescript-eslint/parser"</span>,
+  <span class="st">"plugins"</span>: [<span class="st">"@typescript-eslint"</span>],
+  <span class="st">"extends"</span>: [
+    <span class="st">"eslint:recommended"</span>,
+    <span class="st">"plugin:@typescript-eslint/recommended"</span>,
+    <span class="st">"plugin:@typescript-eslint/recommended-type-checked"</span>
+  ],
+  <span class="st">"parserOptions"</span>: { <span class="st">"project"</span>: <span class="st">"./tsconfig.json"</span> },
+  <span class="st">"rules"</span>: {
+    <span class="st">"@typescript-eslint/no-explicit-any"</span>: <span class="st">"error"</span>,
+    <span class="st">"@typescript-eslint/explicit-function-return-type"</span>: <span class="st">"warn"</span>
+  }
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📁 Structure de projet recommandée</h2>
+    <pre class="code-block">mon-projet/
+├── src/
+│   ├── types/           <span class="cm"># interfaces et types partagés</span>
+│   │   ├── index.ts
+│   │   └── api.ts
+│   ├── utils/           <span class="cm"># fonctions utilitaires</span>
+│   ├── services/        <span class="cm"># logique métier</span>
+│   └── index.ts         <span class="cm"># point d'entrée</span>
+├── dist/                <span class="cm"># fichiers compilés (gitignored)</span>
+├── tsconfig.json
+├── .eslintrc.json
+└── package.json</pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T06</a>
+    <a href="../quiz/quiz.html?module=T06" class="btn btn-sec">🎯 QCM T06</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../07-typescript-react/cours.html" class="btn btn-ts">T07 — TS + React →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T06 — Configuration &amp; Modules · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

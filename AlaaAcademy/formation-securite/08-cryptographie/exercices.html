@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Exercices S08 — Cryptographie | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S08 — Exercices Cryptographie</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Exercices S08</div>
+    <a href="#ex1" class="nav-link">E01 — bcrypt vs MD5</a>
+    <a href="#ex2" class="nav-link">E02 — Sel cryptographique</a>
+    <a href="#ex3" class="nav-link">E03 — Rainbow tables</a>
+    <a href="#ex4" class="nav-link">E04 — Hash vs Chiffrement</a>
+    <a href="#ex5" class="nav-link">E05 — TLS version</a>
+    <a href="#ex6" class="nav-link">E06 — AES-GCM</a>
+    <a href="#ex7" class="nav-link">E07 — Secrets hardcodés</a>
+    <a href="#ex8" class="nav-link">E08 — OWASP A02</a>
+    <a href="#ex9" class="nav-link">E09 — Heartbleed</a>
+    <a href="#ex10" class="nav-link">E10 — Math.random()</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">← Cours S08</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:1rem">EXERCICES S08 — CRYPTOGRAPHIE</div>
+    <h1 style="margin-bottom:1.5rem">10 exercices sur la cryptographie</h1>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-num">E01</div>
+      <div class="exo-title">bcrypt vs MD5</div>
+      <p>Pourquoi bcrypt est-il préférable à MD5 pour stocker des mots de passe ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex1" value="0"> A. bcrypt produit un hash plus long que MD5</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="1"> B. bcrypt est intentionnellement lent (work factor) et inclut un sel automatique</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="2"> C. bcrypt chiffre en plus le résultat</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="3"> D. MD5 ne supporte pas les caractères spéciaux</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex1',1,'bcrypt est conçu pour être lent (work factor ajustable). Un GPU calcule ~10 milliards MD5/s mais seulement ~200 bcrypt/s (cost=12). De plus, bcrypt intègre automatiquement un sel aléatoire → protège contre les rainbow tables.')">Valider</button>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-num">E02</div>
+      <div class="exo-title">Sel cryptographique</div>
+      <p>Quel est le rôle du sel (salt) dans le hachage de mots de passe ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex2" value="0"> A. Chiffrer le hash pour le rendre illisible</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="1"> B. Rendre chaque hash unique même pour des mots de passe identiques</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="2"> C. Accélérer le calcul du hash</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="3"> D. Compresser le hash en Base64</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex2',1,'Le sel est une valeur aléatoire ajoutée au mot de passe avant hachage. Deux utilisateurs avec "password123" auront des hash différents. Cela invalide les rainbow tables et empêche de casser plusieurs hash simultanément.')">Valider</button>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-num">E03</div>
+      <div class="exo-title">Rainbow Tables</div>
+      <p>Une rainbow table est :</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex3" value="0"> A. Un tableau de hash bcrypt précalculés pour les 1000 mots de passe les plus courants</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="1"> B. Une base de données précalculée de correspondances password → hash</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="2"> C. Un tableau de clés AES aléatoires</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="3"> D. Un fichier JSON contenant des configurations de sécurité colorées</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex3',1,'Une rainbow table précalcule des millions de paires mdp→hash(md5). Pour casser un hash : chercher dans la table → O(1). Efficace contre MD5/SHA1 sans sel. Le sel rend les rainbow tables inutiles car il faudrait une table par sel différent.')">Valider</button>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-num">E04</div>
+      <div class="exo-title">Hash vs Chiffrement</div>
+      <p>Pour stocker un numéro de carte bancaire que l'on doit pouvoir afficher (partiellement) plus tard, quelle approche est correcte ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex4" value="0"> A. bcrypt — haché une seule fois</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="1"> B. AES-256-GCM — chiffrement symétrique réversible</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="2"> C. SHA-256 — hash rapide</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="3"> D. Base64 — encodage standard</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex4',1,'Le chiffrement (AES) est nécessaire quand on doit lire la valeur originale. Le hachage (bcrypt) est à sens unique — impossible de retrouver l\'original. Base64 est un encodage, pas du chiffrement.')">Valider</button>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-num">E05</div>
+      <div class="exo-title">TLS Version</div>
+      <p>Un serveur supporte TLS 1.0, 1.1, 1.2 et 1.3. Que doit-on faire ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex5" value="0"> A. Garder toutes les versions pour la compatibilité maximale</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="1"> B. Désactiver TLS 1.0 et 1.1, conserver TLS 1.2 et 1.3</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="2"> C. Désactiver TLS 1.3 car il est trop récent</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="3"> D. TLS 1.0 suffit pour les données non critiques</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex5',1,'TLS 1.0 (BEAST 2011) et 1.1 sont dépréciés par l\'IETF depuis 2021. TLS 1.2 est acceptable avec les bons cipher suites. TLS 1.3 est le plus sécurisé : supprime les ciphers faibles, 0-RTT, perfect forward secrecy systématique.')">Valider</button>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-num">E06</div>
+      <div class="exo-title">AES-GCM — Authentification</div>
+      <p>Pourquoi AES-256-GCM est préféré à AES-256-CBC ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex6" value="0"> A. GCM est plus rapide que CBC</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="1"> B. GCM fournit un chiffrement authentifié — détecte toute modification du ciphertext</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="2"> C. GCM utilise des clés plus longues que CBC</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="3"> D. CBC n'est pas disponible en Node.js</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex6',1,'GCM (Galois/Counter Mode) = AEAD (Authenticated Encryption with Associated Data). Il génère un authentication tag — si le ciphertext est modifié, le déchiffrement échoue. CBC seul ne protège pas l\'intégrité (vulnérable aux padding oracle attacks).')">Valider</button>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-num">E07</div>
+      <div class="exo-title">Secrets hardcodés</div>
+      <p>Un développeur commet <code>const JWT_SECRET = 'abc123'</code> dans le code. Quelle est la conséquence principale ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex7" value="0"> A. Aucune — les JWT sont chiffrés de toute façon</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="1"> B. Quiconque accède au repo peut forger des JWT valides avec n'importe quel payload</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="2"> C. La compilation échoue en production</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="3"> D. Le secret est haché automatiquement par Node.js</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex7',1,'Avec le JWT_SECRET exposé, n\'importe qui peut signer un JWT avec { userId: 1, role: \"admin\" } et l\'envoyer au serveur. Le serveur le validera comme légitime. Pire encore : le secret reste dans l\'historique git même après suppression.')">Valider</button>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-num">E08</div>
+      <div class="exo-title">OWASP A02</div>
+      <p>A02 Cryptographic Failures 2021 s'appelait comment en 2017 ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex8" value="0"> A. A03 — Injection</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="1"> B. A03 — Sensitive Data Exposure</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="2"> C. A05 — Broken Access Control</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="3"> D. A06 — Vulnerable Components</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex8',1,'En 2017, c\'était "A03 — Sensitive Data Exposure" (focus sur les données exposées). En 2021, renommé "A02 — Cryptographic Failures" pour mettre l\'accent sur la cause racine : une mauvaise cryptographie est à l\'origine de l\'exposition des données.')">Valider</button>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-num">E09</div>
+      <div class="exo-title">Heartbleed</div>
+      <p>CVE-2014-0160 (Heartbleed) est souvent cité comme exemple de A02. Que permettait-il ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex9" value="0"> A. Déchiffrer tous les trafics TLS passés et futurs</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="1"> B. Lire jusqu'à 64KB de mémoire serveur (clés TLS, mots de passe, sessions)</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="2"> C. Injecter du code dans les certificats SSL</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="3"> D. Désactiver TLS sur tous les serveurs OpenSSL</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex9',1,'Heartbleed : bug dans l\'extension TLS Heartbeat d\'OpenSSL. Un attaquant envoyait une requête heartbeat avec une fausse taille → le serveur retournait 64KB de mémoire incluant potentiellement les clés privées SSL, mots de passe, cookies de session.')">Valider</button>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-num">E10</div>
+      <div class="exo-title">Math.random() cryptographique ?</div>
+      <p>Pourquoi ne pas utiliser <code>Math.random()</code> pour générer des tokens de session ou des identifiants sensibles ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex10" value="0"> A. Math.random() est trop lent pour les applications web</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="1"> B. Math.random() n'est pas cryptographiquement sûr — sa sortie peut être prédite</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="2"> C. Math.random() ne génère que des nombres entre 0 et 1</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="3"> D. Math.random() ne fonctionne pas côté serveur</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex10',1,'Math.random() est un PRNG (Pseudo-Random Number Generator) — sa séquence est déterministe si l\'état interne est connu. Pour les tokens de sécurité, utiliser crypto.randomBytes(32) (Node.js) ou window.crypto.getRandomValues() (navigateur) — cryptographiquement sûrs.')">Valider</button>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="cours.html" class="btn btn-sec">← Cours S08</a>
+      <a href="mini-projet/index.html" class="btn btn-primary">🔐 Password Hasher</a>
+      <a href="../quiz/quiz.html?module=S08" class="btn btn-blue">📝 QCM S08</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S08 — Exercices Cryptographie</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js" defer></script>
+</body>
+</html>

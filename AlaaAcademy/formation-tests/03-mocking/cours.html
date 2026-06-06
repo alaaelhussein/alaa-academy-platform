@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TE03 — Mocking & Test Doubles | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .double-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+    .double-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 0.8rem 1rem;
+    }
+    .double-name { font-weight: 800; font-size: 0.82rem; color: var(--purple); margin-bottom: 0.3rem; }
+    .double-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+    .api-badge {
+      display: inline-block; font-family: 'Consolas', monospace; font-size: 0.72rem;
+      background: rgba(110,159,24,0.12); border: 1px solid rgba(110,159,24,0.25);
+      color: var(--tests-lite); padding: 0.1rem 0.5rem; border-radius: 4px; margin: 0.1rem;
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE03 — Mocking &amp; Test Doubles</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal" id="s1">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.5rem">MODULE TE03</div>
+    <h1 style="font-size:1.55rem;font-weight:800;color:var(--text);margin-bottom:0.5rem">Mocking &amp; Test Doubles</h1>
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1.8rem">Maîtriser l'isolation des tests avec vi.fn(), vi.mock(), vi.spyOn() et MSW — rendre les tests rapides, déterministes et indépendants.</p>
+
+    <h2>1. Les doubles de test</h2>
+    <p>Un <strong>test double</strong> remplace une dépendance réelle (API, BDD, module tiers) par un substitut contrôlable. Le terme vient du cinéma : comme une doublure remplace un acteur dans les scènes dangereuses, un test double remplace une dépendance dans les tests.</p>
+
+    <div class="double-grid">
+      <div class="double-card">
+        <div class="double-name">Stub</div>
+        <div class="double-desc">Remplace une fonction et retourne une valeur fixe. Pas de vérification des appels. Utilisé pour contrôler les entrées d'une unité.</div>
+      </div>
+      <div class="double-card">
+        <div class="double-name">Spy</div>
+        <div class="double-desc">Enregistre les appels (arguments, nombre, valeur de retour) sur une fonction existante. Peut garder l'implémentation originale.</div>
+      </div>
+      <div class="double-card">
+        <div class="double-name">Mock</div>
+        <div class="double-desc">Combine stub + spy. Remplace une fonction ET vérifie que les appels ont eu lieu comme prévu. C'est ce que crée vi.fn().</div>
+      </div>
+      <div class="double-card">
+        <div class="double-name">Fake</div>
+        <div class="double-desc">Implémentation simplifiée mais fonctionnelle (ex: base de données en mémoire). Différente du mock — elle a une vraie logique interne.</div>
+      </div>
+    </div>
+
+    <div class="info">
+      <strong>Convention :</strong> dans l'écosystème Vitest/Jest, "mock" désigne souvent tout double de test. En pratique, <code>vi.fn()</code> crée techniquement un spy-mock (enregistre + peut simuler).
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal" id="s2">
+    <h2>2. vi.fn() — fonctions mock</h2>
+    <p><code>vi.fn()</code> crée une fonction factice qui enregistre tous ses appels. Elle ne fait rien par défaut, mais on peut lui configurer un comportement.</p>
+
+    <h3>Création et assertions de base</h3>
+    <pre class="code-block"><span class="kw">import</span> { vi, describe, it, expect, beforeEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="kw">const</span> mockFn = vi.<span class="fn">fn</span>();
+
+<span class="cm">// Appels et assertions</span>
+mockFn(<span class="nm">42</span>, <span class="st">'hello'</span>);
+<span class="fn">expect</span>(mockFn).<span class="fn">toHaveBeenCalled</span>();                  <span class="cm">// a été appelée</span>
+<span class="fn">expect</span>(mockFn).<span class="fn">toHaveBeenCalledTimes</span>(<span class="nm">1</span>);             <span class="cm">// exactement 1 fois</span>
+<span class="fn">expect</span>(mockFn).<span class="fn">toHaveBeenCalledWith</span>(<span class="nm">42</span>, <span class="st">'hello'</span>);    <span class="cm">// avec ces arguments</span>
+<span class="fn">expect</span>(mockFn).<span class="fn">toHaveBeenLastCalledWith</span>(<span class="nm">42</span>, <span class="st">'hello'</span>); <span class="cm">// dernier appel</span>
+
+<span class="cm">// Inspecter les appels manuellement</span>
+console.<span class="fn">log</span>(mockFn.mock.calls);   <span class="cm">// [[42, 'hello']]</span>
+console.<span class="fn">log</span>(mockFn.mock.results); <span class="cm">// [{type:'return', value:undefined}]</span></pre>
+
+    <h3>Configurer le comportement</h3>
+    <pre class="code-block"><span class="cm">// Retour fixe</span>
+<span class="kw">const</span> mock = vi.<span class="fn">fn</span>().<span class="fn">mockReturnValue</span>(<span class="nm">42</span>);
+<span class="fn">expect</span>(<span class="fn">mock</span>()).<span class="fn">toBe</span>(<span class="nm">42</span>);    <span class="cm">// → 42</span>
+<span class="fn">expect</span>(<span class="fn">mock</span>()).<span class="fn">toBe</span>(<span class="nm">42</span>);    <span class="cm">// → 42 (toujours)</span>
+
+<span class="cm">// Retour variable selon l'appel</span>
+<span class="kw">const</span> seq = vi.<span class="fn">fn</span>()
+  .<span class="fn">mockReturnValueOnce</span>(<span class="st">'first'</span>)
+  .<span class="fn">mockReturnValueOnce</span>(<span class="st">'second'</span>)
+  .<span class="fn">mockReturnValue</span>(<span class="st">'default'</span>);
+<span class="fn">expect</span>(<span class="fn">seq</span>()).<span class="fn">toBe</span>(<span class="st">'first'</span>);    <span class="cm">// 1er appel</span>
+<span class="fn">expect</span>(<span class="fn">seq</span>()).<span class="fn">toBe</span>(<span class="st">'second'</span>);   <span class="cm">// 2ème appel</span>
+<span class="fn">expect</span>(<span class="fn">seq</span>()).<span class="fn">toBe</span>(<span class="st">'default'</span>);  <span class="cm">// appels suivants</span>
+
+<span class="cm">// Implémentation personnalisée</span>
+<span class="kw">const</span> double = vi.<span class="fn">fn</span>((x) =&gt; x * <span class="nm">2</span>);
+<span class="fn">expect</span>(<span class="fn">double</span>(<span class="nm">5</span>)).<span class="fn">toBe</span>(<span class="nm">10</span>);
+
+<span class="cm">// Pour les Promises async</span>
+<span class="kw">const</span> fetchUser = vi.<span class="fn">fn</span>().<span class="fn">mockResolvedValue</span>({ id: <span class="nm">1</span>, name: <span class="st">'Alice'</span> });
+<span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">fetchUser</span>();  <span class="cm">// → { id: 1, name: 'Alice' }</span>
+
+<span class="kw">const</span> failFetch = vi.<span class="fn">fn</span>().<span class="fn">mockRejectedValue</span>(<span class="kw">new</span> <span class="ty">Error</span>(<span class="st">'Network error'</span>));
+<span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">failFetch</span>()).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="st">'Network error'</span>);</pre>
+
+    <div class="tip">
+      <strong>Réinitialiser entre les tests :</strong> appelez <code>mockFn.mockReset()</code> (efface appels + configuration) ou <code>mockFn.mockClear()</code> (efface seulement les appels enregistrés) dans <code>beforeEach</code>.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal" id="s3">
+    <h2>3. vi.mock() — mocker des modules</h2>
+    <p><code>vi.mock()</code> remplace un module entier par une version mockée. Vitest hisse automatiquement les appels <code>vi.mock()</code> en haut du fichier de test (hoisting), avant les imports.</p>
+
+    <h3>Exemple complet — mocker un module utilitaire</h3>
+    <pre class="code-block"><span class="cm">// src/services/emailService.ts</span>
+<span class="kw">export async function</span> <span class="fn">sendEmail</span>(to: <span class="ty">string</span>, subject: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt; {
+  <span class="cm">// Vraie implémentation qui appelle une API externe</span>
+  <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">'https://api.email.com/send'</span>, { <span class="cm">/* ... */</span> });
+}
+
+<span class="cm">// src/services/userService.ts</span>
+<span class="kw">import</span> { sendEmail } <span class="kw">from</span> <span class="st">'./emailService'</span>;
+
+<span class="kw">export async function</span> <span class="fn">registerUser</span>(email: <span class="ty">string</span>) {
+  <span class="kw">const</span> user = { id: <span class="fn">generateId</span>(), email };
+  <span class="kw">await</span> <span class="fn">sendEmail</span>(email, <span class="st">'Bienvenue !'</span>);
+  <span class="kw">return</span> user;
+}
+
+<span class="cm">// src/services/userService.test.ts</span>
+<span class="kw">import</span> { vi, describe, it, expect, beforeEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { registerUser } <span class="kw">from</span> <span class="st">'./userService'</span>;
+<span class="kw">import</span> { sendEmail } <span class="kw">from</span> <span class="st">'./emailService'</span>;
+
+<span class="cm">// vi.mock() est automatiquement hissé en haut du fichier</span>
+vi.<span class="fn">mock</span>(<span class="st">'./emailService'</span>);
+
+<span class="fn">describe</span>(<span class="st">'registerUser'</span>, () =&gt; {
+  <span class="fn">beforeEach</span>(() =&gt; {
+    vi.<span class="fn">clearAllMocks</span>();
+  });
+
+  <span class="fn">it</span>(<span class="st">'envoie un email de bienvenue après inscription'</span>, <span class="kw">async</span> () =&gt; {
+    <span class="cm">// sendEmail est maintenant un vi.fn() automatique</span>
+    vi.<span class="fn">mocked</span>(sendEmail).<span class="fn">mockResolvedValue</span>(<span class="kw">undefined</span>);
+
+    <span class="kw">await</span> <span class="fn">registerUser</span>(<span class="st">'alice@test.com'</span>);
+
+    <span class="fn">expect</span>(sendEmail).<span class="fn">toHaveBeenCalledOnce</span>();
+    <span class="fn">expect</span>(sendEmail).<span class="fn">toHaveBeenCalledWith</span>(<span class="st">'alice@test.com'</span>, <span class="st">'Bienvenue !'</span>);
+  });
+
+  <span class="fn">it</span>(<span class="st">'retourne un utilisateur avec un id'</span>, <span class="kw">async</span> () =&gt; {
+    vi.<span class="fn">mocked</span>(sendEmail).<span class="fn">mockResolvedValue</span>(<span class="kw">undefined</span>);
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">registerUser</span>(<span class="st">'bob@test.com'</span>);
+    <span class="fn">expect</span>(user.id).<span class="fn">toBeDefined</span>();
+    <span class="fn">expect</span>(user.email).<span class="fn">toBe</span>(<span class="st">'bob@test.com'</span>);
+  });
+});</pre>
+
+    <h3>Mocker avec une factory</h3>
+    <pre class="code-block"><span class="cm">// Mock partiel — ne remplacer que certaines exports</span>
+vi.<span class="fn">mock</span>(<span class="st">'./emailService'</span>, () =&gt; ({
+  sendEmail: vi.<span class="fn">fn</span>().<span class="fn">mockResolvedValue</span>(<span class="kw">undefined</span>),
+  <span class="cm">// d'autres exports du module restent mockées automatiquement</span>
+}));
+
+<span class="cm">// Mock d'un module externe (ex: uuid)</span>
+vi.<span class="fn">mock</span>(<span class="st">'uuid'</span>, () =&gt; ({
+  v4: vi.<span class="fn">fn</span>().<span class="fn">mockReturnValue</span>(<span class="st">'test-uuid-1234'</span>),
+}));</pre>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal" id="s4">
+    <h2>4. vi.spyOn() — espionner les méthodes</h2>
+    <p><code>vi.spyOn()</code> enregistre les appels sur une méthode existante <strong>sans remplacer son implémentation</strong> par défaut. C'est utile pour vérifier qu'une méthode est appelée sans changer son comportement.</p>
+
+    <pre class="code-block"><span class="kw">import</span> { vi, describe, it, expect, afterEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="kw">const</span> userService = {
+  <span class="fn">getUser</span>(id: <span class="ty">number</span>) {
+    <span class="kw">return</span> { id, name: <span class="st">'Alice'</span>, role: <span class="st">'admin'</span> };
+  }
+};
+
+<span class="fn">describe</span>(<span class="st">'spyOn example'</span>, () =&gt; {
+  <span class="fn">afterEach</span>(() =&gt; {
+    vi.<span class="fn">restoreAllMocks</span>(); <span class="cm">// restaure l'implémentation originale</span>
+  });
+
+  <span class="fn">it</span>(<span class="st">'appelle getUser avec le bon id'</span>, () =&gt; {
+    <span class="kw">const</span> spy = vi.<span class="fn">spyOn</span>(userService, <span class="st">'getUser'</span>);
+
+    userService.<span class="fn">getUser</span>(<span class="nm">42</span>);
+
+    <span class="fn">expect</span>(spy).<span class="fn">toHaveBeenCalledWith</span>(<span class="nm">42</span>);
+    <span class="cm">// L'implémentation réelle est toujours appelée !</span>
+  });
+
+  <span class="fn">it</span>(<span class="st">'peut remplacer l\'implémentation temporairement'</span>, () =&gt; {
+    vi.<span class="fn">spyOn</span>(userService, <span class="st">'getUser'</span>).<span class="fn">mockReturnValue</span>({ id: <span class="nm">1</span>, name: <span class="st">'Mock User'</span>, role: <span class="st">'user'</span> });
+
+    <span class="kw">const</span> result = userService.<span class="fn">getUser</span>(<span class="nm">99</span>);
+    <span class="fn">expect</span>(result.name).<span class="fn">toBe</span>(<span class="st">'Mock User'</span>);
+    <span class="cm">// Après afterEach → vi.restoreAllMocks() : implémentation restaurée</span>
+  });
+});
+
+<span class="cm">// Spy sur des méthodes natives</span>
+<span class="kw">const</span> consoleSpy = vi.<span class="fn">spyOn</span>(console, <span class="st">'log'</span>).<span class="fn">mockImplementation</span>(() =&gt; {});
+myFunction(); <span class="cm">// appelle console.log en interne</span>
+<span class="fn">expect</span>(consoleSpy).<span class="fn">toHaveBeenCalledWith</span>(<span class="st">'expected message'</span>);</pre>
+
+    <table class="ts-table">
+      <thead><tr><th>API</th><th>Crée de zéro</th><th>Garde l'impl.</th><th>Usages</th></tr></thead>
+      <tbody>
+        <tr><td><code>vi.fn()</code></td><td>✅</td><td>❌</td><td>Nouvelles fonctions, callbacks</td></tr>
+        <tr><td><code>vi.spyOn()</code></td><td>❌</td><td>✅ par défaut</td><td>Méthodes existantes à surveiller</td></tr>
+        <tr><td><code>vi.mock()</code></td><td>—</td><td>❌</td><td>Remplacement de modules entiers</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal" id="s5">
+    <h2>5. Mocking asynchrone et timers</h2>
+
+    <h3>Mocker les Promises</h3>
+    <pre class="code-block"><span class="cm">// mockResolvedValue — promesse qui réussit</span>
+<span class="kw">const</span> mockFetch = vi.<span class="fn">fn</span>()
+  .<span class="fn">mockResolvedValueOnce</span>({ status: <span class="nm">200</span>, data: [{ id: <span class="nm">1</span> }] })
+  .<span class="fn">mockResolvedValueOnce</span>({ status: <span class="nm">200</span>, data: [] })
+  .<span class="fn">mockRejectedValueOnce</span>(<span class="kw">new</span> <span class="ty">Error</span>(<span class="st">'Network error'</span>));
+
+<span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">mockFetch</span>()).<span class="fn">resolves</span>.<span class="fn">toMatchObject</span>({ status: <span class="nm">200</span> });
+<span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">mockFetch</span>()).<span class="fn">resolves</span>.<span class="fn">toMatchObject</span>({ data: [] });
+<span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">mockFetch</span>()).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="st">'Network error'</span>);</pre>
+
+    <h3>Fake Timers</h3>
+    <pre class="code-block"><span class="kw">import</span> { vi, it, expect, beforeEach, afterEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="fn">beforeEach</span>(() =&gt; vi.<span class="fn">useFakeTimers</span>());
+<span class="fn">afterEach</span>(() =&gt; vi.<span class="fn">useRealTimers</span>());
+
+<span class="fn">it</span>(<span class="st">'débounce attend 300ms avant d\'exécuter'</span>, () =&gt; {
+  <span class="kw">const</span> callback = vi.<span class="fn">fn</span>();
+  <span class="kw">const</span> debounced = <span class="fn">debounce</span>(callback, <span class="nm">300</span>);
+
+  <span class="fn">debounced</span>(); <span class="fn">debounced</span>(); <span class="fn">debounced</span>();
+
+  <span class="fn">expect</span>(callback).<span class="fn">not</span>.<span class="fn">toHaveBeenCalled</span>(); <span class="cm">// pas encore</span>
+
+  vi.<span class="fn">advanceTimersByTime</span>(<span class="nm">300</span>); <span class="cm">// simuler 300ms</span>
+
+  <span class="fn">expect</span>(callback).<span class="fn">toHaveBeenCalledTimes</span>(<span class="nm">1</span>); <span class="cm">// appelé une fois</span>
+});
+
+<span class="fn">it</span>(<span class="st">'Date.now() peut être fixée'</span>, () =&gt; {
+  vi.<span class="fn">setSystemTime</span>(<span class="kw">new</span> <span class="ty">Date</span>(<span class="st">'2024-01-15T10:00:00Z'</span>));
+  <span class="fn">expect</span>(<span class="kw">new</span> <span class="ty">Date</span>().<span class="fn">getFullYear</span>()).<span class="fn">toBe</span>(<span class="nm">2024</span>);
+});</pre>
+  </div>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <div class="cours-section reveal" id="s6">
+    <h2>6. MSW — Mock Service Worker</h2>
+    <p><strong>MSW</strong> est une bibliothèque qui intercepte les requêtes HTTP au niveau du Service Worker (navigateur) ou du processus Node. Contrairement à mocker <code>fetch</code> directement, MSW intercepte à la couche réseau — les tests utilisent la vraie stack HTTP du code.</p>
+
+    <h3>Architecture MSW</h3>
+    <pre class="code-block"><span class="cm">// src/mocks/handlers.ts — définir les routes interceptées</span>
+<span class="kw">import</span> { http, HttpResponse } <span class="kw">from</span> <span class="st">'msw'</span>;
+
+<span class="kw">export const</span> handlers = [
+  <span class="cm">// GET /api/users → retourne une liste mockée</span>
+  http.<span class="fn">get</span>(<span class="st">'/api/users'</span>, () =&gt; {
+    <span class="kw">return</span> HttpResponse.<span class="fn">json</span>([
+      { id: <span class="nm">1</span>, name: <span class="st">'Alice'</span>, email: <span class="st">'alice@test.com'</span> },
+      { id: <span class="nm">2</span>, name: <span class="st">'Bob'</span>,   email: <span class="st">'bob@test.com'</span> },
+    ]);
+  }),
+
+  <span class="cm">// POST /api/users → création</span>
+  http.<span class="fn">post</span>(<span class="st">'/api/users'</span>, <span class="kw">async</span> ({ request }) =&gt; {
+    <span class="kw">const</span> body = <span class="kw">await</span> request.<span class="fn">json</span>();
+    <span class="kw">return</span> HttpResponse.<span class="fn">json</span>({ id: <span class="nm">3</span>, ...body }, { status: <span class="nm">201</span> });
+  }),
+
+  <span class="cm">// Simuler une erreur serveur</span>
+  http.<span class="fn">get</span>(<span class="st">'/api/broken'</span>, () =&gt; {
+    <span class="kw">return</span> <span class="kw">new</span> HttpResponse(<span class="kw">null</span>, { status: <span class="nm">500</span> });
+  }),
+];
+
+<span class="cm">// src/mocks/server.ts — serveur pour les tests Node/Vitest</span>
+<span class="kw">import</span> { setupServer } <span class="kw">from</span> <span class="st">'msw/node'</span>;
+<span class="kw">export const</span> server = <span class="fn">setupServer</span>(...handlers);</pre>
+
+    <h3>Intégration dans Vitest</h3>
+    <pre class="code-block"><span class="cm">// src/test/setup.ts</span>
+<span class="kw">import</span> { server } <span class="kw">from</span> <span class="st">'./mocks/server'</span>;
+
+<span class="fn">beforeAll</span>(() =&gt; server.<span class="fn">listen</span>({ onUnhandledRequest: <span class="st">'error'</span> }));
+<span class="fn">afterEach</span>(() =&gt; server.<span class="fn">resetHandlers</span>());   <span class="cm">// réinitialiser entre tests</span>
+<span class="fn">afterAll</span>(() =&gt; server.<span class="fn">close</span>());
+
+<span class="cm">// Dans un test — override ponctuel d'un handler</span>
+<span class="kw">import</span> { http, HttpResponse } <span class="kw">from</span> <span class="st">'msw'</span>;
+
+<span class="fn">it</span>(<span class="st">'gère une erreur 404'</span>, <span class="kw">async</span> () =&gt; {
+  server.<span class="fn">use</span>(
+    http.<span class="fn">get</span>(<span class="st">'/api/users/99'</span>, () =&gt; {
+      <span class="kw">return</span> <span class="kw">new</span> HttpResponse(<span class="kw">null</span>, { status: <span class="nm">404</span> });
+    })
+  );
+
+  <span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">getUser</span>(<span class="nm">99</span>)).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="st">'User not found'</span>);
+});</pre>
+
+    <div class="tip">
+      <strong>MSW vs vi.mock() :</strong> préférez MSW quand le code fait de vraies requêtes <code>fetch</code>. Utilisez <code>vi.mock()</code> pour mocker des modules qui ne font pas de requêtes HTTP. MSW est plus proche du comportement réel en production.
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="exercices.html" class="btn btn-primary">📝 Exercices TE03</a>
+      <a href="../quiz/quiz.html?module=TE03" class="btn btn-sec">🎯 QCM TE03</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../04-cypress-e2e/cours.html" class="btn btn-ts">TE04 — Tests E2E →</a>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">TE03 — Mocking &amp; Test Doubles · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

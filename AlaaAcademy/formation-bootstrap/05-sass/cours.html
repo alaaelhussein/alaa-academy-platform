@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>B05 — Personnalisation Sass | Formation Bootstrap</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px;
+      height: calc(100vh - 57px); overflow-y: auto;
+      border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: var(--bg-2);
+    }
+    .nav-section { font-size: 0.67rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.6rem 0.3rem; }
+    .nav-link {
+      display: block; padding: 0.45rem 0.7rem; border-radius: var(--radius-sm);
+      font-size: 0.80rem; color: var(--muted); text-decoration: none;
+      transition: background 0.18s, color 0.18s; margin-bottom: 0.1rem;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(121,82,179,0.12); color: var(--css); font-weight: 600; }
+
+    .content { flex: 1; min-width: 0; padding: 2.2rem 2.4rem; max-width: 860px; }
+    @media (max-width: 767px) { .content { padding: 1.4rem 1rem; } }
+
+    .section { margin-bottom: 3rem; }
+    .section p { margin-bottom: 0.9rem; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+    .section h3 { font-size: 1rem; font-weight: 700; margin: 1.5rem 0 0.7rem; color: var(--text); }
+
+    .premium-banner {
+      background: linear-gradient(135deg, rgba(121,82,179,0.15), rgba(102,16,242,0.08));
+      border: 1px solid rgba(121,82,179,0.30); border-radius: var(--radius);
+      padding: 1.2rem 1.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .premium-banner .p-icon { font-size: 1.6rem; }
+    .premium-banner .p-text strong { display: block; font-size: 0.95rem; color: var(--css); }
+    .premium-banner .p-text span { font-size: 0.82rem; color: var(--muted); }
+
+    .sass-var { color: #f97316; }
+    .sass-fn { color: #d2a8ff; }
+
+    /* Color palette demo */
+    .palette-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+    .palette-swatch { width: 70px; }
+    .swatch-color { height: 36px; border-radius: 6px; margin-bottom: 0.25rem; }
+    .swatch-name { font-size: 0.63rem; color: var(--muted); font-family: 'Consolas', monospace; }
+
+    /* Pipeline visual */
+    .pipeline { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+    .pipe-step { background: rgba(121,82,179,0.10); border: 1px solid rgba(121,82,179,0.25); border-radius: var(--radius-sm); padding: 0.5rem 0.9rem; font-size: 0.78rem; font-family: 'Consolas', monospace; color: var(--css); }
+    .pipe-arrow { color: var(--faint); font-size: 1rem; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation Bootstrap</div>
+    <div class="header-sub">B05 — Personnalisation Sass</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="nav-section">Module B05</div>
+    <a href="#intro" class="nav-link active">Introduction</a>
+    <a href="#variables" class="nav-link">Variables Sass</a>
+    <a href="#maps" class="nav-link">Maps de couleurs</a>
+    <a href="#override" class="nav-link">Override & Import</a>
+    <a href="#utilitaires-sass" class="nav-link">Générer des utilitaires</a>
+    <a href="#build" class="nav-link">Compilation & Build</a>
+    <a href="#resume" class="nav-link">Résumé</a>
+    <div style="margin-top:1.2rem; padding: 0 0.6rem;">
+      <a href="mini-projet/index.html" class="btn btn-css" style="width:100%;justify-content:center">🔨 Mini-projet</a>
+    </div>
+  </nav>
+
+  <main class="content">
+    <div class="premium-banner">
+      <span class="p-icon">⭐</span>
+      <div class="p-text">
+        <strong>Module Premium</strong>
+        <span>Personnalisation avancée du framework Bootstrap avec Sass.</span>
+      </div>
+    </div>
+
+    <section class="section reveal" id="intro">
+      <div class="section-title">
+        <span class="module-num">B05</span>
+        Personnalisation Bootstrap avec Sass
+      </div>
+      <p>Bootstrap est entièrement construit avec Sass. Toutes les couleurs, espacements, breakpoints et styles sont des <strong>variables Sass modifiables</strong> avant compilation.</p>
+      <p>L'approche recommandée est de ne <em>jamais</em> modifier les fichiers Bootstrap directement, mais d'<strong>override les variables dans votre propre fichier</strong>.</p>
+      <div class="pipeline">
+        <div class="pipe-step">variables.scss</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">bootstrap.scss</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">custom.scss</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">main.css</div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="variables">
+      <h2 class="section-title">Variables Sass Bootstrap</h2>
+      <p>Bootstrap expose des centaines de variables Sass. Les plus importantes :</p>
+
+      <h3>Couleurs primaires</h3>
+      <pre><code><span class="cm">// fichier: custom.scss — AVANT @import bootstrap</span>
+
+<span class="cm">// Changer la couleur primaire</span>
+<span class="sass-var">$primary</span>:   <span class="str">#7952b3</span>;   <span class="cm">// Violet Bootstrap</span>
+<span class="sass-var">$secondary</span>: <span class="str">#6c757d</span>;
+<span class="sass-var">$success</span>:   <span class="str">#198754</span>;
+<span class="sass-var">$danger</span>:    <span class="str">#dc3545</span>;
+<span class="sass-var">$warning</span>:   <span class="str">#ffc107</span>;
+<span class="sass-var">$info</span>:      <span class="str">#0dcaf0</span>;
+<span class="sass-var">$light</span>:     <span class="str">#f8f9fa</span>;
+<span class="sass-var">$dark</span>:      <span class="str">#212529</span>;</code></pre>
+
+      <h3>Typographie</h3>
+      <pre><code><span class="sass-var">$font-family-base</span>:     <span class="str">'Poppins'</span>, system-ui, sans-serif;
+<span class="sass-var">$font-size-base</span>:       <span class="num">1rem</span>;
+<span class="sass-var">$font-size-sm</span>:         <span class="num">0.875rem</span>;
+<span class="sass-var">$font-size-lg</span>:         <span class="num">1.125rem</span>;
+<span class="sass-var">$line-height-base</span>:     <span class="num">1.5</span>;
+<span class="sass-var">$headings-font-weight</span>: <span class="num">700</span>;</code></pre>
+
+      <h3>Espacements</h3>
+      <pre><code><span class="cm">// Le spacer de base (1rem) génère m-1 à m-5</span>
+<span class="sass-var">$spacer</span>: <span class="num">1rem</span>;
+
+<span class="cm">// Breakpoints</span>
+<span class="sass-var">$grid-breakpoints</span>: (
+  xs: <span class="num">0</span>,
+  sm: <span class="num">576px</span>,
+  md: <span class="num">768px</span>,
+  lg: <span class="num">992px</span>,
+  xl: <span class="num">1200px</span>,
+  xxl: <span class="num">1400px</span>
+);
+
+<span class="cm">// Largeurs des containers</span>
+<span class="sass-var">$container-max-widths</span>: (
+  sm: <span class="num">540px</span>, md: <span class="num">720px</span>, lg: <span class="num">960px</span>,
+  xl: <span class="num">1140px</span>, xxl: <span class="num">1320px</span>
+);</code></pre>
+
+      <h3>Composants</h3>
+      <pre><code><span class="sass-var">$border-radius</span>:     <span class="num">0.375rem</span>;
+<span class="sass-var">$border-radius-lg</span>:  <span class="num">0.5rem</span>;
+<span class="sass-var">$border-radius-sm</span>:  <span class="num">0.25rem</span>;
+<span class="sass-var">$border-radius-pill</span>: <span class="num">50rem</span>;
+
+<span class="sass-var">$box-shadow</span>:        <span class="num">0</span> <span class="num">0.5rem</span> <span class="num">1rem</span> rgba(0, 0, 0, 0.15);
+<span class="sass-var">$transition-base</span>:   all .2s ease-in-out;</code></pre>
+    </section>
+
+    <section class="section reveal" id="maps">
+      <h2 class="section-title">Maps de couleurs</h2>
+      <p>Bootstrap utilise des maps Sass pour gérer les variantes de couleurs. On peut les étendre ou remplacer.</p>
+
+      <div class="palette-grid">
+        <div class="palette-swatch"><div class="swatch-color" style="background:#0d6efd"></div><div class="swatch-name">$blue</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#6610f2"></div><div class="swatch-name">$indigo</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#6f42c1"></div><div class="swatch-name">$purple</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#d63384"></div><div class="swatch-name">$pink</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#dc3545"></div><div class="swatch-name">$red</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#198754"></div><div class="swatch-name">$green</div></div>
+        <div class="palette-swatch"><div class="swatch-color" style="background:#0dcaf0"></div><div class="swatch-name">$cyan</div></div>
+      </div>
+
+      <pre><code><span class="cm">// Ajouter une couleur custom à la map $theme-colors</span>
+<span class="sass-var">$custom-colors</span>: (
+  <span class="str">"brand"</span>:    <span class="str">#7952b3</span>,
+  <span class="str">"accent"</span>:   <span class="str">#ff6b6b</span>
+);
+
+<span class="cm">// Fusionner avec les couleurs Bootstrap</span>
+<span class="sass-var">$theme-colors</span>: <span class="sass-fn">map-merge</span>(<span class="sass-var">$theme-colors</span>, <span class="sass-var">$custom-colors</span>);
+
+<span class="cm">// Résultat : btn-brand, bg-brand, text-brand, alert-brand...</span>
+<span class="cm">// sont générés automatiquement !</span></code></pre>
+
+      <div class="tip">Tout ce qui est généré à partir de <code>$theme-colors</code> (boutons, badges, alertes, bg-*, text-*) sera aussi généré pour vos couleurs custom.</div>
+    </section>
+
+    <section class="section reveal" id="override">
+      <h2 class="section-title">Structure d'Override</h2>
+      <p>La règle d'or : <strong>déclarer vos variables AVANT d'importer Bootstrap</strong>.</p>
+
+      <pre><code><span class="cm">// custom.scss — Structure recommandée</span>
+
+<span class="cm">// 1. Vos variables custom</span>
+<span class="sass-var">$primary</span>:          <span class="str">#7952b3</span>;
+<span class="sass-var">$font-family-base</span>: <span class="str">'Poppins'</span>, sans-serif;
+<span class="sass-var">$border-radius</span>:    <span class="num">8px</span>;
+
+<span class="cm">// 2. Import des fonctions Bootstrap (obligatoire en premier)</span>
+<span class="at">@import</span> <span class="str">"bootstrap/scss/functions"</span>;
+
+<span class="cm">// 3. Import des variables Bootstrap (avec !default)</span>
+<span class="at">@import</span> <span class="str">"bootstrap/scss/variables"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/variables-dark"</span>;
+
+<span class="cm">// 4. Override des maps</span>
+<span class="sass-var">$theme-colors</span>: <span class="sass-fn">map-merge</span>(<span class="sass-var">$theme-colors</span>, (
+  <span class="str">"brand"</span>: <span class="str">#7952b3</span>
+));
+
+<span class="cm">// 5. Import du reste de Bootstrap</span>
+<span class="at">@import</span> <span class="str">"bootstrap/scss/mixins"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/root"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/reboot"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/grid"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/utilities"</span>;
+<span class="at">@import</span> <span class="str">"bootstrap/scss/buttons"</span>;
+<span class="cm">// ... autres composants</span>
+
+<span class="cm">// 6. Vos propres styles custom</span>
+<span class="at">@import</span> <span class="str">"components/hero"</span>;
+<span class="at">@import</span> <span class="str">"components/cards"</span>;</code></pre>
+    </section>
+
+    <section class="section reveal" id="utilitaires-sass">
+      <h2 class="section-title">Générer des utilitaires custom</h2>
+      <p>Bootstrap 5 utilise une API d'utilitaires Sass pour générer ses classes. On peut ajouter les nôtres.</p>
+      <pre><code><span class="cm">// Ajouter des utilitaires custom via $utilities</span>
+<span class="sass-var">$utilities</span>: <span class="sass-fn">map-merge</span>(
+  <span class="sass-var">$utilities</span>,
+  (
+    <span class="cm">// Ajouter cursor utility</span>
+    <span class="str">"cursor"</span>: (
+      property: cursor,
+      values: auto default pointer grab
+    ),
+    <span class="cm">// Étendre les opacity existantes</span>
+    <span class="str">"opacity"</span>: (
+      property: opacity,
+      values: (
+        0: 0, 25: .25, 50: .5, 75: .75,
+        90: .9, 100: 1  <span class="cm">// 90 est ajouté</span>
+      )
+    )
+  )
+);
+
+<span class="cm">// Résultat : .cursor-pointer, .cursor-grab, .opacity-90...</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="build">
+      <h2 class="section-title">Build — Compilation Sass</h2>
+      <pre><code><span class="cm"># Installation</span>
+npm install sass --save-dev
+npm install bootstrap
+
+<span class="cm"># package.json</span>
+{
+  <span class="str">"scripts"</span>: {
+    <span class="str">"build-css"</span>: <span class="str">"sass src/custom.scss dist/custom.css --style compressed"</span>,
+    <span class="str">"watch-css"</span>: <span class="str">"sass src/custom.scss dist/custom.css --watch"</span>
+  }
+}
+
+<span class="cm"># Structure projet</span>
+src/
+  custom.scss      ← votre point d'entrée
+  _variables.scss  ← vos overrides
+  components/      ← vos composants custom
+node_modules/bootstrap/scss/
+dist/
+  custom.css       ← fichier compilé</code></pre>
+
+      <div class="tip">
+        <strong>Astuce :</strong> Ne compilez que les modules Bootstrap dont vous avez besoin pour réduire la taille du CSS. Un projet sans carousel peut exclure <code>@import "bootstrap/scss/carousel"</code>.
+      </div>
+    </section>
+
+    <section class="section reveal" id="resume">
+      <h2 class="section-title">Résumé</h2>
+      <table>
+        <thead><tr><th>Concept</th><th>Commande / Syntax</th></tr></thead>
+        <tbody>
+          <tr><td>Override couleur</td><td><code>$primary: #7952b3;</code> avant @import</td></tr>
+          <tr><td>Couleur custom</td><td><code>map-merge($theme-colors, ("brand": #...))</code></td></tr>
+          <tr><td>Rayon de bordure</td><td><code>$border-radius: 8px;</code></td></tr>
+          <tr><td>Breakpoints</td><td>Override <code>$grid-breakpoints</code> map</td></tr>
+          <tr><td>Utilitaire custom</td><td>API <code>$utilities</code> + <code>map-merge</code></td></tr>
+          <tr><td>Build</td><td><code>sass src/custom.scss dist/main.css</code></td></tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:1.8rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
+        <a href="../quiz/quiz.html?module=B05" class="btn btn-css">🎯 QCM Module B05 →</a>
+        <a href="mini-projet/index.html" class="btn btn-green">🔨 Mini-projet →</a>
+        <a href="../06-themes/cours.html" class="btn">Module suivant →</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation Bootstrap · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script src="../shared.js"></script>
+</body>
+</html>

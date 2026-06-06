@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercices BD10 — Architecture & Performance</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; padding: 2rem; max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: .5rem; }
+    .ex-card { background: var(--surface); border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0; border-left: 4px solid #f59e0b; }
+    .ex-card h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
+    .ex-card p { margin: 0 0 1rem; line-height: 1.7; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; color: #f59e0b; font-weight: 600; padding: .4rem 0; user-select: none; }
+    summary:hover { opacity: .8; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn { padding: .55rem 1.2rem; border-radius: 8px; background: #f59e0b; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn:hover { opacity: .85; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="cours.html" style="color:#f59e0b;text-decoration:none;font-size:.85rem">← Cours BD10</a>
+  <h1 style="margin-top:1rem">🏗️ Exercices BD10 — Architecture & Performance</h1>
+  <p style="opacity:.7">5 exercices · Solutions masquées</p>
+
+  <div class="ex-card">
+    <h2>Exercice 1 — Résoudre le N+1 avec DataLoader</h2>
+    <p>Vous avez une API GraphQL qui charge des posts avec leurs auteurs. Démontrez le problème N+1, puis implémentez DataLoader pour le résoudre. Mesurez la différence en nombre de requêtes DB.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const DataLoader = require('dataloader');
+const pool = require('./db');
+
+// ❌ PROBLÈME N+1 — 1 requête posts + N requêtes users
+async function getPostsNPlus1() {
+  const { rows: posts } = await pool.query(
+    'SELECT * FROM posts WHERE published = true LIMIT 20'
+  ); // 1 requête
+
+  for (const post of posts) {
+    const { rows } = await pool.query(
+      'SELECT id, name, email FROM users WHERE id = $1', [post.author_id]
+    ); // N requêtes !
+    post.author = rows[0];
+  }
+  return posts;
+}
+
+// ✅ SOLUTION — DataLoader (batching + caching)
+function createUserLoader() {
+  return new DataLoader(async (userIds) => {
+    console.log(`[DB] Batch load ${userIds.length} users`); // 1 seule requête
+    const { rows } = await pool.query(
+      'SELECT * FROM users WHERE id = ANY($1)', [userIds]
+    );
+    // DataLoader exige le même ordre que les ids
+    return userIds.map(id => rows.find(u => u.id === id) || null);
+  }, { cache: true, maxBatchSize: 100 });
+}
+
+async function getPostsWithLoader() {
+  const userLoader = createUserLoader();
+  const { rows: posts } = await pool.query(
+    'SELECT * FROM posts WHERE published = true LIMIT 20'
+  ); // 1 requête
+
+  // Les appels sont automatiquement batchés en 1 requête DB
+  return Promise.all(
+    posts.map(async (post) => ({
+      ...post,
+      author: await userLoader.load(post.author_id)
+    }))
+  );
+  // Total : 2 requêtes au lieu de 1 + 20 = 21 !
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 2 — CQRS complet</h2>
+    <p>Implémentez un pattern CQRS pour une boutique : les commandes (CreateOrder, CancelOrder) écrivent dans PostgreSQL, les requêtes (GetOrderStats, GetUserOrders) lisent depuis un read model Redis dénormalisé. Les projections sont mises à jour via events.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">// === WRITE SIDE ===
+class OrderCommandHandler {
+  async createOrder({ userId, items, total }) {
+    return prisma.$transaction(async (tx) => {
+      const order = await tx.order.create({
+        data: { userId, total, status: 'pending',
+          items: { createMany: { data: items } } }
+      });
+      // Émettre l'event
+      await eventBus.emit('order.created', { orderId: order.id, userId, total });
+      return order;
+    });
+  }
+
+  async cancelOrder({ orderId, reason }) {
+    const order = await prisma.order.update({
+      where: { id: orderId, status: { in: ['pending','confirmed'] } },
+      data: { status: 'cancelled', cancelReason: reason }
+    });
+    await eventBus.emit('order.cancelled', { orderId, userId: order.userId, total: order.total });
+    return order;
+  }
+}
+
+// === READ SIDE (projections) ===
+class OrderProjection {
+  constructor(redis) { this.redis = redis; }
+
+  async onOrderCreated({ orderId, userId, total }) {
+    const key = `read:user:${userId}:orders`;
+    const statsKey = `read:stats:orders`;
+    const pipeline = this.redis.pipeline();
+    pipeline.lpush(key, JSON.stringify({ id: orderId, total, status: 'pending', date: Date.now() }));
+    pipeline.ltrim(key, 0, 49);
+    pipeline.incr(statsKey + ':count');
+    pipeline.incrbyfloat(statsKey + ':revenue', total);
+    await pipeline.exec();
+  }
+
+  async onOrderCancelled({ orderId, userId, total }) {
+    await this.redis.incrbyfloat('read:stats:orders:cancelled', total);
+  }
+}
+
+// === QUERY SIDE ===
+class OrderQueryHandler {
+  async getUserOrders(userId) {
+    const raw = await redis.lrange(`read:user:${userId}:orders`, 0, 19);
+    return raw.map(r => JSON.parse(r));
+  }
+
+  async getStats() {
+    const pipeline = redis.pipeline();
+    pipeline.get('read:stats:orders:count');
+    pipeline.get('read:stats:orders:revenue');
+    pipeline.get('read:stats:orders:cancelled');
+    const [[,count],[,revenue],[,cancelled]] = await pipeline.exec();
+    return { count: parseInt(count||0), revenue: parseFloat(revenue||0), cancelled: parseFloat(cancelled||0) };
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 3 — Cache multi-couche L1/L2/L3</h2>
+    <p>Implémentez un cache à 3 couches : L1 (Map en mémoire, 30s), L2 (Redis, 5min), L3 (vue matérialisée PostgreSQL, 1h). Chaque couche se remplit depuis la suivante en cas de miss. Implémentez l'invalidation en cascade.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const L1 = new Map();
+const L1_TTL = 30 * 1000;
+const L1_MAX = 500;
+const L2_TTL = 300;   // 5 min
+const L3_TTL = 3600;  // 1h
+
+function l1Set(key, data) {
+  if (L1.size >= L1_MAX) {
+    const oldestKey = L1.keys().next().value;
+    L1.delete(oldestKey);
+  }
+  L1.set(key, { data, expires: Date.now() + L1_TTL });
+}
+function l1Get(key) {
+  const entry = L1.get(key);
+  if (!entry || Date.now() > entry.expires) { L1.delete(key); return null; }
+  return entry.data;
+}
+
+async function getFromCache(key, fetchFromDb) {
+  // L1
+  const l1 = l1Get(key);
+  if (l1) { console.log('[L1 HIT]', key); return l1; }
+
+  // L2 Redis
+  const l2 = await redis.get(`l2:${key}`);
+  if (l2) {
+    console.log('[L2 HIT]', key);
+    const data = JSON.parse(l2);
+    l1Set(key, data);
+    return data;
+  }
+
+  // L3 Vue matérialisée PG
+  const l3Row = await pool.query('SELECT data FROM mv_cache WHERE cache_key = $1', [key]);
+  if (l3Row.rows[0]) {
+    console.log('[L3 HIT]', key);
+    const data = l3Row.rows[0].data;
+    l1Set(key, data);
+    await redis.setex(`l2:${key}`, L2_TTL, JSON.stringify(data));
+    return data;
+  }
+
+  // Cache miss — requête base
+  console.log('[MISS]', key);
+  const data = await fetchFromDb();
+
+  l1Set(key, data);
+  await redis.setex(`l2:${key}`, L2_TTL, JSON.stringify(data));
+  // L3 : sera mis à jour par le prochain REFRESH de la vue matérialisée
+
+  return data;
+}
+
+async function invalidate(key) {
+  L1.delete(key);
+  await redis.del(`l2:${key}`);
+  await pool.query('DELETE FROM mv_cache WHERE cache_key = $1', [key]);
+  console.log('[INVALIDATED]', key);
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 4 — Pool read/write avec health check</h2>
+    <p>Configurez un système avec un pool primaire (écriture) et un pool replica (lecture). Ajoutez un health check qui bascule automatiquement sur le primaire si le replica est indisponible. Monitorez le lag de réplication.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const { Pool } = require('pg');
+
+const writePool = new Pool({ connectionString: process.env.PG_PRIMARY_URL });
+const readPool  = new Pool({ connectionString: process.env.PG_REPLICA_URL });
+
+let replicaHealthy = true;
+let replicationLagMs = 0;
+
+async function checkReplicaHealth() {
+  try {
+    const start = Date.now();
+    await readPool.query('SELECT 1');
+    replicationLagMs = Date.now() - start;
+
+    // Vérifier le lag de réplication
+    const { rows } = await readPool.query(`
+      SELECT EXTRACT(EPOCH FROM (NOW() - pg_last_xact_replay_timestamp())) * 1000 AS lag_ms
+    `);
+    const lag = parseFloat(rows[0]?.lag_ms || 0);
+    replicaHealthy = lag < 5000; // tolérance 5 secondes de lag
+    if (!replicaHealthy) console.warn(`Replica lag: ${lag}ms — switching to primary`);
+  } catch (err) {
+    replicaHealthy = false;
+    console.error('Replica health check failed:', err.message);
+  }
+}
+
+// Check toutes les 10 secondes
+setInterval(checkReplicaHealth, 10000);
+checkReplicaHealth();
+
+function getReadPool() {
+  return replicaHealthy ? readPool : writePool;
+}
+
+async function query(sql, params = []) {
+  return getReadPool().query(sql, params);
+}
+async function write(sql, params = []) {
+  return writePool.query(sql, params);
+}
+
+// API health
+function getDbStatus() {
+  return { primary: 'healthy', replica: replicaHealthy ? 'healthy' : 'degraded', replicationLagMs };
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 5 — Monitoring complet et alertes</h2>
+    <p>Créez un dashboard de monitoring qui collecte toutes les 30 secondes : slow queries PostgreSQL (> 100ms), mémoire Redis utilisée, taille des collections MongoDB, et envoie une alerte (console) si des seuils sont dépassés.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const THRESHOLDS = {
+  pg: {
+    slowQueryMs: 100,
+    maxConnections: 80,    // % du pool utilisé
+    tableGrowthMbPerHour: 100
+  },
+  redis: {
+    memoryUsedMb: 1024,    // 1 GB
+    hitRateMin: 0.8,       // 80% hit rate
+    keyspaceSize: 1000000  // 1M clés
+  },
+  mongo: {
+    collectionSizeMb: 10240, // 10 GB
+    slowOpMs: 100
+  }
+};
+
+async function collectPostgresMetrics() {
+  const metrics = {};
+
+  const slow = await pool.query(`
+    SELECT query, calls, mean_exec_time, total_exec_time
+    FROM pg_stat_statements
+    WHERE mean_exec_time > ${THRESHOLDS.pg.slowQueryMs}
+    ORDER BY mean_exec_time DESC LIMIT 5
+  `);
+  metrics.slowQueries = slow.rows;
+
+  const conns = await pool.query(`
+    SELECT count(*) FILTER (WHERE state='active') AS active,
+           count(*) AS total FROM pg_stat_activity
+  `);
+  metrics.connections = conns.rows[0];
+
+  return metrics;
+}
+
+async function collectRedisMetrics() {
+  const info = await redis.info('all');
+  const lines = info.split('\r\n');
+  const get = (key) => lines.find(l => l.startsWith(key + ':'))?.split(':')[1]?.trim();
+  return {
+    usedMemoryMb: parseInt(get('used_memory')) / 1024 / 1024,
+    hitRate: parseFloat(get('keyspace_hits')) /
+      (parseFloat(get('keyspace_hits')) + parseFloat(get('keyspace_misses')) || 1),
+    connectedClients: parseInt(get('connected_clients'))
+  };
+}
+
+async function runMonitoring() {
+  console.log(`\n[Monitor] ${new Date().toISOString()}`);
+  const [pg, rd] = await Promise.all([collectPostgresMetrics(), collectRedisMetrics()]);
+
+  if (pg.slowQueries.length > 0) {
+    console.warn(`⚠️  ${pg.slowQueries.length} requêtes lentes PostgreSQL (> ${THRESHOLDS.pg.slowQueryMs}ms)`);
+    pg.slowQueries.forEach(q => console.warn(`   ${q.mean_exec_time.toFixed(0)}ms — ${q.query.slice(0,80)}`));
+  }
+  if (rd.usedMemoryMb > THRESHOLDS.redis.memoryUsedMb) {
+    console.error(`🚨 Redis mémoire: ${rd.usedMemoryMb.toFixed(0)}MB > seuil ${THRESHOLDS.redis.memoryUsedMb}MB`);
+  }
+  if (rd.hitRate < THRESHOLDS.redis.hitRateMin) {
+    console.warn(`⚠️  Redis hit rate: ${(rd.hitRate * 100).toFixed(1)}% < ${THRESHOLDS.redis.hitRateMin * 100}%`);
+  }
+}
+
+setInterval(runMonitoring, 30000);
+runMonitoring();</code></pre>
+    </details>
+  </div>
+
+  <div class="nav-footer">
+    <a href="cours.html" class="btn">← Cours BD10</a>
+    <a href="../../projet-final/index.html" class="btn">Projet Final →</a>
+  </div>
+</body>
+</html>

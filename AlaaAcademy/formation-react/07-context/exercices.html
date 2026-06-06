@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R07 — Exercices Context | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R07 — Exercices Context API</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R07 — Exercices</div>
+    <a href="#ex1" class="nav-link">EX1 — createContext</a>
+    <a href="#ex2" class="nav-link">EX2 — Provider</a>
+    <a href="#ex3" class="nav-link">EX3 — useContext</a>
+    <a href="#ex4" class="nav-link">EX4 — Theme context</a>
+    <a href="#ex5" class="nav-link">EX5 — Auth context</a>
+    <a href="#ex6" class="nav-link">EX6 — Hook custom</a>
+    <a href="#ex7" class="nav-link">EX7 — Langue (i18n)</a>
+    <a href="#ex8" class="nav-link">EX8 — Panier</a>
+    <a href="#ex9" class="nav-link">EX9 — Multi-contexts</a>
+    <a href="#ex10" class="nav-link">EX10 — Architecture</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="cours.html" class="nav-link">← Cours R07</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">▶ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=R07" class="nav-link" style="color:var(--purple)">🧠 QCM R07</a>
+    </div>
+  </nav>
+  <main class="content">
+    <div class="section reveal">
+      <div style="font-size:0.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--react);margin-bottom:0.5rem">MODULE R07 — EXERCICES</div>
+      <h1 style="font-size:clamp(1.4rem,4vw,2.2rem);font-weight:700;margin-bottom:0.5rem">Exercices Context API</h1>
+      <p style="color:var(--muted)">10 exercices pour maîtriser createContext, Provider, useContext et les hooks personnalisés de context.</p>
+    </div>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-header"><span class="exo-num">EX 1</span><h3>createContext</h3></div>
+      <p><strong>Tâche :</strong> Créez 3 contexts différents avec <code>createContext(valeurParDéfaut)</code> : pour le thème, l'utilisateur et la langue.</p>
+      <textarea class="editor-area" id="ed1" rows="8" spellcheck="false">import { createContext } from 'react';
+// Créez ThemeContext, UserContext, LangueContext</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(1)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(1)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(1)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out1"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-header"><span class="exo-num">EX 2</span><h3>Provider avec value</h3></div>
+      <p><strong>Tâche :</strong> Créez un <code>ThemeProvider</code> qui enveloppe ses <code>children</code> avec <code>&lt;ThemeContext.Provider value={{ theme, setTheme }}&gt;</code>.</p>
+      <textarea class="editor-area" id="ed2" rows="14" spellcheck="false">import { createContext, useState } from 'react';
+const ThemeContext = createContext('dark');
+
+function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState('dark');
+  // Enveloppez children avec ThemeContext.Provider
+  return children;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(2)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(2)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(2)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out2"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-header"><span class="exo-num">EX 3</span><h3>useContext</h3></div>
+      <p><strong>Tâche :</strong> Consommez un context avec <code>useContext(MonContext)</code> dans deux composants distincts sans passer de props.</p>
+      <textarea class="editor-area" id="ed3" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const CompteContext = createContext(0);
+
+function CompteProvider({ children }) {
+  const [count, setCount] = useState(0);
+  return <CompteContext.Provider value={{ count, setCount }}>{children}</CompteContext.Provider>;
+}
+
+function Affichage() {
+  // Consommez CompteContext avec useContext
+  return <p>Valeur ici</p>;
+}
+
+function Bouton() {
+  // Consommez CompteContext avec useContext
+  return <button>+1</button>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(3)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(3)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(3)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out3"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-header"><span class="exo-num">EX 4</span><h3>Theme context complet</h3></div>
+      <p><strong>Tâche :</strong> Implémentez un système de thème complet : <code>ThemeContext</code>, <code>ThemeProvider</code>, <code>useTheme()</code> et un composant qui bascule entre clair/sombre.</p>
+      <textarea class="editor-area" id="ed4" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+
+const ThemeContext = createContext(null);
+// Créez ThemeProvider + useTheme hook + composant qui utilise useTheme</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(4)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(4)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(4)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out4"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-header"><span class="exo-num">EX 5</span><h3>Auth context</h3></div>
+      <p><strong>Tâche :</strong> Créez un <code>AuthContext</code> avec <code>user</code>, <code>login(email)</code> et <code>logout()</code>. Le <code>AuthProvider</code> stocke l'utilisateur dans le state.</p>
+      <textarea class="editor-area" id="ed5" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const AuthContext = createContext(null);
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  // Implémentez login et logout
+  return <AuthContext.Provider value={{ user }}>{children}</AuthContext.Provider>;
+}
+
+function useAuth() { return useContext(AuthContext); }</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(5)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(5)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(5)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out5"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-header"><span class="exo-num">EX 6</span><h3>Hook personnalisé</h3></div>
+      <p><strong>Tâche :</strong> Créez un context de notifications avec un hook <code>useNotif()</code> qui expose <code>notifs</code> et <code>ajouterNotif(message, type)</code>.</p>
+      <textarea class="editor-area" id="ed6" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const NotifContext = createContext(null);
+
+function NotifProvider({ children }) {
+  const [notifs, setNotifs] = useState([]);
+  // Implémentez ajouterNotif
+  return <NotifContext.Provider value={{ notifs }}>{children}</NotifContext.Provider>;
+}
+
+function useNotif() {
+  // Retournez useContext(NotifContext) avec vérification d'erreur
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(6)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(6)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(6)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out6"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-header"><span class="exo-num">EX 7</span><h3>Context de langue (i18n)</h3></div>
+      <p><strong>Tâche :</strong> Créez un <code>LangueContext</code> avec un objet <code>t</code> (traductions) et un bouton pour basculer entre fr/en.</p>
+      <textarea class="editor-area" id="ed7" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const translations = {
+  fr: { accueil: 'Accueil', bonjour: 'Bonjour' },
+  en: { accueil: 'Home', bonjour: 'Hello' },
+};
+const LangueContext = createContext('fr');
+// Créez LangueProvider + useLangue + Nav qui utilise t.accueil</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(7)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(7)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(7)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out7"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-header"><span class="exo-num">EX 8</span><h3>Context panier</h3></div>
+      <p><strong>Tâche :</strong> Créez un <code>CartProvider</code> avec <code>panier</code>, <code>ajouter(produit)</code>, <code>supprimer(id)</code> et <code>total</code> (calculé).</p>
+      <textarea class="editor-area" id="ed8" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const CartContext = createContext(null);
+
+function CartProvider({ children }) {
+  const [panier, setPanier] = useState([]);
+  // Implémentez ajouter, supprimer, total
+  return <CartContext.Provider value={{ panier }}>{children}</CartContext.Provider>;
+}
+
+function useCart() { return useContext(CartContext); }</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(8)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(8)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(8)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out8"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-header"><span class="exo-num">EX 9</span><h3>Plusieurs contexts imbriqués</h3></div>
+      <p><strong>Tâche :</strong> Créez 2 contexts distincts (<code>ThemeContext</code> + <code>AuthContext</code>) et imbriquez leurs Providers dans <code>App</code>.</p>
+      <textarea class="editor-area" id="ed9" rows="16" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const ThemeContext = createContext(null);
+const AuthContext = createContext(null);
+
+// Créez ThemeProvider + AuthProvider
+// Dans App : <ThemeProvider><AuthProvider>...</AuthProvider></ThemeProvider></textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(9)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(9)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(9)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out9"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-header"><span class="exo-num">EX 10</span><h3>Architecture complète</h3></div>
+      <p><strong>Tâche finale :</strong> Un seul <code>AppProvider</code> qui gère thème, auth et langue. Hook <code>useApp()</code> avec vérification d'erreur. Plusieurs composants le consomment.</p>
+      <textarea class="editor-area" id="ed10" rows="20" spellcheck="false">import { createContext, useState, useContext } from 'react';
+const AppContext = createContext(null);
+
+function AppProvider({ children }) {
+  // theme, user, langue
+  // toggleTheme, login, logout, setLangue
+  return <AppContext.Provider value={{}}>{children}</AppContext.Provider>;
+}
+
+function useApp() {
+  // useContext + vérification
+}
+
+function Dashboard() {
+  const { theme, toggleTheme, user } = useApp();
+  return <div>Dashboard</div>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem">
+        <button class="btn btn-react btn-sm" onclick="valider(10)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(10)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(10)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out10"></div>
+    </div>
+
+    <div class="info" style="margin-top:2rem">
+      🧠 <strong>QCM R07</strong> — 10 questions sur Context API.
+      <br><a href="../quiz/quiz.html?module=R07" class="btn btn-react btn-sm" style="margin-top:0.75rem;display:inline-block">Passer le QCM R07</a>
+    </div>
+    <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+      <a href="cours.html" class="btn btn-ghost">← Cours R07</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../08-hooks-avances/cours.html" class="btn btn-react">Suivant : Hooks avancés →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation React — Exercices R07 Context API</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

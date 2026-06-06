@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R10 — React Router | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R10 — React Router</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R10 — React Router</div>
+    <a href="#intro" class="nav-link">1. Introduction</a>
+    <a href="#setup" class="nav-link">2. Installation</a>
+    <a href="#routes" class="nav-link">3. Routes de base</a>
+    <a href="#navigation" class="nav-link">4. Navigation</a>
+    <a href="#params" class="nav-link">5. Paramètres URL</a>
+    <a href="#protected" class="nav-link">6. Routes protégées</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R10" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+    <section id="intro" class="section">
+      <h2>🗺️ Introduction au routing côté client</h2>
+      <p>React Router permet de créer des <strong>Single Page Applications (SPA)</strong> avec plusieurs "pages" sans rechargement du navigateur. L'URL change, mais React re-rend simplement les composants correspondants.</p>
+      <div class="tip">Dans ce module, les exemples montrent la syntaxe React Router v6 (la version actuelle). En production, installez <code>react-router-dom</code> via npm. Pour les mini-projets CDN, nous simulons le routing avec du state.</div>
+    </section>
+
+    <section id="setup" class="section">
+      <h2>⚙️ Installation et configuration</h2>
+      <pre><code class="language-bash"># Installation
+npm install react-router-dom
+
+# Structure recommandée
+src/
+  pages/
+    Home.jsx
+    About.jsx
+    Profile.jsx
+    NotFound.jsx
+  components/
+    Navbar.jsx
+  App.jsx
+  main.jsx
+</code></pre>
+      <pre><code class="language-jsx">// main.jsx — BrowserRouter englobe tout
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  &lt;BrowserRouter&gt;
+    &lt;App /&gt;
+  &lt;/BrowserRouter&gt;
+);
+</code></pre>
+    </section>
+
+    <section id="routes" class="section">
+      <h2>🛣️ Routes de base</h2>
+      <pre><code class="language-jsx">import { Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
+import About from './pages/About';
+import NotFound from './pages/NotFound';
+
+function App() {
+  return (
+    &lt;div&gt;
+      &lt;Navbar /&gt;
+      &lt;Routes&gt;
+        &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+        &lt;Route path="/about" element={&lt;About /&gt;} /&gt;
+        &lt;Route path="/users/:id" element={&lt;UserDetail /&gt;} /&gt;
+        &lt;Route path="*" element={&lt;NotFound /&gt;} /&gt; {/* catch-all */}
+      &lt;/Routes&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Routes imbriquées (nested routes)
+function App() {
+  return (
+    &lt;Routes&gt;
+      &lt;Route path="/" element={&lt;Layout /&gt;}&gt;
+        &lt;Route index element={&lt;Home /&gt;} /&gt;
+        &lt;Route path="about" element={&lt;About /&gt;} /&gt;
+        &lt;Route path="blog"&gt;
+          &lt;Route index element={&lt;BlogList /&gt;} /&gt;
+          &lt;Route path=":slug" element={&lt;BlogPost /&gt;} /&gt;
+        &lt;/Route&gt;
+      &lt;/Route&gt;
+    &lt;/Routes&gt;
+  );
+}
+
+// Layout avec Outlet (emplacement des routes enfants)
+import { Outlet } from 'react-router-dom';
+function Layout() {
+  return (
+    &lt;div&gt;
+      &lt;Navbar /&gt;
+      &lt;main&gt;
+        &lt;Outlet /&gt; {/* les routes enfants s'affichent ici */}
+      &lt;/main&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+    </section>
+
+    <section id="navigation" class="section">
+      <h2>🔗 Navigation</h2>
+      <pre><code class="language-jsx">import { Link, NavLink, useNavigate } from 'react-router-dom';
+
+// Link — comme &lt;a&gt; sans rechargement
+function Navbar() {
+  return (
+    &lt;nav&gt;
+      &lt;Link to="/"&gt;Accueil&lt;/Link&gt;
+      &lt;Link to="/about"&gt;À propos&lt;/Link&gt;
+
+      {/* NavLink — ajoute la classe "active" quand l'URL correspond */}
+      &lt;NavLink to="/blog" className={({ isActive }) =&gt; isActive ? 'actif' : ''}&gt;
+        Blog
+      &lt;/NavLink&gt;
+    &lt;/nav&gt;
+  );
+}
+
+// useNavigate — navigation programmatique
+function LoginForm() {
+  const navigate = useNavigate();
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    await login(email, pass);
+    navigate('/dashboard'); // redirection après login
+    // navigate(-1);        // retour arrière
+    // navigate('/login', { replace: true }); // sans historique
+  }
+}
+</code></pre>
+    </section>
+
+    <section id="params" class="section">
+      <h2>🔢 Paramètres URL et Query String</h2>
+      <pre><code class="language-jsx">import { useParams, useSearchParams, useLocation } from 'react-router-dom';
+
+// useParams — paramètres dynamiques (/users/:id)
+function UserDetail() {
+  const { id } = useParams();
+  // URL /users/42 → id = "42"
+  return &lt;p&gt;Profil utilisateur #{id}&lt;/p&gt;;
+}
+
+// useSearchParams — query string (?page=2&sort=date)
+function BlogList() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseInt(searchParams.get('page') || '1');
+  const sort = searchParams.get('sort') || 'date';
+
+  function nextPage() {
+    setSearchParams({ page: page + 1, sort });
+  }
+  return (
+    &lt;div&gt;
+      &lt;p&gt;Page {page} — Tri : {sort}&lt;/p&gt;
+      &lt;button onClick={nextPage}&gt;Page suivante&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+// useLocation — infos sur l'URL actuelle
+function Page() {
+  const location = useLocation();
+  // location.pathname, location.search, location.hash, location.state
+  return &lt;p&gt;Route actuelle : {location.pathname}&lt;/p&gt;;
+}
+</code></pre>
+    </section>
+
+    <section id="protected" class="section">
+      <h2>🔒 Routes protégées</h2>
+      <pre><code class="language-jsx">import { Navigate, Outlet } from 'react-router-dom';
+
+// Composant de protection
+function RequireAuth({ children }) {
+  const { user } = useAuth();
+  if (!user) {
+    return &lt;Navigate to="/login" replace /&gt;;
+  }
+  return children;
+}
+
+// Ou avec Outlet pour les routes imbriquées
+function ProtectedLayout() {
+  const { user } = useAuth();
+  if (!user) return &lt;Navigate to="/login" replace /&gt;;
+  return &lt;Outlet /&gt;;
+}
+
+// Usage dans App
+function App() {
+  return (
+    &lt;Routes&gt;
+      &lt;Route path="/login" element={&lt;Login /&gt;} /&gt;
+      &lt;Route element={&lt;ProtectedLayout /&gt;}&gt;
+        &lt;Route path="/dashboard" element={&lt;Dashboard /&gt;} /&gt;
+        &lt;Route path="/profile" element={&lt;Profile /&gt;} /&gt;
+      &lt;/Route&gt;
+    &lt;/Routes&gt;
+  );
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R10</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : SPA Router</a>
+        <a href="../quiz/quiz.html?module=R10" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R10</a>
+        <a href="../11-performance/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Performance →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation React — R10 React Router</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

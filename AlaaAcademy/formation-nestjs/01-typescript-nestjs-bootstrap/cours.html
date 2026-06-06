@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 01 — TypeScript &amp; NestJS Bootstrap | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 01 — TypeScript &amp; Bootstrap</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 01</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#typescript-bases">TypeScript bases</a>
+    <a class="nav-link" href="#decorateurs">Décorateurs</a>
+    <a class="nav-link" href="#generics">Génériques</a>
+    <a class="nav-link" href="#install">Installation</a>
+    <a class="nav-link" href="#structure">Structure projet</a>
+    <a class="nav-link" href="#premier-endpoint">Premier endpoint</a>
+    <a class="nav-link" href="#config">Configuration</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS01">🧠 QCM NS01</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Pourquoi NestJS ?</h2>
+      <div style="background:linear-gradient(135deg,rgba(224,35,78,0.10),rgba(49,120,198,0.06));border:1px solid rgba(224,35,78,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.1rem;font-weight:700;color:var(--nestjs);margin-bottom:0.5rem;">Le framework Node.js TypeScript-first pour du backend scalable.</p>
+        <p style="color:var(--muted);font-size:0.86rem;">NestJS combine les meilleures idées d'Angular (DI, modules, décorateurs) avec la performance de Node.js. Il produit un code structuré, testable et maintenable — idéal pour les APIs REST, GraphQL et microservices.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;">
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🏗️</div>
+          <strong style="color:var(--nestjs);font-size:0.88rem;">Architecture modulaire</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">Modules, providers, controllers — séparation des responsabilités claire et testable</p>
+        </div>
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">💉</div>
+          <strong style="color:var(--typescript);font-size:0.88rem;">Injection de dépendances</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">IoC container puissant — les services sont injectés automatiquement</p>
+        </div>
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🔧</div>
+          <strong style="color:var(--passport);font-size:0.88rem;">Écosystème riche</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">TypeORM, Passport, Swagger, Bull, GraphQL — tout intégré via packages officiels</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge" style="background:rgba(224,35,78,0.12);color:var(--nestjs);border-color:rgba(224,35,78,0.3)">NestJS 10+</span>
+        <span class="badge" style="background:rgba(49,120,198,0.12);color:var(--typescript);border-color:rgba(49,120,198,0.3)">TypeScript 5</span>
+        <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--text);border-color:var(--border)">Node.js 20+</span>
+        <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--text);border-color:var(--border)">Express / Fastify</span>
+      </div>
+    </div>
+
+    <!-- TYPESCRIPT BASES -->
+    <div class="section reveal" id="typescript-bases">
+      <h2>TypeScript — bases indispensables</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">NestJS est écrit en TypeScript et tire parti de ses fonctionnalités avancées. Voici ce qu'il faut maîtriser.</p>
+
+      <h3>Types, interfaces et types utilitaires</h3>
+      <pre><code class="language-typescript">// Types stricts
+const name: string = 'NestJS';
+const port: number = 3000;
+const active: boolean = true;
+
+// Interface
+interface User {
+  readonly id: number;
+  name: string;
+  email: string;
+  role?: 'admin' | 'user'; // union type + optionnel
+}
+
+// Types utilitaires
+type CreateUserDto = Omit&lt;User, 'id'&gt;;
+type UpdateUserDto = Partial&lt;CreateUserDto&gt;;
+type UserSummary = Pick&lt;User, 'id' | 'name'&gt;;
+
+// Type d'assertion
+const input = document.getElementById('name') as HTMLInputElement;
+
+// Non-null assertion
+const value = maybeNull!.toString();</code></pre>
+
+      <h3>Classes TypeScript avec modificateurs</h3>
+      <pre><code class="language-typescript">class UserService {
+  private readonly users: User[] = [];
+
+  constructor(
+    private readonly logger: Logger,
+    protected readonly config: ConfigService,
+  ) {}
+
+  async findAll(): Promise&lt;User[]&gt; {
+    this.logger.log('Fetching all users');
+    return this.users;
+  }
+
+  async findOne(id: number): Promise&lt;User | undefined&gt; {
+    return this.users.find(u =&gt; u.id === id);
+  }
+}</code></pre>
+
+      <div class="tip-box">
+        <strong>Convention NestJS :</strong> Utilisez toujours <code>readonly</code> pour les dépendances injectées dans le constructeur. C'est une bonne pratique qui indique clairement qu'elles ne seront pas réassignées.
+      </div>
+    </div>
+
+    <!-- DECORATEURS -->
+    <div class="section reveal" id="decorateurs">
+      <h2>Décorateurs TypeScript</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Les décorateurs sont au cœur de NestJS. Ils annotent les classes et méthodes pour leur donner un comportement spécial.</p>
+
+      <h3>Types de décorateurs</h3>
+      <pre><code class="language-typescript">// 1. Décorateur de classe
+@Controller('users')
+@UseGuards(AuthGuard)
+class UsersController { ... }
+
+// 2. Décorateur de méthode
+@Get(':id')
+@HttpCode(200)
+findOne(@Param('id') id: string) { ... }
+
+// 3. Décorateur de propriété
+@IsEmail()
+@IsNotEmpty()
+email: string;
+
+// 4. Décorateur de paramètre
+findOne(@Param('id') id: string, @Body() dto: CreateUserDto) { ... }</code></pre>
+
+      <h3>Créer un décorateur personnalisé</h3>
+      <pre><code class="language-typescript">import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+
+// Décorateur de paramètre personnalisé
+export const CurrentUser = createParamDecorator(
+  (data: unknown, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest();
+    return request.user;
+  },
+);
+
+// Usage dans un controller
+@Get('me')
+getMe(@CurrentUser() user: User) {
+  return user;
+}</code></pre>
+
+      <div class="info-box">
+        <strong>tsconfig.json requis :</strong> Les décorateurs nécessitent <code>"experimentalDecorators": true</code> et <code>"emitDecoratorMetadata": true</code> dans votre tsconfig — NestJS configure cela automatiquement.
+      </div>
+    </div>
+
+    <!-- GENERICS -->
+    <div class="section reveal" id="generics">
+      <h2>Génériques (Generics)</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Les génériques permettent d'écrire du code réutilisable et fortement typé.</p>
+
+      <pre><code class="language-typescript">// Réponse API générique
+interface ApiResponse&lt;T&gt; {
+  data: T;
+  message: string;
+  statusCode: number;
+  timestamp: string;
+}
+
+// Pagination générique
+interface PaginatedResult&lt;T&gt; {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// Service générique CRUD
+abstract class CrudService&lt;T, CreateDto, UpdateDto&gt; {
+  abstract create(dto: CreateDto): Promise&lt;T&gt;;
+  abstract findAll(): Promise&lt;T[]&gt;;
+  abstract findOne(id: number): Promise&lt;T&gt;;
+  abstract update(id: number, dto: UpdateDto): Promise&lt;T&gt;;
+  abstract remove(id: number): Promise&lt;void&gt;;
+}
+
+// Fonction utilitaire générique
+function paginate&lt;T&gt;(items: T[], page: number, limit: number): PaginatedResult&lt;T&gt; {
+  const start = (page - 1) * limit;
+  return {
+    items: items.slice(start, start + limit),
+    total: items.length,
+    page,
+    limit,
+    totalPages: Math.ceil(items.length / limit),
+  };
+}</code></pre>
+    </div>
+
+    <!-- INSTALLATION -->
+    <div class="section reveal" id="install">
+      <h2>Installation &amp; setup</h2>
+
+      <h3>Prérequis</h3>
+      <pre><code class="language-bash">node --version  # v20+ recommandé
+npm --version   # v9+</code></pre>
+
+      <h3>Créer un projet NestJS</h3>
+      <pre><code class="language-bash"># Installer la CLI globalement
+npm i -g @nestjs/cli
+
+# Créer un nouveau projet
+nest new mon-projet
+# Choisir : npm (ou yarn/pnpm)
+
+# Démarrer en mode développement
+cd mon-projet
+npm run start:dev</code></pre>
+
+      <h3>Scripts NPM disponibles</h3>
+      <pre><code class="language-bash">npm run start        # Démarrage simple
+npm run start:dev    # Hot-reload (watch mode)
+npm run start:debug  # Avec debugger Node.js
+npm run start:prod   # Production (build + start)
+npm run build        # Compilation TypeScript
+npm run test         # Tests unitaires Jest
+npm run test:e2e     # Tests end-to-end
+npm run test:cov     # Coverage</code></pre>
+    </div>
+
+    <!-- STRUCTURE -->
+    <div class="section reveal" id="structure">
+      <h2>Structure du projet</h2>
+      <pre><code class="language-text">mon-projet/
+├── src/
+│   ├── app.controller.ts      # Controller racine
+│   ├── app.controller.spec.ts # Tests unitaires
+│   ├── app.module.ts          # Module racine
+│   ├── app.service.ts         # Service racine
+│   └── main.ts                # Point d'entrée
+├── test/
+│   ├── app.e2e-spec.ts        # Tests E2E
+│   └── jest-e2e.json
+├── nest-cli.json              # Config CLI NestJS
+├── tsconfig.json              # Config TypeScript
+├── tsconfig.build.json        # Config TS pour build
+└── package.json</code></pre>
+
+      <h3>Structure recommandée par module</h3>
+      <pre><code class="language-text">src/
+├── users/
+│   ├── dto/
+│   │   ├── create-user.dto.ts
+│   │   └── update-user.dto.ts
+│   ├── entities/
+│   │   └── user.entity.ts
+│   ├── users.controller.ts
+│   ├── users.controller.spec.ts
+│   ├── users.module.ts
+│   ├── users.service.ts
+│   └── users.service.spec.ts
+├── auth/
+│   └── ...
+├── app.module.ts
+└── main.ts</code></pre>
+
+      <div class="tip-box">
+        <strong>Générateur CLI :</strong> Utilisez <code>nest g module users</code>, <code>nest g controller users</code>, <code>nest g service users</code> pour générer la structure automatiquement.
+      </div>
+    </div>
+
+    <!-- PREMIER ENDPOINT -->
+    <div class="section reveal" id="premier-endpoint">
+      <h2>Premier endpoint complet</h2>
+
+      <h3>main.ts — point d'entrée</h3>
+      <pre><code class="language-typescript">import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  // Validation globale
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,        // Supprime les champs non déclarés dans le DTO
+    forbidNonWhitelisted: true, // Erreur si champ inconnu
+    transform: true,        // Convertit automatiquement les types
+  }));
+
+  // CORS
+  app.enableCors();
+
+  // Préfixe global
+  app.setGlobalPrefix('api/v1');
+
+  await app.listen(3000);
+  console.log('Application running on: http://localhost:3000');
+}
+bootstrap();</code></pre>
+
+      <h3>app.module.ts</h3>
+      <pre><code class="language-typescript">import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { UsersModule } from './users/users.module';
+
+@Module({
+  imports: [UsersModule],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}</code></pre>
+
+      <h3>Controller basique</h3>
+      <pre><code class="language-typescript">import { Controller, Get, Post, Body, Param, Delete, Put, HttpCode, HttpStatus } from '@nestjs/common';
+import { UsersService } from './users.service';
+import { CreateUserDto } from './dto/create-user.dto';
+
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  @Get()
+  findAll() {
+    return this.usersService.findAll();
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.usersService.findOne(+id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@Param('id') id: string) {
+    return this.usersService.remove(+id);
+  }
+}</code></pre>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="section reveal" id="config">
+      <h2>Configuration avec @nestjs/config</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/config</code></pre>
+
+      <h3>.env</h3>
+      <pre><code class="language-bash">DATABASE_URL=postgresql://user:pass@localhost:5432/mydb
+JWT_SECRET=super-secret-key-change-in-production
+PORT=3000
+NODE_ENV=development</code></pre>
+
+      <h3>Intégration dans AppModule</h3>
+      <pre><code class="language-typescript">import { ConfigModule } from '@nestjs/config';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,  // Disponible dans toute l'app sans import
+      envFilePath: '.env',
+    }),
+    UsersModule,
+  ],
+})
+export class AppModule {}</code></pre>
+
+      <h3>Utilisation du ConfigService</h3>
+      <pre><code class="language-typescript">import { ConfigService } from '@nestjs/config';
+
+@Injectable()
+export class AppService {
+  constructor(private configService: ConfigService) {}
+
+  getDbUrl(): string {
+    return this.configService.get&lt;string&gt;('DATABASE_URL');
+  }
+
+  getPort(): number {
+    return this.configService.get&lt;number&gt;('PORT', 3000); // valeur par défaut
+  }
+}</code></pre>
+
+      <div class="warn-box">
+        <strong>Ne jamais committer le .env !</strong> Ajoutez <code>.env</code> dans votre <code>.gitignore</code>. Utilisez un <code>.env.example</code> avec des valeurs fictives pour documenter les variables requises.
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../02-controllers-routes-providers/cours.html" class="btn">Module 02 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

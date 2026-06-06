@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>S04 — CSRF & IDOR | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S04 — CSRF & IDOR</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">S04 — CSRF & IDOR</div>
+    <a href="#s1" class="nav-link">1. CSRF — Principe</a>
+    <a href="#s2" class="nav-link">2. Attaque CSRF</a>
+    <a href="#s3" class="nav-link">3. Défenses CSRF</a>
+    <a href="#s4" class="nav-link">4. IDOR — Principe</a>
+    <a href="#s5" class="nav-link">5. Prévention IDOR</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=S04" class="nav-link" style="color:var(--purple)">→ QCM S04</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:0.5rem">MODULE S04</div>
+      <h1>CSRF & IDOR — Contrôle d'accès cassé</h1>
+      <p>CSRF (Cross-Site Request Forgery) et IDOR (Insecure Direct Object Reference) sont deux variantes du A01 OWASP — Broken Access Control. L'une exploite la confiance du serveur envers le navigateur, l'autre exploite des références prévisibles.</p>
+
+      <h2>1. CSRF — Cross-Site Request Forgery</h2>
+      <p>CSRF force un utilisateur authentifié à exécuter involontairement une action sur un site. Le serveur fait confiance au navigateur — si les cookies valides sont envoyés, la requête est acceptée.</p>
+
+      <h3>Conditions d'une attaque CSRF</h3>
+      <ul>
+        <li>La victime est <strong>connectée</strong> sur le site cible (cookie de session actif)</li>
+        <li>Le serveur <strong>identifie</strong> la victime uniquement via les cookies</li>
+        <li>L'attaque ne nécessite <strong>aucune interaction</strong> du navigateur victime sauf de visiter une page</li>
+      </ul>
+
+      <div class="info">
+        <strong>💡 Différence CSRF / XSS :</strong> XSS injecte du code dans le site pour voler l'identité. CSRF utilise le navigateur de la victime pour faire des requêtes authentifiées à son insu. CSRF ne nécessite pas de XSS, et vice-versa.
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Scénario d'attaque CSRF</h2>
+
+      <h3>Exemple — virement bancaire</h3>
+      <pre><code><span class="cm">// 1. L'utilisateur est connecté à sa banque (cookie valide)</span>
+<span class="cm">// 2. Il visite evil.com qui contient ce code caché :</span>
+
+&lt;form action="https://bank.com/transfer" method="POST" id="f"&gt;
+  &lt;input type="hidden" name="amount"  value="1000"&gt;
+  &lt;input type="hidden" name="to_iban" value="<span class="sec-danger">FR76ATTACKER</span>"&gt;
+&lt;/form&gt;
+&lt;script&gt;document.getElementById('f').submit();&lt;/script&gt;
+
+<span class="cm">// 3. Le navigateur envoie automatiquement les cookies bank.com</span>
+<span class="cm">// 4. Le serveur reçoit une requête valide → virement effectué !</span></code></pre>
+
+      <h3>CSRF via GET (encore plus simple)</h3>
+      <pre><code><span class="cm">// Si l'action est en GET (mauvaise pratique)</span>
+<span class="cm">// Un simple &lt;img&gt; suffit :</span>
+
+&lt;img src="https://admin.com/delete-user?id=42" width="0" height="0"&gt;
+
+<span class="cm">// Le navigateur charge l'image → déclenche la requête GET authentifiée</span>
+<span class="cm">// L'utilisateur ne voit rien (image invisible)</span></code></pre>
+
+      <h3>CSRF via fetch (avec SameSite=None)</h3>
+      <pre><code><span class="cm">// Si les cookies sont SameSite=None (cross-site autorisé)</span>
+fetch(<span class="str">'https://target.com/api/change-email'</span>, {
+  method: <span class="str">'POST'</span>,
+  credentials: <span class="str">'include'</span>,    <span class="cm">// Envoie les cookies</span>
+  headers: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+  body: JSON.stringify({ email: <span class="str">'attacker@evil.com'</span> })
+});</code></pre>
+
+      <div class="warn">
+        <strong>⚠️ Impact :</strong> Un CSRF réussi peut modifier email/mot de passe, déclencher des achats, supprimer des données, ou transférer des fonds — avec l'identité et les droits complets de la victime.
+      </div>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Défenses contre CSRF</h2>
+
+      <h3>1. Token CSRF — défense principale</h3>
+      <pre><code><span class="cm">// Serveur génère un token aléatoire unique par session</span>
+<span class="kw">const</span> csrf = require(<span class="str">'csurf'</span>);
+app.use(csrf({ cookie: true }));
+
+<span class="cm">// Inséré dans chaque formulaire</span>
+&lt;form method="POST" action="/transfer"&gt;
+  &lt;input type="hidden" name="_csrf" value="<span class="sec-safe">&lt;%= csrfToken() %&gt;</span>"&gt;
+  ...
+&lt;/form&gt;
+
+<span class="cm">// Le serveur vérifie le token à chaque POST</span>
+<span class="cm">// evil.com ne peut pas lire le token (SOP) → CSRF impossible</span></code></pre>
+
+      <h3>2. SameSite Cookie</h3>
+      <pre><code><span class="cm">// Attribut SameSite sur le cookie de session</span>
+Set-Cookie: session=abc123; <span class="sec-safe">SameSite=Strict</span>; HttpOnly; Secure
+
+<span class="cm">// SameSite=Strict  → Cookie envoyé UNIQUEMENT si même site d'origine</span>
+<span class="cm">// SameSite=Lax     → Autorisé pour navigation GET top-level (liens)</span>
+<span class="cm">// SameSite=None    → Cross-site autorisé (nécessite Secure)</span>
+
+<span class="cm">// Avec SameSite=Strict, les requêtes depuis evil.com</span>
+<span class="cm">// n'incluent jamais le cookie de session → CSRF bloqué</span></code></pre>
+
+      <h3>3. Double Submit Cookie Pattern</h3>
+      <pre><code><span class="cm">// Serveur envoie un cookie CSRF (lisible par JS)</span>
+Set-Cookie: csrfToken=RANDOM123; SameSite=Strict
+
+<span class="cm">// JS lit le cookie et l'ajoute dans un header</span>
+fetch(<span class="str">'/api/action'</span>, {
+  method: <span class="str">'POST'</span>,
+  headers: { <span class="str">'X-CSRF-Token'</span>: getCookie(<span class="str">'csrfToken'</span>) }
+});
+
+<span class="cm">// Serveur vérifie que header = cookie → evil.com ne peut pas lire le cookie (SOP)</span></code></pre>
+
+      <h3>Checklist CSRF</h3>
+      <ul>
+        <li>Token CSRF synchronisé (généré côté serveur, validé à chaque mutation)</li>
+        <li>Cookie <code>SameSite=Strict</code> ou <code>Lax</code> pour les sessions</li>
+        <li>Valider le header <code>Origin</code> ou <code>Referer</code> côté serveur</li>
+        <li>Ne jamais effectuer de mutations (POST/PUT/DELETE) via GET</li>
+        <li>En SPA : utiliser <code>X-CSRF-Token</code> header (impossible à envoyer cross-origin)</li>
+      </ul>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. IDOR — Insecure Direct Object Reference</h2>
+      <p>IDOR est une vulnérabilité A01 où l'application expose des références directes à des objets (IDs, noms de fichiers) et ne vérifie pas que l'utilisateur est autorisé à y accéder.</p>
+
+      <h3>Scénarios IDOR classiques</h3>
+      <pre><code><span class="cm">// 1. IDOR dans l'URL — changer l'ID</span>
+GET /api/orders/<span class="sec-danger">1337</span>    <span class="cm">→ Commande d'un autre utilisateur</span>
+GET /files/invoice_<span class="sec-danger">42</span>.pdf
+GET /account/profile?id=<span class="sec-danger">43</span>   <span class="cm">→ Profil d'un autre</span>
+
+<span class="cm">// 2. IDOR dans le body JSON</span>
+PUT /api/user
+{ "userId": <span class="sec-danger">9999</span>, "email": "attacker@evil.com" }
+
+<span class="cm">// 3. IDOR par prédiction de séquence</span>
+<span class="cm">// Mon fichier : /uploads/report_2024_100.pdf</span>
+<span class="cm">// Autre fichier : /uploads/report_2024_101.pdf → accessible ?</span></code></pre>
+
+      <h3>IDOR vertical vs horizontal</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Type</th><th>Description</th><th>Exemple</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Horizontal</strong></td><td>Accès aux données d'un autre utilisateur de même niveau</td><td>User A lit la commande de User B</td></tr>
+            <tr><td><strong>Vertical</strong></td><td>Accès à des ressources d'un niveau supérieur</td><td>User accède à /admin/users</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Prévention IDOR</h2>
+
+      <h3>Vérification systématique côté serveur</h3>
+      <pre><code><span class="cm">// ❌ VULNÉRABLE — trust the client</span>
+<span class="sec-danger">app.get('/order/:id', async (req, res) => {
+  const order = await db.query('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+  res.json(order);  // N'importe qui peut voir n'importe quelle commande !
+});</span>
+
+<span class="cm">// ✅ SÉCURISÉ — vérification ownership</span>
+<span class="sec-safe">app.get('/order/:id', authenticate, async (req, res) => {
+  const order = await db.query(
+    'SELECT * FROM orders WHERE id = ? AND user_id = ?',
+    [req.params.id, req.user.id]   // user_id depuis la session, pas l'URL
+  );
+  if (!order) return res.status(403).json({ error: 'Forbidden' });
+  res.json(order);
+});</span></code></pre>
+
+      <h3>UUIDs à la place des IDs séquentiels</h3>
+      <pre><code><span class="cm">// ❌ IDs prévisibles</span>
+<span class="sec-danger">/api/invoice/1
+/api/invoice/2
+/api/invoice/3  ← trivial à énumérer</span>
+
+<span class="cm">// ✅ UUIDs non devinables</span>
+<span class="sec-safe">/api/invoice/a3f2c891-4b5e-41d9-b8c2-ee0f7e1d3a22</span>
+<span class="cm">// L'UUID ne remplace PAS la vérification d'autorisation !</span>
+<span class="cm">// Il ajoute seulement une couche de sécurité par obscurité.</span></code></pre>
+
+      <h3>Checklist IDOR</h3>
+      <ul>
+        <li><strong>Toujours</strong> vérifier que <code>resource.owner_id === session.user_id</code></li>
+        <li>Ne jamais faire confiance aux IDs passés dans l'URL ou le body</li>
+        <li>Implémenter un RBAC (Role-Based Access Control) granulaire</li>
+        <li>Utiliser des UUIDs pour réduire la surface d'énumération</li>
+        <li>Tests de pénétration automatisés sur les endpoints d'API</li>
+        <li>Journalisation des accès aux ressources sensibles</li>
+      </ul>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔁 CSRF Token Simulator</a>
+        <a href="../quiz/quiz.html?module=S04" class="btn btn-blue">📝 QCM S04</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S04 — CSRF & IDOR</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

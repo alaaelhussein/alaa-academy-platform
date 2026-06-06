@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R08 — Hooks Avancés | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R08 — Hooks Avancés</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R08 — Hooks Avancés</div>
+    <a href="#useref" class="nav-link">1. useRef</a>
+    <a href="#usememo" class="nav-link">2. useMemo</a>
+    <a href="#usecallback" class="nav-link">3. useCallback</a>
+    <a href="#memo" class="nav-link">4. React.memo</a>
+    <a href="#usereducer" class="nav-link">5. useReducer</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R08" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+    <section id="useref" class="section">
+      <h2>📌 useRef</h2>
+      <p><code>useRef</code> crée une référence mutable qui <strong>persiste</strong> entre les rendus sans déclencher de re-render quand elle change.</p>
+      <pre><code class="language-jsx">import { useRef, useEffect } from 'react';
+
+function InputAutoFocus() {
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current.focus(); // accès direct au DOM
+  }, []);
+
+  return &lt;input ref={inputRef} placeholder="Auto-focus" /&gt;;
+}
+
+// Stocker une valeur sans re-render
+function Chronometre() {
+  const [actif, setActif] = useState(false);
+  const [temps, setTemps] = useState(0);
+  const intervalRef = useRef(null); // stocke l'ID sans re-render
+
+  function demarrer() {
+    setActif(true);
+    intervalRef.current = setInterval(() => setTemps(t =&gt; t + 1), 1000);
+  }
+
+  function arreter() {
+    setActif(false);
+    clearInterval(intervalRef.current);
+  }
+}
+</code></pre>
+    </section>
+
+    <section id="usememo" class="section">
+      <h2>🧮 useMemo — mémoïsation de valeurs</h2>
+      <p><code>useMemo</code> mémoïse le résultat d'un calcul coûteux et ne le recalcule que si ses dépendances changent.</p>
+      <pre><code class="language-jsx">import { useMemo } from 'react';
+
+function ListeFiltrée({ items, filtre }) {
+  // Calcul coûteux — mémoïsé
+  const resultats = useMemo(() =&gt; {
+    console.log('Calcul filtrage...');
+    return items
+      .filter(i =&gt; i.nom.includes(filtre))
+      .sort((a, b) =&gt; a.prix - b.prix);
+  }, [items, filtre]); // recalcule seulement si items ou filtre change
+
+  return &lt;ul&gt;{resultats.map(i =&gt; &lt;li key={i.id}&gt;{i.nom}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+</code></pre>
+      <div class="tip">✅ Ne pas abuser de <code>useMemo</code> — l'overhead de mémoïsation peut coûter plus cher que le recalcul pour des opérations simples. Réservez-le aux calculs vraiment coûteux.</div>
+    </section>
+
+    <section id="usecallback" class="section">
+      <h2>🔄 useCallback — mémoïsation de fonctions</h2>
+      <pre><code class="language-jsx">import { useCallback } from 'react';
+
+function Parent() {
+  const [count, setCount] = useState(0);
+
+  // Sans useCallback — nouvelle référence à chaque render
+  // const handleClick = () => console.log('clic');
+
+  // Avec useCallback — même référence si count ne change pas
+  const handleClick = useCallback(() => {
+    console.log('count :', count);
+  }, [count]);
+
+  return &lt;Enfant onClick={handleClick} /&gt;;
+}
+
+// Enfant enveloppé dans React.memo
+const Enfant = React.memo(function Enfant({ onClick }) {
+  console.log('Enfant rendu');
+  return &lt;button onClick={onClick}&gt;Clic&lt;/button&gt;;
+});
+// Sans useCallback + memo, Enfant se re-render à chaque render du parent
+</code></pre>
+    </section>
+
+    <section id="memo" class="section">
+      <h2>🛡️ React.memo</h2>
+      <pre><code class="language-jsx">// React.memo évite le re-render si les props n'ont pas changé
+const CarteBlog = React.memo(function CarteBlog({ titre, auteur }) {
+  console.log('CarteBlog rendu :', titre);
+  return (
+    &lt;div&gt;
+      &lt;h3&gt;{titre}&lt;/h3&gt;
+      &lt;p&gt;{auteur}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+});
+
+// Comparaison personnalisée (optionnel)
+const CarteBlogOpt = React.memo(CarteBlog, (prevProps, nextProps) =&gt; {
+  return prevProps.titre === nextProps.titre; // vrai = pas de re-render
+});
+</code></pre>
+    </section>
+
+    <section id="usereducer" class="section">
+      <h2>⚙️ useReducer</h2>
+      <pre><code class="language-jsx">import { useReducer } from 'react';
+
+const initialState = { count: 0, step: 1 };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'increment': return { ...state, count: state.count + state.step };
+    case 'decrement': return { ...state, count: state.count - state.step };
+    case 'reset':     return initialState;
+    case 'setStep':   return { ...state, step: action.payload };
+    default:          return state;
+  }
+}
+
+function Compteur() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{state.count} (step: {state.step})&lt;/p&gt;
+      &lt;button onClick={() =&gt; dispatch({ type: 'increment' })}&gt;+&lt;/button&gt;
+      &lt;button onClick={() =&gt; dispatch({ type: 'setStep', payload: 5 })}&gt;Step=5&lt;/button&gt;
+      &lt;button onClick={() =&gt; dispatch({ type: 'reset' })}&gt;Reset&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R08</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Perf Demo</a>
+        <a href="../quiz/quiz.html?module=R08" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R08</a>
+        <a href="../09-hooks-custom/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Custom Hooks →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation React — R08 Hooks Avancés</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

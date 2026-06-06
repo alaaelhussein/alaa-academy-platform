@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Security Headers Checker | S06</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(239,68,68,0.08), transparent 60%); }
+    .lab-wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.4rem 3rem; }
+    .lab-banner { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1.2rem; }
+    .config-selector { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .config-btn { padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.03); cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--muted); transition: all 0.18s; }
+    .config-btn.active { border-color: var(--sec); background: rgba(239,68,68,0.1); color: var(--sec); }
+    .header-row { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+    .header-name { font-family: monospace; font-weight: 700; }
+    .header-val { font-family: monospace; font-size: 0.72rem; color: var(--muted); margin-top: 0.15rem; word-break: break-all; }
+    .header-desc { font-size: 0.74rem; color: var(--muted); margin-top: 0.1rem; }
+    .badge { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 0.12rem 0.45rem; border-radius: 10px; white-space: nowrap; }
+    .badge-ok  { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+    .badge-warn { background: rgba(251,191,36,0.15); color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); }
+    .badge-fail { background: rgba(239,68,68,0.15); color: var(--sec); border: 1px solid rgba(239,68,68,0.3); }
+    .score-circle { width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; font-weight: 800; font-size: 1.5rem; border: 4px solid var(--border); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S06 — Security Headers Checker</span>
+  <a class="back-link" href="../cours.html">← Cours S06</a>
+</header>
+
+<div class="lab-wrap">
+  <div class="lab-banner">
+    <div style="font-size:2.5rem;flex-shrink:0">⚙️</div>
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:700;color:var(--sec);margin-bottom:0.3rem">Security Headers Checker</h2>
+      <p style="font-size:0.83rem;color:var(--muted)">Comparez 4 profils de configuration serveur. Analysez les headers présents/manquants et leur impact sur la sécurité.</p>
+    </div>
+  </div>
+
+  <div class="config-selector">
+    <button class="config-btn active" onclick="showConfig('bare')">Sans headers</button>
+    <button class="config-btn" onclick="showConfig('partial')">Config partielle</button>
+    <button class="config-btn" onclick="showConfig('good')">Config recommandée</button>
+    <button class="config-btn" onclick="showConfig('strict')">Config stricte</button>
+  </div>
+
+  <div style="display:flex;gap:1.2rem;align-items:flex-start;margin-bottom:1.5rem">
+    <div class="score-circle" id="score-circle">
+      <span id="score-val">0</span>
+      <span style="font-size:0.6rem;font-weight:400;color:var(--muted)">/100</span>
+    </div>
+    <div style="flex:1">
+      <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem" id="config-title">Sans headers de sécurité</div>
+      <div style="font-size:0.8rem;color:var(--muted)" id="config-desc">Serveur par défaut sans aucune configuration de sécurité. Exposition maximale.</div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem" id="config-tags"></div>
+    </div>
+  </div>
+
+  <div id="headers-list" style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1rem"></div>
+
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-top:1.2rem">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.8rem">Légende des headers</div>
+    <div style="font-size:0.78rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.5rem">
+      <div><strong style="color:var(--green)">Strict-Transport-Security</strong> — Force HTTPS</div>
+      <div><strong style="color:var(--green)">Content-Security-Policy</strong> — Sources autorisées</div>
+      <div><strong style="color:var(--green)">X-Frame-Options</strong> — Anti-clickjacking</div>
+      <div><strong style="color:var(--green)">X-Content-Type-Options</strong> — Anti-MIME sniffing</div>
+      <div><strong style="color:var(--yellow)">Referrer-Policy</strong> — Contrôle du Referer</div>
+      <div><strong style="color:var(--yellow)">Permissions-Policy</strong> — APIs navigateur</div>
+      <div><strong style="color:var(--sec)">Server</strong> — Version serveur exposée</div>
+      <div><strong style="color:var(--sec)">X-Powered-By</strong> — Technologie exposée</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:2rem">
+    <a href="../exercices.html" class="btn btn-sec">→ Exercices S06</a>
+    <a href="../../quiz/quiz.html?module=S06" class="btn btn-blue" style="margin-left:0.5rem">📝 QCM S06</a>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const CONFIGS = {
+  bare: {
+    title: 'Sans headers de sécurité',
+    desc: 'Serveur par défaut sans configuration. Exposition maximale aux attaques.',
+    score: 10,
+    tags: ['Critique', 'Aucun header'],
+    headers: [
+      { name: 'Server', val: 'Apache/2.4.51 (Debian)', status: 'fail', desc: 'Version complète exposée — permet de cibler des CVE précis' },
+      { name: 'X-Powered-By', val: 'PHP/8.0.3', status: 'fail', desc: 'Technologie backend révélée' },
+      { name: 'Strict-Transport-Security', val: '— ABSENT —', status: 'fail', desc: 'Aucune protection downgrade HTTP' },
+      { name: 'Content-Security-Policy', val: '— ABSENT —', status: 'fail', desc: 'XSS inline non bloqué' },
+      { name: 'X-Frame-Options', val: '— ABSENT —', status: 'fail', desc: 'Clickjacking possible' },
+      { name: 'X-Content-Type-Options', val: '— ABSENT —', status: 'fail', desc: 'MIME sniffing possible' },
+      { name: 'Referrer-Policy', val: '— ABSENT —', status: 'fail', desc: 'URL complète envoyée dans le Referer' },
+    ]
+  },
+  partial: {
+    title: 'Configuration partielle',
+    desc: 'Quelques headers ajoutés mais configuration incomplète.',
+    score: 48,
+    tags: ['Moyen', 'Améliorable'],
+    headers: [
+      { name: 'Server', val: 'Apache', status: 'warn', desc: 'Version masquée mais technologie révélée' },
+      { name: 'X-Powered-By', val: '— supprimé —', status: 'ok', desc: 'Technologie masquée ✅' },
+      { name: 'Strict-Transport-Security', val: 'max-age=3600', status: 'warn', desc: 'HSTS présent mais max-age trop court (1h au lieu de 1 an)' },
+      { name: 'Content-Security-Policy', val: "default-src *; unsafe-inline", status: 'fail', desc: 'CSP trop permissive — ne bloque pas XSS' },
+      { name: 'X-Frame-Options', val: 'SAMEORIGIN', status: 'ok', desc: 'Clickjacking partiellement protégé ✅' },
+      { name: 'X-Content-Type-Options', val: 'nosniff', status: 'ok', desc: 'MIME sniffing bloqué ✅' },
+      { name: 'Referrer-Policy', val: '— ABSENT —', status: 'fail', desc: 'Fuite d\'URL via Referer' },
+    ]
+  },
+  good: {
+    title: 'Configuration recommandée',
+    desc: 'Headers essentiels correctement configurés. Niveau production recommandé.',
+    score: 80,
+    tags: ['Bien', 'Recommandé'],
+    headers: [
+      { name: 'Server', val: '—', status: 'ok', desc: 'Version masquée ✅' },
+      { name: 'X-Powered-By', val: '— supprimé —', status: 'ok', desc: 'Technologie masquée ✅' },
+      { name: 'Strict-Transport-Security', val: 'max-age=31536000; includeSubDomains', status: 'ok', desc: 'HSTS 1 an avec sous-domaines ✅' },
+      { name: 'Content-Security-Policy', val: "default-src 'self'; script-src 'self'", status: 'ok', desc: 'Scripts limités au même domaine ✅' },
+      { name: 'X-Frame-Options', val: 'DENY', status: 'ok', desc: 'Tout embedding interdit ✅' },
+      { name: 'X-Content-Type-Options', val: 'nosniff', status: 'ok', desc: 'MIME sniffing bloqué ✅' },
+      { name: 'Referrer-Policy', val: 'strict-origin-when-cross-origin', status: 'ok', desc: 'Fuite URL réduite ✅' },
+    ]
+  },
+  strict: {
+    title: 'Configuration stricte (optimale)',
+    desc: 'Configuration maximale avec nonce CSP, preload HSTS et Permissions-Policy.',
+    score: 99,
+    tags: ['Optimal', 'Stricte', 'Recommandé prod'],
+    headers: [
+      { name: 'Server', val: '—', status: 'ok', desc: 'Version complètement masquée ✅' },
+      { name: 'X-Powered-By', val: '— supprimé —', status: 'ok', desc: 'Technologie masquée ✅' },
+      { name: 'Strict-Transport-Security', val: 'max-age=63072000; includeSubDomains; preload', status: 'ok', desc: 'HSTS 2 ans + preload (liste navigateur) ✅' },
+      { name: 'Content-Security-Policy', val: "default-src 'self'; script-src 'nonce-XYZ'; object-src 'none'; base-uri 'self'", status: 'ok', desc: 'CSP avec nonce — seuls les scripts autorisés s\'exécutent ✅' },
+      { name: 'X-Frame-Options', val: 'DENY', status: 'ok', desc: 'Anti-clickjacking total ✅' },
+      { name: 'X-Content-Type-Options', val: 'nosniff', status: 'ok', desc: 'Anti-MIME sniffing ✅' },
+      { name: 'Referrer-Policy', val: 'strict-origin-when-cross-origin', status: 'ok', desc: 'Contrôle précis du Referer ✅' },
+      { name: 'Permissions-Policy', val: 'camera=(), microphone=(), geolocation=()', status: 'ok', desc: 'APIs navigateur désactivées ✅' },
+      { name: 'Cross-Origin-Opener-Policy', val: 'same-origin', status: 'ok', desc: 'Isolation du contexte navigateur ✅' },
+    ]
+  }
+};
+
+function showConfig(key) {
+  document.querySelectorAll('.config-btn').forEach((b,i) => {
+    const keys = ['bare','partial','good','strict'];
+    b.classList.toggle('active', keys[i] === key);
+  });
+
+  const cfg = CONFIGS[key];
+  const score = cfg.score;
+  const scoreColor = score >= 80 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--sec)';
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('score-circle').style.borderColor = scoreColor;
+  document.getElementById('score-circle').style.color = scoreColor;
+  document.getElementById('config-title').textContent = cfg.title;
+  document.getElementById('config-desc').textContent = cfg.desc;
+
+  const tags = document.getElementById('config-tags');
+  tags.innerHTML = cfg.tags.map(t => `<span class="badge ${score>=80?'badge-ok':score>=50?'badge-warn':'badge-fail'}">${t}</span>`).join('');
+
+  const list = document.getElementById('headers-list');
+  list.innerHTML = cfg.headers.map(h => `
+    <div class="header-row">
+      <div>
+        <div class="header-name">${h.name}</div>
+        <div class="header-val">${h.val}</div>
+        <div class="header-desc">${h.desc}</div>
+      </div>
+      <span class="badge badge-${h.status === 'ok' ? 'ok' : h.status === 'warn' ? 'warn' : 'fail'}">
+        ${h.status === 'ok' ? '✅ OK' : h.status === 'warn' ? '⚠️ Warn' : '❌ Manquant'}
+      </span>
+    </div>`).join('');
+}
+
+showConfig('bare');
+</script>
+</body>
+</html>

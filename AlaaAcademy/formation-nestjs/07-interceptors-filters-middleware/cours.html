@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 07 — Interceptors, Filters &amp; Middleware | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 07 — Interceptors &amp; Filters</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 07</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#pipeline">Pipeline NestJS</a>
+    <a class="nav-link" href="#interceptors">Interceptors</a>
+    <a class="nav-link" href="#rxjs">RxJS operators</a>
+    <a class="nav-link" href="#filters">Exception Filters</a>
+    <a class="nav-link" href="#middleware">Middleware</a>
+    <a class="nav-link" href="#logging">Logging</a>
+    <a class="nav-link" href="#caching">Caching</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS07">🧠 QCM NS07</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Interceptors, Filters &amp; Middleware</h2>
+      <div style="background:linear-gradient(135deg,rgba(20,184,166,0.10),rgba(49,120,198,0.06));border:1px solid rgba(20,184,166,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:#14b8a6;margin-bottom:0.5rem;">Contrôler le cycle de vie complet d'une requête</p>
+        <p style="color:var(--muted);font-size:0.86rem;">NestJS offre plusieurs mécanismes pour intercepter et modifier les requêtes et réponses à différents points du pipeline : Middleware → Guards → Interceptors → Pipes → Handler → Exception Filters.</p>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="section reveal" id="pipeline">
+      <h2>Pipeline d'exécution NestJS</h2>
+
+      <pre><code class="language-text">Requête HTTP
+     ↓
+1. Middleware       (Express/Fastify level — avant NestJS)
+     ↓
+2. Guards          (Authentification, autorisation)
+     ↓
+3. Interceptors    (Avant le handler — logging, cache...)
+     ↓
+4. Pipes           (Transformation, validation des paramètres)
+     ↓
+5. Handler         (Méthode du controller)
+     ↓
+6. Interceptors    (Après le handler — transformation réponse)
+     ↓
+7. Exception Filter (Capture les exceptions non gérées)
+     ↓
+Réponse HTTP</code></pre>
+    </div>
+
+    <!-- INTERCEPTORS -->
+    <div class="section reveal" id="interceptors">
+      <h2>Interceptors</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Un interceptor peut transformer la requête/réponse, mesurer les performances, ou ajouter un comportement avant/après le handler.</p>
+
+      <h3>Interceptor de transformation de réponse</h3>
+      <pre><code class="language-typescript">import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+export interface ApiResponse&lt;T&gt; {
+  data: T;
+  statusCode: number;
+  message: string;
+  timestamp: string;
+}
+
+@Injectable()
+export class TransformInterceptor&lt;T&gt; implements NestInterceptor&lt;T, ApiResponse&lt;T&gt;&gt; {
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;ApiResponse&lt;T&gt;&gt; {
+    const ctx = context.switchToHttp();
+    const response = ctx.getResponse();
+
+    return next.handle().pipe(
+      map(data => ({
+        data,
+        statusCode: response.statusCode,
+        message: 'Success',
+        timestamp: new Date().toISOString(),
+      }))
+    );
+  }
+}
+
+// Enregistrement global
+app.useGlobalInterceptors(new TransformInterceptor());</code></pre>
+
+      <h3>Interceptor de logging des performances</h3>
+      <pre><code class="language-typescript">@Injectable()
+export class LoggingInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(LoggingInterceptor.name);
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    const request = context.switchToHttp().getRequest();
+    const { method, url } = request;
+    const start = Date.now();
+
+    return next.handle().pipe(
+      tap(() => {
+        const ms = Date.now() - start;
+        this.logger.log(`${method} ${url} — ${ms}ms`);
+      }),
+      catchError(err => {
+        const ms = Date.now() - start;
+        this.logger.error(`${method} ${url} — ${ms}ms — ERROR: ${err.message}`);
+        throw err;
+      }),
+    );
+  }
+}</code></pre>
+
+      <h3>Interceptor de timeout</h3>
+      <pre><code class="language-typescript">@Injectable()
+export class TimeoutInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    return next.handle().pipe(
+      timeout(5000),  // Timeout de 5 secondes
+      catchError(err => {
+        if (err instanceof TimeoutError) {
+          throw new RequestTimeoutException('La requête a expiré');
+        }
+        throw err;
+      }),
+    );
+  }
+}</code></pre>
+    </div>
+
+    <!-- RXJS -->
+    <div class="section reveal" id="rxjs">
+      <h2>Opérateurs RxJS dans les interceptors</h2>
+
+      <pre><code class="language-typescript">import { map, tap, catchError, timeout, retry, switchMap } from 'rxjs/operators';
+import { of, throwError } from 'rxjs';
+
+@Injectable()
+export class CacheInterceptor implements NestInterceptor {
+  constructor(private cacheService: CacheService) {}
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    const request = context.switchToHttp().getRequest();
+    const cacheKey = request.url;
+
+    return from(this.cacheService.get(cacheKey)).pipe(
+      switchMap(cached => {
+        if (cached) return of(cached);  // Retourne le cache immédiatement
+        return next.handle().pipe(
+          tap(data => this.cacheService.set(cacheKey, data, 300)),
+        );
+      }),
+    );
+  }
+}</code></pre>
+    </div>
+
+    <!-- EXCEPTION FILTERS -->
+    <div class="section reveal" id="filters">
+      <h2>Exception Filters</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Les exception filters interceptent toutes les exceptions non gérées et retournent une réponse JSON uniforme.</p>
+
+      <h3>Filter global HTTP</h3>
+      <pre><code class="language-typescript">import {
+  ExceptionFilter, Catch, ArgumentsHost,
+  HttpException, HttpStatus, Logger,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+
+@Catch(HttpException)
+export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpExceptionFilter.name);
+
+  catch(exception: HttpException, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse&lt;Response&gt;();
+    const request = ctx.getRequest&lt;Request&gt;();
+    const status = exception.getStatus();
+    const exceptionResponse = exception.getResponse();
+
+    const body = {
+      statusCode: status,
+      timestamp: new Date().toISOString(),
+      path: request.url,
+      method: request.method,
+      message: typeof exceptionResponse === 'object'
+        ? (exceptionResponse as any).message
+        : exceptionResponse,
+    };
+
+    this.logger.error(`${request.method} ${request.url} — ${status}`);
+    response.status(status).json(body);
+  }
+}
+
+// Catch-all filter
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse&lt;Response&gt;();
+    const status = exception instanceof HttpException
+      ? exception.getStatus()
+      : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    response.status(status).json({
+      statusCode: status,
+      timestamp: new Date().toISOString(),
+      message: 'Internal server error',
+    });
+  }
+}
+
+// Enregistrement global
+app.useGlobalFilters(new HttpExceptionFilter());</code></pre>
+    </div>
+
+    <!-- MIDDLEWARE -->
+    <div class="section reveal" id="middleware">
+      <h2>Middleware</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Le middleware s'exécute avant le cycle de vie NestJS. Il a accès aux objets req, res et next (comme Express).</p>
+
+      <pre><code class="language-typescript">// logger.middleware.ts
+@Injectable()
+export class LoggerMiddleware implements NestMiddleware {
+  use(req: Request, res: Response, next: NextFunction) {
+    const start = Date.now();
+    const { method, originalUrl, ip } = req;
+
+    res.on('finish', () => {
+      const ms = Date.now() - start;
+      console.log(`[${new Date().toISOString()}] ${method} ${originalUrl} ${res.statusCode} — ${ms}ms — ${ip}`);
+    });
+
+    next();
+  }
+}
+
+// app.module.ts — application du middleware
+@Module({ ... })
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(LoggerMiddleware)
+      .forRoutes('*');  // Toutes les routes
+
+    consumer
+      .apply(AuthMiddleware)
+      .forRoutes(
+        { path: 'users', method: RequestMethod.GET },
+        UsersController,  // Ou un controller entier
+      );
+
+    consumer
+      .apply(CorsMiddleware)
+      .exclude({ path: 'auth/login', method: RequestMethod.POST })
+      .forRoutes('*');
+  }
+}</code></pre>
+    </div>
+
+    <!-- LOGGING -->
+    <div class="section reveal" id="logging">
+      <h2>Logger NestJS</h2>
+
+      <pre><code class="language-typescript">import { Logger } from '@nestjs/common';
+
+@Injectable()
+export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
+  async create(dto: CreateUserDto): Promise&lt;User&gt; {
+    this.logger.log(`Creating user: ${dto.email}`);
+    try {
+      const user = await this.userRepo.save(this.userRepo.create(dto));
+      this.logger.log(`User created: ${user.id}`);
+      return user;
+    } catch (err) {
+      this.logger.error(`Failed to create user: ${err.message}`, err.stack);
+      throw err;
+    }
+  }
+}
+
+// Niveaux : log, error, warn, debug, verbose
+// Configuration dans main.ts
+const app = await NestFactory.create(AppModule, {
+  logger: process.env.NODE_ENV === 'production'
+    ? ['error', 'warn', 'log']
+    : ['error', 'warn', 'log', 'debug', 'verbose'],
+});</code></pre>
+    </div>
+
+    <!-- CACHING -->
+    <div class="section reveal" id="caching">
+      <h2>Cache avec @nestjs/cache-manager</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/cache-manager cache-manager
+# Pour Redis : npm install cache-manager-redis-store @types/cache-manager</code></pre>
+
+      <pre><code class="language-typescript">// app.module.ts
+import { CacheModule } from '@nestjs/cache-manager';
+
+@Module({
+  imports: [
+    CacheModule.register({
+      ttl: 5000,    // millisecondes
+      max: 100,     // Nombre max d'items en cache
+      isGlobal: true,
+    }),
+  ],
+})
+export class AppModule {}
+
+// Utilisation dans un controller
+import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
+
+@Controller('products')
+@UseInterceptors(CacheInterceptor)
+export class ProductsController {
+  @Get()
+  @CacheKey('all-products')
+  @CacheTTL(60)  // 60 secondes
+  findAll() {
+    return this.productsService.findAll();
+  }
+}
+
+// Invalidation manuelle du cache
+@Injectable()
+export class ProductsService {
+  constructor(@Inject(CACHE_MANAGER) private cacheManager: Cache) {}
+
+  async update(id: number, dto: UpdateProductDto) {
+    const product = await this.productRepo.save({ id, ...dto });
+    await this.cacheManager.del('all-products');  // Invalide le cache
+    return product;
+  }
+}</code></pre>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../08-websockets-events-queues/cours.html" class="btn">Module 08 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 05 — Middleware &amp; Auth | Formation Laravel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Module 05 — Middleware &amp; Auth</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 05</span>
+    <a class="nav-link active" href="#middleware">Middleware</a>
+    <a class="nav-link" href="#breeze">Laravel Breeze</a>
+    <a class="nav-link" href="#sessions">Sessions</a>
+    <a class="nav-link" href="#guards">Guards</a>
+    <a class="nav-link" href="#gates">Gates</a>
+    <a class="nav-link" href="#policies">Policies</a>
+    <a class="nav-link" href="#roles">Rôles RBAC</a>
+    <a class="nav-link" href="#sanctum">Sanctum</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=LA05">🧠 QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="middleware">
+      <h2>Middleware</h2>
+      <pre><code class="language-bash">php artisan make:middleware CheckRole</code></pre>
+
+      <pre><code class="language-php">// app/Http/Middleware/CheckRole.php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class CheckRole
+{
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        if (!$request->user()) {
+            return response()->json(['error' => 'Non authentifié'], 401);
+        }
+
+        if (!in_array($request->user()->role, $roles)) {
+            return response()->json(['error' => 'Accès refusé'], 403);
+        }
+
+        return $next($request); // Laisser passer la requête
+    }
+}
+
+// Middleware après la réponse (response middleware)
+class AddResponseTime
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $start    = microtime(true);
+        $response = $next($request);
+        $time     = round((microtime(true) - $start) * 1000, 2);
+
+        return $response->header('X-Response-Time', "{$time}ms");
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// Enregistrement dans bootstrap/app.php (Laravel 11)
+return Application::configure(basePath: dirname(__DIR__))
+    ->withMiddleware(function (Middleware $middleware) {
+
+        // Alias pour utilisation dans les routes
+        $middleware->alias([
+            'role'      => \App\Http\Middleware\CheckRole::class,
+            'verified'  => \App\Http\Middleware\EnsureEmailIsVerified::class,
+        ]);
+
+        // Middleware global (toutes les requêtes)
+        $middleware->append(\App\Http\Middleware\AddResponseTime::class);
+
+        // Groupes
+        $middleware->group('api', [
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+        ]);
+    });</code></pre>
+
+      <pre><code class="language-php">// Utilisation dans les routes
+Route::middleware(['auth', 'role:admin'])->group(function() {
+    Route::get('/admin', [AdminController::class, 'index']);
+});
+
+Route::middleware('role:admin,editor')->get('/dashboard', fn() => view('dashboard'));</code></pre>
+    </div>
+
+    <div class="section" id="breeze">
+      <h2>Laravel Breeze</h2>
+      <pre><code class="language-bash">composer require laravel/breeze --dev
+php artisan breeze:install blade    # avec Blade + Tailwind
+# ou
+php artisan breeze:install api      # API headless (SPA)
+
+npm install && npm run dev
+php artisan migrate</code></pre>
+
+      <p>Breeze génère automatiquement :</p>
+      <ul>
+        <li>Routes : <code>/login</code>, <code>/register</code>, <code>/forgot-password</code>, <code>/reset-password</code>, <code>/verify-email</code>, <code>/logout</code></li>
+        <li>Controllers dans <code>app/Http/Controllers/Auth/</code></li>
+        <li>Vues Blade dans <code>resources/views/auth/</code></li>
+        <li>Migration <code>users</code> déjà prête</li>
+      </ul>
+    </div>
+
+    <div class="section" id="sessions">
+      <h2>Sessions &amp; Flash</h2>
+      <pre><code class="language-php">// Stocker en session
+session()->put('user_preferences', ['theme' => 'dark']);
+session(['user_id' => 42]);  // équivalent
+
+// Lire
+$prefs = session('user_preferences');
+$prefs = session('user_preferences.theme', 'light'); // dot notation + défaut
+
+// Vérifier
+session()->has('user_preferences');   // clé existe
+session()->exists('user_preferences'); // clé existe même si null
+
+// Supprimer
+session()->forget('user_preferences');
+session()->flush(); // tout vider
+
+// Flash data (disponible une seule fois, pour la prochaine requête)
+return redirect()->back()->with('success', 'Article créé !');
+// dans la vue : session('success')
+
+// Flash dans le controller
+session()->flash('success', 'Opération réussie');
+
+// Reflash (garder pour une requête supplémentaire)
+session()->reflash();
+session()->keep(['success', 'error']); // conserver certaines clés</code></pre>
+    </div>
+
+    <div class="section" id="guards">
+      <h2>Guards &amp; Auth</h2>
+      <pre><code class="language-php">// Helpers Auth
+$user    = auth()->user();         // utilisateur courant (null si non auth)
+$id      = auth()->id();           // ID de l'utilisateur
+$isAuth  = auth()->check();        // est connecté ?
+$isGuest = auth()->guest();        // est visiteur ?
+
+// Avec guard spécifique
+$adminUser = auth()->guard('admin')->user();
+
+// Connexion manuelle
+auth()->login($user);              // connecter
+auth()->login($user, true);        // avec "se souvenir de moi"
+auth()->loginUsingId(42);
+auth()->logout();
+
+// Tentative de connexion
+if (auth()->attempt(['email' => $email, 'password' => $password])) {
+    request()->session()->regenerate();
+    return redirect()->intended('/dashboard');
+}
+// → retourne false si identifiants incorrects
+
+// Depuis un controller
+$user = $request->user();  // plus explicite</code></pre>
+    </div>
+
+    <div class="section" id="gates">
+      <h2>Gates</h2>
+      <pre><code class="language-php">// Définir dans AppServiceProvider::boot()
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('update-article', function(User $user, Article $article) {
+    return $user->id === $article->author_id || $user->isAdmin();
+});
+
+Gate::define('admin-area', fn(User $user) => $user->role === 'admin');
+
+// Vérifier dans un controller
+public function update(Request $request, Article $article): JsonResponse {
+    // Lève AuthorizationException (403) si refusé
+    $this->authorize('update-article', $article);
+
+    $article->update($request->validated());
+    return response()->json(['data' => $article]);
+}
+
+// Vérifier sans exception
+if (Gate::allows('update-article', $article)) {
+    // autorisé
+}
+
+if (Gate::denies('admin-area')) {
+    abort(403);
+}
+
+// Dans Blade
+@can('update-article', $article)
+    &lt;a href="..."&gt;Modifier&lt;/a&gt;
+@endcan
+
+@cannot('admin-area')
+    &lt;p&gt;Zone réservée aux admins&lt;/p&gt;
+@endcannot</code></pre>
+    </div>
+
+    <div class="section" id="policies">
+      <h2>Policies</h2>
+      <pre><code class="language-bash">php artisan make:policy ArticlePolicy --model=Article</code></pre>
+
+      <pre><code class="language-php">// app/Policies/ArticlePolicy.php
+namespace App\Policies;
+
+use App\Models\Article;
+use App\Models\User;
+
+class ArticlePolicy
+{
+    // Court-circuite tout pour les admins
+    public function before(User $user): ?bool {
+        if ($user->isAdmin()) return true;
+        return null; // continue vers les méthodes spécifiques
+    }
+
+    public function viewAny(?User $user): bool {
+        return true; // tout le monde peut lister
+    }
+
+    public function view(?User $user, Article $article): bool {
+        // Publié → public. Brouillon → auteur seulement
+        return $article->isPublished() || $user?->id === $article->author_id;
+    }
+
+    public function create(User $user): bool {
+        return in_array($user->role, ['author', 'editor', 'admin']);
+    }
+
+    public function update(User $user, Article $article): bool {
+        return $user->id === $article->author_id || $user->role === 'editor';
+    }
+
+    public function delete(User $user, Article $article): bool {
+        return $user->id === $article->author_id;
+    }
+}
+
+// Utilisation dans le controller
+$this->authorize('update', $article);    // auto-détecte ArticlePolicy
+$this->authorize('create', Article::class);
+
+// Dans le middleware de route
+Route::put('/articles/{article}', [ArticleController::class, 'update'])
+    ->can('update', 'article'); // ← auto-détecte ArticlePolicy::update</code></pre>
+    </div>
+
+    <div class="section" id="roles">
+      <h2>Rôles RBAC</h2>
+      <pre><code class="language-php">// Colonne role sur la table users
+// $table->string('role')->default('user');
+
+// Méthodes helpers dans User model
+class User extends Authenticatable
+{
+    public function isAdmin(): bool   { return $this->role === 'admin'; }
+    public function isEditor(): bool  { return in_array($this->role, ['editor', 'admin']); }
+    public function isAuthor(): bool  { return in_array($this->role, ['author', 'editor', 'admin']); }
+
+    public function hasRole(string ...$roles): bool {
+        return in_array($this->role, $roles);
+    }
+}
+
+// Middleware RoleMiddleware
+public function handle(Request $request, Closure $next, string ...$roles): Response {
+    if (!$request->user()?->hasRole(...$roles)) {
+        abort(403, 'Rôle insuffisant.');
+    }
+    return $next($request);
+}</code></pre>
+
+      <div class="tip">
+        <strong>Pour des besoins complexes</strong> (permissions granulaires, rôles multiples par utilisateur), installe le package <code>spatie/laravel-permission</code> : <code>composer require spatie/laravel-permission</code>.
+      </div>
+    </div>
+
+    <div class="section" id="sanctum">
+      <h2>Laravel Sanctum</h2>
+      <pre><code class="language-bash">composer require laravel/sanctum
+php artisan vendor:publish --provider="Laravel\Sanctum\SanctumServiceProvider"
+php artisan migrate</code></pre>
+
+      <pre><code class="language-php">// User model : ajouter le trait
+use Laravel\Sanctum\HasApiTokens;
+
+class User extends Authenticatable {
+    use HasApiTokens, HasFactory, Notifiable;
+}
+
+// Controller d'authentification API
+class AuthController extends Controller {
+
+    public function login(Request $request): JsonResponse {
+        $credentials = $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (!auth()->attempt($credentials)) {
+            return response()->json(['message' => 'Identifiants incorrects'], 401);
+        }
+
+        $user  = auth()->user();
+        $token = $user->createToken('api-token', ['read', 'write']); // abilities
+
+        return response()->json([
+            'token'      => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => null, // ou now()->addDays(30)
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse {
+        $request->user()->currentAccessToken()->delete(); // token courant
+        // $request->user()->tokens()->delete(); // tous les tokens
+        return response()->json(['message' => 'Déconnecté']);
+    }
+
+    public function me(Request $request): JsonResponse {
+        return response()->json(['data' => $request->user()]);
+    }
+}
+
+// Routes protégées par Sanctum
+Route::middleware('auth:sanctum')->group(function() {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::apiResource('articles', ArticleController::class)->except(['index', 'show']);
+});
+
+// Vérifier les abilities
+$request->user()->tokenCan('write');
+if (!$request->user()->tokenCan('delete')) abort(403);</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../04-eloquent-orm/cours.html" class="btn">← Module 04</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=LA05" class="btn btn-php">🧠 QCM</a>
+        <a href="../06-api-rest-sanctum/cours.html" class="btn">Module 06 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

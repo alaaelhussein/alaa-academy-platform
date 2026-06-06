@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 02 — Fonctions & Portée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; background: var(--bg-2); border-right: 1px solid var(--border); padding: 1.2rem 0.8rem; }
+    nav.sidebar .nav-section { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2px; padding: 0.4rem 0.6rem; margin-top: 0.8rem; }
+    nav.sidebar a.nav-link { display: block; padding: 0.42rem 0.7rem; border-radius: 6px; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: all 0.18s; margin-bottom: 0.1rem; }
+    nav.sidebar a.nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    nav.sidebar a.nav-link.active { background: rgba(136,146,190,0.12); color: var(--php); font-weight: 600; }
+    .content { flex: 1; max-width: 820px; margin: 0 auto; padding: 2.5rem 2rem; }
+    .mod-header { margin-bottom: 2.5rem; }
+    .mod-header h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; background: linear-gradient(135deg, #8892be, #b0b9e8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 0.4rem; }
+    .mod-header p { color: var(--muted); font-size: 0.92rem; }
+    .mod-nav-links { display: flex; gap: 0.6rem; margin-top: 1.2rem; flex-wrap: wrap; }
+    .section { margin-bottom: 2rem; background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--php); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h3 { font-size: 0.92rem; font-weight: 700; color: var(--text); margin: 1.2rem 0 0.5rem; }
+    .section p { color: var(--muted); line-height: 1.65; font-size: 0.91rem; margin-bottom: 0.8rem; }
+    .section ul { padding-left: 1.5rem; color: var(--muted); font-size: 0.91rem; line-height: 1.7; margin-bottom: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🐘 Formation PHP</span>
+  <span class="header-sub">Module 02 — Fonctions</span>
+  <a class="back-link" href="../index.html">← Accueil PHP</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="nav-section">Sections</div>
+    <a class="nav-link" href="#declaration">1. Déclaration</a>
+    <a class="nav-link" href="#type-hints">2. Type hints</a>
+    <a class="nav-link" href="#portee">3. Portée</a>
+    <a class="nav-link" href="#closures">4. Closures</a>
+    <a class="nav-link" href="#arrow">5. Arrow functions</a>
+    <a class="nav-link" href="#variadiques">6. Variadiques</a>
+    <a class="nav-link" href="#builtin">7. Built-in</a>
+    <div class="nav-section" style="margin-top:1.5rem">Ressources</div>
+    <a class="nav-link" href="../01-bases/cours.html">← Précédent</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=P02">🧠 QCM</a>
+    <a class="nav-link" href="../03-tableaux-chaines/cours.html">Suivant →</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="mod-header reveal">
+      <span class="module-num">MODULE 02</span>
+      <h1>Fonctions &amp; Portée</h1>
+      <p>Type hints, closures, arrow functions, variadiques et fonctions built-in incontournables.</p>
+      <div class="mod-nav-links">
+        <a class="btn btn-php" href="mini-projet/index.html">▶ Mini-projet : Convertisseur</a>
+        <a class="btn btn-yellow" href="../quiz/quiz.html?module=P02">🧠 QCM Module 02</a>
+      </div>
+    </div>
+
+    <!-- 1. Déclaration -->
+    <section class="section reveal" id="declaration">
+      <h2><span class="module-num">1</span> Déclaration &amp; appel</h2>
+      <p>Une fonction PHP est déclarée avec <code>function</code>. Elle peut avoir des paramètres avec valeurs par défaut et doit retourner une valeur avec <code>return</code>.</p>
+      <pre><code class="language-php">&lt;?php
+// Fonction simple
+function saluer(string $prenom): string {
+    return "Bonjour, $prenom !";
+}
+echo saluer("Alice"); // Bonjour, Alice !
+
+// Paramètre avec valeur par défaut
+function puissance(float $base, int $exp = 2): float {
+    return $base ** $exp;
+}
+echo puissance(3);    // 9.0  (exp par défaut = 2)
+echo puissance(3, 3); // 27.0
+
+// Passage par référence — modifie la variable originale
+function doubler(float &$n): void {
+    $n *= 2; // void = ne retourne rien
+}
+$x = 5.0;
+doubler($x);
+echo $x; // 10.0</code></pre>
+    </section>
+
+    <!-- 2. Type hints -->
+    <section class="section reveal" id="type-hints">
+      <h2><span class="module-num">2</span> Type hints &amp; return types (PHP 7+)</h2>
+      <p>PHP 7 a introduit le typage strict. Les type hints sont validés à l'exécution et améliorent la lisibilité et la maintenabilité.</p>
+      <pre><code class="language-php">&lt;?php
+// Types scalaires
+function ajouter(int $a, int $b): int { return $a + $b; }
+
+// Type nullable : ?string = string OU null
+function trouver(array $tab, string $cle): ?string {
+    return $tab[$cle] ?? null;
+}
+
+// Union types PHP 8 : int|float
+function somme(int|float $a, int|float $b): int|float {
+    return $a + $b;
+}
+
+// void : la fonction ne retourne rien
+function loguer(string $msg): void {
+    echo "[LOG] " . htmlspecialchars($msg) . PHP_EOL;
+}
+
+// never (PHP 8.1) : la fonction ne retourne JAMAIS (exit ou throw)
+function erreurFatale(string $msg): never {
+    throw new RuntimeException($msg);
+}
+
+// Activer le mode strict (à mettre en tout premier)
+// declare(strict_types=1); → PHP refusera les coercitions implicites</code></pre>
+      <div class="tip">💡 Activer <code>declare(strict_types=1);</code> en tête de fichier oblige PHP à refuser les conversions implicites (ex : passer "42" là où un <code>int</code> est attendu).</div>
+    </section>
+
+    <!-- 3. Portée -->
+    <section class="section reveal" id="portee">
+      <h2><span class="module-num">3</span> Portée (Scope)</h2>
+      <p>PHP isole les variables locales des fonctions. Contrairement à JavaScript, une variable globale n'est pas accessible dans une fonction sans déclaration explicite.</p>
+      <pre><code class="language-php">&lt;?php
+$compteur = 0;
+
+function incrementer(): void {
+    global $compteur; // déclare l'accès à la variable globale
+    $compteur++;
+}
+incrementer();
+echo $compteur; // 1
+
+// Variable statique — conserve sa valeur entre les appels
+function compterAppels(): int {
+    static $nb = 0; // initialisée UNE SEULE FOIS au premier appel
+    return ++$nb;
+}
+echo compterAppels(); // 1
+echo compterAppels(); // 2
+echo compterAppels(); // 3</code></pre>
+      <div class="warn">⚠️ L'utilisation de <code>global</code> rend le code difficile à tester. Préférez passer les valeurs en paramètres.</div>
+    </section>
+
+    <!-- 4. Closures -->
+    <section class="section reveal" id="closures">
+      <h2><span class="module-num">4</span> Fonctions anonymes &amp; Closures</h2>
+      <p>Une closure est une fonction anonyme qui peut capturer des variables du scope environnant via <code>use</code>.</p>
+      <pre><code class="language-php">&lt;?php
+// Fonction anonyme assignée à une variable
+$multiplier = function(float $x, float $facteur): float {
+    return $x * $facteur;
+};
+echo $multiplier(5, 3); // 15
+
+// Capture par valeur avec use
+$tva = 0.20;
+$prixTTC = function(float $ht) use ($tva): float {
+    return $ht * (1 + $tva);
+};
+echo $prixTTC(100); // 120
+
+// Capture par référence (la closure peut modifier $tva)
+$setTVA = function(float $nouvelleValeur) use (&$tva): void {
+    $tva = $nouvelleValeur;
+};
+$setTVA(0.10);
+echo $prixTTC(100); // 110 (tva a changé)
+
+// Retourner une closure (factory)
+function createMultiplier(float $facteur): Closure {
+    return function(float $n) use ($facteur): float {
+        return $n * $facteur;
+    };
+}
+$double = createMultiplier(2);
+$triple = createMultiplier(3);
+echo $double(5); // 10
+echo $triple(5); // 15</code></pre>
+    </section>
+
+    <!-- 5. Arrow functions -->
+    <section class="section reveal" id="arrow">
+      <h2><span class="module-num">5</span> Arrow functions — PHP 7.4+</h2>
+      <p>Les arrow functions (<code>fn() =></code>) sont une syntaxe concise pour les closures à expression unique. Elles capturent automatiquement les variables du scope parent (pas besoin de <code>use</code>).</p>
+      <pre><code class="language-php">&lt;?php
+$facteur = 3;
+
+// Closure classique
+$mul = function($n) use ($facteur) { return $n * $facteur; };
+
+// Arrow function équivalente — capture automatique de $facteur
+$mul = fn($n) => $n * $facteur;
+
+echo $mul(5); // 15
+
+// Utilisation avec array_map
+$prix = [10, 20, 30];
+$avecTVA = array_map(fn($p) => $p * 1.2, $prix);
+print_r($avecTVA); // [12, 24, 36]
+
+// Imbrication
+$addCurried = fn($a) => fn($b) => $a + $b;
+echo $addCurried(3)(4); // 7</code></pre>
+      <div class="tip">💡 Les arrow functions ne peuvent contenir qu'une seule expression. Pour plusieurs instructions, utilisez une closure classique avec <code>function() use (...) { ... }</code>.</div>
+    </section>
+
+    <!-- 6. Variadiques -->
+    <section class="section reveal" id="variadiques">
+      <h2><span class="module-num">6</span> Fonctions variadiques</h2>
+      <p><code>...$args</code> capture tous les arguments supplémentaires dans un tableau. L'opérateur <code>...</code> peut aussi "décompresser" un tableau en arguments.</p>
+      <pre><code class="language-php">&lt;?php
+// Paramètre variadique — reçoit un tableau d'arguments
+function somme(float ...$nombres): float {
+    return array_sum($nombres);
+}
+echo somme(1, 2, 3, 4); // 10
+
+// Typage des variadiques
+function lister(string $sep, string ...$mots): string {
+    return implode($sep, $mots);
+}
+echo lister(', ', 'PHP', 'MySQL', 'HTML'); // PHP, MySQL, HTML
+
+// Spread operator — décompresse un tableau en arguments
+$args = [1, 2, 3];
+echo somme(...$args); // 6
+
+// Combiner paramètres normaux et variadiques
+function log(string $niveau, string ...$messages): void {
+    foreach ($messages as $msg) {
+        echo "[$niveau] $msg\n";
+    }
+}
+log('INFO', 'Démarrage', 'Connexion BDD', 'OK');</code></pre>
+    </section>
+
+    <!-- 7. Built-in -->
+    <section class="section reveal" id="builtin">
+      <h2><span class="module-num">7</span> Fonctions built-in incontournables</h2>
+      <pre><code class="language-php">&lt;?php
+// ── Mathématiques ─────────────────────────────────────────
+echo abs(-5);           // 5
+echo round(3.7);        // 4
+echo floor(3.9);        // 3  (arrondi vers le bas)
+echo ceil(3.1);         // 4  (arrondi vers le haut)
+echo max(1, 5, 3);      // 5
+echo min(1, 5, 3);      // 1
+echo random_int(1, 100); // entier aléatoire cryptographiquement sûr
+
+// ── Chaînes ───────────────────────────────────────────────
+echo strlen("Bonjour");           // 7
+echo strtoupper("hello");         // HELLO
+echo strtolower("HELLO");         // hello
+echo trim("  espaces  ");         // "espaces"
+echo str_replace("a", "o", "bar"); // bor
+echo substr("Bonjour", 3, 4);     // jour
+echo strpos("Bonjour", "jour");   // 3
+
+// ── Tableaux ──────────────────────────────────────────────
+$t = [3, 1, 4, 1, 5];
+sort($t);                  // trie en place [1,1,3,4,5]
+echo count($t);            // 5
+echo in_array(4, $t);      // 1 (true)</code></pre>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  Formation PHP · Module 02 — Fonctions &amp; Portée
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eX5D3Z7dkNBg3cA==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

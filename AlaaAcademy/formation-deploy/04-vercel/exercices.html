@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W04 — Exercices Vercel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .exo-grid{display:grid;gap:1.2rem;max-width:860px;margin:0 auto;padding:0 1.2rem 3rem;}
+    .exo-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;}
+    .exo-card.ok{border-color:rgba(63,185,80,0.45);}.exo-card.ko{border-color:rgba(248,81,73,0.45);}
+    .exo-num{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--deploy);margin-bottom:0.5rem;}
+    .exo-titre{font-weight:600;font-size:1rem;margin-bottom:0.6rem;}
+    .exo-consigne{font-size:0.87rem;color:#c9d1d9;line-height:1.6;margin-bottom:1rem;}
+    .exo-input{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.7rem 1rem;color:#e6edf3;font-family:monospace;font-size:0.88rem;resize:vertical;min-height:56px;}
+    .exo-input:focus{outline:none;border-color:rgba(139,92,246,0.5);}
+    .exo-actions{display:flex;gap:0.6rem;margin-top:0.8rem;}
+    .btn-valider{background:rgba(139,92,246,0.12);color:var(--deploy);border:1px solid rgba(139,92,246,0.35);border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:700;cursor:pointer;}
+    .btn-solution{background:rgba(255,255,255,0.04);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;cursor:pointer;}
+    .feedback{margin-top:0.8rem;padding:0.7rem 1rem;border-radius:8px;font-size:0.84rem;display:none;}
+    .feedback.ok{display:block;background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.3);color:#3fb950;}
+    .feedback.ko{display:block;background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f85149;}
+    .solution-block{display:none;margin-top:0.8rem;background:#0d1117;border:1px solid rgba(139,92,246,0.2);border-radius:8px;padding:0.8rem 1rem;font-family:monospace;font-size:0.86rem;color:#e6edf3;white-space:pre;}
+    .score-bar{max-width:860px;margin:0 auto 1.5rem;padding:0 1.2rem;}
+    .score-info{display:flex;justify-content:space-between;font-size:0.8rem;color:#8b949e;margin-bottom:0.4rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:0.8rem;}.back-link:hover{color:var(--deploy);}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W04 — Exercices Vercel</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div style="max-width:860px;margin:2rem auto 0;padding:0 1.2rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.8rem;">
+    <a href="cours.html" class="back-link" style="margin-bottom:0;">← Retour au cours W04</a>
+    <a href="../quiz/quiz.html?module=W04" class="back-link" style="margin-bottom:0;color:#a78bfa;">🧠 QCM W04 →</a>
+  </div>
+  <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.3rem;">W04 — Exercices : Vercel</h1>
+  <p style="color:#8b949e;font-size:0.87rem;">10 exercices · CLI, vercel.json, serverless functions, variables</p>
+</div>
+<div class="score-bar">
+  <div class="score-info"><span>Progression</span><span id="score-txt">0 / 10</span></div>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="score-bar" style="width:0%"></div></div>
+</div>
+<div class="exo-grid" id="exo-grid"></div>
+<script src="exercices.js"></script>
+<script>
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let scores={};try{scores=JSON.parse(localStorage.getItem('deploy-exo-W04')||'{}');}catch{}
+function saveScores(){try{localStorage.setItem('deploy-exo-W04',JSON.stringify(scores));}catch{}}
+function updateScore(){const done=Object.keys(scores).filter(k=>!k.includes('_val')&&scores[k]).length;document.getElementById('score-txt').textContent=done+' / '+EXERCICES.length;document.getElementById('score-bar').style.width=Math.round(done/EXERCICES.length*100)+'%';}
+function renderAll(){document.getElementById('exo-grid').innerHTML=EXERCICES.map(ex=>`<div class="exo-card ${scores[ex.id]?'ok':''}" id="card-${ex.id}"><div class="exo-num">Exercice ${ex.id} / ${EXERCICES.length}</div><div class="exo-titre">${esc(ex.titre)}</div><div class="exo-consigne">${ex.consigne}</div><textarea class="exo-input" id="inp-${ex.id}" placeholder="${esc(ex.starter||'# vercel ou commande...')}" spellcheck="false" rows="${[6,7,8].includes(ex.id)?4:2}">${scores[ex.id+'_val']||''}</textarea><div class="exo-actions"><button class="btn-valider" onclick="valider(${ex.id})">✓ Valider</button><button class="btn-solution" onclick="toggleSolution(${ex.id})">💡 Solution</button></div><div class="feedback" id="fb-${ex.id}"></div><div class="solution-block" id="sol-${ex.id}">${esc(ex.solution)}</div></div>`).join('');updateScore();}
+function valider(id){const ex=EXERCICES.find(e=>e.id===id);const val=document.getElementById('inp-'+id).value;const ok=ex.validation(val);const fb=document.getElementById('fb-'+id);const card=document.getElementById('card-'+id);fb.className='feedback '+(ok?'ok':'ko');fb.innerHTML=ok?'✓ Correct ! '+ex.explication:'✗ Pas tout à fait. '+ex.explication;card.classList.toggle('ok',ok);card.classList.toggle('ko',!ok);scores[id]=ok;scores[id+'_val']=val;saveScores();updateScore();}
+function toggleSolution(id){const s=document.getElementById('sol-'+id);s.style.display=s.style.display==='block'?'none':'block';}
+renderAll();
+</script>
+</body>
+</html>

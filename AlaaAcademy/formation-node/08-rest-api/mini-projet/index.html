@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-Projet N08 — API REST Livres</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .endpoint-table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+    .endpoint-table th { background:rgba(104,160,99,0.12); color:var(--node); padding:0.6rem 0.8rem; text-align:left; font-weight:700; border-bottom:1px solid var(--border); }
+    .endpoint-table td { padding:0.55rem 0.8rem; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:top; }
+    .endpoint-table tr:hover td { background:rgba(255,255,255,0.02); }
+    .method { font-family:monospace; font-weight:700; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; }
+    .m-get    { background:rgba(63,185,80,0.15);  color:#3fb950; }
+    .m-post   { background:rgba(88,166,255,0.15); color:#58a6ff; }
+    .m-put    { background:rgba(210,153,34,0.15); color:#d29922; }
+    .m-patch  { background:rgba(188,140,255,0.15);color:#bc8cff; }
+    .m-delete { background:rgba(248,81,73,0.15);  color:#f85149; }
+    .status-badge { display:inline-block; font-size:0.73rem; font-weight:700; padding:0.1rem 0.45rem; border-radius:4px; }
+    .s2 { background:rgba(63,185,80,0.12); color:#3fb950; }
+    .s4 { background:rgba(248,81,73,0.12); color:#f85149; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">Mini-Projet N08 — API REST Livres</span>
+  <a class="back-link" href="../cours.html">← Cours N08</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Mini-Projet N08</div>
+    <a href="#apercu"      class="nav-link">Aperçu</a>
+    <a href="#demarrage"   class="nav-link">Démarrage</a>
+    <a href="#server"      class="nav-link">server.js</a>
+    <a href="#endpoints"   class="nav-link">Endpoints</a>
+    <a href="#curl"        class="nav-link">Exemples curl</a>
+    <a href="../../index.html" class="nav-link" style="margin-top:1rem;color:var(--muted)">← Accueil</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.4rem">📚 Mini-Projet — API REST Livres</h1>
+      <p style="color:var(--muted);font-size:0.9rem">API REST complète pour la gestion d'une bibliothèque — 6 verbes HTTP, pagination, filtrage, réponses standardisées.</p>
+    </div>
+
+    <!-- APERÇU -->
+    <section id="apercu" class="section">
+      <h2 class="section-title">Aperçu</h2>
+      <div class="card" style="padding:1.2rem">
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          Ce mini-projet implémente une API REST complète pour gérer des livres en mémoire.
+          Il couvre tous les verbes HTTP (GET, POST, PUT, PATCH, DELETE), les status codes corrects
+          (200, 201, 204, 400, 404), la pagination par query string, le filtrage par genre,
+          et une réponse JSON uniforme <code>{ success, data }</code>.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.8rem;margin-top:1rem">
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">6</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Verbes HTTP</div>
+          </div>
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">3008</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Port</div>
+          </div>
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">0</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Dépendances (hors Express)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DÉMARRAGE -->
+    <section id="demarrage" class="section">
+      <h2 class="section-title">Démarrage</h2>
+      <div class="code-block">
+        <pre><code># Installer les dépendances
+npm install
+
+# Lancer le serveur
+node server.js
+# 🟢 API Livres — http://localhost:3008</code></pre>
+      </div>
+    </section>
+
+    <!-- SERVER.JS -->
+    <section id="server" class="section">
+      <h2 class="section-title">server.js — Code source</h2>
+      <div class="code-block">
+        <pre><code>const express = require('express');
+const app = express();
+app.use(express.json());
+
+let livres = [
+  { id: 1, titre: 'Clean Code',             auteur: 'Robert C. Martin', annee: 2008, genre: 'informatique' },
+  { id: 2, titre: 'The Pragmatic Programmer',auteur: 'David Thomas',     annee: 1999, genre: 'informatique' },
+  { id: 3, titre: 'Design Patterns',         auteur: 'Gang of Four',     annee: 1994, genre: 'architecture' }
+];
+let nextId = 4;
+
+// GET /api/livres — filtre genre + pagination
+app.get('/api/livres', (req, res) => {
+  let data = [...livres];
+  if (req.query.genre) data = data.filter(l => l.genre === req.query.genre);
+  const total = data.length;
+  const page  = Math.max(1, parseInt(req.query.page)  || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || total));
+  data = data.slice((page - 1) * limit, page * limit);
+  res.json({ success: true, data, total, page, limit });
+});
+
+// GET /api/livres/:id
+app.get('/api/livres/:id', (req, res) => {
+  const livre = livres.find(l => l.id === parseInt(req.params.id));
+  if (!livre) return res.status(404).json({ success: false, error: 'Livre introuvable' });
+  res.json({ success: true, data: livre });
+});
+
+// POST /api/livres — 201 Created
+app.post('/api/livres', (req, res) => {
+  const { titre, auteur, annee, genre } = req.body;
+  if (!titre || !auteur)
+    return res.status(400).json({ success: false, error: 'titre et auteur sont requis' });
+  const livre = { id: nextId++, titre, auteur, annee: annee || null, genre: genre || null };
+  livres.push(livre);
+  res.status(201).json({ success: true, data: livre });
+});
+
+// PUT /api/livres/:id — mise à jour complète
+app.put('/api/livres/:id', (req, res) => {
+  const idx = livres.findIndex(l => l.id === parseInt(req.params.id));
+  if (idx === -1) return res.status(404).json({ success: false, error: 'Livre introuvable' });
+  livres[idx] = { ...req.body, id: parseInt(req.params.id) };
+  res.json({ success: true, data: livres[idx] });
+});
+
+// PATCH /api/livres/:id — mise à jour partielle
+app.patch('/api/livres/:id', (req, res) => {
+  const idx = livres.findIndex(l => l.id === parseInt(req.params.id));
+  if (idx === -1) return res.status(404).json({ success: false, error: 'Livre introuvable' });
+  livres[idx] = { ...livres[idx], ...req.body, id: parseInt(req.params.id) };
+  res.json({ success: true, data: livres[idx] });
+});
+
+// DELETE /api/livres/:id — 204 No Content
+app.delete('/api/livres/:id', (req, res) => {
+  const before = livres.length;
+  livres = livres.filter(l => l.id !== parseInt(req.params.id));
+  if (livres.length === before) return res.status(404).json({ success: false, error: 'Livre introuvable' });
+  res.status(204).send();
+});
+
+app.listen(3008, () => console.log('🟢 API Livres — http://localhost:3008'));</code></pre>
+      </div>
+    </section>
+
+    <!-- ENDPOINTS -->
+    <section id="endpoints" class="section">
+      <h2 class="section-title">Endpoints REST</h2>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="endpoint-table">
+          <thead>
+            <tr>
+              <th>Méthode</th>
+              <th>URL</th>
+              <th>Paramètres</th>
+              <th>Status</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/api/livres</code></td>
+              <td><code>?genre= &amp;page= &amp;limit=</code></td>
+              <td><span class="status-badge s2">200</span></td>
+              <td>Lister tous les livres avec filtre et pagination</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/api/livres/:id</code></td>
+              <td>—</td>
+              <td><span class="status-badge s2">200</span> <span class="status-badge s4">404</span></td>
+              <td>Récupérer un livre par ID</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td><code>/api/livres</code></td>
+              <td><code>{ titre, auteur, annee, genre }</code></td>
+              <td><span class="status-badge s2">201</span> <span class="status-badge s4">400</span></td>
+              <td>Créer un nouveau livre</td>
+            </tr>
+            <tr>
+              <td><span class="method m-put">PUT</span></td>
+              <td><code>/api/livres/:id</code></td>
+              <td><code>{ titre, auteur, annee, genre }</code></td>
+              <td><span class="status-badge s2">200</span> <span class="status-badge s4">404</span></td>
+              <td>Remplacer complètement un livre</td>
+            </tr>
+            <tr>
+              <td><span class="method m-patch">PATCH</span></td>
+              <td><code>/api/livres/:id</code></td>
+              <td><code>{ champsàmodifier }</code></td>
+              <td><span class="status-badge s2">200</span> <span class="status-badge s4">404</span></td>
+              <td>Mise à jour partielle d'un livre</td>
+            </tr>
+            <tr>
+              <td><span class="method m-delete">DELETE</span></td>
+              <td><code>/api/livres/:id</code></td>
+              <td>—</td>
+              <td><span class="status-badge s2">204</span> <span class="status-badge s4">404</span></td>
+              <td>Supprimer un livre (204 No Content)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CURL EXAMPLES -->
+    <section id="curl" class="section">
+      <h2 class="section-title">Exemples curl</h2>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">GET — Lister tous les livres</h3>
+      <div class="code-block">
+        <pre><code>curl http://localhost:3008/api/livres</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">GET — Filtrer par genre + pagination</h3>
+      <div class="code-block">
+        <pre><code>curl "http://localhost:3008/api/livres?genre=informatique&amp;page=1&amp;limit=2"</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">GET — Un livre par ID</h3>
+      <div class="code-block">
+        <pre><code>curl http://localhost:3008/api/livres/1</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">POST — Créer un livre</h3>
+      <div class="code-block">
+        <pre><code>curl -X POST http://localhost:3008/api/livres \
+  -H "Content-Type: application/json" \
+  -d '{"titre":"Node.js Expert","auteur":"Alice Martin","annee":2024,"genre":"informatique"}'</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">PUT — Mise à jour complète</h3>
+      <div class="code-block">
+        <pre><code>curl -X PUT http://localhost:3008/api/livres/1 \
+  -H "Content-Type: application/json" \
+  -d '{"titre":"Clean Code 2nd Ed","auteur":"Robert C. Martin","annee":2022,"genre":"informatique"}'</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">PATCH — Mise à jour partielle</h3>
+      <div class="code-block">
+        <pre><code>curl -X PATCH http://localhost:3008/api/livres/2 \
+  -H "Content-Type: application/json" \
+  -d '{"annee":2020}'</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:1.2rem 0 0.5rem">DELETE — Supprimer un livre</h3>
+      <div class="code-block">
+        <pre><code>curl -X DELETE http://localhost:3008/api/livres/3
+# Réponse : 204 No Content (corps vide)</code></pre>
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../cours.html" class="btn btn-ghost">← Cours N08</a>
+      <a href="../exercices.html" class="btn btn-node">Exercices N08 →</a>
+    </div>
+  </main>
+</div>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

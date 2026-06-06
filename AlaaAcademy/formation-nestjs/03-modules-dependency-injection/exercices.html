@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 03 — Modules &amp; DI | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 03 — Modules &amp; DI</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 03</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Modules &amp; Dependency Injection · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Module partagé</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>LoggerModule</code> avec un <code>LoggerService</code> personnalisé. Exportez le service et importez le module dans deux modules différents (UsersModule et ProductsModule).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class LoggerService {
+  private logs: string[] = [];
+
+  log(context: string, message: string) {
+    const entry = `[${new Date().toISOString()}] [${context}] ${message}`;
+    this.logs.push(entry);
+    console.log(entry);
+  }
+
+  getLogs() { return [...this.logs]; }
+}
+
+@Module({
+  providers: [LoggerService],
+  exports: [LoggerService],   // Rendu disponible aux autres modules
+})
+export class LoggerModule {}
+
+@Module({
+  imports: [LoggerModule],    // Accès à LoggerService
+  providers: [UsersService],
+})
+export class UsersModule {}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Factory provider asynchrone</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un provider <code>'EXTERNAL_API'</code> avec <code>useFactory</code> asynchrone qui simule la récupération d'une configuration depuis une API externe (avec un délai de 100ms).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Module({
+  providers: [
+    {
+      provide: 'EXTERNAL_API',
+      useFactory: async (config: ConfigService) => {
+        // Simuler un appel API asynchrone
+        await new Promise(res => setTimeout(res, 100));
+        return {
+          baseUrl: config.get('API_URL', 'https://api.example.com'),
+          apiKey: config.get('API_KEY'),
+          timeout: 5000,
+        };
+      },
+      inject: [ConfigService],
+    },
+  ],
+  exports: ['EXTERNAL_API'],
+})
+export class ApiModule {}
+
+// Injection dans un service
+@Injectable()
+export class ApiService {
+  constructor(
+    @Inject('EXTERNAL_API')
+    private readonly apiConfig: { baseUrl: string; apiKey: string; timeout: number },
+  ) {}
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Module dynamique avec options</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>ThrottlerModule</code> dynamique avec <code>register(options)</code> permettant de configurer la limite de requêtes par IP : nombre max de requêtes et fenêtre temporelle.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">interface ThrottlerOptions {
+  limit: number;
+  windowMs: number;
+}
+
+@Module({})
+export class ThrottlerModule {
+  static register(options: ThrottlerOptions): DynamicModule {
+    return {
+      module: ThrottlerModule,
+      providers: [
+        { provide: 'THROTTLER_OPTIONS', useValue: options },
+        ThrottlerService,
+      ],
+      exports: [ThrottlerService],
+    };
+  }
+}
+
+// app.module.ts
+@Module({
+  imports: [
+    ThrottlerModule.register({ limit: 100, windowMs: 60 * 1000 }), // 100 req/min
+  ],
+})
+export class AppModule {}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Module global @Global()</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>CoreModule</code> global contenant un <code>AppConfigService</code> et un <code>DateService</code>. Vérifiez que ces services sont disponibles dans <code>UsersService</code> sans import explicite de <code>CoreModule</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class DateService {
+  now(): Date { return new Date(); }
+  format(date: Date): string { return date.toISOString().split('T')[0]; }
+  addDays(date: Date, days: number): Date {
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return d;
+  }
+}
+
+@Global()
+@Module({
+  providers: [AppConfigService, DateService],
+  exports: [AppConfigService, DateService],
+})
+export class CoreModule {}
+
+// AppModule importe CoreModule une seule fois
+@Module({ imports: [CoreModule, UsersModule] })
+export class AppModule {}
+
+// UsersService peut injecter DateService directement (pas besoin d'importer CoreModule)
+@Injectable()
+export class UsersService {
+  constructor(private readonly dateService: DateService) {}
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Résoudre une dépendance circulaire</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;"><code>UsersService</code> dépend de <code>AuthService</code> (pour vérifier les tokens) et <code>AuthService</code> dépend de <code>UsersService</code> (pour trouver les utilisateurs). Résolvez cette dépendance circulaire avec <code>forwardRef()</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// users.service.ts
+@Injectable()
+export class UsersService {
+  constructor(
+    @Inject(forwardRef(() => AuthService))
+    private readonly authService: AuthService,
+    @InjectRepository(User) private userRepo: Repository&lt;User&gt;,
+  ) {}
+
+  async findByValidToken(token: string): Promise&lt;User | null&gt; {
+    const userId = await this.authService.validateToken(token);
+    if (!userId) return null;
+    return this.findOne(userId);
+  }
+}
+
+// auth.service.ts
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(forwardRef(() => UsersService))
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  async validateUser(email: string, password: string) {
+    const user = await this.usersService.findByEmail(email);
+    // ...
+  }
+}
+
+// Modules
+@Module({
+  imports: [forwardRef(() => AuthModule)],
+  exports: [UsersService],
+})
+export class UsersModule {}
+
+@Module({
+  imports: [forwardRef(() => UsersModule)],
+  exports: [AuthService],
+})
+export class AuthModule {}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../04-typeorm-database/exercices.html" class="btn">Module 04 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

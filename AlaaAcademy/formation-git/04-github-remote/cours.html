@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O04 — GitHub &amp; Remote · Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(240,80,51,0.07) 0%, transparent 65%);
+      background-attachment: fixed;
+    }
+    .flow-steps {
+      display: flex; gap: 0; flex-wrap: nowrap; overflow-x: auto;
+      margin: 1rem 0; padding-bottom: 0.4rem;
+    }
+    .flow-step {
+      flex-shrink: 0;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1rem;
+      font-size: 0.82rem; text-align: center;
+      min-width: 110px;
+    }
+    .flow-step .step-num { color: var(--git); font-weight: 700; font-size: 0.72rem; display: block; margin-bottom: 0.2rem; }
+    .flow-step .step-cmd { font-family: 'Consolas',monospace; font-size: 0.77rem; color: var(--blue); }
+    .flow-arrow {
+      display: flex; align-items: center;
+      color: var(--faint); font-size: 1.1rem; padding: 0 0.3rem;
+      flex-shrink: 0;
+    }
+    @media(max-width:600px){ .flow-steps { flex-direction: column; } .flow-arrow { transform: rotate(90deg); align-self: center; } }
+
+    .compare-block {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;
+    }
+    @media(max-width:580px){ .compare-block { grid-template-columns:1fr; } }
+    .compare-panel {
+      background: rgba(7,11,20,0.80);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+    }
+    .compare-panel h4 { font-size: 0.88rem; margin-bottom: 0.6rem; }
+    .compare-panel ul { padding-left: 1.2rem; }
+    .compare-panel li { font-size: 0.84rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .compare-panel.ssh h4 { color: var(--green); }
+    .compare-panel.https h4 { color: var(--blue); }
+
+    .github-flow-diagram {
+      display: flex; gap: 0; align-items: center; flex-wrap: wrap;
+      background: rgba(7,11,20,0.80); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem; margin: 1rem 0;
+      overflow-x: auto;
+    }
+    .gf-step {
+      flex-shrink: 0; text-align: center; padding: 0.6rem 0.9rem;
+    }
+    .gf-step .gf-icon { font-size: 1.5rem; display: block; margin-bottom: 0.25rem; }
+    .gf-step .gf-label { font-size: 0.75rem; color: var(--muted); }
+    .gf-arrow { color: var(--git); font-size: 1.4rem; padding: 0 0.2rem; flex-shrink: 0; align-self: center; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">Formation Git &amp; GitHub</span>
+  <span class="header-sub">O04 — GitHub &amp; Remote</span>
+  <a href="../index.html" class="back-link">← Accueil</a>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav class="sidebar">
+    <p class="sidebar-title">Sections</p>
+    <a href="#s1" class="nav-link active">1 · Remote</a>
+    <a href="#s2" class="nav-link">2 · Push &amp; Pull</a>
+    <a href="#s3" class="nav-link">3 · Fork &amp; Clone</a>
+    <a href="#s4" class="nav-link">4 · Issues</a>
+    <a href="#s5" class="nav-link">5 · Code Review</a>
+    <a href="#s6" class="nav-link">6 · GitHub Flow</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git);">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow);">→ Mini-projet</a>
+  </nav>
+
+  <!-- ── Content ── -->
+  <main class="content">
+
+    <div class="section-title reveal">
+      <span class="module-num">O04</span>
+      GitHub &amp; Remote
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:2rem;">
+      Travailler avec des dépôts distants : connexion, synchronisation, collaboration via forks, issues et code review.
+    </p>
+
+    <!-- ──────────── S1 : Remote ──────────── -->
+    <section class="section reveal" id="s1">
+      <h2>1 · Connexion remote</h2>
+
+      <p>Un <strong>remote</strong> est un alias pointant vers un dépôt distant (GitHub, GitLab, Bitbucket…).
+      Le remote conventionnel s'appelle <code>origin</code>.</p>
+
+      <h3>Gérer les remotes</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Lier un dépôt local à un remote GitHub</span>
+<span class="git-cmd">git remote add</span> <span class="git-arg">origin</span> <span class="git-arg">https://github.com/user/repo.git</span>
+
+<span class="git-comment"># Afficher les remotes configurés</span>
+<span class="git-cmd">git remote</span> <span class="git-flag">-v</span>
+<span class="git-comment"># origin  https://github.com/user/repo.git (fetch)</span>
+<span class="git-comment"># origin  https://github.com/user/repo.git (push)</span>
+
+<span class="git-comment"># Changer l'URL d'un remote</span>
+<span class="git-cmd">git remote set-url</span> <span class="git-arg">origin</span> <span class="git-arg">git@github.com:user/repo.git</span>
+
+<span class="git-comment"># Renommer un remote</span>
+<span class="git-cmd">git remote rename</span> <span class="git-arg">origin</span> <span class="git-arg">upstream</span>
+
+<span class="git-comment"># Supprimer un remote</span>
+<span class="git-cmd">git remote remove</span> <span class="git-arg">old-remote</span></code></pre>
+
+      <h3>SSH vs HTTPS</h3>
+      <div class="compare-block">
+        <div class="compare-panel ssh">
+          <h4>🔑 SSH</h4>
+          <ul>
+            <li>URL : <code>git@github.com:user/repo.git</code></li>
+            <li>Authentification par clé publique/privée</li>
+            <li>Pas de mot de passe à saisir</li>
+            <li>Idéal pour usage quotidien</li>
+            <li>Nécessite une configuration initiale</li>
+          </ul>
+        </div>
+        <div class="compare-panel https">
+          <h4>🌐 HTTPS</h4>
+          <ul>
+            <li>URL : <code>https://github.com/user/repo.git</code></li>
+            <li>Authentification par token (PAT)</li>
+            <li>Fonctionne derrière les proxies</li>
+            <li>Recommandé en entreprise</li>
+            <li>Stocker le token avec <code>credential.helper</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Générer une clé SSH (une seule fois)</span>
+<span class="git-cmd">ssh-keygen</span> <span class="git-flag">-t</span> <span class="git-arg">ed25519</span> <span class="git-flag">-C</span> <span class="git-arg">"alaa@example.com"</span>
+<span class="git-comment"># Copier ~/.ssh/id_ed25519.pub dans GitHub → Settings → SSH Keys</span>
+
+<span class="git-comment"># Tester la connexion SSH</span>
+<span class="git-cmd">ssh</span> <span class="git-flag">-T</span> <span class="git-arg">git@github.com</span>
+<span class="git-comment"># → Hi user! You've successfully authenticated.</span></code></pre>
+    </section>
+
+    <!-- ──────────── S2 : Push & Pull ──────────── -->
+    <section class="section reveal" id="s2">
+      <h2>2 · Push &amp; Pull</h2>
+
+      <p>Synchronisez votre dépôt local avec le remote pour partager et récupérer les modifications.</p>
+
+      <h3>Push : envoyer vos commits</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Premier push : lier la branche locale à origin/main</span>
+<span class="git-cmd">git push</span> <span class="git-flag">-u</span> <span class="git-arg">origin main</span>
+<span class="git-comment"># -u = --set-upstream : mémorise origin/main pour les prochains push</span>
+
+<span class="git-comment"># Pousser une branche feature</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin</span> <span class="git-arg">feature/login</span>
+
+<span class="git-comment"># Après un rebase ou amend : force-push sécurisé</span>
+<span class="git-cmd">git push</span> <span class="git-flag">--force-with-lease</span> <span class="git-arg">origin feature/login</span>
+
+<span class="git-comment"># Supprimer une branche distante</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin</span> <span class="git-flag">--delete</span> <span class="git-arg">feature/ancienne-branche</span></code></pre>
+
+      <h3>Pull : récupérer les modifications</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Récupérer ET merger les modifications de origin/main</span>
+<span class="git-cmd">git pull</span> <span class="git-arg">origin main</span>
+
+<span class="git-comment"># Pull avec rebase (évite les merge commits inutiles)</span>
+<span class="git-cmd">git pull</span> <span class="git-flag">--rebase</span> <span class="git-arg">origin main</span>
+
+<span class="git-comment"># Configurer pull --rebase par défaut</span>
+<span class="git-cmd">git config</span> <span class="git-flag">--global</span> <span class="git-arg">pull.rebase true</span></code></pre>
+
+      <h3>Fetch vs Pull</h3>
+      <table>
+        <thead><tr><th>Commande</th><th>Action</th><th>Merge automatique</th></tr></thead>
+        <tbody>
+          <tr><td><code>git fetch origin</code></td><td>Télécharge les commits sans toucher à la branche locale</td><td>Non ✅</td></tr>
+          <tr><td><code>git pull origin main</code></td><td>fetch + merge dans la branche courante</td><td>Oui ⚠</td></tr>
+          <tr><td><code>git pull --rebase</code></td><td>fetch + rebase de la branche locale</td><td>Via rebase</td></tr>
+        </tbody>
+      </table>
+
+      <div class="tip">
+        <strong>Bonne pratique :</strong> Préférez <code>git fetch</code> + inspection + <code>git merge</code> ou <code>git rebase</code> plutôt que <code>git pull</code> en aveugle.
+      </div>
+    </section>
+
+    <!-- ──────────── S3 : Fork & Clone ──────────── -->
+    <section class="section reveal" id="s3">
+      <h2>3 · Fork &amp; Clone</h2>
+
+      <p>La distinction fork/clone est fondamentale pour contribuer à l'open source.</p>
+
+      <h3>Fork vs Clone</h3>
+      <table>
+        <thead><tr><th>Concept</th><th>Fork</th><th>Clone</th></tr></thead>
+        <tbody>
+          <tr><td>Niveau</td><td>GitHub (serveur)</td><td>Local (machine)</td></tr>
+          <tr><td>Action</td><td>Copie le dépôt sur VOTRE compte GitHub</td><td>Copie en local depuis un remote</td></tr>
+          <tr><td>Utilité</td><td>Contribuer à un projet où vous n'avez pas les droits push</td><td>Travailler localement</td></tr>
+          <tr><td>Commande</td><td>Bouton "Fork" sur GitHub</td><td><code>git clone &lt;url&gt;</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Workflow contributeur open source</h3>
+      <div class="flow-steps">
+        <div class="flow-step"><span class="step-num">1</span>Fork sur GitHub<span class="step-cmd">Bouton Fork</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">2</span>Cloner votre fork<span class="step-cmd">git clone</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">3</span>Ajouter upstream<span class="step-cmd">remote add</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">4</span>Créer une branche<span class="step-cmd">git switch -c</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">5</span>Coder + committer<span class="step-cmd">git commit</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">6</span>Sync upstream<span class="step-cmd">fetch + rebase</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-num">7</span>Push + PR<span class="step-cmd">git push</span></div>
+      </div>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># 1. Cloner VOTRE fork (pas l'upstream)</span>
+<span class="git-cmd">git clone</span> <span class="git-arg">https://github.com/VOUS/projet.git</span>
+<span class="git-cmd">cd</span> <span class="git-arg">projet</span>
+
+<span class="git-comment"># 2. Ajouter l'upstream (dépôt original)</span>
+<span class="git-cmd">git remote add</span> <span class="git-arg">upstream</span> <span class="git-arg">https://github.com/AUTEUR/projet.git</span>
+<span class="git-cmd">git remote</span> <span class="git-flag">-v</span>
+<span class="git-comment"># origin   https://github.com/VOUS/projet.git</span>
+<span class="git-comment"># upstream https://github.com/AUTEUR/projet.git</span>
+
+<span class="git-comment"># 3. Synchroniser votre fork avec l'upstream</span>
+<span class="git-cmd">git fetch</span> <span class="git-arg">upstream</span>
+<span class="git-cmd">git switch</span> <span class="git-arg">main</span>
+<span class="git-cmd">git rebase</span> <span class="git-arg">upstream/main</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin main</span></code></pre>
+
+      <h3>Clone shallow pour les gros dépôts</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Clone avec seulement le dernier commit (plus rapide)</span>
+<span class="git-cmd">git clone</span> <span class="git-flag">--depth=1</span> <span class="git-arg">https://github.com/user/repo.git</span>
+
+<span class="git-comment"># Récupérer l'historique complet ensuite</span>
+<span class="git-cmd">git fetch</span> <span class="git-flag">--unshallow</span></code></pre>
+    </section>
+
+    <!-- ──────────── S4 : Issues ──────────── -->
+    <section class="section reveal" id="s4">
+      <h2>4 · Issues GitHub</h2>
+
+      <p>Les Issues sont le système de ticket intégré à GitHub. Elles tracent bugs, fonctionnalités, et discussions.</p>
+
+      <h3>Composants d'une issue</h3>
+      <ul>
+        <li><strong>Titre</strong> — Court et descriptif : "Bug : le formulaire ne valide pas les emails"</li>
+        <li><strong>Description</strong> — Contexte, étapes de reproduction, comportement attendu vs observé</li>
+        <li><strong>Labels</strong> — bug, enhancement, documentation, good first issue, help wanted…</li>
+        <li><strong>Assignees</strong> — Qui est responsable de résoudre l'issue</li>
+        <li><strong>Milestones</strong> — Regrouper les issues par version (v2.0, Sprint 3…)</li>
+        <li><strong>Projects</strong> — Tableau Kanban GitHub Projects</li>
+      </ul>
+
+      <h3>Fermer une issue via un commit</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Mots-clés qui ferment automatiquement l'issue à la merge de la PR :</span>
+<span class="git-comment"># fixes, closes, resolves (insensible à la casse)</span>
+
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"fix: correction validation email — Fixes #42"</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"feat: ajout page contact — Closes #15, Closes #23"</span>
+
+<span class="git-comment"># Cross-repo (autre dépôt)</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"fix: Closes user/autre-repo#7"</span></code></pre>
+
+      <h3>Template d'issue (bug report)</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># .github/ISSUE_TEMPLATE/bug_report.md</span>
+<span class="yaml-key">---</span>
+<span class="yaml-key">name:</span> <span class="yaml-str">Bug Report</span>
+<span class="yaml-key">about:</span> <span class="yaml-str">Signaler un bug</span>
+<span class="yaml-key">labels:</span> <span class="yaml-str">bug</span>
+<span class="yaml-key">---</span>
+
+## Description du bug
+...
+
+## Étapes de reproduction
+1.
+2.
+
+## Comportement attendu vs observé
+...
+
+## Environnement
+- OS:
+- Browser:
+- Version:</code></pre>
+
+      <div class="tip">
+        <strong>Astuce :</strong> Mentionnez d'autres issues avec <code>#42</code> pour créer des liens. Utilisez <code>@username</code> pour notifier un collaborateur.
+      </div>
+    </section>
+
+    <!-- ──────────── S5 : Code Review ──────────── -->
+    <section class="section reveal" id="s5">
+      <h2>5 · Code Review</h2>
+
+      <p>La code review est au cœur du travail collaboratif sur GitHub. Elle garantit la qualité et le partage de connaissances.</p>
+
+      <h3>Types de feedback</h3>
+      <table>
+        <thead><tr><th>Statut</th><th>Signification</th><th>Impact</th></tr></thead>
+        <tbody>
+          <tr><td><span style="color:var(--green)">✅ Approve</span></td><td>Code validé, prêt à merger</td><td>Comptabilisé pour les règles de protection</td></tr>
+          <tr><td><span style="color:var(--red)">🔄 Request changes</span></td><td>Modifications requises avant merge</td><td>Bloque le merge</td></tr>
+          <tr><td><span style="color:var(--muted)">💬 Comment</span></td><td>Commentaire neutre, pas de verdict</td><td>Ne bloque pas le merge</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Suggestion de code</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Dans un commentaire de review, proposer un remplacement direct :</span>
+```suggestion
+const email = value.trim().toLowerCase();
+```
+<span class="git-comment"># L'auteur peut accepter la suggestion en 1 clic → commit automatique</span></code></pre>
+
+      <h3>Bonnes pratiques de code review</h3>
+      <ul>
+        <li>Commenter le <strong>code</strong>, pas la personne ("Ce bloc peut être simplifié en…" vs "Tu as mal codé…")</li>
+        <li>Distinguer les bloquants ("Must fix") des suggestions ("Nit:", "Optional:")</li>
+        <li>Indiquer pourquoi, pas seulement quoi ("Cette approche peut causer des race conditions car…")</li>
+        <li>Résoudre les threads quand la correction est faite</li>
+        <li>Utiliser les <strong>CODEOWNERS</strong> pour assigner automatiquement les bons reviewers</li>
+      </ul>
+
+      <h3>CODEOWNERS</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># .github/CODEOWNERS</span>
+<span class="git-comment"># Tous les fichiers → revue par @team-lead</span>
+* @team-lead
+
+<span class="git-comment"># Dossier backend → revue par l'équipe backend</span>
+/src/api/ @org/backend-team
+
+<span class="git-comment"># Fichiers de conf → DevOps</span>
+*.yml @org/devops
+Dockerfile @org/devops</code></pre>
+    </section>
+
+    <!-- ──────────── S6 : GitHub Flow ──────────── -->
+    <section class="section reveal" id="s6">
+      <h2>6 · GitHub Flow</h2>
+
+      <p>GitHub Flow est une méthodologie simple et efficace pour les équipes pratiquant le déploiement continu.</p>
+
+      <div class="github-flow-diagram">
+        <div class="gf-step"><span class="gf-icon">🌿</span><span class="gf-label">Créer branche</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">💻</span><span class="gf-label">Committer</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">⬆️</span><span class="gf-label">Push</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">🔀</span><span class="gf-label">Pull Request</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">👀</span><span class="gf-label">Review</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">✅</span><span class="gf-label">Merge</span></div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-step"><span class="gf-icon">🚀</span><span class="gf-label">Deploy</span></div>
+      </div>
+
+      <h3>Les règles de GitHub Flow</h3>
+      <ul>
+        <li><strong>main est toujours déployable</strong> — on ne merge que du code validé et testé</li>
+        <li><strong>Toute modification passe par une branche</strong> — jamais de commit direct sur main</li>
+        <li><strong>Les branches sont descriptives</strong> : <code>feature/user-auth</code>, <code>fix/login-validation</code></li>
+        <li><strong>Push régulier</strong> — partager l'avancement, éviter les gros diffs</li>
+        <li><strong>PR pour démarrer la conversation</strong> — même avant d'être prêt (Draft PR)</li>
+      </ul>
+
+      <h3>Workflow complet en commandes</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># 1. Créer et se placer sur la branche</span>
+<span class="git-cmd">git switch</span> <span class="git-flag">-c</span> <span class="git-arg">feature/user-auth</span>
+
+<span class="git-comment"># 2. Coder et committer</span>
+<span class="git-cmd">git add</span> <span class="git-arg">.</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"feat: ajout authentification JWT"</span>
+
+<span class="git-comment"># 3. Pousser sur origin</span>
+<span class="git-cmd">git push</span> <span class="git-flag">-u</span> <span class="git-arg">origin feature/user-auth</span>
+
+<span class="git-comment"># 4. Créer la PR via GitHub CLI</span>
+<span class="git-cmd">gh pr create</span> <span class="git-flag">--title</span> <span class="git-arg">"feat: authentification JWT"</span> <span class="git-flag">--body</span> <span class="git-arg">"Implémente #23"</span>
+
+<span class="git-comment"># 5. Après la review et approbation, merger via GitHub</span>
+<span class="git-comment"># 6. Nettoyer la branche locale</span>
+<span class="git-cmd">git switch</span> <span class="git-arg">main</span>
+<span class="git-cmd">git pull</span> <span class="git-arg">origin main</span>
+<span class="git-cmd">git branch</span> <span class="git-flag">-d</span> <span class="git-arg">feature/user-auth</span></code></pre>
+
+      <div class="tip">
+        <strong>GitHub Flow vs Git Flow :</strong> Git Flow ajoute des branches <code>develop</code>, <code>release</code> et <code>hotfix</code> pour les releases planifiées. GitHub Flow est plus simple et recommandé pour les équipes en déploiement continu.
+      </div>
+    </section>
+
+    <!-- Navigation -->
+    <div style="display:flex;gap:1rem;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <a href="../03-rebase-historique/cours.html" class="btn btn-ghost">← O03 : Rebase</a>
+      <div style="display:flex;gap:0.6rem;">
+        <a href="exercices.html" class="btn btn-git">Exercices O04 →</a>
+        <a href="../05-pull-requests/cours.html" class="btn btn-ghost">O05 : Pull Requests →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  Formation Git &amp; GitHub — Module O04 · GitHub &amp; Remote
+</footer>
+
+<script>
+const sections = document.querySelectorAll('.section[id]');
+const navLinks  = document.querySelectorAll('.nav-link');
+const observer  = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const a = document.querySelector('.nav-link[href="#' + e.target.id + '"]');
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.35 });
+sections.forEach(s => observer.observe(s));
+
+const reveals = document.querySelectorAll('.reveal');
+const revObs  = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revObs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+reveals.forEach(r => revObs.observe(r));
+
+function copyCode(btn) {
+  const pre  = btn.closest('pre');
+  const text = pre.querySelector('code').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copié !'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+</script>
+</body>
+</html>

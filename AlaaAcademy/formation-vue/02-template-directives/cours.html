@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V02 — Template &amp; Directives | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V02 — Template &amp; Directives</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V02 — Directives</div>
+    <a href="#s1" class="nav-link">1. v-if / v-else</a>
+    <a href="#s2" class="nav-link">2. v-show</a>
+    <a href="#s3" class="nav-link">3. v-for</a>
+    <a href="#s4" class="nav-link">4. v-bind dynamique</a>
+    <a href="#s5" class="nav-link">5. v-on &amp; modificateurs</a>
+    <a href="#s6" class="nav-link">6. v-model &amp; modificateurs</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V02" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- ═══ SECTION 1 ═══ -->
+    <section id="s1" class="section reveal">
+      <h2>1. v-if / v-else-if / v-else — Rendu conditionnel</h2>
+      <p>
+        <code>v-if</code> ajoute ou <strong>supprime réellement</strong> l'élément du DOM selon la condition.
+        Si la condition est fausse, l'élément n'existe tout simplement pas dans le DOM.
+      </p>
+      <pre><code class="language-html">&lt;div id="app"&gt;
+  &lt;!-- v-if simple --&gt;
+  &lt;p v-if="estConnecte"&gt;Bienvenue, {{ prenom }} !&lt;/p&gt;
+  &lt;p v-else&gt;Veuillez vous connecter.&lt;/p&gt;
+
+  &lt;!-- Chaîne v-if / v-else-if / v-else --&gt;
+  &lt;div v-if="note >= 16"&gt;🏆 Très bien&lt;/div&gt;
+  &lt;div v-else-if="note >= 12"&gt;✅ Bien&lt;/div&gt;
+  &lt;div v-else-if="note >= 10"&gt;⚠️ Passable&lt;/div&gt;
+  &lt;div v-else&gt;❌ Insuffisant&lt;/div&gt;
+
+  &lt;!-- v-if sur un groupe avec &lt;template&gt; (sans div wrapper) --&gt;
+  &lt;template v-if="chargement"&gt;
+    &lt;p&gt;Chargement...&lt;/p&gt;
+    &lt;div class="spinner"&gt;&lt;/div&gt;
+  &lt;/template&gt;
+  &lt;div v-else&gt;Contenu chargé&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+createApp({
+  data() {
+    return {
+      estConnecte: true,
+      prenom: 'Alice',
+      note: 14,
+      chargement: false
+    };
+  }
+}).mount('#app');
+&lt;/script&gt;</code></pre>
+      <div class="tip">✅ Utilise <code>&lt;template v-if&gt;</code> pour conditionner un groupe d'éléments sans ajouter un <code>&lt;div&gt;</code> inutile dans le DOM.</div>
+      <div class="warn">⚠️ <code>v-else</code> et <code>v-else-if</code> doivent immédiatement suivre un élément <code>v-if</code> ou <code>v-else-if</code> — pas d'éléments intermédiaires.</div>
+
+      <h3 style="margin-top:1.4rem;color:var(--vue)">v-if + v-for : priorité</h3>
+      <p>
+        En Vue 3, <strong><code>v-if</code> a une priorité plus haute que <code>v-for</code></strong> (contrairement à Vue 2).
+        Ne les mets jamais sur le même élément. Préfère un <code>&lt;template v-for&gt;</code> avec un <code>v-if</code> à l'intérieur.
+      </p>
+      <pre><code class="language-html">&lt;!-- ❌ Mauvaise pratique : v-if + v-for sur le même élément --&gt;
+&lt;li v-for="item in items" v-if="item.actif"&gt;{{ item.nom }}&lt;/li&gt;
+
+&lt;!-- ✅ Bonne pratique --&gt;
+&lt;template v-for="item in items" :key="item.id"&gt;
+  &lt;li v-if="item.actif"&gt;{{ item.nom }}&lt;/li&gt;
+&lt;/template&gt;</code></pre>
+    </section>
+
+    <!-- ═══ SECTION 2 ═══ -->
+    <section id="s2" class="section reveal">
+      <h2>2. v-show — Visibilité CSS</h2>
+      <p>
+        <code>v-show</code> <strong>cache</strong> l'élément via <code>display: none</code> mais le laisse dans le DOM.
+        L'élément est toujours rendu, juste invisible.
+      </p>
+      <pre><code class="language-html">&lt;!-- v-show ajoute/enlève display:none --&gt;
+&lt;div v-show="panneauOuvert"&gt;
+  Contenu du panneau (toujours dans le DOM)
+&lt;/div&gt;
+&lt;button @click="panneauOuvert = !panneauOuvert"&gt;Toggle&lt;/button&gt;
+
+&lt;!-- Équivalent CSS de ce que fait Vue : --&gt;
+&lt;!-- &lt;div style="display: none;"&gt;...&lt;/div&gt; --&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">v-if vs v-show — Choisir le bon</h3>
+      <div style="overflow-x:auto;margin-top:0.6rem">
+        <table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--muted)">Critère</th>
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--vue)">v-if</th>
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--yellow)">v-show</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">DOM</td>
+              <td style="padding:0.5rem 0.8rem">Ajouté / supprimé</td>
+              <td style="padding:0.5rem 0.8rem">Toujours présent</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Premier rendu</td>
+              <td style="padding:0.5rem 0.8rem">Rapide si false</td>
+              <td style="padding:0.5rem 0.8rem">Toujours rendu</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Toggle fréquent</td>
+              <td style="padding:0.5rem 0.8rem">Coûteux</td>
+              <td style="padding:0.5rem 0.8rem">Économique</td>
+            </tr>
+            <tr>
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Utilisation idéale</td>
+              <td style="padding:0.5rem 0.8rem">Conditions stables (auth, rôles)</td>
+              <td style="padding:0.5rem 0.8rem">Menus, accordéons, tooltips</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code class="language-html">&lt;!-- Menu dropdown : toggle fréquent → v-show --&gt;
+&lt;ul v-show="menuOuvert" class="dropdown"&gt;...&lt;/ul&gt;
+
+&lt;!-- Zone admin : condition stable → v-if --&gt;
+&lt;section v-if="utilisateur.estAdmin"&gt;
+  &lt;h2&gt;Panneau Admin&lt;/h2&gt;
+&lt;/section&gt;</code></pre>
+      <div class="info">💡 En cas de doute : commence par <code>v-if</code>. Si les performances deviennent un problème avec de nombreux toggles, passe à <code>v-show</code>.</div>
+    </section>
+
+    <!-- ═══ SECTION 3 ═══ -->
+    <section id="s3" class="section reveal">
+      <h2>3. v-for — Rendu de listes</h2>
+      <p>
+        <code>v-for</code> répète un élément pour chaque item d'un tableau ou d'un objet.
+        L'attribut <code>:key</code> est <strong>obligatoire</strong> et doit être unique.
+      </p>
+      <pre><code class="language-html">&lt;!-- Itérer un tableau simple --&gt;
+&lt;ul&gt;
+  &lt;li v-for="fruit in fruits" :key="fruit"&gt;{{ fruit }}&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;!-- Avec l'index --&gt;
+&lt;ul&gt;
+  &lt;li v-for="(fruit, index) in fruits" :key="index"&gt;
+    {{ index + 1 }}. {{ fruit }}
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;!-- Tableau d'objets (clé = id unique) --&gt;
+&lt;div v-for="tache in taches" :key="tache.id" class="tache-card"&gt;
+  &lt;h3&gt;{{ tache.titre }}&lt;/h3&gt;
+  &lt;span&gt;{{ tache.statut }}&lt;/span&gt;
+&lt;/div&gt;
+
+&lt;!-- Itérer un objet --&gt;
+&lt;dl&gt;
+  &lt;template v-for="(valeur, cle) in config" :key="cle"&gt;
+    &lt;dt&gt;{{ cle }}&lt;/dt&gt;
+    &lt;dd&gt;{{ valeur }}&lt;/dd&gt;
+  &lt;/template&gt;
+&lt;/dl&gt;
+
+&lt;!-- Générer une plage de nombres --&gt;
+&lt;span v-for="n in 5" :key="n"&gt;{{ n }} &lt;/span&gt;
+&lt;!-- Affiche : 1 2 3 4 5 --&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Pourquoi :key est crucial</h3>
+      <p>
+        Sans <code>:key</code>, Vue réutilise les éléments DOM dans l'ordre, ce qui cause des bugs visuels lors des tris, filtres ou suppressions.
+        Avec un <code>:key</code> unique (id de base de données, valeur unique), Vue sait exactement quel élément correspond à quel item.
+      </p>
+      <pre><code class="language-html">&lt;!-- ❌ Pas de key → bugs potentiels --&gt;
+&lt;li v-for="item in items"&gt;{{ item.nom }}&lt;/li&gt;
+
+&lt;!-- ❌ Index comme key → problèmes si la liste est triée/filtrée --&gt;
+&lt;li v-for="(item, i) in items" :key="i"&gt;{{ item.nom }}&lt;/li&gt;
+
+&lt;!-- ✅ ID unique → parfait --&gt;
+&lt;li v-for="item in items" :key="item.id"&gt;{{ item.nom }}&lt;/li&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Méthodes de mutation réactives</h3>
+      <p>Vue détecte les mutations de tableau via ces méthodes :</p>
+      <pre><code class="language-javascript">// ✅ Ces méthodes déclenchent la réactivité Vue :
+this.items.push(nouveauItem);
+this.items.pop();
+this.items.shift();
+this.items.unshift(item);
+this.items.splice(index, 1);
+this.items.sort();
+this.items.reverse();
+
+// ✅ Remplacer le tableau (aussi réactif) :
+this.items = this.items.filter(i => i.actif);
+this.items = [...this.items, nouveauItem]; // spread
+
+// ❌ Mutation directe par index (non réactive en Options API) :
+// this.items[0] = { nom: 'nouveau' }; // Ne pas faire !</code></pre>
+      <div class="tip">✅ Pour modifier un élément par index en Options API : <code>this.items.splice(index, 1, nouvelItem)</code> — ou utiliser la Composition API avec <code>reactive()</code>.</div>
+    </section>
+
+    <!-- ═══ SECTION 4 ═══ -->
+    <section id="s4" class="section reveal">
+      <h2>4. v-bind — Classe et style dynamiques</h2>
+      <p>
+        <code>v-bind</code> (raccourci <code>:</code>) lie des attributs HTML à des expressions JavaScript.
+        Son utilisation avec <code>:class</code> et <code>:style</code> est particulièrement puissante.
+      </p>
+
+      <h3 style="margin-top:1rem;color:var(--vue)">:class — Classe dynamique</h3>
+      <pre><code class="language-html">&lt;!-- Objet : { nom-classe: condition } --&gt;
+&lt;div :class="{ actif: estActif, erreur: aDesErreurs, 'texte-grand': grandMode }"&gt;&lt;/div&gt;
+
+&lt;!-- Tableau : plusieurs classes --&gt;
+&lt;div :class="[classeBase, classeConditionnelle, { 'en-ligne': modeEnLigne }]"&gt;&lt;/div&gt;
+
+&lt;!-- Expression directe (ternaire) --&gt;
+&lt;button :class="estValide ? 'btn-succes' : 'btn-erreur'"&gt;OK&lt;/button&gt;
+
+&lt;!-- Combiner class statique et :class dynamique --&gt;
+&lt;div class="carte" :class="{ 'carte-active': estSelectionne, 'carte-large': grandFormat }"&gt;&lt;/div&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">:style — Style dynamique</h3>
+      <pre><code class="language-html">&lt;!-- Objet CSS (camelCase) --&gt;
+&lt;div :style="{ color: couleurTexte, fontSize: taille + 'px', backgroundColor: fond }"&gt;&lt;/div&gt;
+
+&lt;!-- Tableau d'objets (plusieurs sources de styles) --&gt;
+&lt;div :style="[styleBase, styleDynamique]"&gt;&lt;/div&gt;
+
+&lt;!-- Variables CSS --&gt;
+&lt;div :style="{ '--couleur-principale': couleurPrincipale }"&gt;&lt;/div&gt;
+
+&lt;!-- Exemple concret : indicateur de progression --&gt;
+&lt;div class="barre-fond"&gt;
+  &lt;div
+    class="barre-progression"
+    :style="{ width: progression + '%', backgroundColor: couleur }"
+  &gt;&lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Exemple complet</h3>
+      <pre><code class="language-html">&lt;div id="app"&gt;
+  &lt;div
+    class="carte"
+    :class="{ 'carte-selectionnee': selectionne, 'carte-danger': score &lt; 5 }"
+    :style="{ borderColor: couleur, transform: selectionne ? 'scale(1.03)' : 'none' }"
+    @click="selectionne = !selectionne"
+  &gt;
+    &lt;h3 :style="{ color: couleur }"&gt;{{ titre }}&lt;/h3&gt;
+    &lt;p&gt;Score : {{ score }}&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+createApp({
+  data() {
+    return {
+      titre: 'Ma carte',
+      score: 7,
+      couleur: '#42b883',
+      selectionne: false
+    };
+  }
+}).mount('#app');
+&lt;/script&gt;</code></pre>
+      <div class="info">💡 Les propriétés CSS kebab-case (<code>font-size</code>) doivent être écrites en camelCase (<code>fontSize</code>) dans les objets JS, ou entre guillemets (<code>'font-size'</code>).</div>
+    </section>
+
+    <!-- ═══ SECTION 5 ═══ -->
+    <section id="s5" class="section reveal">
+      <h2>5. v-on (@) — Événements et modificateurs</h2>
+      <p>
+        <code>v-on</code> écoute les événements DOM. Son raccourci <code>@</code> s'applique à n'importe quel événement natif ou personnalisé.
+        Les <strong>modificateurs</strong> ajoutent un comportement supplémentaire sans polluer le code de la méthode.
+      </p>
+
+      <h3 style="margin-top:1rem;color:var(--vue)">Modificateurs d'événement</h3>
+      <pre><code class="language-html">&lt;!-- .prevent — evt.preventDefault() --&gt;
+&lt;form @submit.prevent="soumettreFormulaire"&gt;...&lt;/form&gt;
+&lt;a @click.prevent="naviguer"&gt;Lien&lt;/a&gt;
+
+&lt;!-- .stop — evt.stopPropagation() --&gt;
+&lt;button @click.stop="clicBouton"&gt;Ne propage pas&lt;/button&gt;
+
+&lt;!-- .self — déclenche seulement sur l'élément lui-même --&gt;
+&lt;div @click.self="fermerModal" class="overlay"&gt;
+  &lt;div class="modal"&gt;...&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- .once — ne se déclenche qu'une seule fois --&gt;
+&lt;button @click.once="accepterCGU"&gt;Accepter une fois&lt;/button&gt;
+
+&lt;!-- .passive — améliore les performances pour scroll/touch --&gt;
+&lt;div @scroll.passive="onScroll"&gt;...&lt;/div&gt;
+
+&lt;!-- Chaîner les modificateurs --&gt;
+&lt;form @submit.prevent.stop="soumettreFormulaire"&gt;...&lt;/form&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Modificateurs de touche clavier</h3>
+      <pre><code class="language-html">&lt;!-- Touches spécifiques --&gt;
+&lt;input @keyup.enter="valider" placeholder="Appuie sur Entrée"&gt;
+&lt;input @keyup.esc="annuler"&gt;
+&lt;input @keyup.tab="passageSuivant"&gt;
+&lt;input @keydown.delete="supprimerDernier"&gt;
+
+&lt;!-- Touches de modification --&gt;
+&lt;button @click.ctrl="sauvegarder"&gt;Ctrl+Clic pour sauvegarder&lt;/button&gt;
+&lt;button @click.shift="selectionner"&gt;Shift+Clic&lt;/button&gt;
+
+&lt;!-- Touches exactes --&gt;
+&lt;input @keyup.ctrl.z.exact="annulerAction"&gt;
+&lt;input @keyup.alt.enter.exact="envoyerEtNouvelle"&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Modificateurs de souris</h3>
+      <pre><code class="language-html">&lt;button @click.left="clicGauche"&gt;Clic gauche&lt;/button&gt;
+&lt;button @click.right.prevent="menuContextuel"&gt;Clic droit&lt;/button&gt;
+&lt;button @click.middle="ouvrirOnglet"&gt;Clic milieu&lt;/button&gt;</code></pre>
+      <div class="tip">✅ Les modificateurs se lisent comme du texte naturel : <code>@submit.prevent</code> = "quand submit, empêche le comportement par défaut".</div>
+    </section>
+
+    <!-- ═══ SECTION 6 ═══ -->
+    <section id="s6" class="section reveal">
+      <h2>6. v-model — Liaisons et modificateurs</h2>
+      <p>
+        <code>v-model</code> crée une liaison bidirectionnelle entre un champ de formulaire et une donnée Vue.
+        Il s'adapte automatiquement au type de l'élément.
+      </p>
+
+      <h3 style="margin-top:1rem;color:var(--vue)">Types de champs</h3>
+      <pre><code class="language-html">&lt;div id="app"&gt;
+  &lt;!-- Input texte --&gt;
+  &lt;input v-model="texte" type="text"&gt;
+
+  &lt;!-- Input nombre --&gt;
+  &lt;input v-model.number="age" type="number"&gt;
+
+  &lt;!-- Checkbox --&gt;
+  &lt;input v-model="accepte" type="checkbox"&gt; J'accepte
+
+  &lt;!-- Checkbox multiple (tableau) --&gt;
+  &lt;input v-model="couleurs" value="rouge" type="checkbox"&gt; Rouge
+  &lt;input v-model="couleurs" value="bleu" type="checkbox"&gt; Bleu
+
+  &lt;!-- Radio --&gt;
+  &lt;input v-model="genre" value="homme" type="radio"&gt; Homme
+  &lt;input v-model="genre" value="femme" type="radio"&gt; Femme
+
+  &lt;!-- Select --&gt;
+  &lt;select v-model="pays"&gt;
+    &lt;option value=""&gt;Choisir...&lt;/option&gt;
+    &lt;option value="fr"&gt;France&lt;/option&gt;
+    &lt;option value="be"&gt;Belgique&lt;/option&gt;
+  &lt;/select&gt;
+
+  &lt;!-- Select multiple --&gt;
+  &lt;select v-model="langues" multiple&gt;
+    &lt;option v-for="l in languesDisponibles" :key="l" :value="l"&gt;{{ l }}&lt;/option&gt;
+  &lt;/select&gt;
+
+  &lt;!-- Textarea --&gt;
+  &lt;textarea v-model="message"&gt;&lt;/textarea&gt;
+&lt;/div&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Modificateurs v-model</h3>
+      <pre><code class="language-html">&lt;!-- .lazy — mise à jour au changement (blur), pas à chaque frappe --&gt;
+&lt;input v-model.lazy="texte"&gt;
+
+&lt;!-- .number — convertit la valeur en nombre automatiquement --&gt;
+&lt;input v-model.number="quantite" type="number"&gt;
+&lt;!-- Sans .number : "42" (string) → Avec .number : 42 (number) --&gt;
+
+&lt;!-- .trim — enlève les espaces en début et fin --&gt;
+&lt;input v-model.trim="email"&gt;
+
+&lt;!-- Combiner les modificateurs --&gt;
+&lt;input v-model.trim.lazy="nom"&gt;</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Exemple formulaire complet</h3>
+      <pre><code class="language-html">&lt;form @submit.prevent="soumettreFormulaire"&gt;
+  &lt;input v-model.trim="form.nom" placeholder="Nom"&gt;
+  &lt;input v-model.trim="form.email" type="email" placeholder="Email"&gt;
+  &lt;input v-model.number="form.age" type="number" placeholder="Âge"&gt;
+  &lt;textarea v-model.trim="form.message" placeholder="Message"&gt;&lt;/textarea&gt;
+  &lt;select v-model="form.pays"&gt;
+    &lt;option v-for="p in pays" :key="p.code" :value="p.code"&gt;{{ p.nom }}&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;input v-model="form.cgu" type="checkbox"&gt; J'accepte les CGU
+  &lt;button type="submit" :disabled="!form.cgu"&gt;Envoyer&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;!-- Aperçu en temps réel --&gt;
+&lt;pre&gt;{{ JSON.stringify(form, null, 2) }}&lt;/pre&gt;</code></pre>
+      <div class="tip">✅ <code>.number</code> et <code>.trim</code> sont les modificateurs les plus utiles en pratique — ils évitent les surprises de typage dans tes données.</div>
+
+      <!-- Navigation -->
+      <div style="display:flex;gap:1rem;margin-top:2.5rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">📝 Exercices V02</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=V02" class="btn" style="color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM V02</a>
+        <a href="../01-intro-vue/cours.html" class="btn btn-ghost">← V01</a>
+        <a href="../03-composition-api/cours.html" class="btn btn-vue">Suivant → V03</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Vue 3 — V02 Template &amp; Directives</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

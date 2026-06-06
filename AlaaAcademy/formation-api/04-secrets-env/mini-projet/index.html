@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Secret Scanner â€” B04</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:900px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    textarea{width:100%;box-sizing:border-box;background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-family:'Consolas','Courier New',monospace;font-size:0.82rem;padding:1rem;resize:vertical;min-height:220px;margin-bottom:0.8rem;}
+    .btn-scan{background:#fb923c;color:#fff;border:none;border-radius:9px;padding:0.65rem 1.8rem;font-weight:700;font-size:0.9rem;cursor:pointer;}
+    .btn-scan:hover{background:#ea580c;}
+    .btn-clear{background:rgba(255,255,255,0.06);color:#8b949e;border:1px solid rgba(255,255,255,0.10);border-radius:9px;padding:0.65rem 1.2rem;font-weight:700;font-size:0.9rem;cursor:pointer;margin-left:0.6rem;}
+    .example-btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:6px;padding:0.3rem 0.7rem;font-size:0.73rem;color:#8b949e;cursor:pointer;margin-right:0.4rem;margin-bottom:0.5rem;}
+    .example-btn:hover{color:#fb923c;border-color:rgba(251,146,60,0.3);}
+    .results-panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;margin-top:1.2rem;display:none;}
+    .results-panel.visible{display:block;}
+    .result-header{display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;}
+    .result-grade{font-size:1.6rem;font-weight:900;}
+    .result-summary{font-size:0.85rem;color:#8b949e;}
+    .finding{border-radius:10px;padding:0.9rem 1rem;margin-bottom:0.7rem;border:1px solid;}
+    .finding-critical{background:rgba(248,81,73,0.08);border-color:rgba(248,81,73,0.25);}
+    .finding-high{background:rgba(227,179,65,0.08);border-color:rgba(227,179,65,0.25);}
+    .finding-medium{background:rgba(121,192,255,0.06);border-color:rgba(121,192,255,0.2);}
+    .finding-header{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.4rem;}
+    .finding-badge{font-size:0.65rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:4px;}
+    .badge-critical{background:rgba(248,81,73,0.2);color:#f85149;}
+    .badge-high{background:rgba(227,179,65,0.2);color:#e3b341;}
+    .badge-medium{background:rgba(121,192,255,0.2);color:#79c0ff;}
+    .finding-type{font-weight:700;font-size:0.86rem;}
+    .finding-match{font-family:'Consolas','Courier New',monospace;font-size:0.78rem;background:rgba(0,0,0,0.3);padding:0.3rem 0.6rem;border-radius:4px;margin:0.4rem 0;word-break:break-all;}
+    .finding-rec{font-size:0.78rem;color:#8b949e;margin-top:0.3rem;}
+    .no-findings{text-align:center;padding:2rem;color:#3fb950;}
+    .line-num{color:#8b949e;font-size:0.72rem;margin-right:0.4rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">ðŸ”’ Secret Scanner</div>
+  <div class="page-sub">Collez du code ou une configuration â€” dÃ©tection automatique des secrets exposÃ©s â€” B04</div>
+
+  <div style="margin-bottom:0.6rem;">
+    <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.4rem;">Charger un exemple :</div>
+    <button class="example-btn" onclick="loadSample('clean')">âœ“ Code propre</button>
+    <button class="example-btn" onclick="loadSample('hardcoded')">âš¡ Secrets hardcodÃ©s</button>
+    <button class="example-btn" onclick="loadSample('env')">âš¡ .env exposÃ©</button>
+    <button class="example-btn" onclick="loadSample('mixed')">âš¡ Code mixte</button>
+  </div>
+
+  <textarea id="code-input" placeholder="Collez votre code ici..."></textarea>
+
+  <div>
+    <button class="btn-scan" onclick="scan()">ðŸ” Scanner</button>
+    <button class="btn-clear" onclick="clear()">âœ• Effacer</button>
+  </div>
+
+  <div class="results-panel" id="results-panel">
+    <div class="result-header">
+      <div class="result-grade" id="result-grade"></div>
+      <div>
+        <div style="font-weight:700;" id="result-title"></div>
+        <div class="result-summary" id="result-summary"></div>
+      </div>
+    </div>
+    <div id="findings"></div>
+  </div>
+</div>
+
+<script>
+  const PATTERNS = [
+    { name:'ClÃ© Stripe (live)', regex:/sk_live_[a-zA-Z0-9]{20,}/g, level:'critical', rec:'RÃ©voquer immÃ©diatement sur dashboard.stripe.com â†’ API Keys' },
+    { name:'ClÃ© Stripe (test)', regex:/sk_test_[a-zA-Z0-9]{20,}/g, level:'high', rec:'ClÃ© de test mais Ã  ne pas exposer publiquement' },
+    { name:'AWS Access Key', regex:/AKIA[0-9A-Z]{16}/g, level:'critical', rec:'RÃ©voquer dans AWS IAM â†’ Access Keys' },
+    { name:'AWS Secret Key', regex:/aws[_\-\s]*secret[_\-\s]*[\w]*\s*[=:]\s*["']?[a-zA-Z0-9/+]{40}["']?/gi, level:'critical', rec:'RÃ©voquer dans AWS IAM immÃ©diatement' },
+    { name:'ClÃ© GitHub Token', regex:/(ghp_|ghs_|gho_|ghx_)[a-zA-Z0-9]{36}/g, level:'critical', rec:'RÃ©voquer sur github.com â†’ Settings â†’ Developer Settings â†’ Personal access tokens' },
+    { name:'ClÃ© privÃ©e RSA/SSL', regex:/-----BEGIN (RSA |EC )?PRIVATE KEY-----/g, level:'critical', rec:'Ne jamais commiter une clÃ© privÃ©e â€” utiliser des variables d\'env ou un vault' },
+    { name:'Mot de passe hardcodÃ©', regex:/(password|passwd|pwd|secret)\s*[=:]\s*["'][^"']{4,}["']/gi, level:'high', rec:'Utiliser process.env.PASSWORD ou un gestionnaire de secrets' },
+    { name:'Token JWT hardcodÃ©', regex:/eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, level:'high', rec:'Ne jamais commiter un token JWT actif' },
+    { name:'ClÃ© API gÃ©nÃ©rique', regex:/(api[_-]?key|apikey|api_secret)\s*[=:]\s*["'][a-zA-Z0-9_\-]{8,}["']/gi, level:'high', rec:'DÃ©placer vers les variables d\'environnement' },
+    { name:'URL avec credentials', regex:/(mongodb|postgres|mysql|redis):\/\/[^:]+:[^@]+@/gi, level:'critical', rec:'Utiliser DATABASE_URL depuis process.env â€” ne jamais inclure les credentials dans le code' },
+    { name:'Secret JWT', regex:/(jwt[_-]?secret|jwt_key)\s*[=:]\s*["'][^"']{4,}["']/gi, level:'critical', rec:'Utiliser un JWT_SECRET d\'au moins 256 bits depuis les variables d\'env' },
+    { name:'Sendgrid / Mailgun key', regex:/(SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{43})/g, level:'critical', rec:'RÃ©voquer dans le dashboard SendGrid â†’ API Keys' },
+    { name:'Variable d\'env .env exposÃ©e', regex:/^[A-Z_]+=.+$/gm, level:'medium', rec:'VÃ©rifier que ce fichier est dans .gitignore' },
+    { name:'Commentaire TODO avec secret', regex:/#\s*(todo|fixme|hack).*?(password|secret|key|token)/gi, level:'medium', rec:'Ne pas laisser de rÃ©fÃ©rences de secrets dans les commentaires' },
+  ];
+
+  function scan() {
+    const code = document.getElementById('code-input').value;
+    if (!code.trim()) return;
+
+    const findings = [];
+    const lines = code.split('\n');
+
+    for (const pattern of PATTERNS) {
+      const regex = new RegExp(pattern.regex.source, pattern.regex.flags.replace(/g/,'') + 'g');
+      let match;
+      while ((match = regex.exec(code)) !== null) {
+        const lineNum = code.substring(0, match.index).split('\n').length;
+        const masked = match[0].length > 20
+          ? match[0].substring(0, 8) + '...' + match[0].substring(match[0].length - 4)
+          : match[0].substring(0, 4) + '...';
+        findings.push({
+          type: pattern.name,
+          level: pattern.level,
+          line: lineNum,
+          match: masked,
+          rec: pattern.rec,
+        });
+      }
+    }
+
+    renderResults(findings);
+  }
+
+  function renderResults(findings) {
+    const panel = document.getElementById('results-panel');
+    panel.classList.add('visible');
+
+    const critical = findings.filter(f => f.level === 'critical').length;
+    const high = findings.filter(f => f.level === 'high').length;
+    const medium = findings.filter(f => f.level === 'medium').length;
+
+    const grade = document.getElementById('result-grade');
+    const title = document.getElementById('result-title');
+    const summary = document.getElementById('result-summary');
+
+    if (findings.length === 0) {
+      grade.textContent = 'âœ“';
+      grade.style.color = '#3fb950';
+      title.textContent = 'Aucun secret dÃ©tectÃ©';
+      summary.textContent = 'Le code analysÃ© ne contient pas de patterns de secrets connus.';
+      document.getElementById('findings').innerHTML = '<div class="no-findings">âœ“ Aucune fuite de secret dÃ©tectÃ©e</div>';
+      return;
+    }
+
+    grade.textContent = critical > 0 ? 'ðŸš¨' : high > 0 ? 'âš ï¸' : 'âš ï¸';
+    title.textContent = `${findings.length} secret(s) dÃ©tectÃ©(s)`;
+    summary.textContent = `Critique: ${critical} Â· Ã‰levÃ©: ${high} Â· Moyen: ${medium}`;
+
+    document.getElementById('findings').innerHTML = findings.map(f => `
+      <div class="finding finding-${f.level}">
+        <div class="finding-header">
+          <span class="finding-badge badge-${f.level}">${f.level.toUpperCase()}</span>
+          <span class="finding-type">${esc(f.type)}</span>
+          <span style="font-size:0.72rem;color:#8b949e;margin-left:auto">Ligne ${f.line}</span>
+        </div>
+        <div class="finding-match">${esc(f.match)}</div>
+        <div class="finding-rec">ðŸ’¡ ${esc(f.rec)}</div>
+      </div>
+    `).join('');
+  }
+
+  function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function clear() {
+    document.getElementById('code-input').value = '';
+    document.getElementById('results-panel').classList.remove('visible');
+  }
+
+  const SAMPLES = {
+    clean: `// Configuration sÃ©curisÃ©e
+require('dotenv').config();
+
+const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+const db = require('pg').Pool({ connectionString: process.env.DATABASE_URL });
+
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('JWT_SECRET manquant');`,
+
+    hardcoded: `// ❌ Mauvaises pratiques
+  // Exemples redacted pour la sécurité publique
+  const stripe = require('stripe')('STRIPE_LIVE_KEY_REDACTED');
+  const db = require('pg').Pool({ password: 'REDACTED_PASSWORD' });
+  const JWT_SECRET = 'REDACTED_JWT_SECRET';
+  // TODO: ne jamais committer de credentials
+  const AWS_KEY = 'AWS_KEY_REDACTED';`,
+
+    env: `# Exemples de variables d'environnement (placeholders)
+  DATABASE_URL=postgresql://HOST:5432/myapp
+  JWT_SECRET=REDACTED_JWT_SECRET
+  STRIPE_SECRET_KEY=STRIPE_SECRET_KEY_PLACEHOLDER
+  SENDGRID_API_KEY=SENDGRID_KEY_PLACEHOLDER
+  REDIS_URL=redis://localhost:6379`,
+
+    mixed: `require('dotenv').config();
+
+  // Connexion DB — OK (utiliser .env)
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+
+  // Stripe — placeholder
+  const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || 'STRIPE_TEST_KEY_PLACEHOLDER');
+
+  // JWT — OK
+  const secret = process.env.JWT_SECRET;
+
+  // GitHub token — placeholder
+  const GITHUB_TOKEN = 'GITHUB_TOKEN_PLACEHOLDER';`,
+  };
+
+  function loadSample(key) {
+    document.getElementById('code-input').value = SAMPLES[key];
+    document.getElementById('results-panel').classList.remove('visible');
+  }
+
+  loadSample('mixed');
+</script>
+</body>
+</html>

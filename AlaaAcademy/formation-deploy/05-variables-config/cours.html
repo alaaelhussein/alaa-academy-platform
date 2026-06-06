@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W05 — Variables & Configuration</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W05 — Variables & Configuration</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W05 — Variables</div>
+    <a href="#pourquoi" class="nav-link">1. Pourquoi les variables ?</a>
+    <a href="#fichiers" class="nav-link">2. Fichiers .env</a>
+    <a href="#prefix" class="nav-link">3. Client vs serveur</a>
+    <a href="#platforms" class="nav-link">4. Secrets plateformes</a>
+    <a href="#dotenv" class="nav-link">5. dotenv local</a>
+    <a href="#pratiques" class="nav-link">6. Bonnes pratiques</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W05</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W05" class="nav-link" style="color:#a78bfa">→ QCM W05</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W05</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">Variables d'environnement &amp; Configuration</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">Gérer les secrets, différencier dev/prod et ne jamais committer de credentials.</p>
+    </div>
+
+    <section class="section" id="pourquoi">
+      <h2>🔑 1. Pourquoi les variables d'environnement ?</h2>
+      <p>Les variables d'environnement permettent de configurer votre application selon l'environnement (dev, staging, prod) sans modifier le code source.</p>
+      <ul>
+        <li><strong>Sécurité</strong> — ne jamais committer les clés API, mots de passe, tokens</li>
+        <li><strong>Portabilité</strong> — le même code fonctionne en dev et en prod avec des configs différentes</li>
+        <li><strong>Collaboration</strong> — chaque développeur a ses propres valeurs locales</li>
+      </ul>
+      <div class="warn">Ne commitez jamais de secrets dans Git. Un commit avec un secret reste dans l'historique même si vous l'effacez. Des outils comme <code>git-secrets</code> ou Gitleaks scannent les commits à la recherche de credentials.</div>
+    </section>
+
+    <section class="section" id="fichiers">
+      <h2>📄 2. Fichiers .env</h2>
+      <p>Vite (et la plupart des outils modernes) charge automatiquement les fichiers <code>.env</code> selon leur priorité :</p>
+      <pre><code><span class="deploy-comment"># Priorité (du plus spécifique au moins spécifique)</span>
+.env.[mode].local     <span class="deploy-comment"># chargé pour le mode, ignoré par git</span>
+.env.[mode]           <span class="deploy-comment"># chargé pour le mode (ex: .env.production)</span>
+.env.local            <span class="deploy-comment"># toujours chargé, ignoré par git</span>
+.env                  <span class="deploy-comment"># toujours chargé</span>
+
+<span class="deploy-comment"># Exemple .env</span>
+VITE_API_URL=http://localhost:3000
+VITE_APP_NAME=Mon App Dev
+
+<span class="deploy-comment"># Exemple .env.production</span>
+VITE_API_URL=https://api.monsite.fr
+VITE_APP_NAME=Mon App</code></pre>
+      <div class="info">Le mode est déterminé par la commande : <code>npm run dev</code> = mode <code>development</code>, <code>npm run build</code> = mode <code>production</code>. Vous pouvez créer vos propres modes.</div>
+    </section>
+
+    <section class="section" id="prefix">
+      <h2>🔓 3. Variables côté client vs serveur</h2>
+      <p>Les variables exposées au navigateur doivent être préfixées — elles seront intégrées dans le bundle JS.</p>
+      <table>
+        <thead><tr><th>Framework</th><th>Préfixe client</th><th>Accès JS</th></tr></thead>
+        <tbody>
+          <tr><td>Vite</td><td><code>VITE_</code></td><td><code>import.meta.env.VITE_VAR</code></td></tr>
+          <tr><td>Next.js</td><td><code>NEXT_PUBLIC_</code></td><td><code>process.env.NEXT_PUBLIC_VAR</code></td></tr>
+          <tr><td>CRA</td><td><code>REACT_APP_</code></td><td><code>process.env.REACT_APP_VAR</code></td></tr>
+          <tr><td>Node.js</td><td>(aucun)</td><td><code>process.env.VAR</code></td></tr>
+        </tbody>
+      </table>
+      <pre><code><span class="deploy-comment">// Dans un composant React/Vue (Vite)</span>
+<span class="kw">const</span> apiUrl = <span class="kw">import.meta.env</span>.VITE_API_URL;
+
+<span class="deploy-comment">// Côté Node.js (serveur / API)</span>
+<span class="kw">const</span> dbUrl = process.env.DATABASE_URL;
+<span class="kw">const</span> secret = process.env.JWT_SECRET;</code></pre>
+      <div class="warn">Les variables <code>VITE_</code> sont visibles dans le bundle final (code source de la page). N'y mettez jamais de clés secrètes — uniquement des URLs publiques ou des IDs non sensibles.</div>
+    </section>
+
+    <section class="section" id="platforms">
+      <h2>🔒 4. Gestion des secrets sur les plateformes</h2>
+      <h3>Vercel</h3>
+      <pre><code><span class="deploy-comment"># Ajouter un secret (interactif, demande la valeur)</span>
+<span class="deploy-cmd">vercel env add STRIPE_SECRET production</span>
+<span class="deploy-cmd">vercel env add STRIPE_SECRET preview</span>
+<span class="deploy-cmd">vercel env add STRIPE_SECRET development</span>
+
+<span class="deploy-comment"># Récupérer les variables en local</span>
+<span class="deploy-cmd">vercel env pull .env.local</span></code></pre>
+      <h3>Netlify</h3>
+      <pre><code><span class="deploy-cmd">netlify env:set STRIPE_SECRET valeur-secrete</span>
+<span class="deploy-cmd">netlify env:list</span></code></pre>
+      <h3>GitHub Actions Secrets</h3>
+      <pre><code><span class="yaml-comment"># Dans Settings → Secrets and Variables → Actions</span>
+<span class="yaml-comment"># Puis dans le workflow :</span>
+<span class="yaml-key">env</span>:
+  <span class="yaml-key">STRIPE_KEY</span>: <span class="yaml-str">${{ secrets.STRIPE_SECRET }}</span></code></pre>
+    </section>
+
+    <section class="section" id="dotenv">
+      <h2>⚙️ 5. dotenv en local (Node.js)</h2>
+      <pre><code><span class="deploy-comment"># Installation</span>
+<span class="deploy-cmd">npm install dotenv</span>
+
+<span class="deploy-comment">// server.js — au tout début du fichier</span>
+<span class="kw">import</span> <span class="str">'dotenv/config'</span>;
+<span class="deploy-comment">// ou</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+
+<span class="deploy-comment">// Ensuite, process.env est disponible</span>
+<span class="kw">const</span> port = process.env.PORT || <span class="num">3000</span>;</code></pre>
+    </section>
+
+    <section class="section" id="pratiques">
+      <h2>✅ 6. Bonnes pratiques</h2>
+      <ul>
+        <li><strong>.env.example</strong> — committé avec toutes les clés (sans valeurs) pour documenter</li>
+        <li><strong>.gitignore</strong> — <code>.env</code>, <code>.env.local</code>, <code>.env.*.local</code></li>
+        <li><strong>Rotation des secrets</strong> — changer régulièrement les clés API critiques</li>
+        <li><strong>Valeurs différentes</strong> — utiliser des clés de test en dev, production en prod</li>
+        <li><strong>Least privilege</strong> — donner le minimum de permissions aux clés API</li>
+      </ul>
+      <pre><code><span class="deploy-comment"># .env.example (à committer)</span>
+VITE_API_URL=
+VITE_APP_NAME=
+DATABASE_URL=
+JWT_SECRET=
+STRIPE_PUBLIC_KEY=
+<span class="deploy-comment"># STRIPE_SECRET_KEY ne doit JAMAIS être prefixé VITE_</span></code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W05</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../06-domaines-dns-https/cours.html" class="btn btn-ghost">W06 : DNS →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W05 Variables &amp; Configuration &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W05">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

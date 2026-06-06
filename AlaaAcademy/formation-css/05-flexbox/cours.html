@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>C05 — Flexbox · Formation CSS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    .sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.4rem 1rem; background: rgba(10,14,26,0.6); }
+    .sidebar-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--faint); margin-bottom: 1rem; font-weight: 600; }
+    .nav-link { display: block; padding: 0.48rem 0.75rem; border-radius: 7px; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: var(--transition); margin-bottom: 2px; }
+    .nav-link:hover { background: var(--glass-hover); color: var(--text); }
+    .nav-link.active { background: rgba(38,77,228,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .module-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(38,77,228,0.10); color: var(--css); font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid rgba(38,77,228,0.25); display: inline-block; margin-bottom: 0.8rem; }
+    .module-header h1 { font-size: 1.9rem; font-weight: 800; color: var(--css); margin-bottom: 0.4rem; }
+    .module-header p { color: var(--muted); font-size: 0.92rem; }
+    .section { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.4rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--css); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h2 .num { background: rgba(38,77,228,0.12); color: var(--css); font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 1.2rem 0 0.6rem; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    .gen-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    .gen-table th { background: rgba(38,77,228,0.08); border: 1px solid var(--border); padding: 0.55rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .gen-table td { border: 1px solid var(--border); padding: 0.55rem 0.8rem; }
+    .gen-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .gen-table code { background: rgba(38,77,228,0.10); color: var(--css); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: monospace; font-size: 0.82rem; }
+    /* Flex demos */
+    .flex-demo { background: rgba(38,77,228,0.05); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius-sm); padding: 0.8rem; margin: 0.8rem 0; min-height: 60px; }
+    .flex-item { background: rgba(38,77,228,0.25); border: 1px solid rgba(38,77,228,0.4); border-radius: 6px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--css); }
+    .flex-item-2 { background: rgba(168,85,247,0.2); border: 1px solid rgba(168,85,247,0.4); border-radius: 6px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--purple); }
+    .demo-label { font-size: 0.68rem; color: var(--faint); margin-bottom: 0.5rem; }
+    .demos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .mini-projet-banner { background: rgba(63,185,80,0.07); border: 1px solid rgba(63,185,80,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .mini-projet-banner h3 { color: var(--green); margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mini-projet-banner p { margin: 0; font-size: 0.85rem; }
+    .next-module { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+    .next-module p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .next-module strong { color: var(--css); }
+    .prev-link { font-size: 0.82rem; color: var(--muted); text-decoration: none; }
+    .prev-link:hover { color: var(--text); }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 0.8rem 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🎨 CSS — Module C05</span>
+  <span class="header-sub">Flexbox ⭐</span>
+  <a class="back-link" href="../index.html">← Formation CSS</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="sidebar-title">Dans ce module</div>
+    <a href="#intro" class="nav-link active">1. Intro Flexbox</a>
+    <a href="#direction" class="nav-link">2. flex-direction &amp; wrap</a>
+    <a href="#justification" class="nav-link">3. justify-content</a>
+    <a href="#alignement" class="nav-link">4. align-items/content</a>
+    <a href="#items" class="nav-link">5. Propriétés des items</a>
+    <a href="#gap" class="nav-link">6. gap</a>
+    <a href="#patterns" class="nav-link">7. Patterns courants</a>
+    <a href="#resume" class="nav-link">8. Résumé</a>
+  </nav>
+
+  <div class="content">
+    <div class="module-header">
+      <span class="module-badge">C05</span>
+      <h1>Flexbox</h1>
+      <p>Maîtrisez le layout 1D avec Flexbox : direction, justification, alignement, grow/shrink/basis et gap pour construire n'importe quelle interface.</p>
+    </div>
+
+    <div class="premium-banner">⭐ Module Premium — Débloqué après le QCM C04 avec 80%+</div>
+
+    <div class="mini-projet-banner">
+      <div>
+        <h3>🛠️ Mini-projet : Barre de navigation</h3>
+        <p>Construisez une nav responsive avec Flexbox : logo à gauche, liens au centre, actions à droite.</p>
+      </div>
+      <a href="mini-projet/index.html" class="btn btn-green">Ouvrir →</a>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section" id="intro">
+      <h2><span class="num">01</span> Introduction à Flexbox</h2>
+      <p>Flexbox est un modèle de layout <strong>1D</strong> qui distribue l'espace le long d'un axe principal (horizontal ou vertical). Il y a deux niveaux : le <strong>conteneur flex</strong> et les <strong>items flex</strong>.</p>
+
+      <pre><code><span class="cm">/* Activer Flexbox */</span>
+<span class="sel">.container</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;         <span class="cm">/* tous les enfants directs deviennent flex items */</span>
+  <span class="cm">/* ou */</span>
+  <span class="prop">display</span>: <span class="val">inline-flex</span>;  <span class="cm">/* comme inline-block mais flex */</span>
+}
+
+<span class="cm">/* Propriétés du CONTENEUR */</span>
+<span class="prop">flex-direction</span>
+<span class="prop">flex-wrap</span>
+<span class="prop">justify-content</span>
+<span class="prop">align-items</span>
+<span class="prop">align-content</span>
+<span class="prop">gap</span>
+
+<span class="cm">/* Propriétés des ITEMS */</span>
+<span class="prop">flex-grow</span>
+<span class="prop">flex-shrink</span>
+<span class="prop">flex-basis</span>
+<span class="prop">flex</span>          <span class="cm">/* shorthand */</span>
+<span class="prop">align-self</span>
+<span class="prop">order</span></code></pre>
+
+      <div class="tip">L'<strong>axe principal</strong> est défini par <code>flex-direction</code>. <code>justify-content</code> agit sur l'axe principal, <code>align-items</code> sur l'axe croisé (perpendiculaire).</div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section" id="direction">
+      <h2><span class="num">02</span> flex-direction &amp; flex-wrap</h2>
+
+      <pre><code><span class="sel">.container</span> {
+  <span class="prop">flex-direction</span>: <span class="val">row</span>;            <span class="cm">/* → défaut, gauche à droite */</span>
+  <span class="prop">flex-direction</span>: <span class="val">row-reverse</span>;    <span class="cm">/* ← droite à gauche */</span>
+  <span class="prop">flex-direction</span>: <span class="val">column</span>;         <span class="cm">/* ↓ haut en bas */</span>
+  <span class="prop">flex-direction</span>: <span class="val">column-reverse</span>; <span class="cm">/* ↑ bas en haut */</span>
+
+  <span class="prop">flex-wrap</span>: <span class="val">nowrap</span>;    <span class="cm">/* défaut — tout sur une ligne */</span>
+  <span class="prop">flex-wrap</span>: <span class="val">wrap</span>;      <span class="cm">/* retour à la ligne si besoin */</span>
+  <span class="prop">flex-wrap</span>: <span class="val">wrap-reverse</span>;
+
+  <span class="cm">/* Shorthand */</span>
+  <span class="prop">flex-flow</span>: <span class="val">row wrap</span>;
+}</code></pre>
+
+      <div class="demos-grid">
+        <div>
+          <div class="demo-label">flex-direction: row</div>
+          <div class="flex-demo" style="display:flex;flex-direction:row;gap:6px">
+            <div class="flex-item">1</div><div class="flex-item">2</div><div class="flex-item">3</div>
+          </div>
+        </div>
+        <div>
+          <div class="demo-label">flex-direction: column</div>
+          <div class="flex-demo" style="display:flex;flex-direction:column;gap:6px">
+            <div class="flex-item">1</div><div class="flex-item">2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section" id="justification">
+      <h2><span class="num">03</span> justify-content</h2>
+      <p>Distribue l'espace sur l'<strong>axe principal</strong>.</p>
+
+      <table class="gen-table">
+        <thead><tr><th>Valeur</th><th>Comportement</th></tr></thead>
+        <tbody>
+          <tr><td><code>flex-start</code></td><td>Items groupés au début (défaut)</td></tr>
+          <tr><td><code>flex-end</code></td><td>Items groupés à la fin</td></tr>
+          <tr><td><code>center</code></td><td>Items centrés</td></tr>
+          <tr><td><code>space-between</code></td><td>1er et dernier aux bords, espace égal entre</td></tr>
+          <tr><td><code>space-around</code></td><td>Espace égal autour de chaque item</td></tr>
+          <tr><td><code>space-evenly</code></td><td>Espace strictement égal entre tous</td></tr>
+        </tbody>
+      </table>
+
+      <div class="demos-grid">
+        <div>
+          <div class="demo-label">justify-content: center</div>
+          <div class="flex-demo" style="display:flex;justify-content:center;gap:6px">
+            <div class="flex-item">A</div><div class="flex-item">B</div>
+          </div>
+        </div>
+        <div>
+          <div class="demo-label">justify-content: space-between</div>
+          <div class="flex-demo" style="display:flex;justify-content:space-between">
+            <div class="flex-item">Logo</div><div class="flex-item">Nav</div><div class="flex-item">CTA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section" id="alignement">
+      <h2><span class="num">04</span> align-items &amp; align-content</h2>
+      <p><code>align-items</code> aligne les items sur l'<strong>axe croisé</strong> (perpendiculaire à l'axe principal).</p>
+
+      <table class="gen-table">
+        <thead><tr><th>Valeur</th><th>Comportement</th></tr></thead>
+        <tbody>
+          <tr><td><code>stretch</code></td><td>Étire les items pour remplir (défaut)</td></tr>
+          <tr><td><code>flex-start</code></td><td>Aligné au début de l'axe croisé</td></tr>
+          <tr><td><code>flex-end</code></td><td>Aligné à la fin</td></tr>
+          <tr><td><code>center</code></td><td>Centré sur l'axe croisé</td></tr>
+          <tr><td><code>baseline</code></td><td>Aligné sur la ligne de base du texte</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code><span class="cm">/* Centrage parfait horizontal + vertical */</span>
+<span class="sel">.center-all</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">justify-content</span>: <span class="val">center</span>;
+  <span class="prop">align-items</span>: <span class="val">center</span>;
+}
+
+<span class="cm">/* align-content — pour les conteneurs multi-lignes (avec wrap) */</span>
+<span class="sel">.multi-line</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">flex-wrap</span>: <span class="val">wrap</span>;
+  <span class="prop">align-content</span>: <span class="val">space-between</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section" id="items">
+      <h2><span class="num">05</span> Propriétés des flex items</h2>
+
+      <pre><code><span class="cm">/* flex-grow — facteur d'expansion */</span>
+<span class="sel">.item</span>       { <span class="prop">flex-grow</span>: <span class="val">0</span>; } <span class="cm">/* ne grandit pas (défaut) */</span>
+<span class="sel">.item-grow</span>  { <span class="prop">flex-grow</span>: <span class="val">1</span>; } <span class="cm">/* prend l'espace disponible */</span>
+<span class="sel">.item-grow2</span> { <span class="prop">flex-grow</span>: <span class="val">2</span>; } <span class="cm">/* deux fois plus que grow:1 */</span>
+
+<span class="cm">/* flex-shrink — facteur de rétrécissement */</span>
+<span class="sel">.item</span>          { <span class="prop">flex-shrink</span>: <span class="val">1</span>; }  <span class="cm">/* peut rétrécir (défaut) */</span>
+<span class="sel">.item-no-shrink</span> { <span class="prop">flex-shrink</span>: <span class="val">0</span>; }  <span class="cm">/* taille fixe */</span>
+
+<span class="cm">/* flex-basis — taille initiale avant répartition */</span>
+<span class="sel">.item</span> { <span class="prop">flex-basis</span>: <span class="val">auto</span>; }    <span class="cm">/* basé sur le contenu */</span>
+<span class="sel">.item</span> { <span class="prop">flex-basis</span>: <span class="val">200px</span>; }  <span class="cm">/* taille de départ */</span>
+<span class="sel">.item</span> { <span class="prop">flex-basis</span>: <span class="val">0</span>; }      <span class="cm">/* répartition proportionnelle */</span>
+
+<span class="cm">/* Shorthand flex: grow shrink basis */</span>
+<span class="sel">.item</span> { <span class="prop">flex</span>: <span class="val">1</span>; }           <span class="cm">/* flex: 1 1 0 */</span>
+<span class="sel">.item</span> { <span class="prop">flex</span>: <span class="val">0 0 auto</span>; }   <span class="cm">/* taille fixe, pas de flex */</span>
+<span class="sel">.item</span> { <span class="prop">flex</span>: <span class="val">1 1 auto</span>; }   <span class="cm">/* flex classique */</span>
+
+<span class="cm">/* align-self — surcharge align-items pour un item */</span>
+<span class="sel">.special</span> { <span class="prop">align-self</span>: <span class="val">flex-end</span>; }
+
+<span class="cm">/* order — réorganise sans changer le HTML */</span>
+<span class="sel">.first</span> { <span class="prop">order</span>: <span class="val">-1</span>; }
+<span class="sel">.last</span>  { <span class="prop">order</span>: <span class="val">999</span>; }</code></pre>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section" id="gap">
+      <h2><span class="num">06</span> gap</h2>
+      <p><code>gap</code> remplace les anciennes techniques avec margin pour espacer les items flex ou grid.</p>
+
+      <pre><code><span class="sel">.container</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">gap</span>: <span class="val">1rem</span>;           <span class="cm">/* même espacement partout */</span>
+  <span class="prop">gap</span>: <span class="val">1rem 0.5rem</span>;    <span class="cm">/* row-gap column-gap */</span>
+  <span class="prop">row-gap</span>: <span class="val">1.5rem</span>;     <span class="cm">/* espacement entre lignes */</span>
+  <span class="prop">column-gap</span>: <span class="val">1rem</span>;   <span class="cm">/* espacement entre colonnes */</span>
+}
+
+<span class="cm">/* Avantage vs margin : pas d'espace au bord du conteneur */</span></code></pre>
+    </div>
+
+    <!-- Section 7 -->
+    <div class="section" id="patterns">
+      <h2><span class="num">07</span> Patterns courants</h2>
+
+      <h3>Navigation header</h3>
+      <pre><code><span class="sel">.header</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">align-items</span>: <span class="val">center</span>;
+  <span class="prop">gap</span>: <span class="val">1rem</span>;
+}
+<span class="sel">.header .nav</span> { <span class="prop">flex</span>: <span class="val">1</span>; }  <span class="cm">/* prend tout l'espace */</span></code></pre>
+
+      <h3>Carte avec footer collé</h3>
+      <pre><code><span class="sel">.card</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">flex-direction</span>: <span class="val">column</span>;
+  <span class="prop">height</span>: <span class="val">100%</span>;
+}
+<span class="sel">.card-body</span>   { <span class="prop">flex</span>: <span class="val">1</span>; }  <span class="cm">/* grandit pour remplir */</span>
+<span class="sel">.card-footer</span> { <span class="prop">margin-top</span>: <span class="val">auto</span>; } <span class="cm">/* colle au bas */</span></code></pre>
+
+      <h3>Centrage absolu</h3>
+      <pre><code><span class="sel">.fullscreen</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">justify-content</span>: <span class="val">center</span>;
+  <span class="prop">align-items</span>: <span class="val">center</span>;
+  <span class="prop">min-height</span>: <span class="val">100vh</span>;
+}</code></pre>
+
+      <h3>Layout responsive sans media query</h3>
+      <pre><code><span class="sel">.auto-grid</span> {
+  <span class="prop">display</span>: <span class="val">flex</span>;
+  <span class="prop">flex-wrap</span>: <span class="val">wrap</span>;
+  <span class="prop">gap</span>: <span class="val">1rem</span>;
+}
+<span class="sel">.auto-grid > *</span> {
+  <span class="prop">flex</span>: <span class="val">1 1 250px</span>; <span class="cm">/* s'étend mais pas sous 250px */</span>
+}</code></pre>
+    </div>
+
+    <!-- Résumé -->
+    <div class="section" id="resume">
+      <h2><span class="num">08</span> Résumé</h2>
+      <table class="gen-table">
+        <thead><tr><th>Propriété</th><th>Valeurs clés</th><th>Axe</th></tr></thead>
+        <tbody>
+          <tr><td><code>display: flex</code></td><td>flex, inline-flex</td><td>Conteneur</td></tr>
+          <tr><td><code>flex-direction</code></td><td>row, column, *-reverse</td><td>Conteneur — axe principal</td></tr>
+          <tr><td><code>flex-wrap</code></td><td>wrap, nowrap</td><td>Conteneur</td></tr>
+          <tr><td><code>justify-content</code></td><td>center, space-between, space-evenly…</td><td>Axe principal</td></tr>
+          <tr><td><code>align-items</code></td><td>center, flex-start, stretch…</td><td>Axe croisé</td></tr>
+          <tr><td><code>gap</code></td><td>px, rem</td><td>Espacement entre items</td></tr>
+          <tr><td><code>flex: 1</code></td><td>grow shrink basis</td><td>Item — répartition</td></tr>
+          <tr><td><code>align-self</code></td><td>center, flex-end…</td><td>Item — axe croisé</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2rem;flex-wrap:wrap;gap:1rem;">
+      <a href="../04-couleurs/cours.html" class="prev-link">← C04 Couleurs</a>
+      <div class="next-module" style="margin:0;flex:1;max-width:360px">
+        <div>
+          <p>Module suivant <span class="badge badge-css" style="margin-left:.4rem">⭐ Premium</span></p>
+          <strong>C06 — CSS Grid →</strong>
+        </div>
+        <a href="../06-grid/cours.html" class="btn btn-css">Continuer →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

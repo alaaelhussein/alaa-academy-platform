@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D07 Mini-projet — Simulateur Push/Pull Docker Hub</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:960px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}.back-link:hover{color:var(--docker);}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    @media(max-width:700px){.grid2{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+    .fgroup{margin-bottom:0.7rem;}
+    .fgroup label{font-size:0.72rem;color:#8b949e;display:block;margin-bottom:0.2rem;}
+    .fgroup input{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.7rem;color:#e6edf3;font-size:0.82rem;box-sizing:border-box;}
+    .fgroup input:focus{outline:none;border-color:rgba(36,150,237,0.5);}
+    .btn-action{width:100%;padding:0.5rem;border-radius:8px;font-weight:700;font-size:0.84rem;cursor:pointer;margin-top:0.2rem;transition:all 0.2s;}
+    .btn-push{background:rgba(36,150,237,0.12);color:var(--docker);border:1px solid rgba(36,150,237,0.35);}
+    .btn-push:hover{background:rgba(36,150,237,0.22);}
+    .btn-pull{background:rgba(63,185,80,0.12);color:#3fb950;border:1px solid rgba(63,185,80,0.3);}
+    .btn-pull:hover{background:rgba(63,185,80,0.22);}
+    .btn-tag{background:rgba(210,153,34,0.10);color:#d29922;border:1px solid rgba(210,153,34,0.25);}
+
+    /* Hub registry visualization */
+    .hub-grid{display:flex;flex-direction:column;gap:0.5rem;}
+    .hub-repo{background:#0d1117;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:0.8rem;}
+    .repo-header{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.5rem;}
+    .repo-name{font-weight:700;font-size:0.88rem;color:#e6edf3;}
+    .repo-tags{display:flex;gap:0.4rem;flex-wrap:wrap;}
+    .tag-chip{font-size:0.70rem;background:rgba(36,150,237,0.08);color:#2496ED;border:1px solid rgba(36,150,237,0.2);border-radius:8px;padding:0.15rem 0.5rem;font-family:monospace;}
+    .tag-chip.latest{background:rgba(63,185,80,0.08);color:#3fb950;border-color:rgba(63,185,80,0.2);}
+
+    /* Terminal */
+    .terminal{background:#0d1117;border:1px solid rgba(36,150,237,0.12);border-radius:12px;padding:1rem;font-family:monospace;font-size:0.78rem;height:200px;overflow-y:auto;margin-top:1.5rem;}
+    .tl{line-height:1.6;margin-bottom:0.2rem;}
+    .ts{color:#484f58;}.ok{color:#3fb950;}.err{color:#f85149;}.info{color:#2496ed;}.warn{color:#d29922;}
+
+    /* Progress bar for push */
+    .push-progress{margin-top:0.8rem;display:none;}
+    .push-layers{display:flex;flex-direction:column;gap:0.3rem;}
+    .layer-prog{display:flex;align-items:center;gap:0.6rem;font-size:0.75rem;}
+    .layer-id{color:#8b949e;font-family:monospace;width:90px;}
+    .lpbar{flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;}
+    .lpfill{height:100%;background:linear-gradient(90deg,#2496ED,#1a6db5);border-radius:2px;transition:width 0.4s;}
+    .layer-status{width:60px;text-align:right;color:#8b949e;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D07</a>
+  <h1>🗄️ Simulateur Docker Hub — Push &amp; Pull</h1>
+  <p class="subtitle">Simulez le workflow complet : tag, push vers Docker Hub, pull sur une autre machine.</p>
+
+  <div class="grid2">
+    <!-- Actions panel -->
+    <div class="panel">
+      <div class="panel-title">Actions</div>
+
+      <div style="margin-bottom:1.2rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:0.78rem;color:#8b949e;font-weight:700;margin-bottom:0.6rem;text-transform:uppercase;letter-spacing:1px;">📤 Push</div>
+        <div class="fgroup"><label>Image locale (nom:tag)</label><input type="text" id="p-local" value="monapp:latest"></div>
+        <div class="fgroup"><label>Destination (user/repo:tag)</label><input type="text" id="p-dest" value="monuser/monapp:latest"></div>
+        <button class="btn-action btn-push" onclick="doPush()">⬆ Pousser vers Docker Hub</button>
+        <div class="push-progress" id="push-prog">
+          <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.4rem;">Transfert des layers...</div>
+          <div class="push-layers" id="push-layers"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:1.2rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:0.78rem;color:#8b949e;font-weight:700;margin-bottom:0.6rem;text-transform:uppercase;letter-spacing:1px;">📥 Pull</div>
+        <div class="fgroup"><label>Image à télécharger</label><input type="text" id="pull-src" value="monuser/monapp:latest"></div>
+        <button class="btn-action btn-pull" onclick="doPull()">⬇ Télécharger depuis Docker Hub</button>
+      </div>
+
+      <div>
+        <div style="font-size:0.78rem;color:#8b949e;font-weight:700;margin-bottom:0.6rem;text-transform:uppercase;letter-spacing:1px;">🏷 Tag</div>
+        <div class="fgroup"><label>Image source</label><input type="text" id="t-src" value="monapp:latest"></div>
+        <div class="fgroup"><label>Nouveau tag</label><input type="text" id="t-dest" value="monuser/monapp:1.0.0"></div>
+        <button class="btn-action btn-tag" onclick="doTag()">🏷 Créer le tag</button>
+      </div>
+    </div>
+
+    <!-- Registry panel -->
+    <div class="panel">
+      <div class="panel-title">Docker Hub — Dépôts</div>
+      <div class="hub-grid" id="hub-grid">
+        <div style="color:#484f58;font-size:0.82rem;text-align:center;padding:2rem;">Aucune image poussée pour l'instant</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal" id="terminal">
+    <div class="tl"><span class="ts">[init]</span> <span class="info">Simulateur Docker Hub prêt. Pushée une image pour commencer.</span></div>
+  </div>
+</div>
+
+<script>
+let registry={};
+function ts(){const d=new Date();return`[${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}]`;}
+function log(msg,type='info'){const t=document.getElementById('terminal');const d=document.createElement('div');d.className='tl';d.innerHTML=`<span class="ts">${ts()}</span> <span class="${type}">${msg}</span>`;t.appendChild(d);t.scrollTop=t.scrollHeight;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderHub(){
+  const g=document.getElementById('hub-grid');
+  const repos=Object.keys(registry);
+  if(!repos.length){g.innerHTML='<div style="color:#484f58;font-size:0.82rem;text-align:center;padding:2rem;">Aucune image poussée pour l\'instant</div>';return;}
+  g.innerHTML=repos.map(repo=>`
+    <div class="hub-repo">
+      <div class="repo-header">
+        <span>🗄️</span>
+        <span class="repo-name">${esc(repo)}</span>
+      </div>
+      <div class="repo-tags">
+        ${registry[repo].map(tag=>`<span class="tag-chip ${tag==='latest'?'latest':''}">${esc(tag)}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function simulateLayers(count=5,cb){
+  const prog=document.getElementById('push-prog');
+  const layers_div=document.getElementById('push-layers');
+  prog.style.display='block';
+  const ids=Array.from({length:count},()=>Math.random().toString(16).slice(2,11));
+  layers_div.innerHTML=ids.map(id=>`<div class="layer-prog"><span class="layer-id">${id}</span><div class="lpbar"><div class="lpfill" id="lp-${id}" style="width:0%"></div></div><span class="layer-status" id="ls-${id}">Waiting</span></div>`).join('');
+  let i=0;
+  function next(){
+    if(i>=ids.length){setTimeout(()=>{prog.style.display='none';cb();},400);return;}
+    const id=ids[i++];
+    let pct=0;
+    const iv=setInterval(()=>{
+      pct+=Math.random()*25+10;
+      if(pct>=100){pct=100;clearInterval(iv);document.getElementById('ls-'+id).textContent='Pushed';document.getElementById('ls-'+id).style.color='#3fb950';setTimeout(next,100);}
+      document.getElementById('lp-'+id).style.width=pct+'%';
+    },150);
+  }
+  next();
+}
+
+function doPush(){
+  const local=document.getElementById('p-local').value.trim();
+  const dest=document.getElementById('p-dest').value.trim();
+  if(!local||!dest)return;
+  log(`docker tag ${local} ${dest}`);
+  log(`docker push ${dest}`);
+  log(`Pushing layers to Docker Hub...`,'warn');
+  simulateLayers(4,()=>{
+    const [repoFull,tag=(dest.includes(':')?'':'latest')]=dest.split(':');
+    const actualTag=dest.includes(':')?dest.split(':')[1]:'latest';
+    if(!registry[repoFull])registry[repoFull]=[];
+    if(!registry[repoFull].includes(actualTag))registry[repoFull].push(actualTag);
+    log(`✓ ${dest}: digest: sha256:${Math.random().toString(16).slice(2,18)} size: ${Math.floor(Math.random()*200+50)}MB`,'ok');
+    renderHub();
+  });
+}
+
+function doPull(){
+  const src=document.getElementById('pull-src').value.trim();
+  if(!src)return;
+  log(`docker pull ${src}`);
+  const [repo,tag]=src.split(':');
+  if(registry[repo]&&registry[repo].includes(tag||'latest')){
+    log(`Pulling from docker.io/${src}`,'info');
+    setTimeout(()=>{log(`✓ Status: Downloaded newer image for ${src}`,'ok');},800);
+  } else {
+    setTimeout(()=>{log(`Error response from daemon: pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed`,'err');},400);
+  }
+}
+
+function doTag(){
+  const src=document.getElementById('t-src').value.trim();
+  const dest=document.getElementById('t-dest').value.trim();
+  if(!src||!dest)return;
+  log(`docker tag ${src} ${dest}`,'info');
+  log(`✓ Tag créé localement — utilisez "docker push ${dest}" pour l'envoyer`,'ok');
+}
+
+renderHub();
+</script>
+</body>
+</html>

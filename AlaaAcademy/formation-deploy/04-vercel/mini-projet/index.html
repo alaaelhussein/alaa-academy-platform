@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W04 Mini-projet — Simulateur Dashboard Vercel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:920px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+    .tabs{display:flex;gap:0.3rem;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:1.5rem;}
+    .tab{padding:0.5rem 1.1rem;font-size:0.83rem;cursor:pointer;border-radius:8px 8px 0 0;color:#8b949e;transition:all 0.2s;}
+    .tab.active{color:#fff;background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-bottom:none;}
+    .tab-pane{display:none;}.tab-pane.active{display:block;}
+
+    .deploy-item{display:flex;align-items:center;gap:1rem;background:rgba(22,27,34,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.7rem;}
+    .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+    .status-dot.ready{background:#3fb950;box-shadow:0 0 6px rgba(63,185,80,0.5);}
+    .status-dot.building{background:#f0c419;animation:pulse 1s infinite;}
+    .status-dot.error{background:#f85149;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .deploy-url{font-size:0.82rem;color:#a78bfa;font-family:monospace;}
+    .deploy-meta{font-size:0.74rem;color:#8b949e;margin-top:0.15rem;}
+    .badge{font-size:0.72rem;padding:0.18rem 0.55rem;border-radius:20px;font-weight:700;}
+    .badge.ready{background:rgba(63,185,80,0.12);color:#3fb950;}
+    .badge.building{background:rgba(240,196,25,0.12);color:#f0c419;}
+    .badge.error{background:rgba(248,81,73,0.12);color:#f85149;}
+
+    .btn-deploy{background:linear-gradient(90deg,#000,#333);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:0.5rem 1.1rem;font-size:0.84rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-deploy:hover{background:linear-gradient(90deg,#222,#444);}
+
+    .fn-item{display:flex;align-items:center;gap:1rem;background:rgba(22,27,34,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.7rem 1rem;margin-bottom:0.6rem;}
+    .fn-method{font-size:0.72rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:4px;background:rgba(139,92,246,0.15);color:#a78bfa;font-family:monospace;}
+
+    .json-editor{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;font-family:'Consolas',monospace;font-size:0.83rem;color:#e6edf3;min-height:200px;resize:vertical;outline:none;}
+    .json-editor:focus{border-color:rgba(139,92,246,0.4);}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W04 Mini-projet — Dashboard Vercel</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W04</a>
+</header>
+<div class="main">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+    <div>
+      <h1>▲ Simulateur Dashboard Vercel</h1>
+      <p style="color:#8b949e;font-size:0.87rem;margin:0;">Simulez des déploiements, consultez les functions et configurez vercel.json.</p>
+    </div>
+    <button class="btn-deploy" onclick="lancerDeploy()">▲ Deploy</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('deployments',this)">🚀 Deployments</div>
+    <div class="tab" onclick="switchTab('functions',this)">⚡ Functions</div>
+    <div class="tab" onclick="switchTab('config',this)">⚙️ vercel.json</div>
+  </div>
+
+  <div class="tab-pane active" id="tab-deployments">
+    <div id="deploys-list"></div>
+  </div>
+
+  <div class="tab-pane" id="tab-functions">
+    <div style="font-size:0.84rem;color:#8b949e;margin-bottom:1rem;">Routes API dans <code style="color:#a78bfa">api/</code> :</div>
+    <div id="functions-list"></div>
+  </div>
+
+  <div class="tab-pane" id="tab-config">
+    <div style="font-size:0.84rem;color:#8b949e;margin-bottom:0.8rem;">Éditez <code style="color:#a78bfa">vercel.json</code> et validez les routes :</div>
+    <textarea class="json-editor" id="json-editor">{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "routes": [
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}</textarea>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;">
+      <button style="background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:8px;padding:0.45rem 1rem;font-size:0.83rem;cursor:pointer;" onclick="validerJson()">✓ Valider JSON</button>
+    </div>
+    <div id="json-result" style="margin-top:0.8rem;"></div>
+  </div>
+</div>
+
+<script>
+const DEPLOYS = [
+  { url:'mon-app-abc123-user.vercel.app', commit:'main@a1b2c3d', status:'ready', time:'8s', ago:'2 min' },
+  { url:'mon-app-def456-user.vercel.app', commit:'main@fe3a21b', status:'ready', time:'11s', ago:'1h' },
+  { url:'mon-app-feature-xyz.vercel.app', commit:'feature/login@e4f5g6h', status:'ready', time:'9s', ago:'3h' },
+  { url:'mon-app-bad-branch.vercel.app', commit:'bugfix@bad0001', status:'error', time:'-', ago:'5h' },
+];
+const FUNCTIONS = [
+  { path:'/api/hello', method:'GET', runtime:'Node.js 20', time:'42ms' },
+  { path:'/api/users', method:'GET', runtime:'Node.js 20', time:'115ms' },
+  { path:'/api/contact', method:'POST', runtime:'Node.js 20', time:'205ms' },
+];
+
+function renderDeploys() {
+  document.getElementById('deploys-list').innerHTML = DEPLOYS.map(d => `
+    <div class="deploy-item">
+      <div class="status-dot ${d.status}"></div>
+      <div style="flex:1;">
+        <div class="deploy-url">${d.url}</div>
+        <div class="deploy-meta">${d.commit} · Il y a ${d.ago}${d.time!=='-'?' · Build '+d.time:''}</div>
+      </div>
+      <span class="badge ${d.status}">${d.status==='ready'?'● Ready':d.status==='building'?'⟳ Building':'✗ Error'}</span>
+    </div>`).join('');
+}
+
+function renderFunctions() {
+  document.getElementById('functions-list').innerHTML = FUNCTIONS.map(f => `
+    <div class="fn-item">
+      <span class="fn-method">${f.method}</span>
+      <div style="flex:1;">
+        <div style="font-size:0.85rem;font-weight:600;font-family:monospace;">${f.path}</div>
+        <div style="font-size:0.74rem;color:#8b949e;margin-top:0.15rem;">${f.runtime}</div>
+      </div>
+      <span style="font-size:0.78rem;color:#8b949e;">~${f.time}</span>
+    </div>`).join('');
+}
+
+async function lancerDeploy() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const hash = Array.from({length:6}, () => chars[Math.floor(Math.random()*36)]).join('');
+  const buildingDeploy = { url:`mon-app-${hash}-user.vercel.app`, commit:`main@${hash}`, status:'building', time:'-', ago:"À l'instant" };
+  DEPLOYS.unshift(buildingDeploy);
+  renderDeploys();
+  await new Promise(r => setTimeout(r, 2000));
+  DEPLOYS[0].status = 'ready';
+  DEPLOYS[0].time = Math.floor(Math.random()*8+6) + 's';
+  renderDeploys();
+}
+
+function validerJson() {
+  const val = document.getElementById('json-editor').value;
+  const div = document.getElementById('json-result');
+  try {
+    const obj = JSON.parse(val);
+    const warnings = [];
+    if (!obj.outputDirectory) warnings.push('outputDirectory manquant');
+    if (!obj.buildCommand) warnings.push('buildCommand manquant');
+    if (obj.routes) {
+      const hasSPA = obj.routes.some(r => r.src === '/(.*)' && r.dest === '/index.html');
+      if (!hasSPA) warnings.push('Route SPA manquante : { "src": "/(.*)", "dest": "/index.html" }');
+    }
+    div.className = warnings.length ? 'info' : '';
+    div.style.cssText = warnings.length
+      ? 'background:rgba(240,196,25,0.08);border:1px solid rgba(240,196,25,0.25);border-radius:8px;padding:0.7rem 1rem;font-size:0.84rem;color:#f0c419;'
+      : 'background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.25);border-radius:8px;padding:0.7rem 1rem;font-size:0.84rem;color:#3fb950;';
+    div.textContent = warnings.length ? '⚠ JSON valide mais : ' + warnings.join(' · ') : '✓ vercel.json valide !';
+  } catch(e) {
+    div.style.cssText = 'background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.7rem 1rem;font-size:0.84rem;color:#f85149;';
+    div.textContent = '✗ JSON invalide : ' + e.message;
+  }
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+renderDeploys();
+renderFunctions();
+</script>
+</body>
+</html>

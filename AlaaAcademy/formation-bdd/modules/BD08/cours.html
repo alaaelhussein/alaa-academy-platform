@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD08 — Redis Avancé & Patterns</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(160,35,26,.2); color: #f06355; }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid #f06355; padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: #f06355; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD08</h3>
+    <a href="#cache" class="nav-link">Cache-Aside Pattern</a>
+    <a href="#sessions" class="nav-link">Sessions Express</a>
+    <a href="#pubsub" class="nav-link">Pub/Sub</a>
+    <a href="#streams" class="nav-link">Streams</a>
+    <a href="#locks" class="nav-link">Verrous distribués</a>
+    <a href="#pipeline" class="nav-link">Pipeline & MULTI</a>
+    <a href="#lua" class="nav-link">Scripts Lua</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:#f06355;text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🚀 BD08 — Redis Avancé & Patterns</h1>
+    <div class="module-meta">
+      <span class="badge badge-redis">Redis 7</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Niveau : avancé</span>
+    </div>
+
+    <section id="cache" class="reveal">
+      <h2>1. Cache-Aside Pattern</h2>
+      <p>L'application consulte Redis d'abord, puis la base si absent (cache miss), puis stocke le résultat dans Redis.</p>
+      <pre><code class="language-javascript">const redis = require('./redis');
+const pool  = require('./db');
+
+async function getProductById(id) {
+  const key = `cache:product:${id}`;
+
+  // 1. Vérifier le cache
+  const cached = await redis.get(key);
+  if (cached) {
+    return JSON.parse(cached);  // Cache HIT
+  }
+
+  // 2. Cache MISS — requête DB
+  const { rows } = await pool.query(
+    'SELECT * FROM products WHERE id = $1', [id]
+  );
+  const product = rows[0];
+  if (!product) return null;
+
+  // 3. Stocker en cache (5 minutes)
+  await redis.set(key, JSON.stringify(product), 'EX', 300);
+  return product;
+}
+
+// Invalidation du cache à la mise à jour
+async function updateProduct(id, data) {
+  await pool.query('UPDATE products SET name=$1, price=$2 WHERE id=$3',
+    [data.name, data.price, id]);
+  await redis.del(`cache:product:${id}`);         // invalider
+  await redis.del('cache:products:list');          // invalider la liste aussi
+}
+
+// Cache avec stampede protection (mutex)
+async function getCachedData(key, fetchFn, ttl = 300) {
+  const cached = await redis.get(key);
+  if (cached) return JSON.parse(cached);
+
+  const lockKey = `lock:${key}`;
+  const locked = await redis.set(lockKey, '1', 'EX', 10, 'NX');
+  if (!locked) {
+    await new Promise(r => setTimeout(r, 100));
+    return getCachedData(key, fetchFn, ttl);
+  }
+  try {
+    const data = await fetchFn();
+    await redis.set(key, JSON.stringify(data), 'EX', ttl);
+    return data;
+  } finally {
+    await redis.del(lockKey);
+  }
+}</code></pre>
+    </section>
+
+    <section id="sessions" class="reveal">
+      <h2>2. Sessions Express avec Redis</h2>
+      <pre><code class="language-javascript">const express      = require('express');
+const session      = require('express-session');
+const connectRedis = require('connect-redis');
+const Redis        = require('ioredis');
+
+const app = express();
+const redisClient = new Redis(process.env.REDIS_URL);
+const RedisStore = connectRedis(session);
+
+app.use(session({
+  store: new RedisStore({ client: redisClient, prefix: 'sess:' }),
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000  // 24h
+  }
+}));
+
+// Utilisation
+app.post('/login', async (req, res) => {
+  const user = await authenticateUser(req.body.email, req.body.password);
+  req.session.userId = user.id;
+  req.session.role   = user.role;
+  res.json({ message: 'Connecté' });
+});
+
+app.get('/profile', (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ error: 'Non autorisé' });
+  res.json({ userId: req.session.userId });
+});</code></pre>
+    </section>
+
+    <section id="pubsub" class="reveal">
+      <h2>3. Pub/Sub</h2>
+      <pre><code class="language-javascript">const Redis = require('ioredis');
+const publisher  = new Redis(process.env.REDIS_URL);
+const subscriber = new Redis(process.env.REDIS_URL);
+
+// Abonnement
+await subscriber.subscribe('orders:new', 'payments:completed');
+
+subscriber.on('message', (channel, message) => {
+  const data = JSON.parse(message);
+  if (channel === 'orders:new') handleNewOrder(data);
+  if (channel === 'payments:completed') handlePayment(data);
+});
+
+// Publication
+await publisher.publish('orders:new', JSON.stringify({
+  orderId: 42, userId: 1, total: 99.99
+}));
+
+// Pattern subscribe (wildcards)
+await subscriber.psubscribe('user:*:events');
+subscriber.on('pmessage', (pattern, channel, message) => {
+  console.log(`Pattern ${pattern}, channel ${channel}:`, message);
+});</code></pre>
+    </section>
+
+    <section id="streams" class="reveal">
+      <h2>4. Redis Streams</h2>
+      <p>Streams : journal append-only persistant, consommable par plusieurs consumer groups.</p>
+      <pre><code class="language-javascript">// XADD — ajouter au stream
+const id = await redis.xadd('events:orders', '*',
+  'orderId', '42',
+  'userId',  '1',
+  'total',   '99.99',
+  'status',  'created'
+);
+
+// XREAD — lire depuis un offset
+const results = await redis.xread('COUNT', 10, 'STREAMS', 'events:orders', '$');
+
+// Consumer Groups
+await redis.xgroup('CREATE', 'events:orders', 'workers', '$', 'MKSTREAM');
+
+// Lire en tant que worker
+const msgs = await redis.xreadgroup(
+  'GROUP', 'workers', 'worker-1',
+  'COUNT', 5, 'STREAMS', 'events:orders', '>'
+);
+
+// Acquitter un message traité
+await redis.xack('events:orders', 'workers', messageId);
+
+// Longueur du stream
+const len = await redis.xlen('events:orders');
+
+// Lire l'historique
+const history = await redis.xrange('events:orders', '-', '+', 'COUNT', 100);</code></pre>
+    </section>
+
+    <section id="locks" class="reveal">
+      <h2>5. Verrous distribués (Redlock)</h2>
+      <pre><code class="language-javascript">// npm install redlock
+const Redlock = require('redlock');
+const redlock = new Redlock([redis], {
+  retryCount: 10,
+  retryDelay: 200,
+  retryJitter: 50
+});
+
+async function processPayment(paymentId) {
+  const resource = `lock:payment:${paymentId}`;
+  const ttl = 10000; // 10 secondes
+
+  let lock;
+  try {
+    lock = await redlock.acquire([resource], ttl);
+    // Traitement critique — une seule instance à la fois
+    await doProcessPayment(paymentId);
+  } catch (err) {
+    if (err.name === 'LockError') {
+      console.warn('Paiement déjà en cours de traitement');
+    } else {
+      throw err;
+    }
+  } finally {
+    if (lock) await lock.release();
+  }
+}
+
+// Rate limiting avec INCR
+async function rateLimit(ip) {
+  const key = `ratelimit:${ip}:${Math.floor(Date.now() / 60000)}`; // par minute
+  const count = await redis.incr(key);
+  if (count === 1) await redis.expire(key, 60);
+  if (count > 100) throw new Error('Rate limit exceeded');
+}</code></pre>
+    </section>
+
+    <section id="pipeline" class="reveal">
+      <h2>6. Pipeline & MULTI/EXEC</h2>
+      <pre><code class="language-javascript">// Pipeline — grouper les commandes (1 round-trip)
+const pipeline = redis.pipeline();
+pipeline.set('key1', 'val1');
+pipeline.incr('counter');
+pipeline.hset('hash1', 'field1', 'value1');
+pipeline.expire('key1', 300);
+const results = await pipeline.exec();
+// [[null, 'OK'], [null, 1], [null, 1], [null, 1]]
+
+// MULTI/EXEC — transaction atomique Redis
+const multi = redis.multi();
+multi.decr('stock:p1');
+multi.zadd('activity:log', Date.now(), 'purchase:p1');
+multi.expire('stock:p1', 86400);
+const [decrResult, zaddResult] = await multi.exec();</code></pre>
+    </section>
+
+    <section id="lua" class="reveal">
+      <h2>7. Scripts Lua (EVAL)</h2>
+      <p>Les scripts Lua s'exécutent atomiquement côté serveur, sans round-trips intermédiaires.</p>
+      <pre><code class="language-javascript">// Incrémenter avec limite (rate limiter atomique)
+const rateLimitScript = `
+  local current = redis.call('INCR', KEYS[1])
+  if current == 1 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+  end
+  if current > tonumber(ARGV[2]) then
+    return 0
+  end
+  return 1
+`;
+
+const allowed = await redis.eval(rateLimitScript, 1,
+  `ratelimit:${ip}`,  // KEYS[1]
+  '60',               // ARGV[1] — TTL
+  '100'               // ARGV[2] — max requêtes
+);
+
+// Charger un script une fois (SCRIPT LOAD)
+const sha = await redis.script('load', rateLimitScript);
+const result = await redis.evalsha(sha, 1, `ratelimit:${ip}`, '60', '100');</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD07/cours.html" class="btn-nav-page">← BD07</a>
+        <a href="../../quiz/quiz.html?module=BD08" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD08</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD08 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

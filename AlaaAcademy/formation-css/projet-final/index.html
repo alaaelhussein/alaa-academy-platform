@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Dashboard CSS | Formation CSS AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .page-header-section {
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem 1.5rem;
+      background: linear-gradient(135deg, rgba(38,77,228,0.08) 0%, rgba(168,85,247,0.04) 100%);
+    }
+    .page-header-section h1 { font-size: 1.7rem; font-weight: 900; color: var(--css); margin-bottom: 0.4rem; }
+    .page-header-section p { color: var(--muted); font-size: 0.9rem; max-width: 600px; }
+    .badge-final { background: rgba(38,77,228,0.12); color: var(--css); border: 1px solid rgba(38,77,228,0.3); border-radius: 20px; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.7rem; display: inline-block; margin-bottom: 0.8rem; }
+
+    .editor-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      height: calc(100vh - 220px);
+      min-height: 500px;
+    }
+    @media (max-width: 900px) { .editor-layout { grid-template-columns: 1fr; height: auto; } }
+
+    .editor-pane {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+    .pane-tab {
+      padding: 0.65rem 1rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      user-select: none;
+    }
+    .pane-tab.active { color: var(--css); border-bottom-color: var(--css); }
+    .pane-tab:hover:not(.active) { color: var(--text); }
+
+    .tab-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .tab-panel.active { display: flex; }
+
+    textarea.code-editor {
+      flex: 1;
+      background: #070b14;
+      color: #e6edf3;
+      border: none;
+      padding: 1rem 1.2rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      resize: none;
+      outline: none;
+      tab-size: 2;
+    }
+
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 1rem;
+      background: rgba(0,0,0,0.15);
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-toolbar span { font-size: 0.76rem; color: var(--muted); flex: 1; }
+    .preview-frame { flex: 1; border: none; background: #fff; width: 100%; }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 1rem;
+      background: rgba(0,0,0,0.15);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-title { font-size: 0.78rem; font-weight: 700; color: var(--text); flex: 1; }
+
+    .steps-panel {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 2rem;
+    }
+    .step-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.2rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .step-card:hover { border-color: rgba(38,77,228,0.4); }
+    .step-card.done { border-color: rgba(63,185,80,0.38); }
+    .step-num { font-size: 0.68rem; font-weight: 700; color: var(--css); font-family: monospace; margin-bottom: 0.3rem; }
+    .step-title { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .step-desc { font-size: 0.78rem; color: var(--muted); }
+    .done-icon { float: right; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../index.html" class="back-link" style="margin-left:0">← Formation CSS</a>
+  <div>
+    <div class="header-title">🎨 Projet Final — CSS</div>
+    <div class="header-sub">Dashboard de statistiques</div>
+  </div>
+  <a href="../quiz/index.html" class="btn btn-css" style="margin-left:auto;font-size:.76rem">🎯 QCM Final</a>
+</header>
+
+<div class="page-header-section">
+  <span class="badge-final">🏆 Projet Final · Formation CSS</span>
+  <h1>Dashboard de Statistiques</h1>
+  <p>Construisez un dashboard moderne en CSS pur : variables, Flexbox, Grid, responsive et thème sombre. Chaque étape déverrouille la suivante.</p>
+</div>
+
+<!-- Étapes -->
+<div class="steps-panel">
+  <div class="steps-grid" id="stepsGrid">
+    <!-- injectées par JS -->
+  </div>
+</div>
+
+<!-- Éditeur principal -->
+<div class="toolbar-row">
+  <span class="toolbar-title">✏️ Éditeur CSS + HTML</span>
+  <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+  <button class="btn" onclick="resetAll()">↺ Reset</button>
+  <button class="btn btn-green" onclick="downloadProject()">⬇ Exporter HTML</button>
+</div>
+
+<div class="editor-layout">
+  <div class="editor-pane">
+    <div class="pane-tabs">
+      <div class="pane-tab active" onclick="switchTab('css')">CSS</div>
+      <div class="pane-tab" onclick="switchTab('html')">HTML</div>
+    </div>
+    <div class="tab-panel active" id="tab-css">
+      <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* ===============================================
+   Dashboard de Statistiques — Projet Final CSS
+   =============================================== */
+
+/* ÉTAPE 1 : Variables CSS */
+:root {
+  --color-primary: #264de4;
+  --color-bg:      #0a0e1a;
+  --color-bg-2:    #0d1117;
+  --color-text:    #e6edf3;
+  --color-muted:   #8b949e;
+  --color-border:  rgba(255,255,255,0.08);
+  --color-green:   #3fb950;
+  --color-red:     #f85149;
+  --color-yellow:  #fbbf24;
+  --radius:        12px;
+  --space:         1rem;
+  --transition:    all 0.22s ease;
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 14px;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ÉTAPE 2 : Header avec Flexbox */
+.dash-header {
+  /* TODO: display flex, align-items center, gap, padding, border-bottom */
+}
+
+/* ÉTAPE 3 : KPI Cards avec Grid */
+.kpi-grid {
+  /* TODO: grid, auto-fill, minmax(180px,1fr), gap */
+}
+
+.kpi-card {
+  /* TODO: background, border, padding, border-radius */
+}
+
+/* ÉTAPE 4 : Graphique barres CSS */
+.bar-chart {
+  /* TODO: flex, align-items flex-end, gap, height */
+}
+
+.bar {
+  /* TODO: background primary, border-radius top, flex 1 */
+}
+
+/* ÉTAPE 5 : Responsive */
+@media (max-width: 640px) {
+  /* TODO: passer en 1 colonne, masquer éléments */
+}
+</textarea>
+    </div>
+    <div class="tab-panel" id="tab-html">
+      <textarea class="code-editor" id="htmlEditor" oninput="updatePreview()"><!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+</head>
+<body>
+
+<!-- Header -->
+<header class="dash-header">
+  <div class="dash-logo">📊 Dashboard</div>
+  <nav class="dash-nav">
+    <a href="#" class="nav-item active">Vue d'ensemble</a>
+    <a href="#" class="nav-item">Analytics</a>
+    <a href="#" class="nav-item">Rapports</a>
+  </nav>
+  <div class="dash-user">
+    <span class="user-badge">Admin</span>
+    <div class="user-avatar">A</div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="dash-main">
+  <!-- KPI Cards -->
+  <section class="section">
+    <h2 class="section-title">📈 Indicateurs clés</h2>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-value">12 847</div>
+        <div class="kpi-label">Utilisateurs</div>
+        <div class="kpi-trend up">+12.5% ↑</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-value">€ 48 320</div>
+        <div class="kpi-label">Revenus</div>
+        <div class="kpi-trend up">+8.2% ↑</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-value">2 340</div>
+        <div class="kpi-label">Commandes</div>
+        <div class="kpi-trend down">-3.1% ↓</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">⭐</div>
+        <div class="kpi-value">4.8/5</div>
+        <div class="kpi-label">Satisfaction</div>
+        <div class="kpi-trend up">+0.3 ↑</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Graphique -->
+  <section class="section">
+    <h2 class="section-title">📊 Revenus mensuels</h2>
+    <div class="chart-container">
+      <div class="bar-chart">
+        <div class="bar" style="--h:45%" data-label="Jan" data-val="€12k"></div>
+        <div class="bar" style="--h:62%" data-label="Fév" data-val="€18k"></div>
+        <div class="bar" style="--h:38%" data-label="Mar" data-val="€11k"></div>
+        <div class="bar" style="--h:75%" data-label="Avr" data-val="€22k"></div>
+        <div class="bar" style="--h:88%" data-label="Mai" data-val="€26k"></div>
+        <div class="bar featured" style="--h:100%" data-label="Jun" data-val="€30k"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tableau -->
+  <section class="section">
+    <h2 class="section-title">📋 Transactions récentes</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Produit</th>
+            <th>Montant</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Alice M.</td><td>Formation CSS</td><td>€49</td><td><span class="badge-status success">Payé</span></td></tr>
+          <tr><td>Bob L.</td><td>Formation JS</td><td>€79</td><td><span class="badge-status success">Payé</span></td></tr>
+          <tr><td>Claire D.</td><td>Formation React</td><td>€99</td><td><span class="badge-status pending">En attente</span></td></tr>
+          <tr><td>David K.</td><td>Pack Complet</td><td>€299</td><td><span class="badge-status success">Payé</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+</body>
+</html></textarea>
+    </div>
+  </div>
+
+  <div class="preview-pane">
+    <div class="preview-toolbar">
+      <span>👁️ Aperçu en direct</span>
+      <button class="btn btn-css" onclick="loadSolution()" style="font-size:.72rem">💡 Solution complète</button>
+    </div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  { id: 1, title: 'Variables CSS', desc: 'Définir les tokens de couleur, spacing, radius dans :root', key: 'css-proj-s1' },
+  { id: 2, title: 'Header Flexbox', desc: 'Logo + nav centrée + user à droite avec justify-content: space-between', key: 'css-proj-s2' },
+  { id: 3, title: 'KPI Grid', desc: 'Grille auto-fill minmax(180px,1fr) pour les cartes de métriques', key: 'css-proj-s3' },
+  { id: 4, title: 'Graphique barres', desc: 'Barres CSS avec height: var(--h), flex align-items: flex-end', key: 'css-proj-s4' },
+  { id: 5, title: 'Responsive', desc: 'Media query mobile : 1 colonne, nav compacte, font-size réduit', key: 'css-proj-s5' },
+  { id: 6, title: 'Glassmorphism', desc: 'backdrop-filter: blur sur le header + cards semi-transparentes', key: 'css-proj-s6' },
+];
+
+function renderSteps() {
+  const grid = document.getElementById('stepsGrid');
+  grid.innerHTML = STEPS.map(s => {
+    const done = localStorage.getItem(s.key) === '1';
+    return `<div class="step-card ${done ? 'done' : ''}" onclick="markStep(${s.id})">
+      <div class="step-num">ÉTAPE ${s.id} ${done ? '<span class="done-icon">✅</span>' : ''}</div>
+      <div class="step-title">${s.title}</div>
+      <div class="step-desc">${s.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function markStep(id) {
+  const key = STEPS.find(s => s.id === id)?.key;
+  if (!key) return;
+  const current = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, current ? '0' : '1');
+  renderSteps();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.pane-tab').forEach((t, i) => t.classList.toggle('active', ['css','html'][i] === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function updatePreview() {
+  const css  = document.getElementById('cssEditor').value;
+  const html = document.getElementById('htmlEditor').value;
+  const full = html.replace('</head>', `<style>${css}</style></head>`);
+  document.getElementById('previewFrame').srcdoc = full;
+}
+
+function resetAll() {
+  document.getElementById('cssEditor').value = document.getElementById('cssEditor').defaultValue;
+  document.getElementById('htmlEditor').value = document.getElementById('htmlEditor').defaultValue;
+  updatePreview();
+}
+
+function downloadProject() {
+  const css  = document.getElementById('cssEditor').value;
+  const html = document.getElementById('htmlEditor').value;
+  const full = html.replace('</head>', `<style>\n${css}\n</style>\n</head>`);
+  const blob = new Blob([full], { type: 'text/html; charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'dashboard-css-final.html';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+const SOLUTION_CSS = `/* Solution complète */
+:root {
+  --color-primary: #264de4; --color-primary-2: #2965f1;
+  --color-bg: #0a0e1a; --color-bg-2: #0d1117; --color-bg-3: #161b22;
+  --color-text: #e6edf3; --color-muted: #8b949e; --color-faint: #484f58;
+  --color-border: rgba(255,255,255,0.08);
+  --color-green: #3fb950; --color-red: #f85149; --color-yellow: #fbbf24;
+  --radius: 12px; --space: 1rem; --transition: all 0.22s ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); font-size: 14px; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+/* Header */
+.dash-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--color-border); background: rgba(10,14,26,0.90); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.dash-logo { font-weight: 900; font-size: 1rem; color: var(--color-primary); white-space: nowrap; }
+.dash-nav { flex: 1; display: flex; justify-content: center; gap: 0.4rem; }
+.nav-item { padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.8rem; color: var(--color-muted); transition: var(--transition); }
+.nav-item:hover, .nav-item.active { background: rgba(38,77,228,0.12); color: var(--color-primary); }
+.dash-user { display: flex; align-items: center; gap: 0.6rem; }
+.user-badge { font-size: 0.7rem; background: rgba(38,77,228,0.15); color: var(--color-primary); padding: 0.2rem 0.55rem; border-radius: 20px; font-weight: 700; border: 1px solid rgba(38,77,228,0.25); }
+.user-avatar { width: 32px; height: 32px; background: linear-gradient(135deg, var(--color-primary), #a855f7); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.82rem; color: white; }
+/* Main */
+.dash-main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+.section { margin-bottom: 2rem; }
+.section-title { font-size: 0.9rem; font-weight: 700; color: var(--color-muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+/* KPI Grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+.kpi-card { background: rgba(22,27,34,0.7); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1.2rem; transition: var(--transition); }
+.kpi-card:hover { border-color: rgba(38,77,228,0.35); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.kpi-icon { font-size: 1.4rem; margin-bottom: 0.5rem; }
+.kpi-value { font-size: 1.5rem; font-weight: 900; margin-bottom: 0.15rem; }
+.kpi-label { font-size: 0.75rem; color: var(--color-muted); margin-bottom: 0.4rem; }
+.kpi-trend { font-size: 0.72rem; font-weight: 700; }
+.kpi-trend.up { color: var(--color-green); }
+.kpi-trend.down { color: var(--color-red); }
+/* Bar Chart */
+.chart-container { background: rgba(22,27,34,0.7); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1.5rem 1rem 1rem; }
+.bar-chart { display: flex; align-items: flex-end; gap: 0.6rem; height: 140px; }
+.bar { flex: 1; height: var(--h, 50%); background: linear-gradient(to top, var(--color-primary), var(--color-primary-2)); border-radius: 6px 6px 0 0; position: relative; transition: opacity 0.2s; cursor: pointer; }
+.bar.featured { background: linear-gradient(to top, #3fb950, #56d364); }
+.bar:hover { opacity: 0.85; }
+.bar::after { content: attr(data-label); position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-size: 0.65rem; color: var(--color-faint); white-space: nowrap; }
+.bar::before { content: attr(data-val); position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 0.65rem; color: var(--color-muted); white-space: nowrap; }
+/* Table */
+.table-wrap { background: rgba(22,27,34,0.7); border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { background: rgba(255,255,255,0.03); padding: 0.7rem 1rem; text-align: left; font-size: 0.72rem; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--color-border); }
+.data-table td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.83rem; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-status { font-size: 0.68rem; padding: 0.2rem 0.55rem; border-radius: 20px; font-weight: 700; }
+.badge-status.success { background: rgba(63,185,80,0.12); color: var(--color-green); border: 1px solid rgba(63,185,80,0.25); }
+.badge-status.pending { background: rgba(251,191,36,0.12); color: var(--color-yellow); border: 1px solid rgba(251,191,36,0.25); }
+/* Responsive */
+@media (max-width: 640px) {
+  .dash-nav { display: none; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-main { padding: 1rem; }
+  .bar-chart { height: 100px; gap: 0.3rem; }
+}`;
+
+function loadSolution() {
+  document.getElementById('cssEditor').value = SOLUTION_CSS;
+  updatePreview();
+  STEPS.forEach(s => localStorage.setItem(s.key, '1'));
+  renderSteps();
+}
+
+renderSteps();
+updatePreview();
+</script>
+<script src="../shared.js"></script>
+</body>
+</html>

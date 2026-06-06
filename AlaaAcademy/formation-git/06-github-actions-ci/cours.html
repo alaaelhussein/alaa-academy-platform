@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O06 — GitHub Actions CI | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O06 — GitHub Actions CI</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">O06 — GitHub Actions CI</div>
+    <a href="#cicd" class="nav-link">1. Concepts CI/CD</a>
+    <a href="#anatomie" class="nav-link">2. Anatomie d'un workflow</a>
+    <a href="#triggers" class="nav-link">3. Triggers</a>
+    <a href="#jobs" class="nav-link">4. Jobs &amp; Steps</a>
+    <a href="#marketplace" class="nav-link">5. Actions Marketplace</a>
+    <a href="#secrets" class="nav-link">6. Variables &amp; Secrets</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — Concepts CI/CD -->
+    <section id="cicd" class="section reveal">
+      <h2>1. Concepts CI/CD</h2>
+      <p>
+        <strong style="color:var(--git)">CI/CD</strong> regroupe deux pratiques complémentaires :
+        l'<em>Intégration Continue</em> (CI) et la <em>Livraison / Déploiement Continus</em> (CD).
+        Ensemble, elles forment un <strong>pipeline automatisé</strong> qui transforme chaque commit
+        en production sans intervention manuelle.
+      </p>
+
+      <h3>Intégration Continue (CI)</h3>
+      <p>
+        L'idée : <strong>tester le code à chaque push</strong>. Dès qu'un développeur pousse un commit
+        ou ouvre une Pull Request, le pipeline CI s'exécute automatiquement :
+        il installe les dépendances, lance les tests, vérifie le lint…
+        Si quelque chose casse, l'équipe est alertée <em>immédiatement</em>, avant le merge.
+      </p>
+      <ul>
+        <li>Détection rapide des bugs (quelques minutes, pas des semaines)</li>
+        <li>Confiance accrue lors des merges</li>
+        <li>Historique de qualité visible sur chaque PR</li>
+      </ul>
+
+      <h3>Livraison &amp; Déploiement Continus (CD)</h3>
+      <p>
+        <strong>Livraison Continue</strong> (Continuous Delivery) : le code est toujours dans un état
+        déployable — il suffit d'un clic pour envoyer en production.<br>
+        <strong>Déploiement Continu</strong> (Continuous Deployment) : va encore plus loin —
+        chaque merge sur <code>main</code> se déploie automatiquement en production, sans intervention humaine.
+      </p>
+
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Étape</th><th>Qui l'exécute ?</th><th>Quand ?</th></tr></thead>
+          <tbody>
+            <tr><td><code>git push</code></td><td>Développeur</td><td>À chaque commit</td></tr>
+            <tr><td>CI — tests / lint / build</td><td>GitHub Actions</td><td>Automatiquement</td></tr>
+            <tr><td>Review &amp; merge PR</td><td>Équipe</td><td>Après CI vert</td></tr>
+            <tr><td>Déploiement staging</td><td>CD pipeline</td><td>Automatiquement</td></tr>
+            <tr><td>Déploiement production</td><td>CD (auto) ou bouton</td><td>Selon stratégie</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <strong>Bénéfice concret :</strong> Une équipe sans CI peut passer des jours à déboguer un
+        merge conflictuel. Avec CI, chaque PR affiche un badge ✅ ou ❌ — le problème est localisé
+        en moins de 5 minutes.
+      </div>
+    </section>
+
+    <!-- S2 — Anatomie -->
+    <section id="anatomie" class="section reveal">
+      <h2>2. Anatomie d'un workflow</h2>
+      <p>
+        Un workflow GitHub Actions est un fichier <code>YAML</code> placé dans
+        <code>.github/workflows/</code>. Il décrit <strong>quand</strong> s'exécuter et
+        <strong>quoi</strong> faire.
+      </p>
+
+      <h3>Structure YAML minimale</h3>
+      <pre><code><span class="yaml-key">name</span><span class="yaml-str">: CI</span>                     <span class="yaml-comment"># Nom affiché dans l'onglet Actions</span>
+
+<span class="yaml-key">on</span><span class="yaml-str">:</span>                         <span class="yaml-comment"># Déclencheur(s)</span>
+  <span class="yaml-key">push</span><span class="yaml-str">:</span>
+    <span class="yaml-key">branches</span><span class="yaml-str">: [main]</span>
+  <span class="yaml-key">pull_request</span><span class="yaml-str">:</span>
+    <span class="yaml-key">branches</span><span class="yaml-str">: [main]</span>
+
+<span class="yaml-key">jobs</span><span class="yaml-str">:</span>                        <span class="yaml-comment"># Un ou plusieurs jobs</span>
+  <span class="yaml-key">test</span><span class="yaml-str">:</span>                      <span class="yaml-comment"># ID du job</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>  <span class="yaml-comment"># Runner (machine virtuelle)</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>                   <span class="yaml-comment"># Liste ordonnée d'étapes</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/checkout@v4</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">node-version</span><span class="yaml-str">: '20'</span>
+          <span class="yaml-key">cache</span><span class="yaml-str">: 'npm'</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm ci</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm test</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm run build</span></code></pre>
+
+      <h3>Les 4 clés racines</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Clé</th><th>Rôle</th><th>Obligatoire</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code></td><td>Nom affiché dans l'onglet Actions</td><td>Non</td></tr>
+            <tr><td><code>on</code></td><td>Événements déclencheurs</td><td>Oui</td></tr>
+            <tr><td><code>jobs</code></td><td>Ensemble des tâches à exécuter</td><td>Oui</td></tr>
+            <tr><td><code>env</code></td><td>Variables d'environnement globales</td><td>Non</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        Le fichier doit être sauvegardé dans <code>.github/workflows/ci.yml</code>
+        (ou tout nom se terminant en <code>.yml</code> / <code>.yaml</code>).
+        GitHub détecte automatiquement tous les workflows dans ce dossier.
+      </div>
+    </section>
+
+    <!-- S3 — Triggers -->
+    <section id="triggers" class="section reveal">
+      <h2>3. Triggers</h2>
+      <p>
+        Le champ <code>on:</code> définit <strong>quand</strong> le workflow se déclenche.
+        On peut combiner plusieurs événements.
+      </p>
+
+      <h3>push &amp; pull_request</h3>
+      <pre><code><span class="yaml-key">on</span><span class="yaml-str">:</span>
+  <span class="yaml-key">push</span><span class="yaml-str">:</span>
+    <span class="yaml-key">branches</span><span class="yaml-str">: [main, develop]</span>    <span class="yaml-comment"># Seulement ces branches</span>
+    <span class="yaml-key">paths</span><span class="yaml-str">:</span>                         <span class="yaml-comment"># Seulement si ces fichiers changent</span>
+      <span class="yaml-str">- 'src/**'</span>
+      <span class="yaml-str">- 'package.json'</span>
+  <span class="yaml-key">pull_request</span><span class="yaml-str">:</span>
+    <span class="yaml-key">branches</span><span class="yaml-str">: [main]</span>
+    <span class="yaml-key">types</span><span class="yaml-str">: [opened, synchronize, reopened]</span></code></pre>
+
+      <h3>schedule (cron)</h3>
+      <pre><code><span class="yaml-key">on</span><span class="yaml-str">:</span>
+  <span class="yaml-key">schedule</span><span class="yaml-str">:</span>
+    <span class="yaml-anchor">- cron</span><span class="yaml-str">: '0 2 * * 1'</span>   <span class="yaml-comment"># Chaque lundi à 2h UTC</span>
+    <span class="yaml-anchor">- cron</span><span class="yaml-str">: '0 */6 * * *'</span>  <span class="yaml-comment"># Toutes les 6 heures</span></code></pre>
+
+      <h3>workflow_dispatch (déclenchement manuel)</h3>
+      <pre><code><span class="yaml-key">on</span><span class="yaml-str">:</span>
+  <span class="yaml-key">workflow_dispatch</span><span class="yaml-str">:</span>
+    <span class="yaml-key">inputs</span><span class="yaml-str">:</span>
+      <span class="yaml-key">environment</span><span class="yaml-str">:</span>
+        <span class="yaml-key">description</span><span class="yaml-str">: 'Target environment'</span>
+        <span class="yaml-key">required</span><span class="yaml-str">: true</span>
+        <span class="yaml-key">default</span><span class="yaml-str">: 'staging'</span>
+        <span class="yaml-key">type</span><span class="yaml-str">: choice</span>
+        <span class="yaml-key">options</span><span class="yaml-str">: [staging, production]</span></code></pre>
+
+      <h3>Autres événements utiles</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Événement</th><th>Déclenché quand...</th></tr></thead>
+          <tbody>
+            <tr><td><code>release</code></td><td>Une release GitHub est publiée</td></tr>
+            <tr><td><code>issues</code></td><td>Une issue est ouverte/fermée/modifiée</td></tr>
+            <tr><td><code>workflow_call</code></td><td>Appelé depuis un autre workflow</td></tr>
+            <tr><td><code>repository_dispatch</code></td><td>Événement envoyé via l'API GitHub</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- S4 — Jobs & Steps -->
+    <section id="jobs" class="section reveal">
+      <h2>4. Jobs &amp; Steps</h2>
+      <p>
+        Un <strong>job</strong> est un ensemble de steps qui s'exécutent sur la même machine virtuelle (runner).
+        Par défaut, les jobs s'exécutent <strong>en parallèle</strong>. Pour les séquencer, on utilise <code>needs:</code>.
+      </p>
+
+      <h3>Structure d'un job</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">build</span><span class="yaml-str">:</span>
+    <span class="yaml-key">name</span><span class="yaml-str">: Build &amp; Test</span>           <span class="yaml-comment"># Nom lisible (optionnel)</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>      <span class="yaml-comment"># Runner : ubuntu / windows / macos</span>
+    <span class="yaml-key">timeout-minutes</span><span class="yaml-str">: 15</span>          <span class="yaml-comment"># Évite les runners bloqués</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Checkout code</span>
+        <span class="yaml-key">uses</span><span class="yaml-str">: actions/checkout@v4</span>  <span class="yaml-comment"># Clone le dépôt</span>
+
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Setup Node.js</span>
+        <span class="yaml-key">uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">node-version</span><span class="yaml-str">: '20'</span>
+          <span class="yaml-key">cache</span><span class="yaml-str">: 'npm'</span>             <span class="yaml-comment"># Cache automatique npm</span>
+
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Install dependencies</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: npm ci</span>               <span class="yaml-comment"># Installation reproductible</span>
+
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Run tests</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: npm test</span>
+
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Build</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: npm run build</span></code></pre>
+
+      <h3>Dépendances entre jobs (needs)</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">test</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">: [...]</span>
+
+  <span class="yaml-key">build</span><span class="yaml-str">:</span>
+    <span class="yaml-key">needs</span><span class="yaml-str">: test</span>              <span class="yaml-comment"># Build attend que test réussisse</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">: [...]</span>
+
+  <span class="yaml-key">deploy</span><span class="yaml-str">:</span>
+    <span class="yaml-key">needs</span><span class="yaml-str">: [test, build]</span>     <span class="yaml-comment"># Attend les deux</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">: [...]</span></code></pre>
+
+      <div class="warn">
+        <strong>npm ci vs npm install :</strong> En CI, préférez toujours <code>npm ci</code>.
+        Il utilise le <code>package-lock.json</code> pour une installation <em>reproductible</em>
+        et supprime <code>node_modules</code> avant d'installer — garantissant un environnement propre.
+      </div>
+    </section>
+
+    <!-- S5 — Marketplace -->
+    <section id="marketplace" class="section reveal">
+      <h2>5. Actions Marketplace</h2>
+      <p>
+        Le <strong>GitHub Actions Marketplace</strong> regroupe des milliers d'actions prêtes à l'emploi.
+        Chaque action est identifiée par <code>owner/repo@version</code>.
+      </p>
+
+      <h3>Actions officielles GitHub</h3>
+      <pre><code><span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/checkout@v4</span>
+  <span class="yaml-key">with</span><span class="yaml-str">:</span>
+    <span class="yaml-key">fetch-depth</span><span class="yaml-str">: 0</span>            <span class="yaml-comment"># Historique complet (pour git log)</span>
+
+<span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+  <span class="yaml-key">with</span><span class="yaml-str">:</span>
+    <span class="yaml-key">node-version</span><span class="yaml-str">: '20'</span>
+    <span class="yaml-key">cache</span><span class="yaml-str">: 'npm'</span>               <span class="yaml-comment"># Cache node_modules automatiquement</span>
+
+<span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/upload-artifact@v4</span>
+  <span class="yaml-key">with</span><span class="yaml-str">:</span>
+    <span class="yaml-key">name</span><span class="yaml-str">: build-output</span>
+    <span class="yaml-key">path</span><span class="yaml-str">: dist/</span>
+    <span class="yaml-key">retention-days</span><span class="yaml-str">: 7</span></code></pre>
+
+      <h3>Trouver et évaluer une action</h3>
+      <ul>
+        <li>Aller sur <strong>github.com/marketplace</strong> → filtrer par catégorie</li>
+        <li>Vérifier le nombre d'étoiles et la date de dernière mise à jour</li>
+        <li>Préférer les actions avec le badge <em>Verified creator</em></li>
+        <li>Toujours <strong>épingler une version</strong> (<code>@v4</code>) pour la reproductibilité</li>
+        <li>Pour une sécurité maximale, épingler par hash SHA : <code>@a1b2c3d4...</code></li>
+      </ul>
+
+      <h3>Actions courantes par écosystème</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Écosystème</th><th>Action</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td>Node.js</td><td><code>actions/setup-node@v4</code></td><td>Installer Node + cache npm/yarn</td></tr>
+            <tr><td>Python</td><td><code>actions/setup-python@v5</code></td><td>Installer Python + cache pip</td></tr>
+            <tr><td>Docker</td><td><code>docker/build-push-action@v5</code></td><td>Build + push image</td></tr>
+            <tr><td>Pages</td><td><code>actions/deploy-pages@v4</code></td><td>Déployer sur GitHub Pages</td></tr>
+            <tr><td>Couverture</td><td><code>codecov/codecov-action@v4</code></td><td>Uploader le coverage</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- S6 — Variables & Secrets -->
+    <section id="secrets" class="section reveal">
+      <h2>6. Variables &amp; Secrets</h2>
+      <p>
+        GitHub Actions expose des <strong>variables d'environnement</strong> et des <strong>secrets</strong>
+        pour paramétrer les workflows sans hardcoder de données sensibles.
+      </p>
+
+      <h3>Variables d'environnement</h3>
+      <pre><code><span class="yaml-key">env</span><span class="yaml-str">:</span>                          <span class="yaml-comment"># Variables globales au workflow</span>
+  <span class="yaml-key">NODE_ENV</span><span class="yaml-str">: production</span>
+  <span class="yaml-key">API_URL</span><span class="yaml-str">: https://api.example.com</span>
+
+<span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">test</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">env</span><span class="yaml-str">:</span>                        <span class="yaml-comment"># Variables locales au job</span>
+      <span class="yaml-key">DATABASE_URL</span><span class="yaml-str">: postgres://localhost/test</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Deploy</span>
+        <span class="yaml-key">env</span><span class="yaml-str">:</span>                      <span class="yaml-comment"># Variables locales au step</span>
+          <span class="yaml-key">API_TOKEN</span><span class="yaml-str">: ${{ secrets.API_KEY }}</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: ./deploy.sh</span></code></pre>
+
+      <h3>Secrets</h3>
+      <p>
+        Les secrets sont stockés de façon chiffrée dans les paramètres du dépôt (Settings → Secrets).
+        Ils ne sont <strong>jamais</strong> affichés dans les logs (masqués par <code>***</code>).
+      </p>
+      <pre><code><span class="yaml-anchor">- name</span><span class="yaml-str">: Deploy to server</span>
+  <span class="yaml-key">env</span><span class="yaml-str">:</span>
+    <span class="yaml-key">DEPLOY_TOKEN</span><span class="yaml-str">: ${{ secrets.DEPLOY_TOKEN }}</span>
+    <span class="yaml-key">SSH_KEY</span><span class="yaml-str">: ${{ secrets.SSH_PRIVATE_KEY }}</span>
+  <span class="yaml-key">run</span><span class="yaml-str">: echo "Deploying with token..."</span></code></pre>
+
+      <h3>Contextes et expressions</h3>
+      <pre><code><span class="yaml-comment"># Exemples d'expressions ${{ ... }}</span>
+<span class="yaml-str">${{ github.actor }}</span>         <span class="yaml-comment"># Login de l'utilisateur qui a déclenché</span>
+<span class="yaml-str">${{ github.ref }}</span>           <span class="yaml-comment"># Ref complète : refs/heads/main</span>
+<span class="yaml-str">${{ github.sha }}</span>           <span class="yaml-comment"># SHA du commit</span>
+<span class="yaml-str">${{ github.run_number }}</span>    <span class="yaml-comment"># Numéro d'exécution (1, 2, 3...)</span>
+<span class="yaml-str">${{ runner.os }}</span>            <span class="yaml-comment"># Linux, Windows, macOS</span>
+<span class="yaml-str">${{ env.MY_VAR }}</span>           <span class="yaml-comment"># Variable d'environnement</span>
+<span class="yaml-str">${{ secrets.MY_SECRET }}</span>    <span class="yaml-comment"># Secret</span>
+
+<span class="yaml-comment"># Condition basée sur le contexte</span>
+<span class="yaml-key">if</span><span class="yaml-str">: github.ref == 'refs/heads/main'</span>
+<span class="yaml-key">if</span><span class="yaml-str">: github.event_name == 'push'</span>
+<span class="yaml-key">if</span><span class="yaml-str">: contains(github.ref, 'release/')</span></code></pre>
+
+      <div class="tip">
+        <strong>Bonne pratique :</strong> Ne jamais afficher un secret avec <code>echo $SECRET</code>.
+        Ne jamais stocker de token dans le code source. Utiliser les <em>Organisation Secrets</em>
+        pour partager un secret entre plusieurs dépôts d'une organisation.
+      </div>
+
+      <div style="margin-top:2rem;text-align:center">
+        <a href="exercices.html" class="btn btn-git" style="font-size:0.95rem;padding:0.6rem 1.4rem;">
+          → Passer aux exercices O06
+        </a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>Formation Git &amp; GitHub Avancé · Module O06 — GitHub Actions CI</p>
+</footer>
+
+<script>
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => io.observe(r));
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const ioNav = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => ioNav.observe(s));
+</script>
+</body>
+</html>

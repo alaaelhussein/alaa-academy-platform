@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercices BD09 — Prisma ORM</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; padding: 2rem; max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: .5rem; }
+    .ex-card { background: var(--surface); border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0; border-left: 4px solid var(--prisma); }
+    .ex-card h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
+    .ex-card p { margin: 0 0 1rem; line-height: 1.7; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; color: var(--prisma); font-weight: 600; padding: .4rem 0; user-select: none; }
+    summary:hover { opacity: .8; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn { padding: .55rem 1.2rem; border-radius: 8px; background: var(--prisma); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn:hover { opacity: .85; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="cours.html" style="color:var(--prisma);text-decoration:none;font-size:.85rem">← Cours BD09</a>
+  <h1 style="margin-top:1rem">🔷 Exercices BD09 — Prisma ORM</h1>
+  <p style="opacity:.7">5 exercices · Solutions masquées</p>
+
+  <div class="ex-card">
+    <h2>Exercice 1 — Schéma réseau social</h2>
+    <p>Créez un schema.prisma pour un réseau social : <code>User</code> (self-referential follows), <code>Post</code> (soft delete), <code>Like</code> (unique user+post), <code>Comment</code> (nested replies). Ajoutez les indexes, les relations, et générez la migration.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language prisma">// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  username    String    @unique
+  name        String?
+  avatar      String?
+  bio         String?
+  posts       Post[]    @relation("PostAuthor")
+  likes       Like[]
+  comments    Comment[]
+  followers   User[]    @relation("UserFollows")
+  following   User[]    @relation("UserFollows")
+  createdAt   DateTime  @default(now())
+  @@map("users")
+}
+
+model Post {
+  id          Int       @id @default(autoincrement())
+  title       String
+  content     String
+  published   Boolean   @default(false)
+  authorId    Int
+  author      User      @relation("PostAuthor", fields: [authorId], references: [id])
+  likes       Like[]
+  comments    Comment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?          // soft delete
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("posts")
+}
+
+model Like {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  postId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, postId])
+  @@map("likes")
+}
+
+model Comment {
+  id        Int       @id @default(autoincrement())
+  content   String
+  authorId  Int
+  postId    Int
+  parentId  Int?
+  author    User      @relation(fields: [authorId], references: [id])
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   Comment[] @relation("CommentReplies")
+  createdAt DateTime  @default(now())
+  @@index([postId])
+  @@map("comments")
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 2 — CRUD avec relations</h2>
+    <p>Avec le schéma ci-dessus, implémentez : (a) créer un utilisateur avec son premier post en une seule opération, (b) liker un post (upsert), (c) obtenir le feed d'un user (posts des follows), (d) paginer les commentaires d'un post avec les replies.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+// (a) Créer user + premier post
+async function registerWithPost(userData, postData) {
+  return prisma.user.create({
+    data: {
+      ...userData,
+      posts: { create: { ...postData, published: true } }
+    },
+    include: { posts: true }
+  });
+}
+
+// (b) Liker un post (toggle)
+async function toggleLike(userId, postId) {
+  const existing = await prisma.like.findUnique({
+    where: { userId_postId: { userId, postId } }
+  });
+  if (existing) {
+    await prisma.like.delete({ where: { id: existing.id } });
+    return { liked: false };
+  }
+  await prisma.like.create({ data: { userId, postId } });
+  return { liked: true };
+}
+
+// (c) Feed utilisateur (posts des follows)
+async function getFeed(userId, { page = 1, perPage = 20 } = {}) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { following: { select: { id: true } } }
+  });
+  const followingIds = user.following.map(f => f.id);
+
+  return prisma.post.findMany({
+    where: { authorId: { in: followingIds }, published: true, deletedAt: null },
+    include: {
+      author: { select: { id: true, username: true, avatar: true } },
+      _count: { select: { likes: true, comments: true } }
+    },
+    orderBy: { createdAt: 'desc' },
+    take: perPage,
+    skip: (page - 1) * perPage
+  });
+}
+
+// (d) Commentaires avec replies
+async function getComments(postId, { page = 1, perPage = 20 } = {}) {
+  return prisma.comment.findMany({
+    where: { postId, parentId: null },
+    include: {
+      author: { select: { username: true, avatar: true } },
+      replies: {
+        include: { author: { select: { username: true, avatar: true } } },
+        take: 3, orderBy: { createdAt: 'asc' }
+      }
+    },
+    orderBy: { createdAt: 'desc' },
+    take: perPage, skip: (page - 1) * perPage
+  });
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 3 — $transaction interactive</h2>
+    <p>Implémentez une fonction <code>publishPost(postId, userId)</code> qui : vérifie que l'utilisateur est bien l'auteur, passe le post en published, crée une notification pour tous les abonnés, et incrémente un compteur de posts publiés de l'utilisateur. Le tout en une seule transaction.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">async function publishPost(postId, userId) {
+  return prisma.$transaction(async (tx) => {
+    // Vérifier ownership
+    const post = await tx.post.findUnique({
+      where: { id: postId, deletedAt: null },
+      select: { id: true, authorId: true, title: true, published: true }
+    });
+    if (!post) throw new Error('Post introuvable');
+    if (post.authorId !== userId) throw new Error('Non autorisé');
+    if (post.published) throw new Error('Post déjà publié');
+
+    // Publier le post
+    const updated = await tx.post.update({
+      where: { id: postId },
+      data: { published: true }
+    });
+
+    // Récupérer les followers
+    const author = await tx.user.findUnique({
+      where: { id: userId },
+      select: { followers: { select: { id: true } } }
+    });
+
+    // Créer les notifications (batch)
+    if (author.followers.length > 0) {
+      await tx.notification.createMany({
+        data: author.followers.map(follower => ({
+          userId:  follower.id,
+          type:    'new_post',
+          payload: JSON.stringify({ postId, postTitle: post.title, authorId: userId })
+        }))
+      });
+    }
+
+    // Incrémenter le compteur
+    await tx.userStats.upsert({
+      where: { userId },
+      create: { userId, publishedPosts: 1 },
+      update: { publishedPosts: { increment: 1 } }
+    });
+
+    return { post: updated, notifiedCount: author.followers.length };
+  }, { timeout: 15000 });
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 4 — Middleware soft delete + audit</h2>
+    <p>Créez deux middlewares Prisma : (a) soft delete sur le modèle <code>Post</code> (remplacer delete par update deletedAt + filtrer les requêtes), (b) audit log qui enregistre toutes les mutations (create/update/delete) dans une table <code>AuditLog</code>.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+// Middleware (a) — Soft delete sur Post
+prisma.$use(async (params, next) => {
+  if (params.model === 'Post') {
+    if (params.action === 'delete') {
+      params.action = 'update';
+      params.args.data = { deletedAt: new Date() };
+    }
+    if (params.action === 'deleteMany') {
+      params.action = 'updateMany';
+      params.args.data = { deletedAt: new Date() };
+    }
+    if (['findUnique','findFirst','findMany','count'].includes(params.action)) {
+      params.args.where = { ...params.args.where, deletedAt: null };
+    }
+  }
+  return next(params);
+});
+
+// Middleware (b) — Audit log
+prisma.$use(async (params, next) => {
+  const AUDIT_ACTIONS = ['create','update','delete','createMany','updateMany','deleteMany'];
+  const AUDIT_MODELS  = ['User','Post','Like','Comment'];
+
+  if (!AUDIT_MODELS.includes(params.model) || !AUDIT_ACTIONS.includes(params.action)) {
+    return next(params);
+  }
+
+  const before = await getBeforeState(params);
+  const result = await next(params);
+  const after  = result;
+
+  await prisma.auditLog.create({
+    data: {
+      model:     params.model,
+      action:    params.action,
+      recordId:  params.args?.where?.id?.toString(),
+      before:    before ? JSON.stringify(before) : undefined,
+      after:     after  ? JSON.stringify(after)  : undefined,
+      createdAt: new Date()
+    }
+  }).catch(err => console.error('Audit log failed:', err));
+
+  return result;
+});
+
+async function getBeforeState(params) {
+  if (['update','delete'].includes(params.action) && params.args?.where) {
+    try {
+      return await prisma[params.model.toLowerCase()].findUnique({
+        where: params.args.where
+      });
+    } catch { return null; }
+  }
+  return null;
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 5 — $queryRaw et requêtes complexes</h2>
+    <p>Utilisez <code>$queryRaw</code> pour : (a) une requête full-text PostgreSQL sur les posts, (b) une requête avec window function pour calculer le rang des utilisateurs par nombre de likes reçus, (c) insérer un batch de données via une requête SQL native optimisée.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">// (a) Full-text search avec $queryRaw
+async function searchPosts(query, { limit = 20, offset = 0 } = {}) {
+  const tsQuery = query.trim().split(/\s+/).join(' & ');
+  return prisma.$queryRaw`
+    SELECT p.id, p.title,
+      ts_rank(to_tsvector('french', p.title || ' ' || p.content),
+              to_tsquery('french', ${tsQuery})) AS rank,
+      p.created_at, u.username AS author
+    FROM posts p
+    JOIN users u ON u.id = p.author_id
+    WHERE p.deleted_at IS NULL
+      AND p.published = true
+      AND to_tsvector('french', p.title || ' ' || p.content)
+          @@ to_tsquery('french', ${tsQuery})
+    ORDER BY rank DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+}
+
+// (b) Classement des users par likes reçus
+async function getUserLikesRanking() {
+  return prisma.$queryRaw`
+    SELECT u.id, u.username, u.avatar,
+           COUNT(l.id) AS total_likes,
+           RANK() OVER (ORDER BY COUNT(l.id) DESC) AS rank
+    FROM users u
+    LEFT JOIN posts p ON p.author_id = u.id AND p.deleted_at IS NULL
+    LEFT JOIN likes l ON l.post_id = p.id
+    GROUP BY u.id, u.username, u.avatar
+    ORDER BY total_likes DESC
+    LIMIT 50
+  `;
+}
+
+// (c) Batch insert optimisé
+async function bulkCreatePosts(posts) {
+  const values = posts.map(p =>
+    `(${p.authorId}, '${p.title.replace(/'/g, "''")}', '${p.content.replace(/'/g, "''")}', NOW())`
+  ).join(',');
+
+  return prisma.$executeRaw`
+    INSERT INTO posts (author_id, title, content, created_at)
+    VALUES ${Prisma.raw(values)}
+    ON CONFLICT DO NOTHING
+  `;
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="nav-footer">
+    <a href="cours.html" class="btn">← Cours BD09</a>
+    <a href="mini-projet/index.html" class="btn">Mini-projet BD09 →</a>
+  </div>
+</body>
+</html>

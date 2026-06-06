@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>C01 — Sélecteurs &amp; Spécificité · Formation CSS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    .sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px);
+      overflow-y: auto; border-right: 1px solid var(--border);
+      padding: 1.4rem 1rem; background: rgba(10,14,26,0.6);
+    }
+    .sidebar-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--faint); margin-bottom: 1rem; font-weight: 600; }
+    .nav-link {
+      display: block; padding: 0.48rem 0.75rem; border-radius: 7px; font-size: 0.82rem;
+      color: var(--muted); text-decoration: none; transition: var(--transition); margin-bottom: 2px;
+    }
+    .nav-link:hover { background: var(--glass-hover); color: var(--text); }
+    .nav-link.active { background: rgba(38,77,228,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .module-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(38,77,228,0.10); color: var(--css); font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid rgba(38,77,228,0.25); display: inline-block; margin-bottom: 0.8rem; }
+    .module-header h1 { font-size: 1.9rem; font-weight: 800; color: var(--css); margin-bottom: 0.4rem; }
+    .module-header p { color: var(--muted); font-size: 0.92rem; }
+    .section { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.4rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--css); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h2 .num { background: rgba(38,77,228,0.12); color: var(--css); font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 1.2rem 0 0.6rem; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    .specificity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+    .spec-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+    .spec-card .score { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.3rem; }
+    .spec-card p { font-size: 0.78rem; margin: 0; }
+    .selector-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    .selector-table th { background: rgba(38,77,228,0.08); border: 1px solid var(--border); padding: 0.55rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .selector-table td { border: 1px solid var(--border); padding: 0.55rem 0.8rem; }
+    .selector-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .selector-table code { background: rgba(38,77,228,0.10); color: var(--css); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: monospace; }
+    .cascade-steps { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0; counter-reset: step; }
+    .cascade-step { display: flex; align-items: center; gap: 0.8rem; background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.7rem 1rem; }
+    .cascade-step::before { counter-increment: step; content: counter(step); background: rgba(38,77,228,0.15); color: var(--css); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+    .mini-projet-banner {
+      background: rgba(63,185,80,0.07); border: 1px solid rgba(63,185,80,0.22);
+      border-radius: var(--radius); padding: 1.2rem 1.4rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 1.4rem;
+    }
+    .mini-projet-banner h3 { color: var(--green); margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mini-projet-banner p { margin: 0; font-size: 0.85rem; }
+    .next-module { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+    .next-module p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .next-module strong { color: var(--css); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🎨 CSS — Module C01</span>
+  <span class="header-sub">Sélecteurs &amp; Spécificité</span>
+  <a class="back-link" href="../index.html">← Formation CSS</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="sidebar-title">Dans ce module</div>
+    <a href="#base" class="nav-link active">1. Sélecteurs de base</a>
+    <a href="#combinaisons" class="nav-link">2. Combinaisons</a>
+    <a href="#attributs" class="nav-link">3. Sélecteurs d'attribut</a>
+    <a href="#pseudo-classes" class="nav-link">4. Pseudo-classes</a>
+    <a href="#pseudo-elements" class="nav-link">5. Pseudo-éléments</a>
+    <a href="#specificite" class="nav-link">6. Spécificité</a>
+    <a href="#cascade" class="nav-link">7. La cascade</a>
+    <a href="#resume" class="nav-link">8. Résumé</a>
+  </nav>
+
+  <div class="content">
+    <div class="module-header">
+      <span class="module-badge">C01</span>
+      <h1>Sélecteurs &amp; Spécificité</h1>
+      <p>Cibler précisément les éléments HTML : sélecteurs simples, combinaisons, attributs, pseudo-classes, pseudo-éléments et le calcul de spécificité.</p>
+    </div>
+
+    <!-- Mini-projet -->
+    <div class="mini-projet-banner">
+      <div>
+        <h3>🛠️ Mini-projet : Palette de sélecteurs</h3>
+        <p>Appliquez différents sélecteurs CSS sur une page HTML fournie — sans modifier le HTML.</p>
+      </div>
+      <a href="mini-projet/index.html" class="btn btn-green">Ouvrir →</a>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section" id="base">
+      <h2><span class="num">01</span> Sélecteurs de base</h2>
+      <p>Les trois sélecteurs fondamentaux permettent de cibler les éléments par <strong>type</strong>, <strong>classe</strong> ou <strong>identifiant</strong>.</p>
+
+      <pre><code><span class="cm">/* Sélecteur de type — cible toutes les balises &lt;p&gt; */</span>
+<span class="sel">p</span> {
+  <span class="prop">color</span>: <span class="val">#e6edf3</span>;
+  <span class="prop">line-height</span>: <span class="val">1.65</span>;
+}
+
+<span class="cm">/* Sélecteur de classe — cible tout élément avec class="card" */</span>
+<span class="sel">.card</span> {
+  <span class="prop">background</span>: <span class="val">rgba(255,255,255,0.05)</span>;
+  <span class="prop">border-radius</span>: <span class="val">12px</span>;
+}
+
+<span class="cm">/* Sélecteur d'ID — cible l'élément avec id="header" */</span>
+<span class="sel">#header</span> {
+  <span class="prop">position</span>: <span class="val">sticky</span>;
+  <span class="prop">top</span>: <span class="val">0</span>;
+}
+
+<span class="cm">/* Sélecteur universel — cible tout */</span>
+<span class="sel">*</span> {
+  <span class="prop">box-sizing</span>: <span class="val">border-box</span>;
+}</code></pre>
+
+      <table class="selector-table">
+        <thead><tr><th>Sélecteur</th><th>Syntaxe</th><th>Cible</th></tr></thead>
+        <tbody>
+          <tr><td>Type</td><td><code>div</code>, <code>p</code>, <code>h1</code></td><td>Tous les éléments du type</td></tr>
+          <tr><td>Classe</td><td><code>.card</code>, <code>.btn</code></td><td>Éléments avec cet attribut class</td></tr>
+          <tr><td>ID</td><td><code>#hero</code>, <code>#nav</code></td><td>L'élément unique avec cet ID</td></tr>
+          <tr><td>Universel</td><td><code>*</code></td><td>Tous les éléments</td></tr>
+          <tr><td>Multi-classes</td><td><code>.btn.btn-primary</code></td><td>Éléments ayant les deux classes</td></tr>
+        </tbody>
+      </table>
+
+      <div class="tip">Préférez les classes aux IDs pour le style : les IDs ont une spécificité très élevée et ne peuvent apparaître qu'une fois par page.</div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section" id="combinaisons">
+      <h2><span class="num">02</span> Combinaisons de sélecteurs</h2>
+      <p>Les combinateurs permettent de cibler des éléments selon leur <strong>relation</strong> avec d'autres éléments dans le DOM.</p>
+
+      <pre><code><span class="cm">/* Descendant (espace) — tout &lt;a&gt; dans .nav */</span>
+<span class="sel">.nav a</span> { <span class="prop">color</span>: <span class="val">inherit</span>; }
+
+<span class="cm">/* Enfant direct (&gt;) — &lt;li&gt; enfant direct de &lt;ul&gt; */</span>
+<span class="sel">ul > li</span> { <span class="prop">margin-bottom</span>: <span class="val">0.5rem</span>; }
+
+<span class="cm">/* Frère adjacent (+) — &lt;p&gt; juste après &lt;h2&gt; */</span>
+<span class="sel">h2 + p</span> { <span class="prop">font-size</span>: <span class="val">1.1rem</span>; <span class="prop">color</span>: <span class="val">var(--muted)</span>; }
+
+<span class="cm">/* Frères suivants (~) — tous les &lt;p&gt; après &lt;h2&gt; */</span>
+<span class="sel">h2 ~ p</span> { <span class="prop">margin-left</span>: <span class="val">1rem</span>; }
+
+<span class="cm">/* Groupement (,) — même règle pour plusieurs sélecteurs */</span>
+<span class="sel">h1, h2, h3</span> { <span class="prop">font-weight</span>: <span class="val">700</span>; <span class="prop">line-height</span>: <span class="val">1.2</span>; }</code></pre>
+
+      <table class="selector-table">
+        <thead><tr><th>Combinateur</th><th>Symbole</th><th>Relation</th></tr></thead>
+        <tbody>
+          <tr><td>Descendant</td><td><code>A B</code></td><td>B n'importe où dans A</td></tr>
+          <tr><td>Enfant direct</td><td><code>A &gt; B</code></td><td>B enfant immédiat de A</td></tr>
+          <tr><td>Frère adjacent</td><td><code>A + B</code></td><td>B immédiatement après A</td></tr>
+          <tr><td>Frères suivants</td><td><code>A ~ B</code></td><td>Tous les B après A (même parent)</td></tr>
+          <tr><td>Groupement</td><td><code>A, B</code></td><td>A et B (règle partagée)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section" id="attributs">
+      <h2><span class="num">03</span> Sélecteurs d'attribut</h2>
+      <p>Ciblez des éléments selon la <strong>présence</strong> ou la <strong>valeur</strong> d'un attribut HTML.</p>
+
+      <pre><code><span class="cm">/* Présence de l'attribut */</span>
+<span class="sel">[disabled]</span>      { <span class="prop">opacity</span>: <span class="val">0.5</span>; }
+
+<span class="cm">/* Valeur exacte */</span>
+<span class="sel">[type="email"]</span>  { <span class="prop">border-color</span>: <span class="val">var(--css)</span>; }
+
+<span class="cm">/* Commence par */</span>
+<span class="sel">[href^="https"]</span> { <span class="prop">color</span>: <span class="val">var(--green)</span>; }
+
+<span class="cm">/* Termine par */</span>
+<span class="sel">[href$=".pdf"]</span>  { <span class="prop">padding-right</span>: <span class="val">1.2rem</span>; }
+
+<span class="cm">/* Contient le mot */</span>
+<span class="sel">[class~="btn"]</span>  { <span class="prop">cursor</span>: <span class="val">pointer</span>; }
+
+<span class="cm">/* Contient la chaîne */</span>
+<span class="sel">[lang*="fr"]</span>    { <span class="prop">quotes</span>: <span class="val">"«" "»"</span>; }</code></pre>
+
+      <div class="info">Les sélecteurs d'attribut sont très utiles pour styliser les formulaires sans ajouter de classes : <code>[type="checkbox"]</code>, <code>[required]</code>, <code>[readonly]</code>.</div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section" id="pseudo-classes">
+      <h2><span class="num">04</span> Pseudo-classes</h2>
+      <p>Les pseudo-classes sélectionnent des éléments selon leur <strong>état</strong> ou leur <strong>position</strong> dans le DOM. Elles s'écrivent avec un <code>:</code> simple.</p>
+
+      <h3>États d'interaction</h3>
+      <pre><code><span class="sel">a:hover</span>   { <span class="prop">text-decoration</span>: <span class="val">underline</span>; }
+<span class="sel">a:focus</span>   { <span class="prop">outline</span>: <span class="val">2px solid var(--css)</span>; }
+<span class="sel">a:visited</span> { <span class="prop">color</span>: <span class="val">var(--purple)</span>; }
+<span class="sel">a:active</span>  { <span class="prop">opacity</span>: <span class="val">0.8</span>; }
+
+<span class="sel">input:focus</span>    { <span class="prop">border-color</span>: <span class="val">var(--css)</span>; <span class="prop">box-shadow</span>: <span class="val">0 0 0 3px rgba(38,77,228,0.15)</span>; }
+<span class="sel">input:disabled</span> { <span class="prop">opacity</span>: <span class="val">0.5</span>; <span class="prop">cursor</span>: <span class="val">not-allowed</span>; }
+<span class="sel">input:checked</span>  { <span class="prop">accent-color</span>: <span class="val">var(--css)</span>; }</code></pre>
+
+      <h3>Pseudo-classes structurelles</h3>
+      <pre><code><span class="sel">li:first-child</span>       { <span class="prop">border-top</span>: <span class="val">none</span>; }
+<span class="sel">li:last-child</span>        { <span class="prop">border-bottom</span>: <span class="val">none</span>; }
+<span class="sel">tr:nth-child(even)</span>   { <span class="prop">background</span>: <span class="val">rgba(255,255,255,0.02)</span>; }
+<span class="sel">p:nth-child(2n+1)</span>    { <span class="prop">color</span>: <span class="val">var(--text)</span>; }   <span class="cm">/* éléments impairs */</span>
+<span class="sel">p:first-of-type</span>      { <span class="prop">font-size</span>: <span class="val">1.1rem</span>; }
+<span class="sel">div:not(.hidden)</span>     { <span class="prop">display</span>: <span class="val">block</span>; }
+<span class="sel">section:has(h2)</span>      { <span class="prop">padding-top</span>: <span class="val">2rem</span>; }  <span class="cm">/* CSS :has() — moderne */</span></code></pre>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section" id="pseudo-elements">
+      <h2><span class="num">05</span> Pseudo-éléments</h2>
+      <p>Les pseudo-éléments créent ou ciblent des <strong>parties virtuelles</strong> d'un élément. Ils s'écrivent avec <code>::</code> double (CSS3).</p>
+
+      <pre><code><span class="cm">/* Première lettre — effet drop cap */</span>
+<span class="sel">p::first-letter</span> {
+  <span class="prop">font-size</span>: <span class="val">2.5rem</span>;
+  <span class="prop">float</span>: <span class="val">left</span>;
+  <span class="prop">line-height</span>: <span class="val">1</span>;
+  <span class="prop">margin-right</span>: <span class="val">0.2rem</span>;
+}
+
+<span class="cm">/* Première ligne */</span>
+<span class="sel">p::first-line</span> { <span class="prop">font-weight</span>: <span class="val">600</span>; }
+
+<span class="cm">/* ::before et ::after — contenu généré */</span>
+<span class="sel">.card::before</span> {
+  <span class="prop">content</span>: <span class="val">""</span>;
+  <span class="prop">display</span>: <span class="val">block</span>;
+  <span class="prop">height</span>: <span class="val">3px</span>;
+  <span class="prop">background</span>: <span class="val">linear-gradient(90deg, var(--css), var(--css-2))</span>;
+  <span class="prop">border-radius</span>: <span class="val">var(--radius) var(--radius) 0 0</span>;
+}
+
+<span class="sel">a[href^="http"]::after</span> {
+  <span class="prop">content</span>: <span class="val">" ↗"</span>;
+  <span class="prop">font-size</span>: <span class="val">0.75em</span>;
+}
+
+<span class="cm">/* Sélection de texte */</span>
+<span class="sel">::selection</span> {
+  <span class="prop">background</span>: <span class="val">rgba(38,77,228,0.25)</span>;
+  <span class="prop">color</span>: <span class="val">var(--text)</span>;
+}
+
+<span class="cm">/* Placeholder de formulaire */</span>
+<span class="sel">input::placeholder</span> { <span class="prop">color</span>: <span class="val">var(--faint)</span>; }</code></pre>
+
+      <div class="tip"><code>::before</code> et <code>::after</code> nécessitent impérativement la propriété <code>content</code> (même vide <code>""</code>) pour s'afficher.</div>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section" id="specificite">
+      <h2><span class="num">06</span> Spécificité</h2>
+      <p>Quand plusieurs règles ciblent le même élément, CSS choisit celle qui a la <strong>spécificité la plus haute</strong>. On la calcule en trois colonnes (A, B, C).</p>
+
+      <div class="specificity-grid">
+        <div class="spec-card">
+          <div class="score" style="color:#f85149">A</div>
+          <code style="color:#f85149">#id</code>
+          <p>1 ID = (1,0,0)</p>
+        </div>
+        <div class="spec-card">
+          <div class="score" style="color:#264de4">B</div>
+          <code style="color:#264de4">.class [:pseudo] [attr]</code>
+          <p>1 classe = (0,1,0)</p>
+        </div>
+        <div class="spec-card">
+          <div class="score" style="color:#3fb950">C</div>
+          <code style="color:#3fb950">balise ::pseudo</code>
+          <p>1 élément = (0,0,1)</p>
+        </div>
+      </div>
+
+      <pre><code><span class="sel">p</span>              <span class="cm">/* 0,0,1 */</span>
+<span class="sel">.card</span>          <span class="cm">/* 0,1,0 */</span>
+<span class="sel">#hero</span>          <span class="cm">/* 1,0,0 */</span>
+<span class="sel">div.card</span>       <span class="cm">/* 0,1,1 */</span>
+<span class="sel">.nav a:hover</span>   <span class="cm">/* 0,2,1 — .nav + :hover + a */</span>
+<span class="sel">#hero .card p</span> <span class="cm">/* 1,1,1 */</span>
+
+<span class="cm">/* !important écrase tout — à éviter absolument */</span>
+<span class="sel">p</span> { <span class="prop">color</span>: <span class="val">red !important</span>; }  <span class="cm">/* spécificité infinie */</span>
+
+<span class="cm">/* :is() et :where() — pour réduire la spécificité */</span>
+<span class="sel">:where(h1, h2, h3)</span> { <span class="prop">font-weight</span>: <span class="val">700</span>; }  <span class="cm">/* 0,0,0 — neutre */</span>
+<span class="sel">:is(header, main) p</span> { <span class="prop">color</span>: <span class="val">var(--text)</span>; } <span class="cm">/* spécificité du plus fort */</span></code></pre>
+
+      <div class="warn">N'utilisez <code>!important</code> qu'en dernier recours. Préférez augmenter la spécificité du sélecteur ou restructurer votre CSS.</div>
+    </div>
+
+    <!-- Section 7 -->
+    <div class="section" id="cascade">
+      <h2><span class="num">07</span> La cascade CSS</h2>
+      <p>La cascade est l'algorithme qui détermine quelle valeur s'applique quand plusieurs déclarations entrent en conflit. Elle suit cet ordre de priorité :</p>
+
+      <div class="cascade-steps">
+        <div class="cascade-step"><div><strong>Origine et importance</strong> — les styles de l'auteur l'emportent sur ceux du navigateur ; <code>!important</code> inverse la priorité</div></div>
+        <div class="cascade-step"><div><strong>Spécificité du sélecteur</strong> — calculée selon A, B, C (ID > classe > élément)</div></div>
+        <div class="cascade-step"><div><strong>Ordre d'apparition</strong> — en cas d'égalité, la déclaration la plus récente dans le CSS gagne</div></div>
+        <div class="cascade-step"><div><strong>Héritage</strong> — certaines propriétés (color, font-*) se transmettent aux enfants automatiquement</div></div>
+      </div>
+
+      <pre><code><span class="cm">/* L'héritage — les enfants héritent des propriétés typographiques */</span>
+<span class="sel">body</span> {
+  <span class="prop">font-family</span>: <span class="val">'Segoe UI', system-ui, sans-serif</span>;
+  <span class="prop">color</span>: <span class="val">#e6edf3</span>;  <span class="cm">/* hérité par tous les descendants */</span>
+}
+
+<span class="cm">/* Forcer l'héritage ou le reset */</span>
+<span class="sel">a</span> { <span class="prop">color</span>: <span class="val">inherit</span>; }       <span class="cm">/* hérite de la couleur parent */</span>
+<span class="sel">.reset</span> { <span class="prop">all</span>: <span class="val">unset</span>; }    <span class="cm">/* supprime tout le style */</span>
+
+<span class="cm">/* @layer — contrôle l'ordre de priorité entre couches */</span>
+<span class="at">@layer</span> base, components, utilities;
+
+<span class="at">@layer</span> base {
+  <span class="sel">a</span> { <span class="prop">color</span>: <span class="val">blue</span>; }
+}
+<span class="at">@layer</span> utilities {
+  <span class="sel">.text-inherit</span> { <span class="prop">color</span>: <span class="val">inherit</span>; } <span class="cm">/* utilities > base même si spécificité égale */</span>
+}</code></pre>
+    </div>
+
+    <!-- Section 8 -->
+    <div class="section" id="resume">
+      <h2><span class="num">08</span> Résumé</h2>
+      <table class="selector-table">
+        <thead><tr><th>Concept</th><th>Exemple</th><th>Astuce</th></tr></thead>
+        <tbody>
+          <tr><td>Type / classe / ID</td><td><code>p</code>, <code>.btn</code>, <code>#hero</code></td><td>Préférez les classes</td></tr>
+          <tr><td>Descendant / enfant</td><td><code>.nav a</code>, <code>ul > li</code></td><td><code>></code> évite les effets inattendus</td></tr>
+          <tr><td>Attribut</td><td><code>[type="email"]</code></td><td>Idéal pour les formulaires</td></tr>
+          <tr><td>Pseudo-classes</td><td><code>:hover</code>, <code>:nth-child()</code></td><td><code>:not()</code> pour l'exclusion</td></tr>
+          <tr><td>Pseudo-éléments</td><td><code>::before</code>, <code>::placeholder</code></td><td>Toujours mettre <code>content</code></td></tr>
+          <tr><td>Spécificité</td><td><code>ID(1,0,0) > classe(0,1,0) > tag(0,0,1)</code></td><td>Évitez <code>!important</code></td></tr>
+          <tr><td>Cascade</td><td>Ordre : origine &gt; spécificité &gt; position</td><td><code>@layer</code> pour l'organisation</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Navigation -->
+    <div class="next-module">
+      <div>
+        <p>Module suivant</p>
+        <strong>C02 — Box Model →</strong>
+      </div>
+      <a href="../02-box-model/cours.html" class="btn btn-css">Continuer →</a>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

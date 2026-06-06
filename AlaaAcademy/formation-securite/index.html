@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formation Sécurité Web — OWASP & Vulnérabilités</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 50% at 50% -5%, rgba(239,68,68,0.09) 0%, transparent 65%);
+      background-attachment: fixed;
+    }
+    .hero { text-align: center; padding: clamp(3rem,8vh,5rem) 1.5rem clamp(1.5rem,4vh,2.5rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.72rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.3rem;
+      padding: 0.3rem 0.9rem; border: 1px solid var(--border); border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem,6vw,3.5rem); font-weight: 800;
+      letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 1.1rem;
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 50%, #fbbf24 90%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero-sub { font-size: clamp(0.92rem,2.2vw,1.05rem); color: var(--muted); max-width: 520px; margin: 0 auto 2rem; line-height: 1.65; }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.5rem,4vw,3rem); flex-wrap: wrap; margin-bottom: 2.5rem; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.6rem,4vw,2.2rem); font-weight: 800; color: var(--sec); line-height: 1; }
+    .stat-label { display: block; font-size: 0.69rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.3rem; }
+
+    .progress-wrap { max-width: 600px; margin: 0 auto 3rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); margin-bottom: 0.5rem; }
+
+    /* Nav links hero */
+    .hero-nav { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+
+    /* Section label */
+    .section-header {
+      max-width: 1100px; margin: 0 auto 1rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Modules grid */
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 0.9rem;
+      max-width: 1100px; margin: 0 auto 3rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    /* Card intérieur */
+    .mod-card {
+      position: relative; cursor: pointer; gap: 0.55rem;
+      text-decoration: none; color: inherit;
+    }
+    .mod-num {
+      font-size: 0.68rem; font-weight: 700; font-family: 'Consolas',monospace;
+      color: var(--sec); background: rgba(239,68,68,0.09);
+      border: 1px solid rgba(239,68,68,0.20); border-radius: 5px;
+      padding: 0.14rem 0.48rem; width: fit-content; letter-spacing: 0.04em;
+    }
+    .mod-card.done .mod-num { color: var(--green); background: rgba(63,185,80,0.09); border-color: rgba(63,185,80,0.22); }
+    .mod-emoji { font-size: 1.5rem; line-height: 1; margin: 0.2rem 0; }
+    .mod-title { font-size: 0.94rem; font-weight: 700; }
+    .mod-desc  { font-size: 0.78rem; color: var(--muted); line-height: 1.5; flex: 1; }
+    .mod-tags  { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .mod-tags .tag { font-size: 0.65rem; }
+    .mod-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 0.6rem; border-top: 1px solid var(--border);
+      font-size: 0.72rem; color: var(--faint); margin-top: auto;
+    }
+    .mod-score {
+      position: absolute; top: 0.75rem; right: 0.75rem;
+      font-size: 0.65rem; font-weight: 700;
+      background: rgba(63,185,80,0.12); color: var(--green);
+      border: 1px solid rgba(63,185,80,0.25); border-radius: 20px; padding: 0.12rem 0.5rem;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      max-width: 1100px; margin: 0 auto 3rem; padding: 0 1.2rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem;
+    }
+    .nav-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem 1.4rem; text-decoration: none; color: inherit;
+      transition: border-color 0.25s, transform 0.22s;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .nav-card:hover { border-color: rgba(239,68,68,0.35); transform: translateY(-2px); }
+    .nav-card .nav-icon { font-size: 1.6rem; flex-shrink: 0; }
+    .nav-card .nav-title { font-size: 0.9rem; font-weight: 700; }
+    .nav-card .nav-sub   { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation Sécurité Web — OWASP Top 10 — AlaaAcademy">
+  <meta property="og:description" content="Les 10 vulnérabilités critiques — XSS, SQL Injection, CSRF, IDOR, SSRF. 8 modules de sécurité web offensive et défensive.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-securite/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation Sécurité Web — OWASP Top 10 — AlaaAcademy">
+  <meta name="twitter:description" content="Les 10 vulnérabilités critiques — XSS, SQL Injection, CSRF, IDOR, SSRF. 8 modules de sécurité web offensive et défensive.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation sécurité web, owasp top 10, xss sql injection csrf, cybersécurité web">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-securite/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">OWASP Top 10 · 8 modules · 8h · 80 QCM</span>
+  <a href="quiz/index.html" class="btn btn-sec back-link" style="margin-left:auto;">📝 QCM</a>
+</header>
+
+<!-- ── Hero ── -->
+<div class="hero">
+  <div class="hero-eyebrow">🛡️ Formation Sécurité Web · OWASP Top 10 2021</div>
+  <h1>Les 10 Vulnérabilités<br>Web Critiques</h1>
+  <p class="hero-sub">
+    Maîtrisez l'OWASP Top 10 — XSS, injection, CSRF, IDOR, SSRF et plus,
+    avec des démonstrations en environnement contrôlé et des mini-projets interactifs.
+  </p>
+  <div class="hero-stats">
+    <div><span class="stat-num">8</span><span class="stat-label">Modules</span></div>
+    <div><span class="stat-num">8h</span><span class="stat-label">Contenu</span></div>
+    <div><span class="stat-num">80</span><span class="stat-label">Exercices</span></div>
+    <div><span class="stat-num">80</span><span class="stat-label">QCM</span></div>
+  </div>
+  <div class="hero-nav">
+    <a href="quiz/index.html" class="btn btn-sec">📝 Quiz OWASP</a>
+    <a href="ressources/index.html" class="btn btn-blue">📚 Ressources</a>
+    <a href="projet-final/index.html" class="btn btn-primary">🚀 Projet Final</a>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span>Modules validés</span>
+      <span id="prog-label">0 / 8</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modules ── -->
+<div class="section-header"><h2>🛡️ Modules OWASP</h2></div>
+<div class="modules-grid" id="modules-grid"></div>
+
+<!-- ── Bottom nav ── -->
+<div class="section-header"><h2>🔗 Ressources & Outils</h2></div>
+<div class="bottom-nav">
+  <a href="quiz/index.html" class="nav-card">
+    <span class="nav-icon">📝</span>
+    <div><div class="nav-title">Quiz OWASP</div><div class="nav-sub">80 questions · 9 modules</div></div>
+  </a>
+  <a href="ressources/index.html" class="nav-card">
+    <span class="nav-icon">📚</span>
+    <div><div class="nav-title">Cheatsheets</div><div class="nav-sub">Payloads, headers, CVSS, outils</div></div>
+  </a>
+  <a href="projet-final/index.html" class="nav-card">
+    <span class="nav-icon">🚀</span>
+    <div><div class="nav-title">Projet Final</div><div class="nav-sub">Vulnerability Audit Report Generator</div></div>
+  </a>
+</div>
+
+<footer class="site-footer">
+  Formation Sécurité Web — OWASP Top 10 &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp; © Alaa El Hussein
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+const MODULES = [
+  { id:'S01', emoji:'🏠', title:'Introduction OWASP & Top 10', desc:'Fondation OWASP, les 10 catégories, CVSS scoring, threat modeling et environnements de lab.', tags:['Débutant','1h','OWASP','CVSS'], path:'01-intro-owasp/cours.html', mini:'01-intro-owasp/mini-projet/index.html' },
+  { id:'S02', emoji:'💉', title:'Injection (SQL, NoSQL, Command)', desc:'Payloads SQL, injections NoSQL MongoDB, command injection, requêtes paramétrées et prévention.', tags:['Fondamental','1h','SQLi','NoSQL'], path:'02-injection/cours.html', mini:'02-injection/mini-projet/index.html' },
+  { id:'S03', emoji:'👾', title:'XSS — Cross-Site Scripting', desc:'Reflected, Stored et DOM-based XSS. Vecteurs, impact réel, CSP et htmlEscape comme défenses.', tags:['Fondamental','1h','XSS','CSP'], path:'03-xss/cours.html', mini:'03-xss/mini-projet/index.html' },
+  { id:'S04', emoji:'🔁', title:'CSRF & IDOR', desc:'Requêtes forgées cross-site, tokens CSRF, SameSite cookies, et accès non autorisé aux ressources.', tags:['Intermédiaire','1h','CSRF','IDOR'], path:'04-csrf-idor/cours.html', mini:'04-csrf-idor/mini-projet/index.html' },
+  { id:'S05', emoji:'🌐', title:'SSRF & XXE', desc:'Accès aux ressources internes via SSRF, entités XML externes, contournements et allowlists.', tags:['Intermédiaire','1h','SSRF','XXE'], path:'05-ssrf-xxe/cours.html', mini:'05-ssrf-xxe/mini-projet/index.html' },
+  { id:'S06', emoji:'⚙️', title:'Misconfiguration de sécurité', desc:'Ports ouverts, headers manquants, fichiers sensibles exposés, verbose errors et hardening.', tags:['Intermédiaire','1h','Headers','Config'], path:'06-misconfiguration/cours.html', mini:'06-misconfiguration/mini-projet/index.html' },
+  { id:'S07', emoji:'🔑', title:'Broken Auth & Access Control', desc:'Credential stuffing, brute force, session fixation, élévation de privilège et RBAC.', tags:['Avancé','1h','Auth','RBAC'], path:'07-auth-access-control/cours.html', mini:'07-auth-access-control/mini-projet/index.html' },
+  { id:'S08', emoji:'🔐', title:'Cryptographie & Données exposées', desc:'Algorithmes faibles vs bcrypt/argon2, stockage de mots de passe, TLS 1.3, gestion des clés.', tags:['Avancé','1h','Crypto','TLS'], path:'08-cryptographie/cours.html', mini:'08-cryptographie/mini-projet/index.html' },
+];
+
+function render() {
+  const grid = document.getElementById('modules-grid');
+  let done = 0;
+  grid.innerHTML = MODULES.map((m, i) => {
+    let r; try { r = JSON.parse(localStorage.getItem('sec-owasp-quiz-' + m.id)); } catch(e) {}
+    const isDone = r && r.passe;
+    if (isDone) done++;
+    const scoreEl = isDone ? `<span class="mod-score">${r.score}/${r.total}</span>` : '';
+    const tags = m.tags.map(t => `<span class="tag">${t}</span>`).join('');
+    return `
+    <div class="card mod-card${isDone?' done':''}" style="animation-delay:${i*0.06}s" onclick="location.href='${m.path}'">
+      ${scoreEl}
+      <div class="mod-num">${m.id}</div>
+      <div class="mod-emoji">${m.emoji}</div>
+      <div class="mod-title">${m.title}</div>
+      <div class="mod-desc">${m.desc}</div>
+      <div class="mod-tags">${tags}</div>
+      <div class="mod-footer">
+        <span>→ Cours</span>
+        <a href="${m.mini}" onclick="event.stopPropagation()" style="color:var(--sec);font-size:0.7rem;font-weight:700;text-decoration:none;">Mini-projet ↗</a>
+      </div>
+    </div>`;
+  }).join('');
+
+  const pct = Math.round(done / MODULES.length * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = done + ' / ' + MODULES.length;
+}
+render();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation Sécurité Web — OWASP Top 10",
+  "description": "Les 10 vulnérabilités critiques — XSS, SQL Injection, CSRF, IDOR, SSRF. 8 modules de sécurité web offensive et défensive.",
+  "url": "https://academy.alaaelhussein.fr/formation-securite/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 8
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>L01 — Axios | Formation Librairies</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">📦 Formation Librairies</span>
+  <span class="header-sub">L01 — Axios</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">L01 — Axios</div>
+    <a href="#intro" class="nav-link">1. Pourquoi Axios ?</a>
+    <a href="#methodes" class="nav-link">2. Méthodes HTTP</a>
+    <a href="#config" class="nav-link">3. Configuration</a>
+    <a href="#reponse" class="nav-link">4. Réponse &amp; Erreurs</a>
+    <a href="#intercepteurs" class="nav-link">5. Intercepteurs</a>
+    <a href="#annulation" class="nav-link">6. Annulation</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--lib)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="intro" class="section reveal">
+      <h2>1. Pourquoi Axios ?</h2>
+      <p>
+        <strong style="color:var(--lib)">Axios</strong> est un client HTTP basé sur les Promises, fonctionnant aussi bien
+        dans le navigateur que dans Node.js. Il simplifie drastiquement les appels réseau par rapport à l'API
+        <code>fetch</code> native grâce à plusieurs fonctionnalités intégrées.
+      </p>
+
+      <h3>fetch natif vs Axios</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Fonctionnalité</th><th>fetch natif</th><th>Axios</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>JSON automatique</td><td>Manuel (<code>.json()</code>)</td><td style="color:var(--green)">Automatique</td></tr>
+            <tr><td>Erreurs HTTP (4xx, 5xx)</td><td>Pas rejetées</td><td style="color:var(--green)">Rejets automatiques</td></tr>
+            <tr><td>Intercepteurs</td><td>Non natif</td><td style="color:var(--green)">Intégrés</td></tr>
+            <tr><td>Annulation</td><td>AbortController seul</td><td style="color:var(--green)">AbortController + helpers</td></tr>
+            <tr><td>Instances configurées</td><td>Non</td><td style="color:var(--green)">axios.create()</td></tr>
+            <tr><td>Upload progress</td><td>Non natif</td><td style="color:var(--green)">onUploadProgress</td></tr>
+            <tr><td>Support IE/vieux browsers</td><td>Non</td><td style="color:var(--green)">Polyfill inclus</td></tr>
+            <tr><td>Timeout intégré</td><td>Non</td><td style="color:var(--green)">timeout: ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Installation</h3>
+      <pre><code class="language-bash"># Via npm (Node.js / bundler)
+npm install axios
+
+# Via CDN (navigateur, sans bundler)
+&lt;script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"&gt;&lt;/script&gt;</code></pre>
+
+      <h3>Premier appel</h3>
+      <pre><code class="language-js">// GET de base avec Axios
+axios.get('https://jsonplaceholder.typicode.com/users')
+  .then(response => {
+    console.log(response.data); // tableau d'utilisateurs
+    console.log(response.status); // 200
+  })
+  .catch(error => {
+    console.error('Erreur :', error.message);
+  });
+
+// Avec async/await (recommandé)
+async function chargerUtilisateurs() {
+  try {
+    const response = await axios.get('https://jsonplaceholder.typicode.com/users');
+    console.log(response.data); // JSON déjà parsé !
+  } catch (error) {
+    console.error('Erreur :', error.message);
+  }
+}</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        Avec <code>fetch</code>, vous devez toujours appeler <code>.json()</code> pour parser la réponse. Avec Axios,
+        <code>response.data</code> contient directement l'objet JavaScript parsé.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="methodes" class="section reveal">
+      <h2>2. Méthodes HTTP</h2>
+      <p>
+        Axios expose une méthode pour chaque verbe HTTP. Chaque méthode retourne une Promise qui se résout
+        en un objet <code>response</code> ou se rejette en cas d'erreur réseau ou HTTP.
+      </p>
+
+      <h3>axios.get(url, config?)</h3>
+      <pre><code class="language-js">// GET — récupérer des données
+const response = await axios.get('https://jsonplaceholder.typicode.com/posts/1');
+console.log(response.data); // { id: 1, title: '...', ... }
+
+// GET avec paramètres de query (?userId=1&_limit=5)
+const res = await axios.get('https://jsonplaceholder.typicode.com/posts', {
+  params: { userId: 1, _limit: 5 }
+});
+console.log(res.data); // tableau de 5 posts de l'utilisateur 1</code></pre>
+
+      <h3>axios.post(url, data, config?)</h3>
+      <pre><code class="language-js">// POST — créer une ressource
+const nouvelArticle = {
+  title: 'Mon article',
+  body: 'Contenu de l\'article',
+  userId: 1
+};
+
+const response = await axios.post(
+  'https://jsonplaceholder.typicode.com/posts',
+  nouvelArticle
+);
+console.log(response.data);   // { id: 101, title: '...', ... }
+console.log(response.status); // 201 Created</code></pre>
+
+      <h3>axios.put(url, data, config?)</h3>
+      <pre><code class="language-js">// PUT — remplacer entièrement une ressource
+const articleMisAJour = {
+  id: 1,
+  title: 'Titre modifié',
+  body: 'Nouveau contenu complet',
+  userId: 1
+};
+
+const response = await axios.put(
+  'https://jsonplaceholder.typicode.com/posts/1',
+  articleMisAJour
+);
+console.log(response.data); // { id: 1, title: 'Titre modifié', ... }</code></pre>
+
+      <h3>axios.patch(url, data, config?)</h3>
+      <pre><code class="language-js">// PATCH — modifier partiellement une ressource
+const response = await axios.patch(
+  'https://jsonplaceholder.typicode.com/posts/1',
+  { title: 'Nouveau titre seulement' } // seul le titre est modifié
+);
+console.log(response.data);</code></pre>
+
+      <h3>axios.delete(url, config?)</h3>
+      <pre><code class="language-js">// DELETE — supprimer une ressource
+const response = await axios.delete(
+  'https://jsonplaceholder.typicode.com/posts/1'
+);
+console.log(response.status); // 200
+
+// Vérifier la suppression
+if (response.status === 200) {
+  console.log('Article supprimé avec succès');
+}</code></pre>
+
+      <div class="tip">
+        Bonne pratique : utilisez toujours <code>async/await</code> avec <code>try/catch</code> pour une meilleure
+        lisibilité et gestion d'erreurs cohérente.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="config" class="section reveal">
+      <h2>3. Configuration</h2>
+      <p>
+        Axios offre de nombreuses options de configuration, passées soit globalement, soit par requête,
+        soit via une <strong>instance personnalisée</strong> créée avec <code>axios.create()</code>.
+      </p>
+
+      <h3>Objet de configuration</h3>
+      <pre><code class="language-js">// Toutes les options courantes
+const config = {
+  baseURL: 'https://api.monservice.com',  // préfixe pour toutes les URLs
+  timeout: 5000,                           // annulation si > 5 secondes
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer mon-token-jwt'
+  },
+  params: {                                // paramètres de query string
+    page: 1,
+    limit: 20
+  },
+  responseType: 'json',                   // 'blob', 'stream', 'text'...
+  withCredentials: false                  // envoyer cookies cross-origin
+};
+
+const response = await axios.get('/users', config);</code></pre>
+
+      <h3>axios.create() — Instance personnalisée</h3>
+      <pre><code class="language-js">// Créer une instance préconfigurée (pattern recommandé)
+const apiClient = axios.create({
+  baseURL: 'https://jsonplaceholder.typicode.com',
+  timeout: 8000,
+  headers: {
+    'Content-Type': 'application/json',
+    'X-Custom-Header': 'ma-valeur'
+  }
+});
+
+// Utiliser l'instance comme axios normal
+const users = await apiClient.get('/users');
+const post = await apiClient.post('/posts', { title: 'Test', userId: 1 });
+
+// Avantage : chaque service peut avoir sa propre instance
+const authApi = axios.create({ baseURL: 'https://auth.monsite.com', timeout: 3000 });
+const dataApi = axios.create({ baseURL: 'https://data.monsite.com', timeout: 10000 });</code></pre>
+
+      <h3>Paramètres de query — params</h3>
+      <pre><code class="language-js">// Axios sérialise automatiquement l'objet params en query string
+// params: { page: 2, limit: 10 }  →  ?page=2&limit=10
+
+const response = await axios.get('https://dummyjson.com/products', {
+  params: {
+    limit: 10,
+    skip: 20,
+    select: 'title,price,category'
+  }
+});
+// URL finale : https://dummyjson.com/products?limit=10&skip=20&select=title,price,category</code></pre>
+
+      <div class="info">
+        Utilisez toujours <code>axios.create()</code> dans vos projets réels. Cela centralise la configuration
+        (baseURL, headers, timeout) et évite de répéter ces informations à chaque appel.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="reponse" class="section reveal">
+      <h2>4. Réponse et Erreurs</h2>
+      <p>
+        Axios retourne un objet <code>response</code> structuré. En cas d'erreur HTTP (4xx, 5xx) ou réseau,
+        la Promise est rejetée avec un objet <code>error</code> enrichi.
+      </p>
+
+      <h3>Structure de l'objet response</h3>
+      <pre><code class="language-js">const response = await axios.get('/posts/1');
+
+console.log(response.data);    // corps de la réponse (JSON parsé)
+console.log(response.status);  // 200, 201, 204...
+console.log(response.statusText); // "OK"
+console.log(response.headers); // en-têtes de la réponse
+console.log(response.config);  // config de la requête originale
+console.log(response.request); // objet XMLHttpRequest (navigateur)</code></pre>
+
+      <h3>Gestion d'erreurs — try/catch</h3>
+      <pre><code class="language-js">async function chargerPost(id) {
+  try {
+    const response = await axios.get(`/posts/${id}`);
+    return response.data;
+
+  } catch (error) {
+    if (error.response) {
+      // Erreur HTTP : le serveur a répondu avec un code d'erreur
+      console.error('Erreur HTTP :', error.response.status);
+      console.error('Message :', error.response.data);
+      // 404 → ressource introuvable
+      // 401 → non authentifié
+      // 403 → non autorisé
+      // 500 → erreur serveur
+
+    } else if (error.request) {
+      // Requête envoyée mais pas de réponse (timeout, réseau coupé)
+      console.error('Pas de réponse du serveur :', error.request);
+
+    } else {
+      // Erreur lors de la configuration de la requête
+      console.error('Erreur de configuration :', error.message);
+    }
+    throw error; // re-lancer pour que l'appelant puisse gérer
+  }
+}</code></pre>
+
+      <h3>axios.isAxiosError() — Typage de l'erreur</h3>
+      <pre><code class="language-js">try {
+  await axios.get('/utilisateur/999');
+} catch (error) {
+  if (axios.isAxiosError(error)) {
+    // On sait que c'est une erreur Axios
+    console.log('Status :', error.response?.status);
+    console.log('URL :', error.config?.url);
+
+    if (error.response?.status === 404) {
+      afficherMessage('Ressource introuvable');
+    } else if (error.response?.status >= 500) {
+      afficherMessage('Erreur serveur — réessayez plus tard');
+    }
+  }
+}</code></pre>
+
+      <div class="warn">
+        Contrairement à <code>fetch</code>, Axios rejette automatiquement la Promise pour les codes HTTP
+        4xx et 5xx. Avec <code>fetch</code>, il faut vérifier <code>response.ok</code> manuellement.
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="intercepteurs" class="section reveal">
+      <h2>5. Intercepteurs</h2>
+      <p>
+        Les intercepteurs permettent d'exécuter du code <strong>avant</strong> chaque requête ou
+        <strong>après</strong> chaque réponse. Parfaits pour l'authentification, le logging, ou la
+        gestion centralisée des erreurs.
+      </p>
+
+      <h3>Intercepteur de requête</h3>
+      <pre><code class="language-js">// Ajouter automatiquement le token JWT à chaque requête
+axios.interceptors.request.use(
+  (config) => {
+    // Exécuté AVANT l'envoi de la requête
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    console.log(`→ ${config.method?.toUpperCase()} ${config.url}`);
+    return config; // IMPORTANT : toujours retourner config
+  },
+  (error) => {
+    // Erreur lors de la configuration
+    return Promise.reject(error);
+  }
+);</code></pre>
+
+      <h3>Intercepteur de réponse</h3>
+      <pre><code class="language-js">// Gestion centralisée des erreurs d'authentification
+axios.interceptors.response.use(
+  (response) => {
+    // Exécuté pour toute réponse 2xx
+    console.log(`← ${response.status} ${response.config.url}`);
+    return response; // IMPORTANT : toujours retourner response
+  },
+  (error) => {
+    // Exécuté pour toute erreur HTTP
+    if (error.response?.status === 401) {
+      // Token expiré → rediriger vers la page de connexion
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
+    if (error.response?.status === 429) {
+      // Rate limiting → attendre et réessayer
+      console.warn('Trop de requêtes — réessayez dans quelques secondes');
+    }
+    return Promise.reject(error);
+  }
+);</code></pre>
+
+      <h3>Intercepteurs sur une instance</h3>
+      <pre><code class="language-js">const api = axios.create({ baseURL: 'https://api.example.com' });
+
+// Intercepteurs spécifiques à cette instance
+const requestInterceptor = api.interceptors.request.use(config => {
+  config.headers['X-Request-Time'] = Date.now().toString();
+  return config;
+});
+
+// Supprimer un intercepteur si nécessaire
+api.interceptors.request.eject(requestInterceptor);</code></pre>
+
+      <div class="info">
+        Les intercepteurs sont parfaits pour implémenter des patterns comme le
+        <strong>retry automatique</strong>, le <strong>refresh de token</strong> ou la
+        <strong>journalisation</strong> des requêtes sans modifier chaque appel individuellement.
+      </div>
+    </section>
+
+    <!-- S6 -->
+    <section id="annulation" class="section reveal">
+      <h2>6. Annulation de Requêtes</h2>
+      <p>
+        Annuler une requête en cours est essentiel pour les performances : éviter les race conditions
+        lors d'une recherche en temps réel, annuler les requêtes pendantes lors d'un changement de page,
+        ou respecter les timeouts définis par l'utilisateur.
+      </p>
+
+      <h3>AbortController avec Axios</h3>
+      <pre><code class="language-js">// AbortController — standard Web API, supporté par Axios
+const controller = new AbortController();
+
+// Passer le signal à la requête
+axios.get('https://jsonplaceholder.typicode.com/posts', {
+  signal: controller.signal
+}).then(response => {
+  console.log('Données reçues :', response.data.length, 'posts');
+}).catch(error => {
+  if (axios.isCancel(error) || error.name === 'CanceledError') {
+    console.log('Requête annulée');
+  } else {
+    console.error('Erreur :', error.message);
+  }
+});
+
+// Annuler après 2 secondes
+setTimeout(() => {
+  controller.abort();
+  console.log('Requête annulée manuellement');
+}, 2000);</code></pre>
+
+      <h3>Cas pratique — Recherche en temps réel</h3>
+      <pre><code class="language-js">let controllerRecherche = null;
+
+async function rechercherProduits(terme) {
+  // Annuler la requête précédente si elle existe encore
+  if (controllerRecherche) {
+    controllerRecherche.abort();
+  }
+  controllerRecherche = new AbortController();
+
+  try {
+    const response = await axios.get('https://dummyjson.com/products/search', {
+      params: { q: terme },
+      signal: controllerRecherche.signal
+    });
+    afficherResultats(response.data.products);
+  } catch (error) {
+    if (error.name !== 'CanceledError') {
+      console.error('Erreur de recherche :', error.message);
+    }
+  }
+}
+
+// Dans un input de recherche
+document.getElementById('recherche').addEventListener('input', (e) => {
+  rechercherProduits(e.target.value);
+});</code></pre>
+
+      <h3>Timeout avec annulation automatique</h3>
+      <pre><code class="language-js">// Annulation automatique après N millisecondes
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s
+
+try {
+  const response = await axios.get('https://api.exemple.com/data', {
+    signal: controller.signal
+  });
+  clearTimeout(timeoutId); // Annuler le timeout si succès
+  return response.data;
+} catch (error) {
+  if (error.name === 'CanceledError') {
+    console.error('La requête a expiré après 5 secondes');
+  }
+  throw error;
+}</code></pre>
+
+      <div class="tip">
+        Pensez toujours à annuler vos requêtes dans les composants React/Vue lors du démontage du composant
+        (<code>useEffect cleanup</code> / <code>onUnmounted</code>) pour éviter les fuites mémoire.
+      </div>
+
+      <!-- Navigation bas -->
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+        <a href="exercices.html" class="btn btn-lib">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 07 — API Platform &amp; REST | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 07 — API Platform &amp; REST</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 07</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#apiresource">ApiResource</a>
+    <a class="nav-link" href="#operations">Opérations</a>
+    <a class="nav-link" href="#serialization">Sérialisation</a>
+    <a class="nav-link" href="#filtres">Filtres</a>
+    <a class="nav-link" href="#pagination">Pagination</a>
+    <a class="nav-link" href="#state">State Processors</a>
+    <a class="nav-link" href="#openapi">OpenAPI / Swagger</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF07">🧠 QCM SF07</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>API Platform 3 — API REST en minutes</h2>
+      <div class="info-box">
+        API Platform 3 génère automatiquement une API REST complète (GET/POST/PUT/PATCH/DELETE) + documentation OpenAPI + client GraphQL à partir d'un seul attribut sur votre entité.
+      </div>
+      <pre><code class="language-bash">composer require api
+# Installe api-platform/core, serializer, doctrine…
+</code></pre>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:1.2rem 0;">
+        <div class="card reveal"><strong style="color:var(--api);">Auto-CRUD</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">GET/POST/PUT/PATCH/DELETE générés automatiquement</p></div>
+        <div class="card reveal"><strong style="color:var(--symfony);">OpenAPI</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">Swagger UI intégrée — /api/docs</p></div>
+        <div class="card reveal"><strong style="color:var(--twig);">Hydra/JSON-LD</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">Hypermedia par défaut, JSON:API en option</p></div>
+        <div class="card reveal"><strong style="color:var(--doctrine);">Extensible</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">StateProcessors, StateProviders, Voters</p></div>
+      </div>
+    </div>
+
+    <div class="section reveal" id="apiresource">
+      <h2>#[ApiResource] — déclaration</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Entity;
+
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Delete;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+#[ORM\Entity]
+#[ApiResource(
+    operations: [
+        new GetCollection(normalizationContext: ['groups' =&gt; ['article:list']]),
+        new Post(
+            normalizationContext:   ['groups' =&gt; ['article:read']],
+            denormalizationContext: ['groups' =&gt; ['article:write']],
+            security: "is_granted('ROLE_USER')",
+        ),
+        new Get(normalizationContext: ['groups' =&gt; ['article:read']]),
+        new Put(
+            denormalizationContext: ['groups' =&gt; ['article:write']],
+            security: "is_granted('edit', object)",
+        ),
+        new Patch(
+            denormalizationContext: ['groups' =&gt; ['article:write']],
+            security: "is_granted('edit', object)",
+        ),
+        new Delete(security: "is_granted('delete', object)"),
+    ],
+    paginationItemsPerPage: 20,
+)]
+class Article
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    #[Groups(['article:list', 'article:read'])]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 255)]
+    #[Groups(['article:list', 'article:read', 'article:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(min: 5, max: 255)]
+    private string $title = '';
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[Groups(['article:read', 'article:write'])]
+    private ?string $body = null;
+
+    #[ORM\Column(type: 'boolean')]
+    #[Groups(['article:read'])]
+    private bool $published = false;
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="operations">
+      <h2>Opérations personnalisées</h2>
+      <pre><code class="language-php">&lt;?php
+use ApiPlatform\Metadata\Post as ApiPost;
+
+// Opération custom : publier un article
+#[ApiPost(
+    uriTemplate:  '/articles/{id}/publish',
+    name:         'article_publish',
+    input:        false,
+    output:       Article::class,
+    processor:    PublishArticleProcessor::class,
+    security:     "is_granted('ROLE_EDITOR')",
+    description:  'Publier un article',
+)]
+class Article { /* … */ }
+</code></pre>
+
+      <h3>Routes générées (exemple)</h3>
+      <pre><code class="language-bash">GET    /api/articles          → liste paginée
+POST   /api/articles          → créer un article
+GET    /api/articles/{id}     → détail
+PUT    /api/articles/{id}     → remplacer
+PATCH  /api/articles/{id}     → modifier (partiel)
+DELETE /api/articles/{id}     → supprimer
+POST   /api/articles/{id}/publish  → opération custom
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="serialization">
+      <h2>Groupes de sérialisation</h2>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Annotation\SerializedName;
+
+class Article
+{
+    #[Groups(['article:list', 'article:read'])]
+    private ?int $id = null;
+
+    // SerializedName — renommer la clé JSON
+    #[Groups(['article:list', 'article:read', 'article:write'])]
+    #[SerializedName('headline')]
+    private string $title = '';
+
+    // Relation imbriquée — exposer seulement certains champs
+    #[Groups(['article:read'])]
+    private ?User $author = null;
+}
+
+class User
+{
+    #[Groups(['article:read', 'user:read'])]
+    private ?int $id = null;
+
+    #[Groups(['article:read', 'user:read'])]
+    private string $name = '';
+
+    // email non exposé dans le contexte article:read
+    #[Groups(['user:read'])]
+    private string $email = '';
+}
+</code></pre>
+
+      <h3>Propriétés calculées (ApiProperty)</h3>
+      <pre><code class="language-php">&lt;?php
+use ApiPlatform\Metadata\ApiProperty;
+
+class Article
+{
+    #[ApiProperty(readable: true, writable: false)]
+    #[Groups(['article:read'])]
+    public function getExcerpt(): string
+    {
+        return mb_substr($this-&gt;body ?? '', 0, 200) . '…';
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="filtres">
+      <h2>Filtres</h2>
+      <pre><code class="language-php">&lt;?php
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
+use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
+use ApiPlatform\Metadata\ApiFilter;
+
+#[ApiResource]
+#[ApiFilter(SearchFilter::class, properties: [
+    'title'           =&gt; 'partial',  // LIKE %title%
+    'author.email'    =&gt; 'exact',
+    'category.name'   =&gt; 'ipartial', // insensible à la casse
+])]
+#[ApiFilter(OrderFilter::class, properties: ['createdAt', 'title'])]
+#[ApiFilter(BooleanFilter::class, properties: ['published'])]
+#[ApiFilter(DateFilter::class, properties: ['createdAt'])]
+class Article { /* … */ }
+</code></pre>
+
+      <pre><code class="language-bash"># Exemples de requêtes avec filtres
+GET /api/articles?title=symfony
+GET /api/articles?published=true
+GET /api/articles?order[createdAt]=desc
+GET /api/articles?createdAt[after]=2026-01-01
+GET /api/articles?author.email=user@example.com
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="pagination">
+      <h2>Pagination</h2>
+      <pre><code class="language-php">&lt;?php
+#[ApiResource(
+    paginationEnabled:    true,
+    paginationItemsPerPage: 20,
+    paginationMaximumItemsPerPage: 100,
+    paginationClientItemsPerPage: true,  // le client peut choisir
+    paginationPartial:    false,         // vrai si partial pagination
+)]
+class Article { /* … */ }
+</code></pre>
+
+      <pre><code class="language-bash"># Réponse paginée (JSON-LD)
+GET /api/articles?page=2
+
+{
+  "@context": "/api/contexts/Article",
+  "@type": "hydra:Collection",
+  "hydra:member": [ /* …20 articles… */ ],
+  "hydra:totalItems": 157,
+  "hydra:view": {
+    "@id": "/api/articles?page=2",
+    "hydra:first": "/api/articles?page=1",
+    "hydra:last":  "/api/articles?page=8",
+    "hydra:next":  "/api/articles?page=3"
+  }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="state">
+      <h2>StateProcessor &amp; StateProvider</h2>
+
+      <h3>StateProcessor — modifier les données avant persistance</h3>
+      <pre><code class="language-php">&lt;?php
+namespace App\State;
+
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProcessorInterface;
+use App\Entity\Article;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+class ArticleProcessor implements ProcessorInterface
+{
+    public function __construct(
+        private readonly ProcessorInterface $innerProcessor,
+        private readonly SluggerInterface   $slugger,
+    ) {}
+
+    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
+    {
+        if ($data instanceof Article &amp;&amp; empty($data-&gt;getSlug())) {
+            $data-&gt;setSlug($this-&gt;slugger-&gt;slug($data-&gt;getTitle())-&gt;lower()-&gt;toString());
+        }
+
+        return $this-&gt;innerProcessor-&gt;process($data, $operation, $uriVariables, $context);
+    }
+}
+</code></pre>
+
+      <h3>StateProvider — source de données custom</h3>
+      <pre><code class="language-php">&lt;?php
+namespace App\State;
+
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProviderInterface;
+use App\Dto\ArticleStatsDto;
+
+class ArticleStatsProvider implements ProviderInterface
+{
+    public function __construct(private readonly ArticleRepository $repo) {}
+
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
+    {
+        return new ArticleStatsDto(
+            total:     $this-&gt;repo-&gt;count([]),
+            published: $this-&gt;repo-&gt;countPublished(),
+        );
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="openapi">
+      <h2>Documentation OpenAPI / Swagger</h2>
+      <pre><code class="language-php">&lt;?php
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\OpenApi\Model;
+
+#[ApiResource(
+    openapi: new Model\Operation(
+        summary:     'Créer un article',
+        description: 'Crée un nouvel article et retourne la ressource créée.',
+        tags:        ['Articles'],
+        requestBody: new Model\RequestBody(
+            description: 'Données de l\'article',
+            content: new \ArrayObject([
+                'application/json' =&gt; [
+                    'schema' =&gt; [
+                        'type'       =&gt; 'object',
+                        'properties' =&gt; [
+                            'title' =&gt; ['type' =&gt; 'string', 'example' =&gt; 'Mon article Symfony'],
+                            'body'  =&gt; ['type' =&gt; 'string'],
+                        ],
+                    ],
+                ],
+            ]),
+        ),
+    )
+)]
+class Article { /* … */ }
+</code></pre>
+
+      <div class="tip-box">
+        Swagger UI disponible sur <code>/api/docs</code> — interface interactive pour tester tous les endpoints. JSON à <code>/api/docs.json</code>, YAML à <code>/api/docs.yaml</code>.
+      </div>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(249,115,22,0.05);border:1px solid rgba(249,115,22,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF07</a>
+          <a href="../quiz/quiz.html?module=SF07" class="btn">🧠 QCM SF07</a>
+          <a href="../08-services-events-deploiement/cours.html" class="btn">Module 08 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

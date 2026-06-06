@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 05 — Validation, Pipes &amp; DTOs | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 05 — Validation &amp; DTOs</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 05</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#dto">DTOs</a>
+    <a class="nav-link" href="#class-validator">class-validator</a>
+    <a class="nav-link" href="#pipes">Pipes</a>
+    <a class="nav-link" href="#validation-pipe">ValidationPipe</a>
+    <a class="nav-link" href="#custom-pipes">Pipes personnalisés</a>
+    <a class="nav-link" href="#mapped-types">Mapped Types</a>
+    <a class="nav-link" href="#serialization">Sérialisation</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS05">🧠 QCM NS05</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Validation des données entrantes</h2>
+      <div style="background:linear-gradient(135deg,rgba(52,208,88,0.10),rgba(49,120,198,0.06));border:1px solid rgba(52,208,88,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:var(--passport);margin-bottom:0.5rem;">Valider les données à la frontière de l'application</p>
+        <p style="color:var(--muted);font-size:0.86rem;">Ne jamais faire confiance aux données venant du client. Les DTOs (Data Transfer Objects) + class-validator + ValidationPipe forment un mur de validation solide et déclaratif.</p>
+      </div>
+
+      <pre><code class="language-bash">npm install class-validator class-transformer</code></pre>
+    </div>
+
+    <!-- DTOs -->
+    <div class="section reveal" id="dto">
+      <h2>DTOs — Data Transfer Objects</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Un DTO est une classe qui décrit la forme des données attendues pour une opération spécifique.</p>
+
+      <pre><code class="language-typescript">// create-user.dto.ts
+import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsEnum } from 'class-validator';
+import { Transform } from 'class-transformer';
+
+export enum UserRole {
+  USER = 'user',
+  ADMIN = 'admin',
+}
+
+export class CreateUserDto {
+  @IsString({ message: 'Le nom doit être une chaîne' })
+  @MinLength(2, { message: 'Le nom doit faire au moins 2 caractères' })
+  @MaxLength(100)
+  @Transform(({ value }) => value?.trim())
+  name: string;
+
+  @IsEmail({}, { message: 'Email invalide' })
+  @Transform(({ value }) => value?.toLowerCase())
+  email: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Le mot de passe doit faire au moins 8 caractères' })
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
+    message: 'Le mot de passe doit contenir une majuscule, une minuscule et un chiffre',
+  })
+  password: string;
+
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
+}</code></pre>
+    </div>
+
+    <!-- CLASS-VALIDATOR -->
+    <div class="section reveal" id="class-validator">
+      <h2>class-validator — décorateurs de validation</h2>
+
+      <h3>Décorateurs courants</h3>
+      <pre><code class="language-typescript">// Chaînes
+@IsString()
+@IsNotEmpty()
+@MinLength(3)
+@MaxLength(255)
+@Matches(/^[a-zA-Z]+$/, { message: 'Lettres uniquement' })
+@IsUrl()
+@IsEmail()
+@IsUUID()
+
+// Nombres
+@IsNumber()
+@IsInt()
+@Min(0)
+@Max(100)
+@IsPositive()
+
+// Booléens
+@IsBoolean()
+
+// Dates
+@IsDate()
+@IsDateString()
+
+// Tableaux
+@IsArray()
+@ArrayMinSize(1)
+@ArrayMaxSize(10)
+@ArrayUnique()
+
+// Objets imbriqués
+@IsObject()
+@ValidateNested()
+@Type(() => AddressDto)
+address: AddressDto;
+
+// Conditions
+@IsOptional()           // OK si absent ou null/undefined
+@ValidateIf(o => o.type === 'premium')  // Seulement si condition vraie
+premiumFeature: string;</code></pre>
+
+      <h3>Validation d'objets imbriqués</h3>
+      <pre><code class="language-typescript">export class AddressDto {
+  @IsString() @IsNotEmpty() street: string;
+  @IsString() @IsNotEmpty() city: string;
+  @IsString() @Length(5, 5) zipCode: string;
+  @IsString() @IsNotEmpty() country: string;
+}
+
+export class CreateOrderDto {
+  @ValidateNested()
+  @Type(() => AddressDto)  // Requis pour la transformation
+  shippingAddress: AddressDto;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => OrderItemDto)
+  items: OrderItemDto[];
+}</code></pre>
+    </div>
+
+    <!-- PIPES -->
+    <div class="section reveal" id="pipes">
+      <h2>Pipes NestJS</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Un pipe transforme ou valide les données avant qu'elles n'atteignent le handler. NestJS inclut plusieurs pipes built-in.</p>
+
+      <h3>Pipes built-in</h3>
+      <pre><code class="language-typescript">// ParseIntPipe — convertit string en number
+@Get(':id')
+findOne(@Param('id', ParseIntPipe) id: number) { ... }
+
+// ParseUUIDPipe — valide et parse un UUID
+@Get(':id')
+findOne(@Param('id', ParseUUIDPipe) id: string) { ... }
+
+// ParseBoolPipe — convertit 'true'/'false' en boolean
+@Get()
+findAll(@Query('active', ParseBoolPipe) active: boolean) { ... }
+
+// ParseArrayPipe — parse un tableau JSON
+@Get()
+findByIds(@Query('ids', new ParseArrayPipe({ items: Number })) ids: number[]) { ... }
+
+// ParseEnumPipe — valide une valeur d'énumération
+@Get()
+findByRole(@Param('role', new ParseEnumPipe(UserRole)) role: UserRole) { ... }
+
+// DefaultValuePipe — valeur par défaut
+@Get()
+findAll(
+  @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+) { ... }</code></pre>
+
+      <h3>Scope des pipes</h3>
+      <pre><code class="language-typescript">// Niveau paramètre (le plus précis)
+@Param('id', ParseIntPipe)
+
+// Niveau méthode
+@UsePipes(new ValidationPipe())
+@Post()
+create(@Body() dto: CreateUserDto) { ... }
+
+// Niveau controller
+@Controller('users')
+@UsePipes(new ValidationPipe({ transform: true }))
+export class UsersController { ... }
+
+// Niveau global (recommandé)
+app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));</code></pre>
+    </div>
+
+    <!-- VALIDATION PIPE -->
+    <div class="section reveal" id="validation-pipe">
+      <h2>ValidationPipe — configuration complète</h2>
+
+      <pre><code class="language-typescript">app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,           // Supprime les propriétés non déclarées dans le DTO
+    forbidNonWhitelisted: true,// Erreur 400 si champ inconnu envoyé
+    transform: true,           // Transforme les types automatiquement (string '42' → number 42)
+    transformOptions: {
+      enableImplicitConversion: true, // Conversion implicite des types primitifs
+    },
+    disableErrorMessages: false,
+    validationError: {
+      target: false,           // N'inclut pas l'objet cible dans l'erreur
+      value: false,            // N'inclut pas la valeur dans l'erreur
+    },
+    exceptionFactory: (errors) => {
+      const messages = errors.map(err =>
+        Object.values(err.constraints || {}).join(', ')
+      );
+      return new BadRequestException({
+        statusCode: 400,
+        message: messages,
+        error: 'Validation failed',
+      });
+    },
+  }),
+);</code></pre>
+    </div>
+
+    <!-- CUSTOM PIPES -->
+    <div class="section reveal" id="custom-pipes">
+      <h2>Pipes personnalisés</h2>
+
+      <pre><code class="language-typescript">import { PipeTransform, Injectable, ArgumentMetadata, BadRequestException } from '@nestjs/common';
+
+@Injectable()
+export class PositiveIntPipe implements PipeTransform&lt;string, number&gt; {
+  transform(value: string, metadata: ArgumentMetadata): number {
+    const val = parseInt(value, 10);
+    if (isNaN(val) || val &lt; 1) {
+      throw new BadRequestException(`"${value}" n'est pas un entier positif`);
+    }
+    return val;
+  }
+}
+
+// Pipe de transformation
+@Injectable()
+export class TrimPipe implements PipeTransform {
+  transform(value: any) {
+    if (typeof value === 'string') return value.trim();
+    if (typeof value === 'object' && value !== null) {
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
+      );
+    }
+    return value;
+  }
+}
+
+// Usage
+@Get(':id')
+findOne(@Param('id', PositiveIntPipe) id: number) { ... }</code></pre>
+    </div>
+
+    <!-- MAPPED TYPES -->
+    <div class="section reveal" id="mapped-types">
+      <h2>Mapped Types</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;"><code>@nestjs/mapped-types</code> permet de créer des DTOs dérivés sans dupliquer le code.</p>
+
+      <pre><code class="language-typescript">import { PartialType, OmitType, PickType, IntersectionType } from '@nestjs/mapped-types';
+
+// PartialType — tous les champs optionnels
+export class UpdateUserDto extends PartialType(CreateUserDto) {}
+
+// OmitType — exclure des champs
+export class CreateUserWithoutPasswordDto extends OmitType(CreateUserDto, ['password'] as const) {}
+
+// PickType — ne garder que certains champs
+export class LoginDto extends PickType(CreateUserDto, ['email', 'password'] as const) {}
+
+// IntersectionType — combiner deux DTOs
+export class CreateUserWithAddressDto extends IntersectionType(
+  CreateUserDto,
+  AddressDto,
+) {}
+
+// Composition avancée
+export class UpdateProfileDto extends PartialType(
+  OmitType(CreateUserDto, ['password', 'email'] as const)
+) {}</code></pre>
+    </div>
+
+    <!-- SÉRIALISATION -->
+    <div class="section reveal" id="serialization">
+      <h2>Sérialisation avec class-transformer</h2>
+
+      <pre><code class="language-typescript">import { Exclude, Expose, Transform, Type } from 'class-transformer';
+import { UseInterceptors, ClassSerializerInterceptor } from '@nestjs/common';
+
+export class UserResponseDto {
+  @Expose()
+  id: number;
+
+  @Expose()
+  name: string;
+
+  @Expose()
+  email: string;
+
+  @Exclude()  // Ne jamais exposer le mot de passe !
+  password: string;
+
+  @Expose()
+  @Transform(({ value }) => value?.toUpperCase())
+  role: string;
+
+  @Expose()
+  @Type(() => PostSummaryDto)
+  posts: PostSummaryDto[];
+
+  constructor(partial: Partial&lt;UserResponseDto&gt;) {
+    Object.assign(this, partial);
+  }
+}
+
+// Dans le controller
+@Controller('users')
+@UseInterceptors(ClassSerializerInterceptor)
+export class UsersController {
+  @Get(':id')
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    const user = await this.usersService.findOne(id);
+    return new UserResponseDto(user);  // Applique les décorateurs
+  }
+}</code></pre>
+
+      <div class="tip-box">
+        <strong>Bonne pratique :</strong> Utilisez des DTOs de réponse séparés plutôt que de retourner directement les entités TypeORM. Cela protège vos données sensibles et découple votre API de la structure de la base de données.
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../06-auth-guards-jwt/cours.html" class="btn">Module 06 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

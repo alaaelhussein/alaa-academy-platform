@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-Projet N09 — API Articles avec JsonDB</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .endpoint-table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+    .endpoint-table th { background:rgba(104,160,99,0.12); color:var(--node); padding:0.6rem 0.8rem; text-align:left; font-weight:700; border-bottom:1px solid var(--border); }
+    .endpoint-table td { padding:0.55rem 0.8rem; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:top; }
+    .method { font-family:monospace; font-weight:700; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; }
+    .m-get    { background:rgba(63,185,80,0.15);  color:#3fb950; }
+    .m-post   { background:rgba(88,166,255,0.15); color:#58a6ff; }
+    .m-put    { background:rgba(210,153,34,0.15); color:#d29922; }
+    .m-delete { background:rgba(248,81,73,0.15);  color:#f85149; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">Mini-Projet N09 — API Articles + JsonDB</span>
+  <a class="back-link" href="../cours.html">← Cours N09</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Mini-Projet N09</div>
+    <a href="#apercu"    class="nav-link">Aperçu</a>
+    <a href="#jsondb"    class="nav-link">Classe JsonDB</a>
+    <a href="#server"    class="nav-link">server.js</a>
+    <a href="#endpoints" class="nav-link">Endpoints</a>
+    <a href="#curl"      class="nav-link">Exemples curl</a>
+    <a href="../../index.html" class="nav-link" style="margin-top:1rem;color:var(--muted)">← Accueil</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.4rem">🗄️ Mini-Projet — API Articles avec Persistance JSON</h1>
+      <p style="color:var(--muted);font-size:0.9rem">API REST avec persistance sur disque via la classe <code>JsonDB</code> — les données survivent aux redémarrages du serveur.</p>
+    </div>
+
+    <!-- APERÇU -->
+    <section id="apercu" class="section">
+      <h2 class="section-title">Aperçu</h2>
+      <div class="card" style="padding:1.2rem">
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          Ce mini-projet démontre la persistance des données sans base de données externe.
+          La classe <code>JsonDB</code> lit et écrit dans <code>db.json</code> à chaque opération CRUD.
+          Au démarrage, si la base est vide, 3 articles de seed sont insérés automatiquement.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.8rem;margin-top:1rem">
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">JSON</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Persistance fichier</div>
+          </div>
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">3009</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Port</div>
+          </div>
+          <div style="background:rgba(104,160,99,0.08);border:1px solid rgba(104,160,99,0.2);border-radius:8px;padding:0.8rem;text-align:center">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--node)">0</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Dépendances externes</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JSONDB -->
+    <section id="jsondb" class="section">
+      <h2 class="section-title">Classe JsonDB — Explication</h2>
+      <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">
+          La classe <code>JsonDB</code> encapsule toutes les opérations fichier.
+          Elle est instanciée une seule fois au démarrage et partagée par toutes les routes.
+        </p>
+        <ul style="color:var(--muted);font-size:0.85rem;line-height:2;margin:0.8rem 0 0 1.2rem">
+          <li><code style="color:var(--node)">constructor(filename)</code> — charge le fichier en mémoire dans <code>this.data</code></li>
+          <li><code style="color:var(--node)">_load()</code> — lit + parse le JSON, retourne <code>{"{ articles: [] }"}</code> en cas d'erreur</li>
+          <li><code style="color:var(--node)">_save()</code> — sérialise <code>this.data</code> et l'écrit sur le disque</li>
+          <li><code style="color:var(--node)">findAll()</code> — retourne le tableau <code>articles</code></li>
+          <li><code style="color:var(--node)">findById(id)</code> — cherche avec <code>.find()</code> et <code>parseInt(id)</code></li>
+          <li><code style="color:var(--node)">insert(article)</code> — auto-increment ID + <code>createdAt</code> + push + save</li>
+          <li><code style="color:var(--node)">update(id, data)</code> — merge spread + save</li>
+          <li><code style="color:var(--node)">delete(id)</code> — filter + save, retourne bool</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <pre><code>class JsonDB {
+  constructor(filename) {
+    this.filepath = path.join(__dirname, filename);
+    this.data = this._load();
+  }
+  _load() {
+    try { return JSON.parse(fs.readFileSync(this.filepath, 'utf-8')); }
+    catch { return { articles: [] }; }
+  }
+  _save() { fs.writeFileSync(this.filepath, JSON.stringify(this.data, null, 2)); }
+  findAll()   { return this.data.articles; }
+  findById(id){ return this.data.articles.find(a => a.id === parseInt(id)); }
+  insert(article) {
+    const ids = this.data.articles.map(a => a.id);
+    article.id = ids.length ? Math.max(...ids) + 1 : 1;
+    article.createdAt = new Date().toISOString();
+    this.data.articles.push(article);
+    this._save();
+    return article;
+  }
+  // update() et delete() similaires...
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- SERVER -->
+    <section id="server" class="section">
+      <h2 class="section-title">server.js — Routes Express</h2>
+      <div class="code-block">
+        <pre><code>const db = new JsonDB('db.json');
+
+// Seed automatique si vide
+if (db.findAll().length === 0) {
+  ['Node.js et les streams', 'Express middleware', 'JWT auth'].forEach((titre, i) => {
+    db.insert({ titre, auteur: 'Formateur', contenu: 'Contenu ' + (i+1), tags: ['nodejs'] });
+  });
+}
+
+app.get('/articles',     (req, res) => res.json({ success: true, data: db.findAll() }));
+app.get('/articles/:id', (req, res) => {
+  const a = db.findById(req.params.id);
+  if (!a) return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.json({ success: true, data: a });
+});
+app.post('/articles', (req, res) => {
+  const { titre, auteur } = req.body;
+  if (!titre || !auteur) return res.status(400).json({ success: false, error: 'titre et auteur requis' });
+  res.status(201).json({ success: true, data: db.insert(req.body) });
+});
+app.put('/articles/:id', (req, res) => {
+  const a = db.update(req.params.id, req.body);
+  if (!a) return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.json({ success: true, data: a });
+});
+app.delete('/articles/:id', (req, res) => {
+  if (!db.delete(req.params.id)) return res.status(404).json({ success: false, error: 'Article introuvable' });
+  res.status(204).send();
+});</code></pre>
+      </div>
+    </section>
+
+    <!-- ENDPOINTS -->
+    <section id="endpoints" class="section">
+      <h2 class="section-title">Endpoints</h2>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="endpoint-table">
+          <thead>
+            <tr>
+              <th>Méthode</th>
+              <th>URL</th>
+              <th>Body</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/articles</code></td><td>—</td><td>Lister tous les articles (depuis db.json)</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td><code>/articles/:id</code></td><td>—</td><td>Récupérer un article par ID</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td><code>/articles</code></td><td><code>{ titre, auteur, contenu }</code></td><td>Créer (persiste immédiatement)</td></tr>
+            <tr><td><span class="method m-put">PUT</span></td><td><code>/articles/:id</code></td><td><code>{ ... }</code></td><td>Mise à jour complète</td></tr>
+            <tr><td><span class="method m-delete">DELETE</span></td><td><code>/articles/:id</code></td><td>—</td><td>Supprimer (204 No Content)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CURL -->
+    <section id="curl" class="section">
+      <h2 class="section-title">Exemples curl</h2>
+      <div class="code-block">
+        <pre><code># Démarrer
+npm install && node server.js
+
+# Lister les articles (seed automatique)
+curl http://localhost:3009/articles
+
+# Créer un article
+curl -X POST http://localhost:3009/articles \
+  -H "Content-Type: application/json" \
+  -d '{"titre":"Mon article","auteur":"Alice","contenu":"Contenu ici"}'
+
+# Modifier
+curl -X PUT http://localhost:3009/articles/1 \
+  -H "Content-Type: application/json" \
+  -d '{"titre":"Titre modifié","auteur":"Alice","contenu":"Nouveau contenu"}'
+
+# Supprimer
+curl -X DELETE http://localhost:3009/articles/2
+# → 204 No Content (fichier db.json mis à jour)</code></pre>
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../cours.html" class="btn btn-ghost">← Cours N09</a>
+      <a href="../exercices.html" class="btn btn-node">Exercices N09 →</a>
+    </div>
+  </main>
+</div>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

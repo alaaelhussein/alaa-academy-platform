@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Exercices S04 — CSRF & IDOR | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S04 — Exercices CSRF & IDOR</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Exercices S04</div>
+    <a href="#ex1" class="nav-link">E01 — CSRF définition</a>
+    <a href="#ex2" class="nav-link">E02 — Vecteur CSRF</a>
+    <a href="#ex3" class="nav-link">E03 — Token CSRF</a>
+    <a href="#ex4" class="nav-link">E04 — SameSite=Strict</a>
+    <a href="#ex5" class="nav-link">E05 — IDOR type</a>
+    <a href="#ex6" class="nav-link">E06 — IDOR fixe</a>
+    <a href="#ex7" class="nav-link">E07 — OWASP A01</a>
+    <a href="#ex8" class="nav-link">E08 — UUID vs ID</a>
+    <a href="#ex9" class="nav-link">E09 — IDOR vertical</a>
+    <a href="#ex10" class="nav-link">E10 — Défense IDOR</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">← Cours S04</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:1rem">EXERCICES S04 — CSRF & IDOR</div>
+    <h1 style="margin-bottom:1.5rem">10 exercices sur CSRF et IDOR</h1>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-num">E01</div>
+      <div class="exo-title">CSRF — Définition</div>
+      <p>Un utilisateur connecté à sa banque visite un site malveillant qui déclenche automatiquement un virement. Quel type d'attaque est-ce ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex1" value="0"> A. SQL Injection</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="1"> B. CSRF — Cross-Site Request Forgery</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="2"> C. XSS Stored</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="3"> D. IDOR</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex1',1,'CSRF : le site malveillant force le navigateur de la victime à envoyer une requête authentifiée à la banque. Les cookies de session sont inclus automatiquement par le navigateur.')">Valider</button>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-num">E02</div>
+      <div class="exo-title">Vecteur d'attaque CSRF minimal</div>
+      <p>Si une action (suppression de compte) est disponible en GET, quel code HTML sur evil.com suffit à déclencher l'attaque ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex2" value="0"> A. <code>&lt;script&gt;fetch('/delete-account')&lt;/script&gt;</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="1"> B. <code>&lt;img src="https://bank.com/delete-account" width="0"&gt;</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="2"> C. <code>&lt;input type="hidden" name="token" value="csrf"&gt;</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="3"> D. <code>&lt;iframe src="about:blank"&gt;&lt;/iframe&gt;</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex2',1,'Une balise &lt;img&gt; avec une URL déclenche automatiquement une requête GET incluant les cookies. C\'est pourquoi les mutations ne doivent JAMAIS être accessibles en GET.')">Valider</button>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-num">E03</div>
+      <div class="exo-title">Token CSRF — Fonctionnement</div>
+      <p>Pourquoi un token CSRF empêche-t-il l'attaque, alors qu'un attaquant peut voir le HTML de la page ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex3" value="0"> A. Le token est chiffré et illisible</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="1"> B. Same-Origin Policy empêche evil.com de lire le token depuis le domaine cible</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="2"> C. Le token expire après 5 secondes</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="3"> D. Le token est stocké uniquement en RAM</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex3',1,'La Same-Origin Policy empêche JavaScript sur evil.com de lire le contenu des pages bank.com. L\'attaquant ne peut pas obtenir le token CSRF et donc ne peut pas le soumettre dans sa requête forgée.')">Valider</button>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-num">E04</div>
+      <div class="exo-title">SameSite=Strict</div>
+      <p>Avec <code>Set-Cookie: session=abc; SameSite=Strict</code>, que se passe-t-il quand evil.com fait une requête vers bank.com ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex4" value="0"> A. Le cookie est envoyé normalement</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="1"> B. Le cookie n'est pas envoyé — l'utilisateur apparaît déconnecté</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="2"> C. Le cookie est envoyé mais chiffré</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="3"> D. La requête est bloquée par le navigateur</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex4',1,'SameSite=Strict interdit au navigateur d\'envoyer le cookie dans toute requête cross-site. La requête arrive au serveur sans cookie de session → l\'utilisateur semble non authentifié → CSRF échoue.')">Valider</button>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-num">E05</div>
+      <div class="exo-title">IDOR — Identification</div>
+      <p>Un utilisateur change l'URL de <code>/api/invoice/100</code> à <code>/api/invoice/101</code> et voit la facture d'un autre client. C'est :</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex5" value="0"> A. CSRF — Cross-Site Request Forgery</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="1"> B. IDOR — Insecure Direct Object Reference</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="2"> C. SQL Injection</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="3"> D. Clickjacking</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex5',1,'IDOR : l\'application expose une référence directe (ID 101) à une ressource sans vérifier que l\'utilisateur actuel possède cet objet. Le serveur doit vérifier owner_id === session.user_id.')">Valider</button>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-num">E06</div>
+      <div class="exo-title">Correction IDOR</div>
+      <p>Comment corriger cette requête vulnérable ?<br><code>SELECT * FROM orders WHERE id = ?</code> (paramètre depuis l'URL)</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex6" value="0"> A. Ajouter une validation de type (s'assurer que l'ID est un entier)</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="1"> B. Ajouter <code>AND user_id = ?</code> avec l'ID de session côté serveur</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="2"> C. Encoder l'ID en Base64 dans l'URL</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="3"> D. Utiliser POST au lieu de GET</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex6',1,'La correction est d\'ajouter AND user_id = req.session.userId dans la requête. L\'ID de session est fiable (côté serveur), contrairement à l\'ID passé dans l\'URL (côté client, modifiable).')">Valider</button>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-num">E07</div>
+      <div class="exo-title">OWASP A01 — Broken Access Control</div>
+      <p>CSRF et IDOR sont classifiés sous quelle catégorie OWASP 2021 ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex7" value="0"> A. A03 — Injection</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="1"> B. A01 — Broken Access Control</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="2"> C. A07 — Identification Failures</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="3"> D. A05 — Security Misconfiguration</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex7',1,'Broken Access Control (A01) est la N°1 du Top 10 2021. Il couvre : IDOR, escalade de privilège, CSRF, accès sans auth, manipulation de métadonnées. 94% des applications avaient une forme de BAC.')">Valider</button>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-num">E08</div>
+      <div class="exo-title">UUID vs ID séquentiel</div>
+      <p>Pourquoi utiliser des UUIDs dans les URLs est-il une amélioration de sécurité, mais pas une solution complète ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex8" value="0"> A. Les UUIDs sont trop longs pour être copiés</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="1"> B. Les UUIDs réduisent l'énumération mais ne remplacent pas la vérification d'autorisation</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="2"> C. Les UUIDs chiffrent automatiquement les données associées</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="3"> D. Les UUIDs expirent après 24h</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex8',1,'Les UUIDs ne sont pas devinables (sécurité par obscurité), mais si l\'attaquant obtient l\'UUID (via log, réseau, autre utilisateur), il peut toujours y accéder sans vérification ownership. La vérification reste indispensable.')">Valider</button>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-num">E09</div>
+      <div class="exo-title">IDOR Vertical</div>
+      <p>Un utilisateur normal accède à <code>/admin/delete-user?id=5</code> sans vérification de rôle. C'est quel type d'IDOR ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex9" value="0"> A. IDOR Horizontal — même niveau de privilège</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="1"> B. IDOR Vertical — escalade de privilège</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="2"> C. Ce n'est pas un IDOR</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="3"> D. IDOR Diagonal</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex9',1,'IDOR Vertical : l\'utilisateur accède à une fonctionnalité d\'un niveau supérieur (admin). IDOR Horizontal : accès aux données d\'un pair (même rôle, autre compte).')">Valider</button>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-num">E10</div>
+      <div class="exo-title">Défense IDOR — Règle fondamentale</div>
+      <p>Quelle est la règle d'or pour prévenir l'IDOR dans une API REST ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex10" value="0"> A. Toujours retourner HTTP 404 au lieu de 403 pour ne pas révéler l'existence</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="1"> B. Vérifier côté serveur que l'utilisateur authentifié est propriétaire de la ressource demandée</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="2"> C. Chiffrer les IDs dans l'URL avec un secret</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="3"> D. Utiliser uniquement des IDs aléatoires générés côté client</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex10',1,'La règle d\'or : resource.owner_id === session.user_id (ou vérification de rôle pour les admins). Cette vérification doit être systématique sur chaque endpoint manipulant des ressources. Retourner 403 ou 404 est une question de UX — les deux sont acceptables.')">Valider</button>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="cours.html" class="btn btn-sec">← Cours S04</a>
+      <a href="mini-projet/index.html" class="btn btn-primary">🔁 CSRF Token Simulator</a>
+      <a href="../quiz/quiz.html?module=S04" class="btn btn-blue">📝 QCM S04</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S04 — Exercices CSRF & IDOR</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js" defer></script>
+</body>
+</html>

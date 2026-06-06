@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 03 — Blade &amp; Vues | Formation Laravel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Module 03 — Blade &amp; Vues</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 03</span>
+    <a class="nav-link active" href="#basics">Basics Blade</a>
+    <a class="nav-link" href="#layouts">Layouts</a>
+    <a class="nav-link" href="#components">Components</a>
+    <a class="nav-link" href="#directives">Directives</a>
+    <a class="nav-link" href="#slots">Slots</a>
+    <a class="nav-link" href="#stacks">Stacks</a>
+    <a class="nav-link" href="#forms">Formulaires</a>
+    <a class="nav-link" href="#livewire">Livewire</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=LA03">🧠 QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="basics">
+      <h2>Basics Blade</h2>
+      <pre><code class="language-html">{{-- resources/views/articles/index.blade.php --}}
+
+{{-- Afficher une variable (échappée HTML) --}}
+{{ $article->title }}
+
+{{-- HTML non échappé (dangereux avec contenu utilisateur !) --}}
+{!! $article->body_html !!}
+
+{{-- Commentaires Blade (non rendus dans le HTML) --}}
+{{-- Ce commentaire n'apparaît pas dans la source --}}
+
+{{-- PHP inline --}}
+@php
+    $formattedDate = $article->created_at->format('d/m/Y');
+    $isAdmin = auth()->user()?->isAdmin();
+@endphp
+
+{{-- Escape les accolades pour JS --}}
+@{{ variable_javascript }}
+
+{{-- Raccourci for JSON --}}
+&lt;script&gt;var data = @json($articles);&lt;/script&gt;</code></pre>
+    </div>
+
+    <div class="section" id="layouts">
+      <h2>Layouts</h2>
+      <pre><code class="language-html">{{-- resources/views/layouts/app.blade.php --}}
+&lt;!DOCTYPE html&gt;
+&lt;html lang="fr"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;@yield('title', 'Mon Blog') — MonSite&lt;/title&gt;
+    &lt;link rel="stylesheet" href="/css/app.css"&gt;
+    @stack('styles')
+&lt;/head&gt;
+&lt;body&gt;
+    @include('partials.navbar')
+
+    &lt;main class="container mx-auto py-8"&gt;
+        @yield('content')
+    &lt;/main&gt;
+
+    @include('partials.footer')
+    &lt;script src="/js/app.js"&gt;&lt;/script&gt;
+    @stack('scripts')
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- resources/views/articles/show.blade.php --}}
+@extends('layouts.app')
+
+@section('title', $article->title)
+
+@section('content')
+    &lt;article&gt;
+        &lt;h1&gt;{{ $article->title }}&lt;/h1&gt;
+        &lt;p&gt;Par {{ $article->author->name }}&lt;/p&gt;
+        &lt;div&gt;{!! $article->body_html !!}&lt;/div&gt;
+    &lt;/article&gt;
+@endsection
+
+@push('scripts')
+    &lt;script&gt;// Script spécifique à cette page&lt;/script&gt;
+@endpush</code></pre>
+    </div>
+
+    <div class="section" id="components">
+      <h2>Components</h2>
+      <pre><code class="language-bash"># Composant de classe (avec logique PHP)
+php artisan make:component Alert
+
+# Composant anonyme (juste un fichier Blade)
+# → créer resources/views/components/alert.blade.php</code></pre>
+
+      <pre><code class="language-html">{{-- resources/views/components/alert.blade.php --}}
+@props(['type' => 'info', 'dismissible' => false])
+
+@php
+$classes = match($type) {
+    'success' => 'bg-green-100 border-green-500 text-green-700',
+    'error'   => 'bg-red-100 border-red-500 text-red-700',
+    'warning' => 'bg-yellow-100 border-yellow-500 text-yellow-700',
+    default   => 'bg-blue-100 border-blue-500 text-blue-700',
+};
+@endphp
+
+&lt;div {{ $attributes->merge(['class' => "border-l-4 p-4 {$classes}"]) }}&gt;
+    {{ $slot }}
+    @if($dismissible)
+        &lt;button onclick="this.parentElement.remove()"&gt;✕&lt;/button&gt;
+    @endif
+&lt;/div&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- Utilisation du composant --}}
+&lt;x-alert type="success"&gt;
+    Article créé avec succès !
+&lt;/x-alert&gt;
+
+&lt;x-alert type="error" :dismissible="true" class="mt-4"&gt;
+    Une erreur est survenue.
+&lt;/x-alert&gt;
+
+{{-- Passer des variables PHP --}}
+&lt;x-card :title="$article->title" :author="$article->author"&gt;
+    {{ $article->excerpt }}
+&lt;/x-card&gt;</code></pre>
+    </div>
+
+    <div class="section" id="directives">
+      <h2>Directives</h2>
+      <pre><code class="language-html">{{-- Conditionnelles --}}
+@if($article->isPublished())
+    &lt;span class="badge"&gt;Publié&lt;/span&gt;
+@elseif($article->isDraft())
+    &lt;span class="badge"&gt;Brouillon&lt;/span&gt;
+@else
+    &lt;span class="badge"&gt;Archivé&lt;/span&gt;
+@endif
+
+@unless($user->isAdmin())
+    &lt;p&gt;Accès restreint&lt;/p&gt;
+@endunless
+
+{{-- Boucles --}}
+@foreach($articles as $article)
+    &lt;div&gt;
+        {{ $loop->iteration }}. {{ $article->title }}
+        @if($loop->first) ← Premier @endif
+        @if($loop->last)  ← Dernier @endif
+    &lt;/div&gt;
+@endforeach
+
+@forelse($articles as $article)
+    &lt;li&gt;{{ $article->title }}&lt;/li&gt;
+@empty
+    &lt;li&gt;Aucun article&lt;/li&gt;
+@endforelse
+
+{{-- Auth --}}
+@auth
+    Bonjour, {{ auth()->user()->name }} !
+@endauth
+
+@guest
+    &lt;a href="/login"&gt;Se connecter&lt;/a&gt;
+@endguest
+
+{{-- Permissions (avec Gate/Policy) --}}
+@can('update', $article)
+    &lt;a href="/articles/{{ $article->id }}/edit"&gt;Modifier&lt;/a&gt;
+@endcan
+
+@cannot('delete', $article)
+    &lt;p&gt;Vous ne pouvez pas supprimer cet article.&lt;/p&gt;
+@endcannot
+
+{{-- Environnement --}}
+@env('local')
+    &lt;div class="debug-bar"&gt;ENV: local&lt;/div&gt;
+@endenv</code></pre>
+    </div>
+
+    <div class="section" id="slots">
+      <h2>Slots nommés</h2>
+      <pre><code class="language-html">{{-- resources/views/components/card.blade.php --}}
+@props(['title' => null, 'footer' => null])
+
+&lt;div class="card"&gt;
+    @if($title)
+    &lt;div class="card-header"&gt;
+        {{ $title }}
+    &lt;/div&gt;
+    @endif
+
+    &lt;div class="card-body"&gt;
+        {{ $slot }}
+    &lt;/div&gt;
+
+    @if(!$footer->isEmpty())
+    &lt;div class="card-footer"&gt;
+        {{ $footer }}
+    &lt;/div&gt;
+    @endif
+&lt;/div&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- Utilisation avec slots nommés --}}
+&lt;x-card&gt;
+    &lt;x-slot:title&gt;
+        &lt;h2&gt;Mon Article&lt;/h2&gt;
+    &lt;/x-slot:title&gt;
+
+    &lt;p&gt;Contenu principal de la carte.&lt;/p&gt;
+    &lt;p&gt;Peut contenir du HTML complexe.&lt;/p&gt;
+
+    &lt;x-slot:footer&gt;
+        &lt;a href="#"&gt;Lire la suite&lt;/a&gt;
+    &lt;/x-slot:footer&gt;
+&lt;/x-card&gt;</code></pre>
+    </div>
+
+    <div class="section" id="stacks">
+      <h2>Stacks</h2>
+      <pre><code class="language-html">{{-- Dans le layout : définir le point d'injection --}}
+&lt;head&gt;
+    @stack('styles')  {{-- les vues enfants pushent ici --}}
+&lt;/head&gt;
+&lt;body&gt;
+    @yield('content')
+    @stack('scripts') {{-- les vues enfants pushent ici --}}
+&lt;/body&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- Dans une vue enfant : pousser du contenu --}}
+@extends('layouts.app')
+
+@push('styles')
+    &lt;link rel="stylesheet" href="/css/chart.css"&gt;
+@endpush
+
+@section('content')
+    &lt;canvas id="myChart"&gt;&lt;/canvas&gt;
+@endsection
+
+@push('scripts')
+    &lt;script src="https://cdn.jsdelivr.net/npm/chart.js"&gt;&lt;/script&gt;
+    &lt;script&gt;
+        new Chart(document.getElementById('myChart'), { type: 'bar', data: @json($chartData) });
+    &lt;/script&gt;
+@endpush
+
+{{-- prepend : insérer au début du stack --}}
+@prepend('scripts')
+    &lt;script&gt;// Ce script sera avant les autres &lt;/script&gt;
+@endprepend</code></pre>
+    </div>
+
+    <div class="section" id="forms">
+      <h2>Formulaires &amp; Validation</h2>
+      <pre><code class="language-html">{{-- Formulaire de création --}}
+&lt;form action="{{ route('articles.store') }}" method="POST"&gt;
+    @csrf  {{-- Token CSRF obligatoire pour POST/PUT/DELETE --}}
+
+    &lt;div&gt;
+        &lt;label for="title"&gt;Titre&lt;/label&gt;
+        &lt;input
+            type="text"
+            id="title"
+            name="title"
+            value="{{ old('title') }}"
+            class="{{ $errors->has('title') ? 'is-invalid' : '' }}"
+        &gt;
+        @error('title')
+            &lt;span class="error"&gt;{{ $message }}&lt;/span&gt;
+        @enderror
+    &lt;/div&gt;
+
+    &lt;div&gt;
+        &lt;label for="body"&gt;Contenu&lt;/label&gt;
+        &lt;textarea name="body"&gt;{{ old('body') }}&lt;/textarea&gt;
+        @error('body')
+            &lt;span class="error"&gt;{{ $message }}&lt;/span&gt;
+        @enderror
+    &lt;/div&gt;
+
+    &lt;button type="submit"&gt;Créer&lt;/button&gt;
+&lt;/form&gt;
+
+{{-- Formulaire de modification (PUT) --}}
+&lt;form action="{{ route('articles.update', $article) }}" method="POST"&gt;
+    @csrf
+    @method('PUT')  {{-- Simule la méthode PUT --}}
+    {{-- champs... --}}
+&lt;/form&gt;
+
+{{-- Formulaire de suppression (DELETE) --}}
+&lt;form action="{{ route('articles.destroy', $article) }}" method="POST"&gt;
+    @csrf
+    @method('DELETE')
+    &lt;button type="submit" onclick="return confirm('Supprimer ?')"&gt;Supprimer&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+
+      <div class="tip">
+        <strong>old('field')</strong> re-remplit le formulaire après une erreur de validation. Sans ça, l'utilisateur perd tout ce qu'il a tapé.
+      </div>
+    </div>
+
+    <div class="section" id="livewire">
+      <h2>Intro Livewire</h2>
+      <pre><code class="language-bash">composer require livewire/livewire
+php artisan make:livewire SearchArticles</code></pre>
+
+      <pre><code class="language-php">// app/Livewire/SearchArticles.php
+namespace App\Livewire;
+
+use App\Models\Article;
+use Livewire\Component;
+
+class SearchArticles extends Component
+{
+    public string $search = '';
+
+    public function render()
+    {
+        return view('livewire.search-articles', [
+            'articles' => Article::where('title', 'like', "%{$this->search}%")->get(),
+        ]);
+    }
+}</code></pre>
+
+      <pre><code class="language-html">{{-- resources/views/livewire/search-articles.blade.php --}}
+&lt;div&gt;
+    &lt;input wire:model.live="search" placeholder="Rechercher..."&gt;
+
+    @foreach($articles as $article)
+        &lt;div&gt;{{ $article->title }}&lt;/div&gt;
+    @endforeach
+&lt;/div&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- Utilisation dans une vue Blade normale --}}
+&lt;livewire:search-articles /&gt;
+
+{{-- ou --}}
+@livewire('search-articles')</code></pre>
+
+      <div class="info">
+        <strong>wire:model.live</strong> met à jour le composant à chaque frappe (live). <strong>wire:model</strong> sans .live met à jour à la perte de focus. Livewire gère automatiquement les requêtes HTTP entre le client et le serveur.
+      </div>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../02-laravel-fondamentaux/cours.html" class="btn">← Module 02</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=LA03" class="btn btn-php">🧠 QCM</a>
+        <a href="../04-eloquent-orm/cours.html" class="btn">Module 04 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

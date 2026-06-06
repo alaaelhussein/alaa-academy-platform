@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D06 Mini-projet — Éditeur Docker Compose</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:1100px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}.back-link:hover{color:var(--docker);}
+
+    .editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    @media(max-width:800px){.editor-grid{grid-template-columns:1fr;}}
+
+    .panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+
+    /* Service builder */
+    .service-list{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1rem;}
+    .service-item{background:#0d1117;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:0.8rem;}
+    .service-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;}
+    .service-name{font-weight:700;font-size:0.9rem;color:var(--docker);}
+    .service-image{font-size:0.78rem;color:#8b949e;}
+    .service-badges{display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.4rem;}
+    .badge{font-size:0.68rem;padding:0.15rem 0.45rem;border-radius:8px;background:rgba(36,150,237,0.08);color:#8b949e;border:1px solid rgba(255,255,255,0.06);}
+    .remove-btn{background:none;border:none;color:#484f58;cursor:pointer;font-size:0.85rem;}
+    .remove-btn:hover{color:#f85149;}
+
+    /* Add form */
+    .add-form{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;}
+    @media(max-width:500px){.add-form{grid-template-columns:1fr;}}
+    .form-group label{font-size:0.72rem;color:#8b949e;display:block;margin-bottom:0.2rem;}
+    .form-group input,.form-group select{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.6rem;color:#e6edf3;font-size:0.81rem;box-sizing:border-box;}
+    .form-group input:focus,.form-group select:focus{outline:none;border-color:rgba(36,150,237,0.5);}
+    .form-group select option{background:#0d1117;}
+    .btn-add{grid-column:1 / -1;background:rgba(36,150,237,0.12);color:var(--docker);border:1px solid rgba(36,150,237,0.3);border-radius:8px;padding:0.45rem;font-weight:700;font-size:0.82rem;cursor:pointer;}
+
+    /* YAML output */
+    .yaml-output{background:#0d1117;border:1px solid rgba(36,150,237,0.12);border-radius:10px;padding:1rem;font-family:monospace;font-size:0.8rem;white-space:pre;overflow-x:auto;min-height:320px;line-height:1.7;}
+    .btn-row{display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap;}
+    .btn-dl{background:rgba(36,150,237,0.1);color:var(--docker);border:1px solid rgba(36,150,237,0.3);border-radius:8px;padding:0.4rem 0.9rem;font-size:0.78rem;font-weight:700;cursor:pointer;}
+    .btn-load{background:rgba(63,185,80,0.08);color:#3fb950;border:1px solid rgba(63,185,80,0.25);border-radius:8px;padding:0.4rem 0.9rem;font-size:0.78rem;cursor:pointer;}
+    .btn-clear{background:rgba(248,81,73,0.06);color:#f85149;border:1px solid rgba(248,81,73,0.2);border-radius:8px;padding:0.4rem 0.9rem;font-size:0.78rem;cursor:pointer;}
+
+    .compose-key{color:#79c0ff;}
+    .compose-str{color:#a5d6ff;}
+    .compose-num{color:#3fb950;}
+    .compose-comment{color:#484f58;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D06</a>
+  <h1>🎼 Éditeur Docker Compose</h1>
+  <p class="subtitle">Construisez votre stack Compose visuellement et générez le fichier docker-compose.yml.</p>
+
+  <div class="editor-grid">
+    <div class="panel">
+      <div class="panel-title">Services</div>
+      <div class="service-list" id="service-list"></div>
+
+      <div class="panel-title" style="margin-top:1rem;">Ajouter un service</div>
+      <div class="add-form">
+        <div class="form-group"><label>Nom du service</label><input type="text" id="s-name" placeholder="api"></div>
+        <div class="form-group"><label>Image (ou "build")</label>
+          <select id="s-image">
+            <option value="build: .">build: . (Dockerfile)</option>
+            <option value="nginx:alpine">nginx:alpine</option>
+            <option value="node:18-alpine">node:18-alpine</option>
+            <option value="postgres:15">postgres:15</option>
+            <option value="redis:7-alpine">redis:7-alpine</option>
+            <option value="python:3.11-slim">python:3.11-slim</option>
+            <option value="mysql:8">mysql:8</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Ports (hôte:conteneur)</label><input type="text" id="s-port" placeholder="3000:3000"></div>
+        <div class="form-group"><label>Variables d'env (KEY=VAL)</label><input type="text" id="s-env" placeholder="NODE_ENV=production"></div>
+        <div class="form-group"><label>Volume (host:container)</label><input type="text" id="s-vol" placeholder="./data:/app/data"></div>
+        <div class="form-group"><label>Restart</label>
+          <select id="s-restart">
+            <option value="">— Aucun —</option>
+            <option value="unless-stopped">unless-stopped</option>
+            <option value="always">always</option>
+            <option value="on-failure">on-failure</option>
+          </select>
+        </div>
+        <button class="btn-add" onclick="addService()">+ Ajouter le service</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">docker-compose.yml généré</div>
+      <div class="yaml-output" id="yaml-output"><span style="color:#484f58"># Votre docker-compose.yml apparaîtra ici</span></div>
+      <div class="btn-row">
+        <button class="btn-dl" onclick="downloadYaml()">⬇ Télécharger</button>
+        <button class="btn-load" onclick="loadExample()">📋 Exemple web+db</button>
+        <button class="btn-clear" onclick="clearAll()">✕ Effacer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let services=[];
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function addService(){
+  const name=document.getElementById('s-name').value.trim();
+  if(!name)return;
+  const svc={
+    name,
+    image:document.getElementById('s-image').value,
+    port:document.getElementById('s-port').value.trim(),
+    env:document.getElementById('s-env').value.trim(),
+    vol:document.getElementById('s-vol').value.trim(),
+    restart:document.getElementById('s-restart').value
+  };
+  services.push(svc);
+  document.getElementById('s-name').value='';
+  document.getElementById('s-port').value='';
+  document.getElementById('s-env').value='';
+  document.getElementById('s-vol').value='';
+  render();
+}
+
+function removeService(idx){services.splice(idx,1);render();}
+
+function generateYaml(){
+  if(!services.length)return'<span style="color:#484f58"># Ajoutez des services...</span>';
+  const lines=[];
+  lines.push(`<span class="compose-key">services:</span>`);
+  const volumes=new Set();
+  services.forEach(s=>{
+    lines.push(`  <span class="compose-key">${s.name}:</span>`);
+    if(s.image.startsWith('build')){
+      lines.push(`    <span class="compose-key">build:</span> <span class="compose-str">.</span>`);
+    } else {
+      lines.push(`    <span class="compose-key">image:</span> <span class="compose-str">${s.image}</span>`);
+    }
+    if(s.restart)lines.push(`    <span class="compose-key">restart:</span> <span class="compose-str">${s.restart}</span>`);
+    if(s.port)lines.push(`    <span class="compose-key">ports:</span>\n      - <span class="compose-str">"${s.port}"</span>`);
+    if(s.env)lines.push(`    <span class="compose-key">environment:</span>\n      - <span class="compose-str">${s.env}</span>`);
+    if(s.vol){
+      const volName=s.vol.split(':')[0];
+      const isNamed=!volName.startsWith('.')||!volName.startsWith('/');
+      if(isNamed)volumes.add(volName);
+      lines.push(`    <span class="compose-key">volumes:</span>\n      - <span class="compose-str">${s.vol}</span>`);
+    }
+    lines.push('');
+  });
+  if(volumes.size){
+    lines.push(`<span class="compose-key">volumes:</span>`);
+    volumes.forEach(v=>lines.push(`  <span class="compose-key">${v}:</span>`));
+  }
+  return lines.join('\n');
+}
+
+function render(){
+  // service list
+  const list=document.getElementById('service-list');
+  list.innerHTML=services.length?services.map((s,i)=>`
+    <div class="service-item">
+      <div class="service-header">
+        <div>
+          <span class="service-name">${esc(s.name)}</span>
+          <span class="service-image"> — ${esc(s.image)}</span>
+        </div>
+        <button class="remove-btn" onclick="removeService(${i})">✕</button>
+      </div>
+      <div class="service-badges">
+        ${s.port?`<span class="badge">🔌 ${esc(s.port)}</span>`:''}
+        ${s.env?`<span class="badge">🔧 ${esc(s.env)}</span>`:''}
+        ${s.vol?`<span class="badge">💾 ${esc(s.vol)}</span>`:''}
+        ${s.restart?`<span class="badge">🔄 ${esc(s.restart)}</span>`:''}
+      </div>
+    </div>
+  `).join(''):'<div style="color:#484f58;font-size:0.82rem;text-align:center;padding:1.5rem;">Aucun service — ajoutez-en un</div>';
+
+  document.getElementById('yaml-output').innerHTML=generateYaml();
+}
+
+function downloadYaml(){
+  if(!services.length)return;
+  const lines=['services:'];
+  const volumes=new Set();
+  services.forEach(s=>{
+    lines.push(`  ${s.name}:`);
+    if(s.image.startsWith('build')){lines.push('    build: .');}else{lines.push(`    image: ${s.image}`);}
+    if(s.restart)lines.push(`    restart: ${s.restart}`);
+    if(s.port)lines.push(`    ports:\n      - "${s.port}"`);
+    if(s.env)lines.push(`    environment:\n      - ${s.env}`);
+    if(s.vol){const vn=s.vol.split(':')[0];if(!vn.startsWith('.')||!vn.startsWith('/'))volumes.add(vn);lines.push(`    volumes:\n      - ${s.vol}`);}
+    lines.push('');
+  });
+  if(volumes.size){lines.push('volumes:');volumes.forEach(v=>lines.push(`  ${v}:`));}
+  const blob=new Blob([lines.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='docker-compose.yml';a.click();URL.revokeObjectURL(a.href);
+}
+
+function loadExample(){
+  services=[
+    {name:'web',image:'nginx:alpine',port:'80:80',env:'',vol:'./html:/usr/share/nginx/html:ro',restart:'unless-stopped'},
+    {name:'api',image:'build: .',port:'3000:3000',env:'NODE_ENV=production',vol:'',restart:'unless-stopped'},
+    {name:'db',image:'postgres:15',port:'',env:'POSTGRES_PASSWORD=secret',vol:'pgdata:/var/lib/postgresql/data',restart:'always'},
+    {name:'redis',image:'redis:7-alpine',port:'',env:'',vol:'',restart:'always'}
+  ];
+  render();
+}
+
+function clearAll(){services=[];render();}
+
+render();
+</script>
+</body>
+</html>

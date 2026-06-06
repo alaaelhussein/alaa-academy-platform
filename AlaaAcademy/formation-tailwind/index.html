@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Formation Tailwind CSS | AlaaAcademy</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .hero {
+      background: linear-gradient(135deg, rgba(6,182,212,0.08) 0%, rgba(8,145,178,0.04) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 2rem 3rem;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block; background: rgba(6,182,212,0.12); color: var(--css);
+      font-size: 0.73rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0.3rem 0.85rem; border-radius: 20px; border: 1px solid rgba(6,182,212,0.30);
+      margin-bottom: 1.1rem;
+    }
+    .hero h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 900; margin-bottom: 0.75rem; }
+    .hero h1 span { color: var(--css); }
+    .hero p { color: var(--muted); font-size: 1rem; max-width: 560px; margin: 0 auto 1.8rem; }
+    .hero-stats { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+    .hero-stat { text-align: center; }
+    .hero-stat strong { display: block; font-size: 1.4rem; font-weight: 800; color: var(--css); }
+    .hero-stat span { font-size: 0.75rem; color: var(--muted); }
+
+    .page { max-width: 1140px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .module-card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.4rem;
+      text-decoration: none; color: inherit;
+      display: flex; flex-direction: column; gap: 0.9rem;
+      transition: border-color 0.22s, transform 0.22s, box-shadow 0.22s;
+      position: relative; overflow: hidden;
+    }
+    .module-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--css), var(--css-2));
+      transform: scaleX(0); transition: transform 0.3s ease; transform-origin: left;
+    }
+    .module-card:hover { border-color: rgba(6,182,212,0.40); transform: translateY(-3px); box-shadow: 0 16px 44px rgba(0,0,0,0.40), var(--glow-c); }
+    .module-card:hover::before { transform: scaleX(1); }
+    .module-card.completed { border-color: rgba(63,185,80,0.38); }
+    .module-card.completed:hover { border-color: var(--green); box-shadow: 0 16px 44px rgba(0,0,0,0.40), 0 0 24px rgba(63,185,80,0.15); }
+    .module-card.locked { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
+    .module-card.premium-locked { opacity: 0.65; cursor: not-allowed; pointer-events: none; }
+
+    .card-top { display: flex; align-items: center; gap: 0.75rem; }
+    .card-icon { font-size: 1.4rem; }
+    .card-meta { flex: 1; }
+    .card-meta h3 { font-size: 0.97rem; font-weight: 700; }
+    .card-meta p { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+    .card-badges { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+
+    .card-progress { }
+    .progress-text { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.3rem; }
+
+    .card-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: auto; }
+
+    .final-card { background: linear-gradient(135deg, rgba(6,182,212,0.10), rgba(8,145,178,0.05)); border-color: rgba(6,182,212,0.30); }
+
+    .section-header { margin-bottom: 1.6rem; }
+    .section-header h2 { font-size: 1.18rem; font-weight: 700; }
+    .section-header p { color: var(--muted); font-size: 0.86rem; margin-top: 0.3rem; }
+
+    .locked-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(10,14,26,0.92); backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center;
+      padding: 1.5rem;
+    }
+    .locked-overlay.show { display: flex; }
+    .locked-box {
+      background: var(--glass); border: 1px solid rgba(6,182,212,0.28);
+      border-radius: var(--radius); padding: 2.5rem 2rem; text-align: center;
+      max-width: 440px; width: 100%;
+    }
+    .locked-box .lock-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .locked-box h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .locked-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.5rem; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation Tailwind CSS</div>
+    <div class="header-sub">Utility-First · Responsive · Dark Mode</div>
+  </div>
+  <a href="quiz/index.html" class="back-link">🎯 QCM</a>
+</header>
+
+<section class="hero">
+  <div class="hero-badge">Formation Tailwind CSS</div>
+  <h1>Maîtrisez <span>Tailwind CSS</span><br>de A à Z</h1>
+  <p>Le framework utility-first qui révolutionne le styling. 7 modules progressifs du débutant à la configuration avancée.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><strong>7</strong><span>Modules</span></div>
+    <div class="hero-stat"><strong>70+</strong><span>Questions QCM</span></div>
+    <div class="hero-stat"><strong>7</strong><span>Mini-projets</span></div>
+    <div class="hero-stat"><strong>1</strong><span>Projet final</span></div>
+  </div>
+</section>
+
+<main class="page">
+  <div class="section-header reveal">
+    <h2>Programme de la formation</h2>
+    <p>Progression séquentielle — obtenez 80% au QCM de chaque module pour débloquer le suivant.</p>
+  </div>
+  <div class="modules-grid" id="modulesGrid"></div>
+</main>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation Tailwind CSS · <a href="../index.html">Toutes les formations</a></p>
+</footer>
+
+<script>
+  const API       = 'https://api.alaaelhussein.fr';
+  const COURSE    = 'formation-tailwind';
+  const QUIZ_PFX  = 'tailwind-quiz-';
+
+  const MODULES = [
+    { id: 'T01', dir: '01-utility-first', icon: '⚡', title: 'Utility-First & Bases',    sub: 'Philosophie, installation, classes de base', free: true,  tags: ['Débutant'] },
+    { id: 'T02', dir: '02-espacement',    icon: '📐', title: 'Espacement & Tailles',     sub: 'Padding, margin, width, height, échelle Tailwind', free: true,  tags: ['Débutant'] },
+    { id: 'T03', dir: '03-flexbox-grid',  icon: '🔲', title: 'Flexbox & Grid',           sub: 'Flexbox utilities, CSS Grid Tailwind', free: true,  tags: ['Intermédiaire'] },
+    { id: 'T04', dir: '04-typo-couleurs', icon: '🎨', title: 'Typographie & Couleurs',   sub: 'Font, text, palette de couleurs Tailwind', free: false, tags: ['Intermédiaire'] },
+    { id: 'T05', dir: '05-etats-variantes', icon: '🔀', title: 'États & Variantes',      sub: 'hover, focus, responsive, group, peer', free: false, tags: ['Avancé'] },
+    { id: 'T06', dir: '06-dark-mode',     icon: '🌙', title: 'Dark Mode & Animations',   sub: 'dark:, transitions, animations Tailwind', free: false, tags: ['Avancé'] },
+    { id: 'T07', dir: '07-config',        icon: '⚙️', title: 'Configuration Avancée',   sub: 'tailwind.config.js, plugins, thèmes custom', free: false, tags: ['Expert'] },
+  ];
+
+  // Vérifie le statut premium via l'API (cookie httpOnly — jamais localStorage)
+  async function fetchPremiumStatus() {
+    try {
+      const res = await fetch(API + '/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data.user?.is_premium === true || data.user?.role === 'ADMIN';
+    } catch { return false; }
+  }
+
+  function lireResultat(moduleId) {
+    try {
+      const raw = localStorage.getItem(QUIZ_PFX + moduleId);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  async function renderModules() {
+    const grid = document.getElementById('modulesGrid');
+    grid.innerHTML = '';
+    const premium = await fetchPremiumStatus();
+
+    MODULES.forEach((mod, idx) => {
+      const result = lireResultat(mod.id);
+      const passed = result && result.passe === true;
+      const score  = result ? result.score : null;
+      const total  = result ? (result.total || 10) : 10;
+      const pct    = score !== null ? Math.round((score / total) * 100) : null;
+
+      // Seul verrou : premium (modules 4+)
+      const isPremLocked = !mod.free && !premium;
+
+      const card = document.createElement('a');
+      card.href = isPremLocked ? '../premium.html' : `./${mod.dir}/cours.html`;
+      card.className = ['module-card reveal',
+        passed ? 'completed' : '',
+        isPremLocked ? 'premium-locked' : ''
+      ].filter(Boolean).join(' ');
+      card.style.animationDelay = `${idx * 0.07}s`;
+
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="card-icon">${mod.icon}</span>
+          <div class="card-meta">
+            <h3>${mod.title}</h3>
+            <p>${mod.sub}</p>
+          </div>
+          <span class="module-num">${mod.id}</span>
+        </div>
+        <div class="card-badges">
+          ${mod.tags.map(t => `<span class="badge badge-css">${t}</span>`).join('')}
+          ${mod.free ? '<span class="badge badge-tip">Gratuit</span>' : '<span class="badge" style="background:rgba(251,191,36,0.1);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)">Premium</span>'}
+          ${passed ? '<span class="badge badge-tip">✓ Réussi</span>' : ''}
+          ${isPremLocked ? '<span class="badge" style="background:rgba(251,191,36,0.1);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)">⭐ Premium</span>' : ''}
+        </div>
+        ${pct !== null ? `
+        <div class="card-progress">
+          <div class="progress-text"><span>Score QCM</span><span style="color:${pct >= 80 ? 'var(--green)' : 'var(--red)'};font-weight:700">${pct}%</span></div>
+          <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:${pct}%"></div></div>
+        </div>` : ''}
+        <div class="card-actions">
+          ${!isPremLocked ? `<span class="btn btn-css">${passed ? 'Revoir' : 'Commencer'} →</span>` : ''}
+          ${!isPremLocked ? `<a href="quiz/quiz.html?module=${mod.id}" class="btn" onclick="event.stopPropagation()">${passed ? 'Repasser QCM' : 'QCM'}</a>` : ''}
+          ${isPremLocked ? `<a href="../premium.html" class="btn btn-primary" onclick="event.stopPropagation()">⭐ Passer Premium</a>` : ''}
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    const finalResult = lireResultat('TFINAL');
+    const finalPassed = finalResult && finalResult.passe === true;
+    const allDone = MODULES.every(m => { const r = lireResultat(m.id); return r && r.passe === true; });
+
+    const finalCard = document.createElement('a');
+    finalCard.href = allDone ? 'quiz/quiz.html?module=TFINAL' : '#';
+    finalCard.className = ['module-card final-card reveal', finalPassed ? 'completed' : '', !allDone ? 'locked' : ''].filter(Boolean).join(' ');
+    finalCard.innerHTML = `
+      <div class="card-top">
+        <span class="card-icon">🏆</span>
+        <div class="card-meta">
+          <h3>Quiz Final Tailwind</h3>
+          <p>Synthèse de tous les modules — 10 questions</p>
+        </div>
+        <span class="module-num">TFINAL</span>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-css">Expert</span>
+        ${finalPassed ? '<span class="badge badge-tip">✓ Réussi</span>' : ''}
+        ${!allDone ? '<span class="badge badge-warn">🔒 Complétez tous les modules</span>' : ''}
+      </div>
+      <div class="card-actions">
+        ${allDone ? `<span class="btn btn-css">${finalPassed ? 'Repasser' : 'Commencer'} →</span>` : '<span class="btn" style="opacity:.4">🔒 Verrouillé</span>'}
+        ${finalPassed ? '<a href="projet-final/index.html" class="btn btn-green">🏆 Projet Final</a>' : ''}
+      </div>`;
+    grid.appendChild(finalCard);
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+    }, { threshold: 0.05 });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+  }
+
+  (async () => {
+    try {
+      const res = await fetch(`${API}/api/courses/hidden`);
+      if (res.ok) {
+        const data = await res.json();
+        const hidden = data.hiddenCourses || data.hidden || [];
+        if (hidden.includes(COURSE)) {
+          document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-size:1.1rem;color:#8b949e">Cette formation est temporairement indisponible.</div>';
+          return;
+        }
+      }
+    } catch {}
+    await renderModules();
+  })();
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

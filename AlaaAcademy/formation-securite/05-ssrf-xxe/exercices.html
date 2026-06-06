@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Exercices S05 — SSRF & XXE | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S05 — Exercices SSRF & XXE</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Exercices S05</div>
+    <a href="#ex1" class="nav-link">E01 — SSRF cible AWS</a>
+    <a href="#ex2" class="nav-link">E02 — SSRF OWASP</a>
+    <a href="#ex3" class="nav-link">E03 — SSRF contournement</a>
+    <a href="#ex4" class="nav-link">E04 — XXE entité</a>
+    <a href="#ex5" class="nav-link">E05 — XXE lecture</a>
+    <a href="#ex6" class="nav-link">E06 — XXE prévention</a>
+    <a href="#ex7" class="nav-link">E07 — SSRF allowlist</a>
+    <a href="#ex8" class="nav-link">E08 — Billion Laughs</a>
+    <a href="#ex9" class="nav-link">E09 — IMDSv2</a>
+    <a href="#ex10" class="nav-link">E10 — Blind SSRF</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">← Cours S05</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:1rem">EXERCICES S05 — SSRF & XXE</div>
+    <h1 style="margin-bottom:1.5rem">10 exercices sur SSRF et XXE</h1>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-num">E01</div>
+      <div class="exo-title">SSRF — Cible AWS</div>
+      <p>Lors d'une SSRF sur un serveur hébergé sur AWS, quelle URL permet d'obtenir les credentials IAM ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex1" value="0"> A. <code>http://localhost/admin/credentials</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="1"> B. <code>http://169.254.169.254/latest/meta-data/iam/security-credentials/</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="2"> C. <code>https://aws.amazon.com/credentials</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="3"> D. <code>file:///etc/aws/credentials</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex1',1,'169.254.169.254 est l\'IP de l\'IMDS (Instance Metadata Service) AWS, accessible uniquement depuis l\'instance. Elle retourne les credentials IAM temporaires du rôle attaché à l\'instance.')">Valider</button>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-num">E02</div>
+      <div class="exo-title">SSRF — Catégorie OWASP</div>
+      <p>SSRF est une nouvelle catégorie dans l'OWASP Top 10 2021. Quel rang lui a-t-il été attribué ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex2" value="0"> A. A01</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="1"> B. A05</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="2"> C. A10</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="3"> D. A07</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex2',2,'SSRF est A10 dans l\'OWASP 2021 — une toute nouvelle catégorie (n\'existait pas en 2017). Sa fréquence dans les applications cloud modernes et ses impacts critiques (accès aux métadonnées cloud) ont justifié son inclusion.')">Valider</button>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-num">E03</div>
+      <div class="exo-title">Contournement de filtre SSRF</div>
+      <p>Un filtre bloque la string "169.254.169.254". Quel format représente la même IP ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex3" value="0"> A. <code>http://127.0.0.1/</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="1"> B. <code>http://2852039166/</code> (représentation décimale)</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="2"> C. <code>http://192.168.1.1/</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="3"> D. <code>http://10.0.0.1/</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex3',1,'169.254.169.254 en décimal = (169×16777216) + (254×65536) + (169×256) + 254 = 2852039166. Les navigateurs et parseurs HTTP acceptent les IPs sous forme entière, contournant les filtres basés sur le format dotted-decimal.')">Valider</button>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-num">E04</div>
+      <div class="exo-title">XXE — Mécanisme</div>
+      <p>Que fait cette déclaration XML : <code>&lt;!ENTITY xxe SYSTEM "file:///etc/passwd"&gt;</code> ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex4" value="0"> A. Crée une entité qui vaut littéralement "file:///etc/passwd"</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="1"> B. Crée une entité dont la valeur sera le contenu du fichier /etc/passwd</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="2"> C. Exécute la commande cat /etc/passwd</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="3"> D. Crée un lien symbolique vers /etc/passwd</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex4',1,'SYSTEM "file:///etc/passwd" est une entité externe — le parseur XML charge le contenu du fichier et le substitue partout où &amp;xxe; est utilisé dans le document XML.')">Valider</button>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-num">E05</div>
+      <div class="exo-title">XXE — Vecteur d'attaque</div>
+      <p>Une application accepte des fichiers SVG uploadés par les utilisateurs. Pourquoi cela peut-il être vulnérable à XXE ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex5" value="0"> A. Les fichiers SVG peuvent contenir du JavaScript malveillant uniquement</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="1"> B. SVG est du XML — si le serveur parse le SVG avec entités externes activées, XXE est possible</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="2"> C. Les fichiers SVG ne sont jamais parsés côté serveur</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="3"> D. XXE nécessite un fichier .xml, pas .svg</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex5',1,'SVG, DOCX, XLSX, RSS/Atom, SAML, OpenDocument — tous sont du XML. Si le serveur parse ces fichiers avec un parseur XML non configuré, XXE s\'applique même sans endpoint XML explicite.')">Valider</button>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-num">E06</div>
+      <div class="exo-title">Prévention XXE</div>
+      <p>Quelle est la méthode principale pour prévenir XXE dans un parseur XML ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex6" value="0"> A. Valider la taille maximale du fichier XML</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="1"> B. Désactiver le traitement des entités externes dans la configuration du parseur</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="2"> C. Chiffrer tous les fichiers XML avec AES</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="3"> D. N'accepter que les fichiers XML signés numériquement</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex6',1,'Désactiver les entités externes (noent: false, nonet: true) dans la configuration du parseur est la solution définitive. Sans cette désactivation, la validation de taille ou de signature n\'empêche pas XXE.')">Valider</button>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-num">E07</div>
+      <div class="exo-title">SSRF — Allowlist vs Blocklist</div>
+      <p>Pourquoi une blocklist (liste noire d'IPs) est-elle insuffisante pour prévenir SSRF ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex7" value="0"> A. Les blocklists ne fonctionnent que pour les IPs IPv4</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="1"> B. Les attaquants peuvent contourner via d'autres représentations d'IP, redirections DNS, etc.</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="2"> C. Les blocklists ralentissent trop les performances</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="3"> D. Les blocklists sont illégales dans l'UE</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex7',1,'Une blocklist peut être contournée via : décimal/octal/hex de l\'IP, IPv6, redirections DNS, serveurs rebind DNS. Une allowlist (domaines autorisés seulement) est beaucoup plus robuste.')">Valider</button>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-num">E08</div>
+      <div class="exo-title">Billion Laughs</div>
+      <p>L'attaque "Billion Laughs" via XXE cause quel type d'impact ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex8" value="0"> A. Lecture de fichiers système</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="1"> B. Déni de service (DoS) par épuisement mémoire</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="2"> C. Injection SQL via XML</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="3"> D. Escalade de privilège</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex8',1,'Billion Laughs crée des entités XML imbriquées exponentiellement : &a; → &b;×10 → &c;×100... Le parseur essaie de tout développer → explosion mémoire → crash du serveur (DoS).')">Valider</button>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-num">E09</div>
+      <div class="exo-title">AWS IMDSv2</div>
+      <p>AWS IMDSv2 réduit le risque SSRF. Comment ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex9" value="0"> A. Il désactive complètement l'endpoint de métadonnées</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="1"> B. Il exige un token PUT préalable, impossible à obtenir via SSRF simple (sauf en 2 étapes)</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="2"> C. Il chiffre les métadonnées avec la clé SSH de l'instance</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="3"> D. Il bloque automatiquement les requêtes provenant de l'application</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex9',1,'IMDSv2 nécessite un token de session (obtenu via PUT avec TTL). Une SSRF basique (1 requête) ne peut pas obtenir ce token. Cela complique mais ne rend pas impossible une SSRF en 2 étapes.')">Valider</button>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-num">E10</div>
+      <div class="exo-title">Blind SSRF</div>
+      <p>Comment détecter une SSRF quand l'application ne retourne pas le contenu des requêtes ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex10" value="0"> A. Impossible à détecter sans voir la réponse</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="1"> B. Via un délai de réponse (time-based) ou en observant des requêtes DNS/HTTP out-of-band</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="2"> C. En comparant les codes de statut HTTP 200 vs 404</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="3"> D. En injectant une SQLi dans l'URL cible</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex10',1,'Blind SSRF : pointer vers un domaine Burp Collaborator ou interactsh.com. Si le serveur est vulnérable, il fera une requête DNS/HTTP vers ce domaine — observable dans les logs du serveur collaborateur.')">Valider</button>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="cours.html" class="btn btn-sec">← Cours S05</a>
+      <a href="mini-projet/index.html" class="btn btn-primary">🌐 URL Validator</a>
+      <a href="../quiz/quiz.html?module=S05" class="btn btn-blue">📝 QCM S05</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S05 — Exercices SSRF & XXE</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js" defer></script>
+</body>
+</html>

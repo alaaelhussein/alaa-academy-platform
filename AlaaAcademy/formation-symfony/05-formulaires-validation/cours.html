@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 05 — Formulaires &amp; Validation | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 05 — Formulaires &amp; Validation</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 05</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#form-type">Form Types</a>
+    <a class="nav-link" href="#rendu">Rendu Twig</a>
+    <a class="nav-link" href="#contraintes">Contraintes</a>
+    <a class="nav-link" href="#groupes">Groupes de validation</a>
+    <a class="nav-link" href="#upload">Upload fichiers</a>
+    <a class="nav-link" href="#csrf">CSRF</a>
+    <a class="nav-link" href="#forms-api">Formulaires &amp; API</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF05">🧠 QCM SF05</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Le composant Form Symfony</h2>
+      <div class="info-box">
+        Symfony Forms lie les objets PHP aux formulaires HTML. Il gère la soumission, la validation, le rendu et la protection CSRF automatiquement.
+      </div>
+    </div>
+
+    <div class="section reveal" id="form-type">
+      <h2>Créer un Form Type</h2>
+      <pre><code class="language-bash">php bin/console make:form ArticleType App\\Entity\\Article
+</code></pre>
+      <pre><code class="language-php">&lt;?php
+namespace App\Form;
+
+use App\Entity\Article;
+use App\Entity\Category;
+use App\Enum\StatusEnum;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints as Assert;
+
+class ArticleType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder
+            -&gt;add('title', TextType::class, [
+                'label' =&gt; 'Titre',
+                'attr'  =&gt; ['placeholder' =&gt; 'Titre de l\'article'],
+                'constraints' =&gt; [
+                    new Assert\NotBlank(),
+                    new Assert\Length(min: 5, max: 255),
+                ],
+            ])
+            -&gt;add('body', TextareaType::class, [
+                'label'    =&gt; 'Contenu',
+                'required' =&gt; false,
+                'attr'     =&gt; ['rows' =&gt; 8],
+            ])
+            -&gt;add('published', CheckboxType::class, [
+                'label'    =&gt; 'Publier immédiatement',
+                'required' =&gt; false,
+            ])
+            -&gt;add('category', EntityType::class, [
+                'class'        =&gt; Category::class,
+                'choice_label' =&gt; 'name',
+                'placeholder'  =&gt; 'Choisir une catégorie',
+            ])
+            -&gt;add('status', EnumType::class, [
+                'class'        =&gt; StatusEnum::class,
+                'choice_label' =&gt; fn(StatusEnum $s) =&gt; $s-&gt;label(),
+            ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver-&gt;setDefaults(['data_class' =&gt; Article::class]);
+    }
+}
+</code></pre>
+
+      <h3>Controller — traitement du formulaire</h3>
+      <pre><code class="language-php">&lt;?php
+#[Route('/article/new', name: 'article_new', methods: ['GET','POST'])]
+public function new(Request $request, EntityManagerInterface $em): Response
+{
+    $article = new Article();
+    $form = $this-&gt;createForm(ArticleType::class, $article);
+    $form-&gt;handleRequest($request);
+
+    if ($form-&gt;isSubmitted() &amp;&amp; $form-&gt;isValid()) {
+        $em-&gt;persist($article);
+        $em-&gt;flush();
+        $this-&gt;addFlash('success', 'Article créé !');
+        return $this-&gt;redirectToRoute('article_index');
+    }
+
+    return $this-&gt;render('article/new.html.twig', [
+        'form' =&gt; $form,
+    ]);
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="rendu">
+      <h2>Rendu Twig</h2>
+      <pre><code class="language-twig">{# Rendu complet automatique #}
+{{ form(form) }}
+
+{# Rendu manuel champ par champ #}
+{{ form_start(form, { attr: { class: 'needs-validation' } }) }}
+  {{ form_errors(form) }}
+
+  &lt;div class="form-group"&gt;
+    {{ form_label(form.title) }}
+    {{ form_widget(form.title, { attr: { class: 'form-control' } }) }}
+    {{ form_errors(form.title) }}
+    {{ form_help(form.title) }}
+  &lt;/div&gt;
+
+  &lt;div class="form-group"&gt;
+    {{ form_row(form.body) }}   {# label + widget + errors en une ligne #}
+  &lt;/div&gt;
+
+  {{ form_rest(form) }}   {# champs non encore rendus (dont _token CSRF) #}
+
+  &lt;button type="submit" class="btn btn-primary"&gt;Enregistrer&lt;/button&gt;
+{{ form_end(form) }}
+</code></pre>
+
+      <h3>Thèmes de formulaire</h3>
+      <pre><code class="language-yaml"># config/packages/twig.yaml
+twig:
+    form_themes:
+        - 'bootstrap_5_layout.html.twig'
+        # ou : 'foundation_6_layout.html.twig'
+        # ou : 'tailwind_2_layout.html.twig'
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="contraintes">
+      <h2>Contraintes de validation</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Entity;
+
+use Symfony\Component\Validator\Constraints as Assert;
+
+class Article
+{
+    #[Assert\NotBlank(message: 'Le titre est obligatoire')]
+    #[Assert\Length(min: 5, max: 255, minMessage: 'Minimum {{ limit }} caractères')]
+    private string $title = '';
+
+    #[Assert\Length(max: 50000)]
+    private ?string $body = null;
+
+    #[Assert\Email]
+    #[Assert\NotBlank]
+    private string $authorEmail = '';
+
+    #[Assert\Url]
+    private ?string $website = null;
+
+    #[Assert\Range(min: 0, max: 1000)]
+    private float $price = 0.0;
+
+    #[Assert\PositiveOrZero]
+    private int $stock = 0;
+
+    #[Assert\Choice(choices: ['draft', 'published', 'archived'])]
+    private string $status = 'draft';
+
+    #[Assert\Regex(pattern: '/^[a-z0-9-]+$/')]
+    private string $slug = '';
+
+    #[Assert\Date]
+    private ?string $publishedAt = null;
+
+    // Contrainte composite
+    #[Assert\Valid]   // valide les objets imbriqués
+    private Address $address;
+
+    // Callback personnalisé
+    #[Assert\Callback]
+    public function validate(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        if ($this-&gt;published &amp;&amp; empty($this-&gt;body)) {
+            $context-&gt;buildViolation('Un article publié doit avoir un contenu')
+                -&gt;atPath('body')
+                -&gt;addViolation();
+        }
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="groupes">
+      <h2>Groupes de validation</h2>
+      <pre><code class="language-php">&lt;?php
+class User
+{
+    #[Assert\NotBlank(groups: ['registration', 'profile'])]
+    #[Assert\Length(min: 2, groups: ['registration', 'profile'])]
+    private string $name = '';
+
+    #[Assert\NotBlank(groups: ['registration'])]
+    #[Assert\Email(groups: ['registration'])]
+    private string $email = '';
+
+    #[Assert\NotBlank(groups: ['registration'])]
+    #[Assert\Length(min: 8, groups: ['registration'])]
+    private ?string $plainPassword = null;
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Dans le Form Type
+class RegistrationFormType extends AbstractType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver-&gt;setDefaults([
+            'data_class'        =&gt; User::class,
+            'validation_groups' =&gt; ['Default', 'registration'],
+        ]);
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="upload">
+      <h2>Upload de fichiers</h2>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Validator\Constraints\File as FileConstraint;
+
+class ArticleType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder-&gt;add('coverImage', FileType::class, [
+            'label'       =&gt; 'Image de couverture (JPEG/PNG)',
+            'mapped'      =&gt; false,  // ne mappe pas directement sur l'entité
+            'required'    =&gt; false,
+            'constraints' =&gt; [
+                new FileConstraint([
+                    'maxSize'          =&gt; '2048k',
+                    'mimeTypes'        =&gt; ['image/jpeg', 'image/png', 'image/webp'],
+                    'mimeTypesMessage' =&gt; 'Seuls JPEG, PNG et WebP sont acceptés',
+                ]),
+            ],
+        ]);
+    }
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Controller — traitement de l'upload
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\String\Slugger\SluggerInterface;
+
+#[Route('/article/new', methods: ['GET','POST'])]
+public function new(
+    Request $request,
+    EntityManagerInterface $em,
+    SluggerInterface $slugger,
+    string $uploadDir,  // paramètre injecté depuis services.yaml
+): Response {
+    $article = new Article();
+    $form = $this-&gt;createForm(ArticleType::class, $article);
+    $form-&gt;handleRequest($request);
+
+    if ($form-&gt;isSubmitted() &amp;&amp; $form-&gt;isValid()) {
+        /** @var UploadedFile|null $file */
+        $file = $form-&gt;get('coverImage')-&gt;getData();
+
+        if ($file) {
+            $originalName = pathinfo($file-&gt;getClientOriginalName(), PATHINFO_FILENAME);
+            $safeFilename = $slugger-&gt;slug($originalName);
+            $newFilename  = $safeFilename . '-' . uniqid() . '.' . $file-&gt;guessExtension();
+
+            $file-&gt;move($uploadDir, $newFilename);
+            $article-&gt;setCoverImage($newFilename);
+        }
+
+        $em-&gt;persist($article);
+        $em-&gt;flush();
+
+        return $this-&gt;redirectToRoute('article_index');
+    }
+
+    return $this-&gt;render('article/new.html.twig', ['form' =&gt; $form]);
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="csrf">
+      <h2>Protection CSRF</h2>
+      <div class="info-box">
+        Symfony Forms inclut automatiquement un token CSRF dans chaque formulaire. Pour les formulaires hors Form Component (DELETE, actions custom), gérez-le manuellement.
+      </div>
+      <pre><code class="language-twig">{# Dans Twig — formulaire DELETE #}
+&lt;form method="post" action="{{ path('article_delete', {id: article.id}) }}"&gt;
+  &lt;input type="hidden" name="_token" value="{{ csrf_token('delete-article-' ~ article.id) }}"&gt;
+  &lt;button type="submit" class="btn btn-danger"&gt;Supprimer&lt;/button&gt;
+&lt;/form&gt;
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Controller — vérification manuelle du token CSRF
+#[Route('/article/{id}/delete', name: 'article_delete', methods: ['POST'])]
+public function delete(Article $article, Request $request, EntityManagerInterface $em): Response
+{
+    $token = $request-&gt;request-&gt;get('_token');
+
+    if (!$this-&gt;isCsrfTokenValid('delete-article-' . $article-&gt;getId(), $token)) {
+        throw $this-&gt;createAccessDeniedException('Token CSRF invalide');
+    }
+
+    $em-&gt;remove($article);
+    $em-&gt;flush();
+
+    return $this-&gt;redirectToRoute('article_index');
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="forms-api">
+      <h2>Validation sans formulaire (API)</h2>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+class ArticleController extends AbstractController
+{
+    public function __construct(
+        private readonly ValidatorInterface $validator,
+    ) {}
+
+    #[Route('/api/articles', methods: ['POST'])]
+    public function create(Request $request, EntityManagerInterface $em): JsonResponse
+    {
+        $data = $request-&gt;toArray();
+
+        $article = (new Article())
+            -&gt;setTitle($data['title'] ?? '')
+            -&gt;setBody($data['body'] ?? null);
+
+        $violations = $this-&gt;validator-&gt;validate($article);
+
+        if (count($violations) &gt; 0) {
+            $errors = [];
+            foreach ($violations as $v) {
+                $errors[$v-&gt;getPropertyPath()] = $v-&gt;getMessage();
+            }
+            return $this-&gt;json(['errors' =&gt; $errors], 422);
+        }
+
+        $em-&gt;persist($article);
+        $em-&gt;flush();
+
+        return $this-&gt;json(['id' =&gt; $article-&gt;getId()], 201);
+    }
+}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(10,110,180,0.05);border:1px solid rgba(10,110,180,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF05</a>
+          <a href="../quiz/quiz.html?module=SF05" class="btn">🧠 QCM SF05</a>
+          <a href="../06-securite-auth/cours.html" class="btn">Module 06 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

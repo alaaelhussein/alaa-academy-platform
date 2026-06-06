@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet TE03 — Mock Simulator</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .lab { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; }
+    .lab-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.4rem; }
+    .lab-h { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.7rem; }
+    .mock-state { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem 1rem; font-family: 'Consolas', monospace; font-size: 0.78rem; margin: 0.5rem 0; }
+    .call-item { padding: 0.2rem 0; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .call-item:last-child { border-bottom: none; }
+    .call-args { color: #d2a8ff; }
+    .call-ret  { color: var(--tests-lite); }
+    .badge-called    { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; background: rgba(110,159,24,0.15); color: #a3e635; border: 1px solid rgba(110,159,24,0.3); }
+    .badge-notcalled { background: rgba(248,81,73,0.12); color: #f87171; border: 1px solid rgba(248,81,73,0.3); }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
+    select.form-sel { background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.82rem; }
+    input.form-in { background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); font-size: 0.82rem; width: 100px; }
+    .assert-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
+    .assert-pass { color: #a3e635; font-size: 0.8rem; }
+    .assert-fail { color: #f87171; font-size: 0.8rem; }
+    .msw-route { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; margin: 0.3rem 0; display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; }
+    .method-badge { font-size: 0.65rem; font-weight: 800; padding: 0.15rem 0.4rem; border-radius: 3px; min-width: 36px; text-align: center; }
+    .m-get  { background: rgba(63,185,80,0.15); color: #3fb950; border: 1px solid rgba(63,185,80,0.3); }
+    .m-post { background: rgba(240,196,25,0.12); color: #fde68a; border: 1px solid rgba(240,196,25,0.3); }
+    .m-del  { background: rgba(248,81,73,0.12); color: #f87171; border: 1px solid rgba(248,81,73,0.3); }
+    .m-put  { background: rgba(121,192,255,0.12); color: #79c0ff; border: 1px solid rgba(121,192,255,0.3); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Mini-projet TE03 — Mock Simulator</span>
+  <a class="back-link" href="../cours.html">← TE03 Cours</a>
+</header>
+<div class="container">
+  <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:0.3rem">🎭 Mock Simulator</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Simulez le comportement de vi.fn(), les assertions de mock et les handlers MSW.</p>
+
+  <!-- Lab 1 — vi.fn() simulator -->
+  <div class="lab">
+    <div class="lab-title">Lab 01</div>
+    <div class="lab-h">vi.fn() — Simulateur de mock</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Appelez la fonction mock et observez son état interne.</p>
+
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.6rem">
+      <label style="font-size:0.8rem;color:var(--muted)">Configurer le retour :</label>
+      <select class="form-sel" id="mockReturnType">
+        <option value="undefined">undefined (défaut)</option>
+        <option value="number">Nombre fixe</option>
+        <option value="string">Chaîne fixe</option>
+        <option value="resolved">Promise.resolve()</option>
+        <option value="rejected">Promise.reject()</option>
+      </select>
+      <input class="form-in" id="mockReturnVal" placeholder="valeur" value="42">
+    </div>
+
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.6rem">
+      <label style="font-size:0.8rem;color:var(--muted)">Appeler avec args :</label>
+      <input class="form-in" id="callArgs" placeholder="arg1, arg2">
+      <button class="btn btn-primary" onclick="callMock()">Appeler mock()</button>
+      <button class="btn" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f87171" onclick="clearMock()">Réinitialiser</button>
+    </div>
+
+    <div class="mock-state">
+      <div style="color:var(--muted);margin-bottom:0.4rem">mock.mock.calls :</div>
+      <div id="mockCalls">[]</div>
+    </div>
+
+    <div class="mock-state" style="margin-top:0.4rem">
+      <div style="color:var(--muted);margin-bottom:0.4rem">mock.mock.results :</div>
+      <div id="mockResults">[]</div>
+    </div>
+  </div>
+
+  <!-- Lab 2 — Assertions -->
+  <div class="lab">
+    <div class="lab-title">Lab 02</div>
+    <div class="lab-h">Assertions de mock</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Vérifiez les assertions en temps réel sur le mock ci-dessus.</p>
+    <button class="btn btn-sec" onclick="runAssertions()">▶ Évaluer les assertions</button>
+    <div id="assertionsOut" style="margin-top:0.6rem"></div>
+  </div>
+
+  <!-- Lab 3 — MSW Routes -->
+  <div class="lab">
+    <div class="lab-title">Lab 03</div>
+    <div class="lab-h">MSW — Routes simulées</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Simulez des handlers MSW et envoyez des requêtes pour voir les réponses interceptées.</p>
+
+    <div id="mswRoutes"></div>
+
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.8rem">
+      <select class="form-sel" id="mswMethod">
+        <option value="GET">GET</option>
+        <option value="POST">POST</option>
+        <option value="DELETE">DELETE</option>
+      </select>
+      <select class="form-sel" id="mswPath">
+        <option value="/api/users">/api/users</option>
+        <option value="/api/users/1">/api/users/1</option>
+        <option value="/api/broken">/api/broken</option>
+      </select>
+      <button class="btn btn-primary" onclick="sendMswRequest()">Envoyer requête</button>
+    </div>
+    <div class="mock-state" id="mswResponse" style="margin-top:0.6rem;color:var(--muted)">— Envoyez une requête</div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+// Lab 1 — vi.fn() simulator
+let mockCalls = [];
+let mockResultsList = [];
+
+function callMock() {
+  const type = document.getElementById('mockReturnType').value;
+  const val = document.getElementById('mockReturnVal').value.trim();
+  const argsStr = document.getElementById('callArgs').value.trim();
+  const args = argsStr ? argsStr.split(',').map(a => a.trim()) : [];
+
+  mockCalls.push(args);
+
+  let result;
+  if (type === 'undefined') result = { type: 'return', value: undefined };
+  else if (type === 'number') result = { type: 'return', value: isNaN(val) ? val : Number(val) };
+  else if (type === 'string') result = { type: 'return', value: val };
+  else if (type === 'resolved') result = { type: 'return', value: 'Promise.resolve(' + val + ')' };
+  else if (type === 'rejected') result = { type: 'throw', value: 'Promise.reject(Error("' + val + '"))' };
+
+  mockResultsList.push(result);
+  renderMockState();
+}
+
+function clearMock() {
+  mockCalls = [];
+  mockResultsList = [];
+  renderMockState();
+  document.getElementById('assertionsOut').innerHTML = '';
+}
+
+function renderMockState() {
+  const callsEl = document.getElementById('mockCalls');
+  const resultsEl = document.getElementById('mockResults');
+
+  if (!mockCalls.length) {
+    callsEl.textContent = '[]';
+    resultsEl.textContent = '[]';
+    return;
+  }
+
+  callsEl.innerHTML = mockCalls.map((args, i) =>
+    `<div class="call-item">  [${i}]: <span class="call-args">[${args.map(a => JSON.stringify(a)).join(', ')}]</span></div>`
+  ).join('');
+
+  resultsEl.innerHTML = mockResultsList.map((r, i) =>
+    `<div class="call-item">  [${i}]: {type: "${r.type}", value: <span class="call-ret">${JSON.stringify(r.value)}</span>}</div>`
+  ).join('');
+}
+
+// Lab 2 — Assertions
+function runAssertions() {
+  const n = mockCalls.length;
+  const assertions = [
+    { label: 'toHaveBeenCalled()', pass: n > 0 },
+    { label: `toHaveBeenCalledTimes(${n})`, pass: true },
+    { label: 'not.toHaveBeenCalled()', pass: n === 0 },
+    { label: `toHaveBeenCalledTimes(${n + 1})`, pass: false },
+    { label: 'toHaveBeenCalledWith(' + (mockCalls[mockCalls.length-1]||[]).map(a=>JSON.stringify(a)).join(', ') + ')', pass: n > 0 },
+  ];
+
+  const out = document.getElementById('assertionsOut');
+  out.innerHTML = assertions.map(a =>
+    `<div class="${a.pass ? 'assert-pass' : 'assert-fail'}">${a.pass ? '✅' : '❌'} expect(mock).${a.label}</div>`
+  ).join('');
+}
+
+// Lab 3 — MSW
+const routes = [
+  { method: 'GET',    path: '/api/users',    status: 200, body: [{id:1,name:'Alice'},{id:2,name:'Bob'}] },
+  { method: 'GET',    path: '/api/users/1',  status: 200, body: {id:1,name:'Alice',email:'alice@test.com'} },
+  { method: 'POST',   path: '/api/users',    status: 201, body: {id:3,name:'New User'} },
+  { method: 'DELETE', path: '/api/users/1',  status: 204, body: null },
+  { method: 'GET',    path: '/api/broken',   status: 500, body: {error:'Internal Server Error'} },
+];
+
+const routesEl = document.getElementById('mswRoutes');
+routes.forEach(r => {
+  const d = document.createElement('div');
+  d.className = 'msw-route';
+  const clsMap = { GET:'m-get', POST:'m-post', DELETE:'m-del', PUT:'m-put' };
+  d.innerHTML = `<span class="method-badge ${clsMap[r.method]||'m-get'}">${r.method}</span>
+    <span style="font-family:'Consolas',monospace;color:var(--text)">${r.path}</span>
+    <span style="margin-left:auto;color:${r.status<300?'#a3e635':r.status<500?'#fde68a':'#f87171'};font-weight:700">→ ${r.status}</span>`;
+  routesEl.appendChild(d);
+});
+
+function sendMswRequest() {
+  const method = document.getElementById('mswMethod').value;
+  const path   = document.getElementById('mswPath').value;
+  const route  = routes.find(r => r.method === method && r.path === path);
+  const box    = document.getElementById('mswResponse');
+
+  if (!route) {
+    box.style.color = '#f87171';
+    box.textContent = '⚠️ Aucun handler MSW pour ' + method + ' ' + path + ' → requête non interceptée (erreur réseau)';
+    return;
+  }
+
+  const statusColor = route.status < 300 ? '#a3e635' : route.status < 500 ? '#fde68a' : '#f87171';
+  box.style.color = 'var(--text)';
+  box.innerHTML = `<span style="color:${statusColor};font-weight:700">HTTP ${route.status}</span>  MSW a intercepté : ${method} ${path}\n\n` +
+    JSON.stringify(route.body, null, 2);
+}
+</script>
+</body>
+</html>

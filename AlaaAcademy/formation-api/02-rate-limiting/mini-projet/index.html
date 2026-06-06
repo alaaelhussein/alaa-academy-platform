@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Rate Limiter Simulator â€” B02</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:900px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    .config-panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem;}
+    .config-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:1rem;}
+    .config-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;}
+    .cfg-item label{display:block;font-size:0.75rem;color:#8b949e;margin-bottom:0.3rem;}
+    .cfg-item input[type=range]{width:100%;accent-color:#fb923c;}
+    .cfg-item .val{font-size:0.9rem;font-weight:700;color:#fb923c;}
+    .cfg-item select{background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#e6edf3;font-size:0.8rem;padding:0.3rem 0.6rem;width:100%;}
+    .sim-panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem;}
+    .status-row{display:grid;grid-template-columns:repeat(4,1fr);gap:0.8rem;margin-bottom:1.2rem;}
+    .stat{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:0.8rem;text-align:center;}
+    .stat .val{font-size:1.5rem;font-weight:700;display:block;}
+    .stat .lbl{font-size:0.68rem;color:#8b949e;}
+    .stat.accepted .val{color:#3fb950;}
+    .stat.rejected .val{color:#f85149;}
+    .stat.remaining .val{color:#fb923c;}
+    .stat.retry .val{color:#79c0ff;}
+    .timeline{display:flex;flex-wrap:wrap;gap:4px;min-height:60px;align-items:center;padding:0.8rem;background:#0d1117;border-radius:8px;margin-bottom:1rem;}
+    .req-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;animation:pop 0.2s ease;}
+    .req-dot.ok{background:#3fb950;}
+    .req-dot.ko{background:#f85149;}
+    @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+    .window-bar-wrap{height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden;margin-bottom:0.5rem;}
+    .window-bar{height:100%;border-radius:5px;transition:width 0.1s;}
+    .retry-after{background:rgba(121,192,255,0.08);border:1px solid rgba(121,192,255,0.2);border-radius:8px;padding:0.6rem 1rem;font-size:0.8rem;color:#79c0ff;margin-bottom:1rem;display:none;}
+    .btn-send{background:#fb923c;color:#fff;border:none;border-radius:9px;padding:0.65rem 1.8rem;font-weight:700;font-size:0.9rem;cursor:pointer;margin-right:0.6rem;}
+    .btn-send:hover{background:#ea580c;}
+    .btn-burst{background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);border-radius:9px;padding:0.65rem 1.4rem;font-weight:700;font-size:0.9rem;cursor:pointer;}
+    .btn-burst:hover{background:rgba(248,81,73,0.25);}
+    .btn-reset{background:rgba(255,255,255,0.06);color:#8b949e;border:1px solid rgba(255,255,255,0.10);border-radius:9px;padding:0.65rem 1.2rem;font-weight:700;font-size:0.85rem;cursor:pointer;}
+    .last-result{padding:0.6rem 0.9rem;border-radius:8px;font-size:0.83rem;font-weight:700;margin-bottom:1rem;display:none;}
+    .last-result.ok{background:rgba(63,185,80,0.12);border:1px solid rgba(63,185,80,0.2);color:#3fb950;}
+    .last-result.ko{background:rgba(248,81,73,0.12);border:1px solid rgba(248,81,73,0.2);color:#f85149;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+    @media(max-width:500px){.status-row{grid-template-columns:1fr 1fr;}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">ðŸš¦ Rate Limiter Simulator</div>
+  <div class="page-sub">Configurez et testez diffÃ©rentes stratÃ©gies de rate limiting en temps rÃ©el â€” B02</div>
+
+  <div class="config-panel">
+    <div class="config-title">Configuration</div>
+    <div class="config-grid">
+      <div class="cfg-item">
+        <label>StratÃ©gie</label>
+        <select id="strategy" onchange="reset()">
+          <option value="fixed">Fixed Window</option>
+          <option value="sliding">Sliding Window</option>
+          <option value="token">Token Bucket</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <label>Max requÃªtes : <span class="val" id="lbl-max">10</span></label>
+        <input type="range" id="cfg-max" min="3" max="30" value="10" oninput="updateLabel('max');reset()">
+      </div>
+      <div class="cfg-item">
+        <label>FenÃªtre (sec) : <span class="val" id="lbl-window">30</span></label>
+        <input type="range" id="cfg-window" min="10" max="120" value="30" oninput="updateLabel('window');reset()">
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-panel">
+    <div class="config-title">Simulateur</div>
+    <div class="status-row">
+      <div class="stat accepted"><span class="val" id="stat-ok">0</span><span class="lbl">AcceptÃ©es âœ“</span></div>
+      <div class="stat rejected"><span class="val" id="stat-ko">0</span><span class="lbl">RejetÃ©es âœ—</span></div>
+      <div class="stat remaining"><span class="val" id="stat-rem">10</span><span class="lbl">Restantes</span></div>
+      <div class="stat retry"><span class="val" id="stat-retry">â€”</span><span class="lbl">Retry-After (s)</span></div>
+    </div>
+
+    <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.4rem;">Utilisation de la fenÃªtre</div>
+    <div class="window-bar-wrap">
+      <div class="window-bar" id="window-bar" style="width:0%;background:#3fb950;"></div>
+    </div>
+
+    <div class="last-result" id="last-result"></div>
+    <div class="retry-after" id="retry-after"></div>
+
+    <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.5rem;">Timeline des requÃªtes (vert = acceptÃ©e, rouge = rejetÃ©e)</div>
+    <div class="timeline" id="timeline"></div>
+
+    <div style="margin-top:1rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <button class="btn-send" onclick="sendOne()">ðŸ“¤ Envoyer 1 requÃªte</button>
+      <button class="btn-burst" onclick="sendBurst()">âš¡ Burst Ã— 5</button>
+      <button class="btn-reset" onclick="reset()">â†º Reset</button>
+    </div>
+  </div>
+
+  <div style="background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;">
+    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:0.8rem;">RÃ©ponse HTTP simulÃ©e</div>
+    <pre id="http-response" style="font-family:'Consolas','Courier New',monospace;font-size:0.79rem;color:#e6edf3;margin:0;white-space:pre-wrap;">Envoyez une requÃªte pour voir la rÃ©ponse...</pre>
+  </div>
+</div>
+
+<script>
+  let state = { count: 0, windowStart: Date.now(), tokens: 10, requests: [], rejected: 0, accepted: 0 };
+
+  function g(id) { return document.getElementById(id); }
+  function maxReq() { return parseInt(g('cfg-max').value); }
+  function windowMs() { return parseInt(g('cfg-window').value) * 1000; }
+  function strategy() { return g('strategy').value; }
+
+  function updateLabel(key) {
+    if (key === 'max') g('lbl-max').textContent = g('cfg-max').value;
+    if (key === 'window') g('lbl-window').textContent = g('cfg-window').value;
+  }
+
+  function reset() {
+    state = { count: 0, windowStart: Date.now(), tokens: maxReq(), requests: [], rejected: 0, accepted: 0 };
+    render(null);
+    g('timeline').innerHTML = '';
+    g('last-result').style.display = 'none';
+    g('retry-after').style.display = 'none';
+    g('stat-rem').textContent = maxReq();
+    g('stat-ok').textContent = 0;
+    g('stat-ko').textContent = 0;
+    g('stat-retry').textContent = 'â€”';
+    g('window-bar').style.width = '0%';
+    g('window-bar').style.background = '#3fb950';
+    g('http-response').textContent = 'Envoyez une requÃªte pour voir la rÃ©ponse...';
+  }
+
+  function isAllowed() {
+    const now = Date.now();
+    const max = maxReq();
+    const win = windowMs();
+    const strat = strategy();
+
+    if (strat === 'fixed') {
+      if (now - state.windowStart >= win) {
+        state.windowStart = now;
+        state.count = 0;
+      }
+      if (state.count < max) { state.count++; return { ok: true, remaining: max - state.count }; }
+      return { ok: false, retryAfter: Math.ceil((state.windowStart + win - now) / 1000) };
+    }
+
+    if (strat === 'sliding') {
+      state.requests = state.requests.filter(t => now - t < win);
+      if (state.requests.length < max) {
+        state.requests.push(now);
+        return { ok: true, remaining: max - state.requests.length };
+      }
+      const oldest = state.requests[0];
+      return { ok: false, retryAfter: Math.ceil((oldest + win - now) / 1000) };
+    }
+
+    if (strat === 'token') {
+      const elapsed = now - (state.lastRefill || now);
+      const refillRate = max / (win / 1000);
+      const tokensToAdd = (elapsed / 1000) * refillRate;
+      state.tokens = Math.min(max, state.tokens + tokensToAdd);
+      state.lastRefill = now;
+      if (state.tokens >= 1) {
+        state.tokens--;
+        return { ok: true, remaining: Math.floor(state.tokens) };
+      }
+      return { ok: false, retryAfter: Math.ceil(1 / refillRate) };
+    }
+    return { ok: false };
+  }
+
+  function sendOne() {
+    const result = isAllowed();
+    const now = new Date().toLocaleTimeString('fr-FR');
+    if (result.ok) {
+      state.accepted++;
+    } else {
+      state.rejected++;
+    }
+    addDot(result.ok);
+    render(result, now);
+  }
+
+  function sendBurst() {
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => sendOne(), i * 80);
+    }
+  }
+
+  function addDot(ok) {
+    const tl = g('timeline');
+    const dot = document.createElement('div');
+    dot.className = 'req-dot ' + (ok ? 'ok' : 'ko');
+    dot.title = ok ? 'AcceptÃ©e' : 'RejetÃ©e';
+    tl.appendChild(dot);
+    tl.scrollLeft = tl.scrollWidth;
+    if (tl.children.length > 80) tl.removeChild(tl.firstChild);
+  }
+
+  function render(result, time) {
+    const max = maxReq();
+    const strat = strategy();
+    let usedPct = 0;
+
+    if (strat === 'fixed') usedPct = (state.count / max) * 100;
+    else if (strat === 'sliding') usedPct = (state.requests.length / max) * 100;
+    else if (strat === 'token') usedPct = ((max - state.tokens) / max) * 100;
+
+    const barColor = usedPct >= 100 ? '#f85149' : usedPct >= 75 ? '#e3b341' : '#3fb950';
+    g('window-bar').style.width = Math.min(100, usedPct) + '%';
+    g('window-bar').style.background = barColor;
+
+    g('stat-ok').textContent = state.accepted;
+    g('stat-ko').textContent = state.rejected;
+
+    if (!result) {
+      g('stat-rem').textContent = max;
+      return;
+    }
+
+    g('stat-rem').textContent = result.ok ? result.remaining : 0;
+
+    const lr = g('last-result');
+    lr.style.display = 'block';
+    if (result.ok) {
+      lr.className = 'last-result ok';
+      lr.textContent = `âœ“ ${time} â€” RequÃªte acceptÃ©e | Remaining: ${result.remaining}/${max}`;
+    } else {
+      lr.className = 'last-result ko';
+      lr.textContent = `âœ— ${time} â€” 429 Too Many Requests | Retry-After: ${result.retryAfter}s`;
+      g('stat-retry').textContent = result.retryAfter;
+      const ra = g('retry-after');
+      ra.style.display = 'block';
+      ra.textContent = `Retry-After: ${result.retryAfter} | RateLimit-Limit: ${max} | RateLimit-Remaining: 0`;
+    }
+
+    g('http-response').textContent = result.ok
+      ? `HTTP/1.1 200 OK\nRateLimit-Limit: ${max}\nRateLimit-Remaining: ${result.remaining}\nRateLimit-Reset: ${Math.floor(Date.now()/1000) + parseInt(g('cfg-window').value)}`
+      : `HTTP/1.1 429 Too Many Requests\nRetry-After: ${result.retryAfter}\nRateLimit-Limit: ${max}\nRateLimit-Remaining: 0\nContent-Type: application/json\n\n{ "error": "Trop de requÃªtes. RÃ©essayez dans ${result.retryAfter} secondes." }`;
+  }
+
+  updateLabel('max');
+  updateLabel('window');
+  reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N06 — Exercices Middleware | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N06 — Exercices Middleware Express</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N06 — Exercices</div>
+    <a href="#ex1"  class="nav-link">EX1 · logger</a>
+    <a href="#ex2"  class="nav-link">EX2 · auth</a>
+    <a href="#ex3"  class="nav-link">EX3 · validateBody</a>
+    <a href="#ex4"  class="nav-link">EX4 · notFound (404)</a>
+    <a href="#ex5"  class="nav-link">EX5 · errorHandler</a>
+    <a href="#ex6"  class="nav-link">EX6 · corsHeaders</a>
+    <a href="#ex7"  class="nav-link">EX7 · timer</a>
+    <a href="#ex8"  class="nav-link">EX8 · sanitize</a>
+    <a href="#ex9"  class="nav-link">EX9 · rateLimiter</a>
+    <a href="#ex10" class="nav-link">EX10 · câblage complet</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--node)">← Cours</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.5rem">Exercices — N06 Middleware Express</h1>
+      <p style="color:var(--muted);font-size:0.9rem">10 exercices pour maîtriser les middleware Express. Chaque exercice vous demande d'écrire une fonction middleware complète.</p>
+    </div>
+
+    <!-- EX1 -->
+    <div id="ex1" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX1</span>
+        <h3>Middleware logger</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>logger</code> qui affiche dans la console
+        <code>[METHOD] /chemin</code> à chaque requête.
+        Un middleware reçoit <code>(req, res, next)</code> et doit appeler <code>next()</code>
+        pour passer au middleware suivant.
+      </p>
+      <textarea id="code-1" class="editor-area" rows="8" spellcheck="false" placeholder="function logger(req, res, next) {
+  // Affichez [METHOD] /chemin dans la console
+  // Puis appelez next()
+}"></textarea>
+      <div id="result-1" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(1)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(1)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger()">Télécharger tout</button>
+      </div>
+    </div>
+
+    <!-- EX2 -->
+    <div id="ex2" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX2</span>
+        <h3>Middleware auth — Bearer token</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>auth</code> qui vérifie que
+        <code>req.headers.authorization === 'Bearer secret123'</code>.
+        Si le token est absent ou invalide, retournez un <code>res.status(401).json(...)</code>.
+        Sinon, appelez <code>next()</code>.
+      </p>
+      <textarea id="code-2" class="editor-area" rows="10" spellcheck="false" placeholder="function auth(req, res, next) {
+  // Lire req.headers.authorization
+  // Si absent ou invalide → res.status(401).json(...)
+  // Sinon → next()
+}"></textarea>
+      <div id="result-2" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(2)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(2)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX3 -->
+    <div id="ex3" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX3</span>
+        <h3>Middleware validateBody</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>validateBody</code> qui s'assure que
+        <code>req.body.name</code> existe et n'est pas vide.
+        Retournez <code>400</code> avec un message d'erreur si le champ est absent.
+        Appelez <code>next()</code> si la validation est réussie.
+      </p>
+      <textarea id="code-3" class="editor-area" rows="10" spellcheck="false" placeholder="function validateBody(req, res, next) {
+  // Vérifier que req.body.name existe
+  // Si manquant → res.status(400).json(...)
+  // Sinon → next()
+}"></textarea>
+      <div id="result-3" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(3)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(3)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX4 -->
+    <div id="ex4" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX4</span>
+        <h3>Middleware notFound — Gestionnaire 404</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>notFound</code> qui attrape toutes les requêtes
+        vers des routes inexistantes. Il doit retourner un <code>404</code> avec un JSON
+        indiquant le chemin demandé.
+        Ce middleware se place <strong>après toutes les routes</strong> avec <code>app.use(notFound)</code>.
+      </p>
+      <textarea id="code-4" class="editor-area" rows="8" spellcheck="false" placeholder="function notFound(req, res) {
+  // Retourner un statut 404
+  // Inclure req.path dans la réponse JSON
+}"></textarea>
+      <div id="result-4" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(4)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(4)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX5 -->
+    <div id="ex5" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX5</span>
+        <h3>Middleware errorHandler — 4 paramètres</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>errorHandler</code> avec <strong>4 paramètres</strong>
+        <code>(err, req, res, next)</code>. Express reconnaît les error handlers à leurs 4 params.
+        Retournez un <code>500</code> avec l'objet erreur en JSON.
+        Utilisez <code>err.status || 500</code> pour le code HTTP.
+      </p>
+      <textarea id="code-5" class="editor-area" rows="10" spellcheck="false" placeholder="function errorHandler(err, req, res, next) {
+  // 4 paramètres obligatoires pour un error handler Express
+  // Utiliser err.message et err.stack
+  // Retourner res.status(err.status || 500).json(...)
+}"></textarea>
+      <div id="result-5" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(5)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(5)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX6 -->
+    <div id="ex6" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX6</span>
+        <h3>Middleware corsHeaders</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>corsHeaders</code> qui définit le header
+        <code>Access-Control-Allow-Origin: *</code> sur toutes les réponses.
+        Utilisez <code>res.setHeader()</code> ou <code>res.set()</code>.
+        Appelez <code>next()</code> pour continuer.
+      </p>
+      <textarea id="code-6" class="editor-area" rows="10" spellcheck="false" placeholder="function corsHeaders(req, res, next) {
+  // Définir Access-Control-Allow-Origin: *
+  // Éventuellement gérer OPTIONS (pré-vol)
+  // Appeler next()
+}"></textarea>
+      <div id="result-6" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(6)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(6)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX7 -->
+    <div id="ex7" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX7</span>
+        <h3>Middleware timer — X-Response-Time</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>timer</code> qui mesure la durée de traitement
+        de chaque requête avec <code>Date.now()</code>.
+        Utilisez <code>res.on('finish', ...)</code> pour calculer la durée une fois la réponse envoyée.
+        Ajoutez le header <code>X-Response-Time</code> à la réponse.
+      </p>
+      <textarea id="code-7" class="editor-area" rows="12" spellcheck="false" placeholder="function timer(req, res, next) {
+  // Enregistrer Date.now() au début
+  // Écouter l'événement 'finish' de res
+  //   → calculer la durée et définir X-Response-Time
+  // Appeler next()
+}"></textarea>
+      <div id="result-7" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(7)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(7)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX8 -->
+    <div id="ex8" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX8</span>
+        <h3>Middleware sanitize — Nettoyage du body</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>sanitize</code> qui parcourt toutes les propriétés de
+        <code>req.body</code> et appelle <code>.trim()</code> sur celles qui sont des strings.
+        Utilisez <code>Object.keys()</code> et vérifiez le type avant d'appliquer trim.
+      </p>
+      <textarea id="code-8" class="editor-area" rows="12" spellcheck="false" placeholder="function sanitize(req, res, next) {
+  // Vérifier que req.body est un objet
+  // Parcourir ses clés avec Object.keys()
+  // Pour chaque valeur de type string → appliquer .trim()
+  // Appeler next()
+}"></textarea>
+      <div id="result-8" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(8)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(8)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX9 -->
+    <div id="ex9" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX9</span>
+        <h3>Middleware rateLimiter</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware <code>rateLimiter</code> qui limite le nombre de requêtes par IP.
+        Stockez les compteurs dans un <code>Map</code> (clé = IP, valeur = compteur + timestamp).
+        Retournez <code>429 Too Many Requests</code> si la limite est dépassée dans la fenêtre temporelle.
+      </p>
+      <textarea id="code-9" class="editor-area" rows="18" spellcheck="false" placeholder="// Déclaration du Map en dehors de la fonction (persistant entre les requêtes)
+const compteurs = new Map();
+const LIMITE  = 100; // max requêtes
+const FENETRE = 60 * 1000; // 1 minute
+
+function rateLimiter(req, res, next) {
+  // Lire l'IP : req.ip ou req.socket.remoteAddress
+  // Incrémenter le compteur pour cette IP
+  // Si compteur > LIMITE → res.status(429).json(...)
+  // Sinon → next()
+}"></textarea>
+      <div id="result-9" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(9)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(9)">Solution</button>
+      </div>
+    </div>
+
+    <!-- EX10 -->
+    <div id="ex10" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX10</span>
+        <h3>Câblage complet — app.use(logger) + app.use(auth)</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une application Express complète avec <code>logger</code> et <code>auth</code>
+        câblés dans le bon ordre. L'ordre compte : <code>logger</code> doit logger
+        <strong>même les requêtes rejetées par auth</strong>, donc il doit être enregistré
+        <strong>avant</strong> <code>auth</code>.
+        Ajoutez une route, un handler 404 et appelez <code>app.listen()</code>.
+      </p>
+      <textarea id="code-10" class="editor-area" rows="25" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+
+// Définir logger (req, res, next)
+// Définir auth (req, res, next)
+
+// Câbler dans le bon ordre avec app.use()
+// app.use(express.json())
+// app.use(logger)
+// app.use(auth)
+
+// Ajouter une route GET /data
+// Ajouter un handler 404
+// app.listen(3006, ...)"></textarea>
+      <div id="result-10" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(10)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(10)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger()">↓ Télécharger tout</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="cours.html" class="btn btn-ghost">← Cours</a>
+      <a href="mini-projet/index.html" class="btn btn-node">Mini-projet →</a>
+    </div>
+
+  </main>
+</div>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

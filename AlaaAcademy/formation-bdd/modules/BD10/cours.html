@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD10 — Architecture & Performance</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(245,158,11,.2); color: #f59e0b; }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid #f59e0b; padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .88rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(245,158,11,.15); }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: #f59e0b; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD10</h3>
+    <a href="#n1" class="nav-link">Problème N+1</a>
+    <a href="#cqrs" class="nav-link">CQRS</a>
+    <a href="#cache-multi" class="nav-link">Cache multi-couche</a>
+    <a href="#replication" class="nav-link">Réplication PG</a>
+    <a href="#sharding" class="nav-link">Sharding MongoDB</a>
+    <a href="#monitoring" class="nav-link">Monitoring</a>
+    <a href="#checklist" class="nav-link">Checklist Perf</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:#f59e0b;text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🏗️ BD10 — Architecture & Performance</h1>
+    <div class="module-meta">
+      <span class="badge" style="background:#f59e0b;color:#000">Architecture</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~3h</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Niveau : avancé</span>
+    </div>
+
+    <section id="n1" class="reveal">
+      <h2>1. Problème N+1</h2>
+      <p>Le N+1 survient quand on effectue 1 requête pour charger N entités, puis N requêtes supplémentaires pour les relations de chacune.</p>
+      <pre><code class="language-javascript">// ❌ N+1 — 1 + N requêtes
+const orders = await Order.find();
+for (const order of orders) {
+  order.user = await User.findById(order.userId); // N requêtes !
+}
+
+// ✅ Solution 1 — populate (Mongoose)
+const orders = await Order.find().populate('userId', 'name email');
+
+// ✅ Solution 2 — $lookup dans le pipeline
+const orders = await db.collection('orders').aggregate([
+  { $lookup: { from: 'users', localField: 'userId', foreignField: '_id', as: 'user' } },
+  { $unwind: '$user' }
+]).toArray();
+
+// ✅ Solution 3 — JOIN SQL (une seule requête)
+const { rows } = await pool.query(`
+  SELECT o.*, u.name, u.email
+  FROM orders o
+  JOIN users u ON u.id = o.user_id
+`);
+
+// ✅ Solution 4 — DataLoader (batching)
+const DataLoader = require('dataloader');
+const userLoader = new DataLoader(async (ids) => {
+  const { rows } = await pool.query('SELECT * FROM users WHERE id = ANY($1)', [ids]);
+  return ids.map(id => rows.find(u => u.id === id));
+});</code></pre>
+    </section>
+
+    <section id="cqrs" class="reveal">
+      <h2>2. CQRS — Command Query Responsibility Segregation</h2>
+      <p>Séparer les opérations de lecture (Query) et d'écriture (Command) pour optimiser chacune indépendamment.</p>
+      <pre><code class="language-javascript">// Commandes (écriture) → PostgreSQL (source de vérité)
+class CreateOrderCommand {
+  async execute({ userId, items }) {
+    return await prisma.$transaction(async (tx) => {
+      const order = await tx.order.create({
+        data: { userId, status: 'pending', items: { createMany: { data: items } } }
+      });
+      await tx.inventoryEvent.create({ data: { orderId: order.id, type: 'reserved' } });
+      return order;
+    });
+  }
+}
+
+// Requêtes (lecture) → Vue matérialisée ou replica
+class GetOrderStatsQuery {
+  async execute({ userId }) {
+    // Lecture depuis replica ou cache
+    const cached = await redis.get(`stats:user:${userId}`);
+    if (cached) return JSON.parse(cached);
+
+    const stats = await readPool.query(`
+      SELECT COUNT(*) as total, SUM(total) as revenue
+      FROM orders WHERE user_id = $1
+    `, [userId]);
+    await redis.setex(`stats:user:${userId}`, 300, JSON.stringify(stats.rows[0]));
+    return stats.rows[0];
+  }
+}</code></pre>
+    </section>
+
+    <section id="cache-multi" class="reveal">
+      <h2>3. Cache Multi-couche (L1 + L2)</h2>
+      <pre><code class="language-javascript">// L1 = mémoire locale (Map) — ultra-rapide, volatile par instance
+// L2 = Redis — partagé, persistant entre instances
+
+const L1 = new Map();
+const L1_MAX = 1000;
+const L1_TTL = 30 * 1000; // 30s
+
+async function getWithMultiLayerCache(key, fetchFn, ttlSeconds = 300) {
+  // L1
+  const l1 = L1.get(key);
+  if (l1 && Date.now() < l1.expires) return l1.data;
+
+  // L2 Redis
+  const l2 = await redis.get(key);
+  if (l2) {
+    const data = JSON.parse(l2);
+    if (L1.size >= L1_MAX) L1.delete(L1.keys().next().value); // LRU simple
+    L1.set(key, { data, expires: Date.now() + L1_TTL });
+    return data;
+  }
+
+  // DB
+  const data = await fetchFn();
+  await redis.setex(key, ttlSeconds, JSON.stringify(data));
+  L1.set(key, { data, expires: Date.now() + L1_TTL });
+  return data;
+}</code></pre>
+    </section>
+
+    <section id="replication" class="reveal">
+      <h2>4. Réplication PostgreSQL</h2>
+      <table>
+        <thead><tr><th>Mode</th><th>Description</th><th>Cas d'usage</th></tr></thead>
+        <tbody>
+          <tr><td>Streaming (async)</td><td>WAL envoyé en continu, lag possible</td><td>Lecture scale-out</td></tr>
+          <tr><td>Streaming (sync)</td><td>Commit attends la confirmation replica</td><td>Haute disponibilité</td></tr>
+          <tr><td>Logical Replication</td><td>Rejoue les changements logiques</td><td>Migration, ETL</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-javascript">// Pool read/write séparés
+const writePool = new Pool({ connectionString: process.env.PG_PRIMARY_URL });
+const readPool  = new Pool({ connectionString: process.env.PG_REPLICA_URL });
+
+// Utilisation
+async function getProducts(categoryId) {
+  const { rows } = await readPool.query( // lecture → replica
+    'SELECT * FROM products WHERE category_id = $1', [categoryId]
+  );
+  return rows;
+}
+async function createProduct(data) {
+  const { rows } = await writePool.query( // écriture → primary
+    'INSERT INTO products (name, price) VALUES ($1, $2) RETURNING *',
+    [data.name, data.price]
+  );
+  return rows[0];
+}
+
+// PgBouncer (connection pooling)
+// PG_POOL_URL=postgresql://user:pass@pgbouncer:6432/mydb?pgbouncer=true</code></pre>
+    </section>
+
+    <section id="sharding" class="reveal">
+      <h2>5. Sharding MongoDB</h2>
+      <pre><code class="language-javascript">// Activer le sharding sur une base
+use admin
+db.adminCommand({ enableSharding: 'myapp' });
+
+// Choisir une shard key
+db.adminCommand({
+  shardCollection: 'myapp.orders',
+  key: { userId: 'hashed' }  // distribution uniforme
+});
+
+// Clé de shard par plage (range)
+db.adminCommand({
+  shardCollection: 'myapp.events',
+  key: { createdAt: 1, _id: 1 }
+});
+
+// Zones géographiques
+sh.addShardTag('shard01', 'EU');
+sh.addShardTag('shard02', 'US');
+sh.addTagRange('myapp.users', { region: 'EU' }, { region: 'EV' }, 'EU');
+sh.addTagRange('myapp.users', { region: 'US' }, { region: 'UT' }, 'US');</code></pre>
+    </section>
+
+    <section id="monitoring" class="reveal">
+      <h2>6. Monitoring</h2>
+      <h3>PostgreSQL</h3>
+      <pre><code class="language-sql">-- Requêtes lentes
+SELECT query, calls, mean_exec_time, total_exec_time
+FROM pg_stat_statements
+ORDER BY mean_exec_time DESC LIMIT 10;
+
+-- Connexions actives
+SELECT pid, usename, state, query_start, query
+FROM pg_stat_activity WHERE state = 'active';
+
+-- Taille des tables et index
+SELECT relname, pg_size_pretty(pg_total_relation_size(relid)) AS total
+FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC;
+
+-- Index non utilisés
+SELECT indexrelname, idx_scan FROM pg_stat_user_indexes
+WHERE idx_scan = 0 AND schemaname = 'public';</code></pre>
+      <h3>Redis</h3>
+      <pre><code class="language-bash">redis-cli info stats
+redis-cli info memory
+redis-cli monitor  # attention en prod, verbeux
+redis-cli --latency
+redis-cli --bigkeys</code></pre>
+    </section>
+
+    <section id="checklist" class="reveal">
+      <h2>7. Checklist Performance</h2>
+      <div class="info-box">
+        <strong>PostgreSQL</strong>
+        <ul>
+          <li>✅ Index sur toutes les FK et colonnes de filtrage fréquent</li>
+          <li>✅ EXPLAIN ANALYZE sur les requêtes critiques</li>
+          <li>✅ Connection pooling (PgBouncer ou pool Node)</li>
+          <li>✅ Vues matérialisées pour agrégats complexes</li>
+          <li>✅ Réplication lecture/écriture dès que trafic > 1000 req/min</li>
+          <li>✅ VACUUM et autovacuum configurés</li>
+        </ul>
+      </div>
+      <div class="tip-box">
+        <strong>MongoDB</strong>
+        <ul>
+          <li>✅ Index sur les champs de filtre et tri dans les agrégations</li>
+          <li>✅ Projections pour limiter les champs retournés</li>
+          <li>✅ <code>.lean()</code> en lecture seule avec Mongoose</li>
+          <li>✅ Change Streams plutôt que polling</li>
+          <li>✅ Sharding si collection > 100 Go</li>
+        </ul>
+      </div>
+      <div class="danger-box">
+        <strong>Redis</strong>
+        <ul>
+          <li>✅ maxmemory + eviction policy configurés</li>
+          <li>✅ Pipeline pour les opérations en lot</li>
+          <li>✅ SCAN plutôt que KEYS en production</li>
+          <li>✅ Cluster ou Sentinel pour la haute disponibilité</li>
+          <li>✅ Persistance RDB + AOF en production</li>
+        </ul>
+      </div>
+
+      <div class="nav-footer">
+        <a href="../BD09/cours.html" class="btn-nav-page">← BD09</a>
+        <a href="../../quiz/quiz.html?module=BD10" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD10</a>
+        <a href="../../quiz/index.html" class="btn-nav-page">Tous les QCM →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

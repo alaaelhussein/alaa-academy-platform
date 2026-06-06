@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-projet BD01 — Gestion de bibliothèque</title>
+  <link rel="stylesheet" href="../../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background:var(--bg); color:var(--text); font-family:var(--font); margin:0; padding:2rem; max-width:900px; margin:0 auto; }
+    h1 { font-size:1.8rem; }
+    .goal-card { background:var(--surface); border-radius:12px; padding:1.5rem; margin:1.5rem 0; border-left:4px solid var(--pg); }
+    .goal-card h2 { margin:0 0 .8rem; font-size:1.1rem; }
+    .step { background:rgba(51,103,145,.08); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
+    .step-num { font-weight:800; color:var(--pg); }
+    .nav-footer { display:flex; justify-content:space-between; margin-top:3rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,.08); }
+    .btn { padding:.55rem 1.2rem; border-radius:8px; background:var(--pg); color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; }
+    .btn:hover { opacity:.85; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../exercices.html" style="color:var(--pg);text-decoration:none;font-size:.85rem">← Exercices BD01</a>
+  <h1 style="margin-top:1rem">🐘 Mini-projet BD01</h1>
+  <h2 style="margin:0 0 1.5rem;opacity:.7">Système de gestion de bibliothèque</h2>
+
+  <div class="goal-card">
+    <h2>🎯 Objectif</h2>
+    <p>Créer une base de données PostgreSQL complète pour une bibliothèque publique : gestion des livres, adhérents, emprunts, réservations et amendes.</p>
+    <p><strong>Durée estimée :</strong> 3–4 heures &nbsp;|&nbsp; <strong>Niveau :</strong> Débutant–Intermédiaire</p>
+  </div>
+
+  <div class="goal-card">
+    <h2>📋 Spécifications fonctionnelles</h2>
+    <ul>
+      <li>Catalogue de livres avec auteurs, catégories, exemplaires</li>
+      <li>Gestion des adhérents (nom, email, carte valide)</li>
+      <li>Système d'emprunt (durée max 21 jours, 5 livres max simultanés)</li>
+      <li>Réservations sur des livres non disponibles</li>
+      <li>Calcul automatique des amendes (0,50€/jour de retard)</li>
+      <li>Rapports : livres les plus empruntés, adhérents actifs, taux de retour</li>
+    </ul>
+  </div>
+
+  <div class="goal-card">
+    <h2>🗺️ Étapes de réalisation</h2>
+    <div class="step"><span class="step-num">1.</span> Concevoir le schéma entité-association (tables + FK)</div>
+    <div class="step"><span class="step-num">2.</span> Créer le schéma SQL avec toutes les contraintes</div>
+    <div class="step"><span class="step-num">3.</span> Insérer des données de test (10 livres, 5 auteurs, 8 adhérents, 15 emprunts)</div>
+    <div class="step"><span class="step-num">4.</span> Écrire les requêtes métier (emprunt, retour, réservation)</div>
+    <div class="step"><span class="step-num">5.</span> Créer les vues (livres disponibles, emprunts en retard)</div>
+    <div class="step"><span class="step-num">6.</span> Écrire les requêtes d'analyse et reporting</div>
+  </div>
+
+  <div class="goal-card">
+    <h2>💡 Schéma de base suggéré</h2>
+    <pre><code class="language-sql">-- Tables principales
+authors (id, name, birthdate, nationality)
+books (id, title, isbn, author_id, category_id, published_year, total_copies)
+copies (id, book_id, condition, available)  -- exemplaires physiques
+members (id, first_name, last_name, email, card_expires_at)
+categories (id, name, description)
+loans (id, copy_id, member_id, loan_date, due_date, returned_at)
+reservations (id, book_id, member_id, reserved_at, expires_at, status)
+fines (id, loan_id, amount, paid_at)
+
+-- Vues utiles
+CREATE VIEW v_available_books AS ...;
+CREATE VIEW v_overdue_loans AS ...;</code></pre>
+  </div>
+
+  <div class="goal-card">
+    <h2>✅ Critères de validation</h2>
+    <ul>
+      <li>☐ Toutes les contraintes d'intégrité sont en place (FK, CHECK, UNIQUE)</li>
+      <li>☐ Une transaction gère correctement le prêt (vérif disponibilité + mise à jour)</li>
+      <li>☐ Les amendes sont calculées dynamiquement via une requête</li>
+      <li>☐ Au moins 3 index créés et justifiés</li>
+      <li>☐ Requête de rapport : top 5 livres + taux d'occupation par catégorie</li>
+    </ul>
+  </div>
+
+  <div class="nav-footer">
+    <a href="../exercices.html" class="btn">← Exercices BD01</a>
+    <a href="../../BD02/cours.html" class="btn">Module BD02 →</a>
+  </div>
+</body>
+</html>

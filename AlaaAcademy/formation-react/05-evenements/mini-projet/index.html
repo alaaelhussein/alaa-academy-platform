@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R05 — Mini-projet : Login Form | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    header { width: 100%; max-width: 440px; margin-bottom: 1.5rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    #root { width: 100%; max-width: 440px; }
+    footer { max-width: 440px; width: 100%; margin-top: 2rem; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+    .dl-btn:hover { background: rgba(97,218,251,0.2); }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../cours.html" class="back-link">← R05 Cours</a>
+  <h1>⚛️ Mini-projet — Login Form</h1>
+</header>
+
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger le projet (.html)</button></div>
+<footer>Formation React — R05 Événements — Mini-projet Login Form</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState } = React;
+
+const DEMO_USER = { email: 'alice@example.com', password: 'react123' };
+
+function Field({ label, type = 'text', name, value, onChange, error, placeholder }) {
+  const [focused, setFocused] = useState(false);
+  const [visited, setVisited] = useState(false);
+
+  const showError = (visited || value) && error;
+  const borderColor = focused ? '#61dafb' : showError ? '#f85149' : '#30363d';
+
+  return (
+    <div style={{ marginBottom: '1.25rem' }}>
+      <label style={{ display: 'block', fontSize: '0.82rem', color: focused ? '#61dafb' : '#8b949e', marginBottom: '0.4rem', transition: 'color 0.2s' }}>
+        {label}
+      </label>
+      <input
+        type={type} name={name} value={value} onChange={onChange}
+        placeholder={placeholder}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); setVisited(true); }}
+        style={{
+          width: '100%', padding: '0.65rem 0.9rem',
+          background: 'rgba(255,255,255,0.04)', border: '2px solid ' + borderColor,
+          borderRadius: '8px', color: '#e6edf3', fontSize: '0.92rem', outline: 'none',
+          transition: 'border-color 0.2s'
+        }}
+      />
+      {showError && <p style={{ color: '#f85149', fontSize: '0.75rem', marginTop: '0.3rem' }}>{error}</p>}
+    </div>
+  );
+}
+
+function App() {
+  const [page, setPage] = useState('login');
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [user, setUser] = useState(null);
+
+  const emailErr = form.email && !form.email.includes('@') ? 'Email invalide' : '';
+  const passErr = form.password && form.password.length < 6 ? 'Min 6 caractères' : '';
+  const canSubmit = form.email.includes('@') && form.password.length >= 6;
+
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+    setError('');
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setLoading(true);
+    setError('');
+    setTimeout(() => {
+      if (form.email === DEMO_USER.email && form.password === DEMO_USER.password) {
+        setUser({ email: form.email, name: 'Alice Martin' });
+      } else {
+        setError('Email ou mot de passe incorrect');
+      }
+      setLoading(false);
+    }, 800);
+  }
+
+  if (user) return (
+    <div style={{ background: 'rgba(22,27,34,0.9)', border: '1px solid rgba(63,185,80,0.3)', borderRadius: '16px', padding: '2rem', textAlign: 'center' }}>
+      <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👋</div>
+      <h2 style={{ color: '#3fb950', marginBottom: '0.5rem' }}>Bienvenue, {user.name} !</h2>
+      <p style={{ color: '#8b949e', fontSize: '0.85rem', marginBottom: '1.5rem' }}>{user.email}</p>
+      <button onClick={() => { setUser(null); setForm({ email: '', password: '' }); }} style={{
+        padding: '0.5rem 1.2rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+        borderRadius: '8px', color: '#8b949e', cursor: 'pointer'
+      }}>Se déconnecter</button>
+    </div>
+  );
+
+  return (
+    <div style={{ background: 'rgba(22,27,34,0.9)', border: '1px solid rgba(97,218,251,0.15)', borderRadius: '16px', padding: '2rem', boxShadow: '0 0 40px rgba(97,218,251,0.05)' }}>
+      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+        <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⚛️</div>
+        <h2 style={{ fontWeight: '700' }}>Se connecter</h2>
+        <p style={{ color: '#8b949e', fontSize: '0.82rem', marginTop: '0.3rem' }}>
+          Démo : alice@example.com / react123
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <Field label="Adresse email" type="email" name="email" value={form.email} onChange={handleChange} error={emailErr} placeholder="votre@email.com" />
+        <Field label="Mot de passe" type="password" name="password" value={form.password} onChange={handleChange} error={passErr} placeholder="••••••••" />
+
+        {error && (
+          <div style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.3)', borderRadius: '8px', padding: '0.65rem', marginBottom: '1rem', color: '#f85149', fontSize: '0.85rem' }}>
+            ❌ {error}
+          </div>
+        )}
+
+        <button type="submit" disabled={!canSubmit || loading} style={{
+          width: '100%', padding: '0.75rem',
+          background: canSubmit && !loading ? 'rgba(97,218,251,0.15)' : 'rgba(255,255,255,0.04)',
+          color: canSubmit && !loading ? '#61dafb' : '#555',
+          border: '1px solid ' + (canSubmit && !loading ? 'rgba(97,218,251,0.3)' : 'rgba(255,255,255,0.08)'),
+          borderRadius: '10px', cursor: canSubmit && !loading ? 'pointer' : 'not-allowed',
+          fontWeight: '700', fontSize: '0.95rem', transition: 'all 0.2s'
+        }}>
+          {loading ? '⏳ Connexion...' : '→ Se connecter'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r05-login-form.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

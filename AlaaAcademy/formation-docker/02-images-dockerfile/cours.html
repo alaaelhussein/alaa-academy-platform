@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D02 — Images &amp; Dockerfile | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D02 — Images &amp; Dockerfile</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D02 — Dockerfile</div>
+    <a href="#images" class="nav-link">1. Comprendre les images</a>
+    <a href="#layers" class="nav-link">2. Layers &amp; cache</a>
+    <a href="#syntax" class="nav-link">3. Syntaxe Dockerfile</a>
+    <a href="#instructions" class="nav-link">4. Instructions clés</a>
+    <a href="#build" class="nav-link">5. docker build</a>
+    <a href="#bonnes-pratiques" class="nav-link">6. Bonnes pratiques</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D02" class="nav-link" style="color:#79c0ff">→ QCM D02</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="images" class="section reveal">
+      <h2>1. Comprendre les images Docker</h2>
+      <p>
+        Une <strong style="color:var(--docker)">image Docker</strong> est un template <em>read-only</em>
+        contenant tout ce dont une application a besoin : code, runtime, librairies, variables d'env et config.
+        Les images sont composées de <strong>layers</strong> (couches) immuables empilées.
+      </p>
+      <pre><code><span class="docker-cmd">docker pull</span> <span class="docker-arg">node:18-alpine</span>    <span class="cm"># Télécharger</span>
+<span class="docker-cmd">docker image ls</span>                  <span class="cm"># Lister</span>
+<span class="docker-cmd">docker image inspect</span> <span class="docker-arg">node:18-alpine</span>  <span class="cm"># Détails JSON</span>
+<span class="docker-cmd">docker image history</span> <span class="docker-arg">node:18-alpine</span>  <span class="cm"># Voir les layers</span>
+<span class="docker-cmd">docker image rm</span>     <span class="docker-arg">node:18-alpine</span>  <span class="cm"># Supprimer</span></code></pre>
+
+      <h3>Naming convention</h3>
+      <pre><code><span class="docker-arg">registry/namespace/name:tag</span>
+
+<span class="docker-arg">nginx</span>                     <span class="cm"># = docker.io/library/nginx:latest</span>
+<span class="docker-arg">nginx:alpine</span>              <span class="cm"># Image nginx avec tag alpine</span>
+<span class="docker-arg">monuser/monapp:1.0.0</span>      <span class="cm"># Image personnelle sur Docker Hub</span>
+<span class="docker-arg">ghcr.io/org/app:v2</span>        <span class="cm"># GitHub Container Registry</span></code></pre>
+    </section>
+
+    <section id="layers" class="section reveal">
+      <h2>2. Layers &amp; Cache</h2>
+      <p>Chaque instruction dans un Dockerfile crée un <strong>layer</strong>. Les layers sont partagés entre images — ce qui économise du stockage et accélère les builds.</p>
+
+      <pre><code><span class="cm"># docker image history node:18-alpine (exemple simplifié)</span>
+<span class="cm">IMAGE       CREATED   SIZE    CREATED BY</span>
+<span class="cm">a8b3c4d5e6  2 days    0B      CMD ["node"]</span>
+<span class="cm">f7g8h9i0j1  2 days    2.1MB   ENV NODE_VERSION=18.x.x</span>
+<span class="cm">k2l3m4n5o6  5 days    5.2MB   RUN apk add --no-cache npm</span>
+<span class="cm">p7q8r9s0t1  5 days    7.1MB   RUN apk add --no-cache nodejs</span>
+<span class="cm">u2v3w4x5y6  12 days   7.3MB   /bin/sh -c #(nop) ADD alpine</span></code></pre>
+
+      <h3>Cache invalidation</h3>
+      <p>Docker utilise le cache dès que possible. Si une instruction (et tout ce qui précède) n'a pas changé, la couche est réutilisée :</p>
+      <pre><code><span class="cm"># BAD — COPY . invalide le cache tôt → tout est reconstruit</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm install</span>
+
+<span class="cm"># GOOD — package.json copié en premier → cache npm stable</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span></code></pre>
+    </section>
+
+    <section id="syntax" class="section reveal">
+      <h2>3. Structure d'un Dockerfile</h2>
+      <pre><code><span class="cm"># Dockerfile pour une app Node.js</span>
+
+<span class="cm"># 1. Image de base</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+
+<span class="cm"># 2. Métadonnées</span>
+<span class="df-instr">LABEL</span> <span class="df-arg">maintainer="dev@example.com"</span>
+<span class="df-instr">LABEL</span> <span class="df-arg">version="1.0"</span>
+
+<span class="cm"># 3. Répertoire de travail</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+
+<span class="cm"># 4. Variables d'environnement</span>
+<span class="df-instr">ENV</span> <span class="df-arg">NODE_ENV=production \</span>
+    <span class="df-arg">PORT=3000</span>
+
+<span class="cm"># 5. Copier les dépendances en premier (cache)</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci --only=production</span>
+
+<span class="cm"># 6. Copier le reste du code</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>
+
+<span class="cm"># 7. Port exposé (documentation)</span>
+<span class="df-instr">EXPOSE</span> <span class="df-arg">3000</span>
+
+<span class="cm"># 8. Commande de démarrage</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["node", "server.js"]</span></code></pre>
+    </section>
+
+    <section id="instructions" class="section reveal">
+      <h2>4. Instructions Dockerfile clés</h2>
+
+      <h3>FROM</h3>
+      <pre><code><span class="df-instr">FROM</span> <span class="df-arg">ubuntu:22.04</span>             <span class="cm"># Image de base obligatoire</span>
+<span class="df-instr">FROM</span> <span class="df-arg">scratch</span>                  <span class="cm"># Image vide (binaires statiques)</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18 AS builder</span>       <span class="cm"># Alias pour multi-stage</span></code></pre>
+
+      <h3>RUN</h3>
+      <pre><code><span class="cm"># Forme shell (s'exécute dans /bin/sh -c)</span>
+<span class="df-instr">RUN</span> <span class="df-arg">apt-get update &amp;&amp; apt-get install -y curl</span>
+
+<span class="cm"># Forme exec (recommandée — pas de shell)</span>
+<span class="df-instr">RUN</span> <span class="df-arg">["apt-get", "update"]</span>
+
+<span class="cm"># Combiner pour réduire les layers</span>
+<span class="df-instr">RUN</span> <span class="df-arg">apt-get update \
+    &amp;&amp; apt-get install -y --no-install-recommends \
+       curl git \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*</span></code></pre>
+
+      <h3>COPY vs ADD</h3>
+      <pre><code><span class="df-instr">COPY</span> <span class="df-arg">src/ /app/src/</span>           <span class="cm"># Copie simple (préférer COPY)</span>
+<span class="df-instr">COPY</span> <span class="df-arg">--chown=node:node . .</span>    <span class="cm"># Avec propriétaire</span>
+<span class="df-instr">ADD</span>  <span class="df-arg">archive.tar.gz /app/</span>    <span class="cm"># ADD décompresse les archives</span>
+<span class="df-instr">ADD</span>  <span class="df-arg">https://url/file /app/</span>  <span class="cm"># ADD télécharge (déconseillé → RUN curl)</span></code></pre>
+
+      <h3>CMD vs ENTRYPOINT</h3>
+      <pre><code><span class="cm"># CMD — commande par défaut, remplaçable avec docker run &lt;cmd&gt;</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["npm", "start"]</span>
+
+<span class="cm"># ENTRYPOINT — binaire fixe, les args s'ajoutent après</span>
+<span class="df-instr">ENTRYPOINT</span> <span class="df-arg">["node"]</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["server.js"]</span>
+<span class="cm"># → docker run myapp app.js   exécute: node app.js</span>
+
+<span class="cm"># ENTRYPOINT + CMD ensemble (pattern recommandé)</span>
+<span class="df-instr">ENTRYPOINT</span> <span class="df-arg">["docker-entrypoint.sh"]</span>
+<span class="df-instr">CMD</span>        <span class="df-arg">["node", "server.js"]</span></code></pre>
+
+      <h3>ARG vs ENV</h3>
+      <pre><code><span class="cm"># ARG — disponible seulement pendant le BUILD</span>
+<span class="df-instr">ARG</span> <span class="df-arg">BUILD_VERSION=1.0</span>
+<span class="df-instr">RUN</span> <span class="df-arg">echo "Building $BUILD_VERSION"</span>
+
+<span class="cm"># ENV — disponible à BUILD et RUNTIME</span>
+<span class="df-instr">ENV</span> <span class="df-arg">PORT=3000</span>
+<span class="df-instr">ENV</span> <span class="df-arg">DATABASE_URL=""</span>     <span class="cm"># valeur vide, à surcharger au run</span>
+
+<span class="cm"># Passer ARG au build</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">--build-arg</span> <span class="docker-arg">BUILD_VERSION=2.1</span> <span class="docker-flag">-t</span> <span class="docker-arg">myapp .</span></code></pre>
+    </section>
+
+    <section id="build" class="section reveal">
+      <h2>5. docker build</h2>
+      <pre><code><span class="cm"># Build basique depuis le dossier courant</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp:1.0 .</span>
+
+<span class="cm"># Spécifier un Dockerfile alternatif</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">-f</span> <span class="docker-arg">Dockerfile.prod</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp:prod .</span>
+
+<span class="cm"># Forcer la reconstruction sans cache</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">--no-cache</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp .</span>
+
+<span class="cm"># Passer des build args</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">--build-arg</span> <span class="docker-arg">VERSION=2.0</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp:2.0 .</span>
+
+<span class="cm"># Voir les étapes du build</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">--progress=plain</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp .</span>
+
+<span class="cm"># Tags multiples</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp:latest</span> <span class="docker-flag">-t</span> <span class="docker-arg">monapp:1.0.0 .</span></code></pre>
+
+      <h3>.dockerignore</h3>
+      <pre><code><span class="cm"># .dockerignore — exclut des fichiers du contexte de build</span>
+node_modules/
+.git/
+.env
+*.log
+dist/
+coverage/
+README.md
+.DS_Store</code></pre>
+    </section>
+
+    <section id="bonnes-pratiques" class="section reveal">
+      <h2>6. Bonnes pratiques</h2>
+      <ul>
+        <li>Toujours utiliser des images de base <strong>versionnées</strong> (<code>node:18-alpine</code>, pas <code>node:latest</code>)</li>
+        <li>Préférer les variantes <strong>alpine</strong> ou <strong>slim</strong> pour réduire la taille</li>
+        <li>Regrouper les <code>RUN</code> liés pour minimiser les layers</li>
+        <li>Nettoyer les caches apt/apk dans le même <code>RUN</code></li>
+        <li>Copier <code>package*.json</code> avant <code>COPY . .</code> pour optimiser le cache</li>
+        <li>Utiliser <code>.dockerignore</code> pour exclure <code>node_modules/</code>, <code>.git/</code></li>
+        <li>Ne pas stocker de secrets dans les layers (utiliser les secrets Docker ou les variables d'env au runtime)</li>
+      </ul>
+
+      <div class="tip">
+        <strong>Taille des images :</strong> Utiliser <code>docker image ls</code> pour comparer.
+        <code>node:18</code> ≈ 950 MB vs <code>node:18-alpine</code> ≈ 115 MB vs
+        <code>node:18-slim</code> ≈ 240 MB.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  D02 — Images &amp; Dockerfile &nbsp;·&nbsp;
+  <a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;
+  <a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;
+  <a href="../quiz/quiz.html?module=D02">QCM →</a>
+</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Module 02 — Sémantique HTML5 | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: var(--bg-2); border-right: 1px solid var(--border);
+      padding: 1.4rem 0; position: sticky; top: 56px;
+      height: calc(100vh - 56px); overflow-y: auto;
+    }
+    .sidebar-title {
+      font-size: 0.70rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--faint);
+      padding: 0 1.2rem 0.7rem; margin-bottom: 0.3rem;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 0.55rem;
+      padding: 0.48rem 1.2rem; font-size: 0.82rem; color: var(--muted);
+      text-decoration: none; transition: all 0.18s; border-left: 2px solid transparent;
+    }
+    .nav-item:hover { color: var(--text); background: var(--glass-lite); }
+    .nav-item.active { color: var(--html); background: rgba(227,76,38,0.06); border-left-color: var(--html); }
+    .nav-item .nav-num { font-size: 0.68rem; font-family: 'Consolas', monospace; color: var(--faint); width: 18px; }
+
+    .content { flex: 1; min-width: 0; padding: 2.5rem 2rem; }
+    .content-inner { max-width: 860px; margin: 0 auto; }
+
+    .module-header {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 2.4rem; padding-bottom: 1.6rem; border-bottom: 1px solid var(--border);
+    }
+    .module-badge {
+      background: rgba(227,76,38,0.10); color: var(--html);
+      font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.7rem;
+      border-radius: 6px; border: 1px solid rgba(227,76,38,0.25);
+      font-family: 'Consolas', monospace;
+    }
+    .module-title { font-size: 1.65rem; font-weight: 800; }
+    .module-meta { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .module-meta span { font-size: 0.79rem; color: var(--muted); display: flex; align-items: center; gap: 0.3rem; }
+
+    .section { margin-bottom: 2.6rem; }
+    .section h2 {
+      font-size: 1.18rem; font-weight: 700;
+      margin-bottom: 1rem; padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0.55rem;
+    }
+    .section h3 { font-size: 1rem; font-weight: 700; margin: 1.3rem 0 0.6rem; color: var(--html); }
+    .section p { margin-bottom: 0.9rem; line-height: 1.75; font-size: 0.93rem; }
+    .section ul, .section ol { margin: 0.6rem 0 0.9rem 1.5rem; }
+    .section li { margin-bottom: 0.4rem; font-size: 0.92rem; line-height: 1.6; }
+
+    .semantic-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.9rem; margin: 1.2rem 0;
+    }
+    .semantic-card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .semantic-card:hover { border-color: rgba(227,76,38,0.35); transform: translateY(-2px); }
+    .semantic-card code {
+      display: block; font-family: 'Consolas', monospace;
+      color: var(--html); font-size: 0.88rem; font-weight: 700; margin-bottom: 0.4rem;
+    }
+    .semantic-card p { font-size: 0.80rem; color: var(--muted); margin: 0; }
+
+    .comparison-table { margin: 1.2rem 0; }
+
+    .page-layout-demo {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem; margin: 1.2rem 0;
+      font-size: 0.78rem; font-family: 'Consolas', monospace;
+    }
+    .demo-box {
+      border: 1px dashed rgba(227,76,38,0.40); border-radius: 4px;
+      padding: 0.5rem 0.8rem; margin: 0.3rem 0;
+      background: rgba(227,76,38,0.05); color: var(--html);
+    }
+    .demo-box.blue { border-color: rgba(121,192,255,0.40); background: rgba(121,192,255,0.05); color: var(--blue); }
+    .demo-box.green { border-color: rgba(63,185,80,0.40); background: rgba(63,185,80,0.05); color: var(--green); }
+    .demo-box.purple { border-color: rgba(210,168,255,0.40); background: rgba(210,168,255,0.05); color: var(--purple); }
+    .demo-flex { display: flex; gap: 0.3rem; }
+    .demo-flex .demo-box { flex: 1; }
+
+    .mini-projet-banner {
+      background: linear-gradient(135deg, rgba(63,185,80,0.10), rgba(63,185,80,0.05));
+      border: 1px solid rgba(63,185,80,0.28); border-radius: var(--radius);
+      padding: 1.3rem 1.5rem; margin: 2rem 0;
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .mini-projet-banner .mpi { font-size: 1.6rem; }
+    .mini-projet-banner h3 { font-size: 1rem; font-weight: 700; color: var(--green); margin-bottom: 0.25rem; }
+    .mini-projet-banner p { font-size: 0.84rem; color: var(--muted); margin: 0; }
+
+    .nav-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1rem; margin-top: 3rem;
+      padding-top: 1.5rem; border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 767px) {
+      .sidebar { display: none; }
+      .content { padding: 1.4rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation HTML</div>
+    <div class="header-sub">Module 02 — Sémantique HTML5</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Module 02</div>
+    <a href="#intro"       class="nav-item active"><span class="nav-num">01</span>Introduction</a>
+    <a href="#pourquoi"    class="nav-item"><span class="nav-num">02</span>Pourquoi la sémantique ?</a>
+    <a href="#elements"    class="nav-item"><span class="nav-num">03</span>Éléments sémantiques</a>
+    <a href="#layout"      class="nav-item"><span class="nav-num">04</span>Structure de page</a>
+    <a href="#contenu"     class="nav-item"><span class="nav-num">05</span>Sémantique du contenu</a>
+    <a href="#time-figure" class="nav-item"><span class="nav-num">06</span>time, figure, details</a>
+    <a href="#vs-div"      class="nav-item"><span class="nav-num">07</span>Div vs Sémantique</a>
+    <a href="#resume"      class="nav-item"><span class="nav-num">08</span>Résumé</a>
+  </nav>
+
+  <main class="content">
+    <div class="content-inner">
+
+      <div class="module-header">
+        <span class="module-badge">H02</span>
+        <div>
+          <h1 class="module-title">Sémantique HTML5</h1>
+          <div class="module-meta">
+            <span>⏱ 45 min</span>
+            <span>📚 8 sections</span>
+            <span>🎯 Intermédiaire</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 01 Introduction -->
+      <section class="section reveal" id="intro">
+        <h2>🎯 Introduction</h2>
+        <p>HTML5 a introduit de nombreux <strong>éléments sémantiques</strong> qui donnent du sens au contenu qu'ils encapsulent. Contrairement aux <code>&lt;div&gt;</code> et <code>&lt;span&gt;</code> génériques, ces éléments indiquent leur rôle dans la page.</p>
+        <div class="info">
+          <strong>Sémantique</strong> = sens. Un élément sémantique décrit ce qu'il contient, pas comment il s'affiche. <code>&lt;header&gt;</code> dit "c'est un en-tête", pas "c'est en haut de la page".
+        </div>
+      </section>
+
+      <!-- 02 Pourquoi -->
+      <section class="section reveal" id="pourquoi">
+        <h2>💡 Pourquoi la sémantique ?</h2>
+        <p>La sémantique HTML a trois bénéfices majeurs :</p>
+        <ul>
+          <li><strong>Accessibilité</strong> : les lecteurs d'écran (pour les personnes malvoyantes) comprennent la structure de la page grâce aux rôles ARIA implicites des éléments sémantiques.</li>
+          <li><strong>SEO</strong> : les moteurs de recherche lisent le HTML pour indexer le contenu. Un <code>&lt;article&gt;</code> est clairement du contenu principal, un <code>&lt;nav&gt;</code> est de la navigation.</li>
+          <li><strong>Maintenabilité</strong> : le code est plus lisible. Un autre développeur comprend la structure sans lire tout le CSS.</li>
+        </ul>
+        <pre><code><span class="cm">/* ❌ Mauvais — divitis */</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"header"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"nav"</span><span class="kw">&gt;</span>...<span class="kw">&lt;/div&gt;</span>
+<span class="kw">&lt;/div&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"main-content"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"article"</span><span class="kw">&gt;</span>...<span class="kw">&lt;/div&gt;</span>
+<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">/* ✅ Correct — sémantique */</span>
+<span class="kw">&lt;header&gt;</span>
+  <span class="kw">&lt;nav&gt;</span>...<span class="kw">&lt;/nav&gt;</span>
+<span class="kw">&lt;/header&gt;</span>
+<span class="kw">&lt;main&gt;</span>
+  <span class="kw">&lt;article&gt;</span>...<span class="kw">&lt;/article&gt;</span>
+<span class="kw">&lt;/main&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </section>
+
+      <!-- 03 Éléments sémantiques -->
+      <section class="section reveal" id="elements">
+        <h2>📋 Les éléments sémantiques HTML5</h2>
+        <p>Voici les principaux éléments sémantiques introduits en HTML5 :</p>
+
+        <div class="semantic-grid">
+          <div class="semantic-card">
+            <code>&lt;header&gt;</code>
+            <p>En-tête de page ou de section. Contient souvent logo, titre, navigation.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;nav&gt;</code>
+            <p>Bloc de navigation principale. Contient des liens vers d'autres pages ou sections.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;main&gt;</code>
+            <p>Contenu principal unique de la page. Un seul par page, jamais dans article/section.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;article&gt;</code>
+            <p>Contenu autonome et redistribuable : article de blog, produit, commentaire, post.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;section&gt;</code>
+            <p>Section thématique d'un document. Doit avoir un titre (h2-h6). Pas toujours autonome.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;aside&gt;</code>
+            <p>Contenu indirect/tangentiel : sidebar, encadrés, publicités, liens connexes.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;footer&gt;</code>
+            <p>Pied de page ou de section. Contient copyright, liens légaux, auteur.</p>
+          </div>
+          <div class="semantic-card">
+            <code>&lt;figure&gt;</code>
+            <p>Contenu illustratif (image, schéma, code). Souvent avec &lt;figcaption&gt;.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 Structure de page -->
+      <section class="section reveal" id="layout">
+        <h2>🏗️ Structure complète d'une page</h2>
+        <p>Voici comment assembler ces éléments pour créer une page web bien structurée :</p>
+
+        <div class="page-layout-demo">
+          <div class="demo-box">&lt;header&gt; — logo + navigation</div>
+          <div class="demo-box blue" style="margin-left:1.5rem">&lt;nav&gt; — liens de navigation</div>
+          <div class="demo-box green">&lt;main&gt; — contenu principal</div>
+          <div class="demo-flex" style="margin-left:1.5rem">
+            <div class="demo-box" style="flex:2">&lt;article&gt; — article principal</div>
+            <div class="demo-box purple">&lt;aside&gt; — sidebar</div>
+          </div>
+          <div class="demo-box">&lt;footer&gt; — pied de page</div>
+        </div>
+
+        <pre><code><span class="kw">&lt;!DOCTYPE html&gt;</span>
+<span class="kw">&lt;html</span> <span class="attr">lang</span>=<span class="val">"fr"</span><span class="kw">&gt;</span>
+<span class="kw">&lt;head&gt;</span>...<span class="kw">&lt;/head&gt;</span>
+<span class="kw">&lt;body&gt;</span>
+
+  <span class="kw">&lt;header&gt;</span>
+    <span class="kw">&lt;img</span> <span class="attr">src</span>=<span class="val">"logo.svg"</span> <span class="attr">alt</span>=<span class="val">"Mon Site"</span><span class="kw">&gt;</span>
+    <span class="kw">&lt;nav&gt;</span>
+      <span class="kw">&lt;ul&gt;</span>
+        <span class="kw">&lt;li&gt;&lt;a</span> <span class="attr">href</span>=<span class="val">"/"</span><span class="kw">&gt;</span>Accueil<span class="kw">&lt;/a&gt;&lt;/li&gt;</span>
+        <span class="kw">&lt;li&gt;&lt;a</span> <span class="attr">href</span>=<span class="val">"/blog"</span><span class="kw">&gt;</span>Blog<span class="kw">&lt;/a&gt;&lt;/li&gt;</span>
+      <span class="kw">&lt;/ul&gt;</span>
+    <span class="kw">&lt;/nav&gt;</span>
+  <span class="kw">&lt;/header&gt;</span>
+
+  <span class="kw">&lt;main&gt;</span>
+    <span class="kw">&lt;article&gt;</span>
+      <span class="kw">&lt;h1&gt;</span>Titre de l'article<span class="kw">&lt;/h1&gt;</span>
+      <span class="kw">&lt;p&gt;</span>Contenu...<span class="kw">&lt;/p&gt;</span>
+    <span class="kw">&lt;/article&gt;</span>
+
+    <span class="kw">&lt;aside&gt;</span>
+      <span class="kw">&lt;h2&gt;</span>Articles connexes<span class="kw">&lt;/h2&gt;</span>
+      ...
+    <span class="kw">&lt;/aside&gt;</span>
+  <span class="kw">&lt;/main&gt;</span>
+
+  <span class="kw">&lt;footer&gt;</span>
+    <span class="kw">&lt;p&gt;</span>&amp;copy; 2026 Mon Site<span class="kw">&lt;/p&gt;</span>
+  <span class="kw">&lt;/footer&gt;</span>
+
+<span class="kw">&lt;/body&gt;</span>
+<span class="kw">&lt;/html&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="tip">
+          <strong>Règle importante :</strong> Il ne doit y avoir qu'<strong>un seul</strong> <code>&lt;main&gt;</code> par page. Le <code>&lt;header&gt;</code> et le <code>&lt;footer&gt;</code> peuvent apparaître plusieurs fois (au niveau page ET dans chaque <code>&lt;article&gt;</code>).
+        </div>
+      </section>
+
+      <!-- 05 Sémantique du contenu -->
+      <section class="section reveal" id="contenu">
+        <h2>📝 article vs section vs div</h2>
+        <p>La confusion entre <code>&lt;article&gt;</code>, <code>&lt;section&gt;</code> et <code>&lt;div&gt;</code> est fréquente. Voici la règle :</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Élément</th>
+              <th>Quand l'utiliser</th>
+              <th>Exemple</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>&lt;article&gt;</code></td>
+              <td>Contenu autonome, distribuable sans contexte</td>
+              <td>Article de blog, tweet, fiche produit, commentaire</td>
+            </tr>
+            <tr>
+              <td><code>&lt;section&gt;</code></td>
+              <td>Regroupement thématique avec titre</td>
+              <td>Chapitre, onglet, groupe de fonctionnalités</td>
+            </tr>
+            <tr>
+              <td><code>&lt;div&gt;</code></td>
+              <td>Groupement sans sens sémantique (style/script)</td>
+              <td>Wrapper CSS, conteneur de grille</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Article imbriqué dans section</h3>
+        <pre><code><span class="kw">&lt;section&gt;</span>
+  <span class="kw">&lt;h2&gt;</span>Derniers articles<span class="kw">&lt;/h2&gt;</span>
+
+  <span class="kw">&lt;article&gt;</span>
+    <span class="kw">&lt;header&gt;</span>
+      <span class="kw">&lt;h3&gt;</span>Apprendre JavaScript en 2026<span class="kw">&lt;/h3&gt;</span>
+      <span class="kw">&lt;time</span> <span class="attr">datetime</span>=<span class="val">"2026-05-26"</span><span class="kw">&gt;</span>26 mai 2026<span class="kw">&lt;/time&gt;</span>
+    <span class="kw">&lt;/header&gt;</span>
+    <span class="kw">&lt;p&gt;</span>Introduction au JavaScript moderne...<span class="kw">&lt;/p&gt;</span>
+    <span class="kw">&lt;footer&gt;</span>
+      <span class="kw">&lt;p&gt;</span>Par Alaa EL HUSSEIN<span class="kw">&lt;/p&gt;</span>
+    <span class="kw">&lt;/footer&gt;</span>
+  <span class="kw">&lt;/article&gt;</span>
+
+  <span class="kw">&lt;article&gt;</span>
+    <span class="kw">&lt;h3&gt;</span>Maîtriser CSS Grid<span class="kw">&lt;/h3&gt;</span>
+    <span class="kw">&lt;p&gt;</span>Tout ce qu'il faut savoir...<span class="kw">&lt;/p&gt;</span>
+  <span class="kw">&lt;/article&gt;</span>
+<span class="kw">&lt;/section&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </section>
+
+      <!-- 06 time, figure, details -->
+      <section class="section reveal" id="time-figure">
+        <h2>🔧 time, figure et details</h2>
+
+        <h3>&lt;time&gt; — dates et heures</h3>
+        <p>L'élément <code>&lt;time&gt;</code> représente une date ou heure lisible par la machine via l'attribut <code>datetime</code>.</p>
+        <pre><code><span class="cm">&lt;!-- Date seule --&gt;</span>
+<span class="kw">&lt;time</span> <span class="attr">datetime</span>=<span class="val">"2026-05-26"</span><span class="kw">&gt;</span>26 mai 2026<span class="kw">&lt;/time&gt;</span>
+
+<span class="cm">&lt;!-- Date + heure --&gt;</span>
+<span class="kw">&lt;time</span> <span class="attr">datetime</span>=<span class="val">"2026-05-26T14:30:00"</span><span class="kw">&gt;</span>26 mai à 14h30<span class="kw">&lt;/time&gt;</span>
+
+<span class="cm">&lt;!-- Durée --&gt;</span>
+<span class="kw">&lt;time</span> <span class="attr">datetime</span>=<span class="val">"P1DT12H"</span><span class="kw">&gt;</span>1 jour et demi<span class="kw">&lt;/time&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <h3>&lt;figure&gt; et &lt;figcaption&gt; — illustrations</h3>
+        <p>Utilisez <code>&lt;figure&gt;</code> pour toute illustration (image, schéma, code) et <code>&lt;figcaption&gt;</code> pour sa légende.</p>
+        <pre><code><span class="kw">&lt;figure&gt;</span>
+  <span class="kw">&lt;img</span> <span class="attr">src</span>=<span class="val">"schema-html.png"</span>
+       <span class="attr">alt</span>=<span class="val">"Structure d'une page HTML"</span>
+       <span class="attr">width</span>=<span class="val">"600"</span> <span class="attr">height</span>=<span class="val">"400"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;figcaption&gt;</span>
+    Structure typique d'une page HTML5 sémantique
+  <span class="kw">&lt;/figcaption&gt;</span>
+<span class="kw">&lt;/figure&gt;</span>
+
+<span class="cm">&lt;!-- Figure avec code --&gt;</span>
+<span class="kw">&lt;figure&gt;</span>
+  <span class="kw">&lt;pre&gt;&lt;code&gt;</span>const x = 42;<span class="kw">&lt;/code&gt;&lt;/pre&gt;</span>
+  <span class="kw">&lt;figcaption&gt;</span>Exemple de variable JavaScript<span class="kw">&lt;/figcaption&gt;</span>
+<span class="kw">&lt;/figure&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <h3>&lt;details&gt; et &lt;summary&gt; — accordéon natif</h3>
+        <p>Ces éléments permettent de créer un accordéon expandable <strong>sans JavaScript</strong>.</p>
+        <pre><code><span class="kw">&lt;details&gt;</span>
+  <span class="kw">&lt;summary&gt;</span>Comment fonctionne HTML5 ?<span class="kw">&lt;/summary&gt;</span>
+  <span class="kw">&lt;p&gt;</span>
+    HTML5 est un langage de balisage qui structure
+    le contenu des pages web...
+  <span class="kw">&lt;/p&gt;</span>
+<span class="kw">&lt;/details&gt;</span>
+
+<span class="cm">&lt;!-- Ouvert par défaut --&gt;</span>
+<span class="kw">&lt;details</span> <span class="attr">open</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;summary&gt;</span>Toujours visible<span class="kw">&lt;/summary&gt;</span>
+  <span class="kw">&lt;p&gt;</span>Contenu visible immédiatement<span class="kw">&lt;/p&gt;</span>
+<span class="kw">&lt;/details&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="tip">
+          <code>&lt;details&gt;</code> + <code>&lt;summary&gt;</code> est parfait pour les FAQs, les documentation et les panels d'options sans avoir besoin de JavaScript.
+        </div>
+      </section>
+
+      <!-- 07 Div vs Sémantique -->
+      <section class="section reveal" id="vs-div">
+        <h2>⚖️ Div vs éléments sémantiques</h2>
+        <p>Les <code>&lt;div&gt;</code> et <code>&lt;span&gt;</code> restent utiles, mais uniquement quand aucun élément sémantique ne convient :</p>
+
+        <pre><code><span class="cm">&lt;!-- ✅ div approprié : wrapper CSS/JS pur --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"grid-container"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;article&gt;</span>...<span class="kw">&lt;/article&gt;</span>
+  <span class="kw">&lt;article&gt;</span>...<span class="kw">&lt;/article&gt;</span>
+<span class="kw">&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- ✅ span approprié : style inline sans sens --&gt;</span>
+<span class="kw">&lt;p&gt;</span>
+  Prix : <span class="kw">&lt;span</span> <span class="attr">class</span>=<span class="val">"price"</span><span class="kw">&gt;</span>29€<span class="kw">&lt;/span&gt;</span>
+<span class="kw">&lt;/p&gt;</span>
+
+<span class="cm">&lt;!-- ❌ div inutile : rôle sémantique évident --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"header"</span> <span class="attr">role</span>=<span class="val">"banner"</span><span class="kw">&gt;</span> <span class="cm">&lt;!-- utiliser &lt;header&gt; --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"navigation"</span><span class="kw">&gt;</span>          <span class="cm">&lt;!-- utiliser &lt;nav&gt; --&gt;</span>
+<span class="kw">&lt;div</span> <span class="attr">class</span>=<span class="val">"article"</span><span class="kw">&gt;</span>             <span class="cm">&lt;!-- utiliser &lt;article&gt; --&gt;</span></code></pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+
+        <div class="warn">
+          <strong>Piège courant :</strong> Ajouter <code>role="main"</code> à un <code>&lt;div&gt;</code> est pire que d'utiliser <code>&lt;main&gt;</code> directement. Les attributs ARIA doublonnent ce que la sémantique native fait automatiquement.
+        </div>
+      </section>
+
+      <!-- 08 Résumé -->
+      <section class="section reveal" id="resume">
+        <h2>📊 Résumé</h2>
+        <table>
+          <thead>
+            <tr><th>Élément</th><th>Rôle ARIA implicite</th><th>Usage principal</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>&lt;header&gt;</code></td><td><code>banner</code> (si top-level)</td><td>En-tête de page/section</td></tr>
+            <tr><td><code>&lt;nav&gt;</code></td><td><code>navigation</code></td><td>Liens de navigation</td></tr>
+            <tr><td><code>&lt;main&gt;</code></td><td><code>main</code></td><td>Contenu principal unique</td></tr>
+            <tr><td><code>&lt;article&gt;</code></td><td><code>article</code></td><td>Contenu autonome</td></tr>
+            <tr><td><code>&lt;section&gt;</code></td><td><code>region</code> (si titré)</td><td>Section thématique</td></tr>
+            <tr><td><code>&lt;aside&gt;</code></td><td><code>complementary</code></td><td>Contenu tangentiel</td></tr>
+            <tr><td><code>&lt;footer&gt;</code></td><td><code>contentinfo</code> (si top-level)</td><td>Pied de page/section</td></tr>
+            <tr><td><code>&lt;figure&gt;</code></td><td><code>figure</code></td><td>Illustration avec légende</td></tr>
+            <tr><td><code>&lt;time&gt;</code></td><td>—</td><td>Date/heure machine-readable</td></tr>
+            <tr><td><code>&lt;details&gt;</code></td><td><code>group</code></td><td>Accordéon natif</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="mini-projet-banner">
+        <div class="mpi">🛠️</div>
+        <div>
+          <h3>Mini-projet — Page de blog sémantique</h3>
+          <p>Créer une page de blog avec header/nav, 3 articles, une sidebar aside, et un footer. Utiliser figure+figcaption, time, details/summary.</p>
+        </div>
+        <a href="mini-projet/index.html" class="btn btn-green" style="margin-left:auto">Commencer →</a>
+      </div>
+
+      <div class="nav-footer">
+        <a href="../01-structure/cours.html" class="btn">← Module 01 : Structure de base</a>
+        <a href="../03-formulaires/cours.html" class="btn btn-html">Module 03 : Formulaires →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation HTML · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script src="../shared.js"></script>
+</body>
+</html>

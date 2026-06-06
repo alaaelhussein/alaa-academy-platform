@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet C04 — Thème de couleurs</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(38,77,228,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours C04</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Thème de couleurs</div>
+    <div class="header-sub">Module C04 · Couleurs &amp; Arrière-plans</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>Le <code>.hero</code> doit avoir un dégradé <code>linear-gradient(135deg, ...)</code> avec deux couleurs de votre choix</li>
+      <li>Le titre <code>.gradient-text</code> doit afficher un dégradé sur le texte avec <code>background-clip: text</code></li>
+      <li>La <code>.glass-card</code> doit utiliser <code>backdrop-filter: blur(20px)</code> et un fond semi-transparent</li>
+      <li>Ajoutez un <code>radial-gradient</code> comme fond sur <code>.glow-bg</code></li>
+      <li>Utilisez <code>filter: drop-shadow()</code> sur l'icône <code>.icon</code></li>
+      <li>Ajoutez une couleur avec canal alpha (<code>rgba()</code>) sur <code>.overlay</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Éditeur</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Couleurs & Effets — à compléter */
+
+/* 1. Dégradé sur le hero */
+.hero {
+  background:
+}
+
+/* 2. Texte dégradé */
+.gradient-text {
+  background:
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* 3. Glassmorphism */
+.glass-card {
+  background:
+  backdrop-filter:
+  border:
+}
+
+/* 4. Fond radial */
+.glow-bg {
+  background:
+}
+
+/* 5. drop-shadow sur icône */
+.icon {
+  filter:
+}
+
+/* 6. Overlay semi-transparent */
+.overlay {
+  background:
+}
+</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; }
+.hero {
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+.glow-bg {
+  position: absolute; inset: 0; z-index: 0;
+}
+.hero-content { position: relative; z-index: 1; text-align: center; }
+.gradient-text { font-size: 2.5rem; font-weight: 900; display: inline-block; }
+.overlay { padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.8rem; color: white; display: inline-block; margin-top: 0.5rem; }
+.cards { display: flex; gap: 1rem; padding: 1.5rem; flex-wrap: wrap; background: #0a0e1a; }
+.glass-card {
+  flex: 1; min-width: 180px;
+  border-radius: 12px;
+  padding: 1.2rem;
+  position: relative;
+  z-index: 1;
+}
+.glass-card h3 { color: white; font-size: 0.9rem; margin-bottom: 0.4rem; }
+.glass-card p { color: rgba(255,255,255,0.6); font-size: 0.8rem; }
+.icon { font-size: 2rem; display: inline-block; margin-bottom: 0.5rem; }
+</style></head><body>
+<div class="hero">
+  <div class="glow-bg"></div>
+  <div class="hero-content">
+    <span class="gradient-text">Couleurs CSS</span>
+    <div><span class="overlay">Formation C04</span></div>
+  </div>
+</div>
+<div class="cards">
+  <div class="glass-card">
+    <div class="icon">🎨</div>
+    <h3>Dégradés</h3>
+    <p>linear, radial, conic</p>
+  </div>
+  <div class="glass-card">
+    <div class="icon">💎</div>
+    <h3>Glassmorphism</h3>
+    <p>backdrop-filter: blur</p>
+  </div>
+  <div class="glass-card">
+    <div class="icon">✨</div>
+    <h3>Filtres</h3>
+    <p>drop-shadow, blur…</p>
+  </div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `.hero { background: linear-gradient(135deg, #0a0e1a 0%, #1a0a3e 100%); }
+.gradient-text {
+  background: linear-gradient(90deg, #264de4, #a855f7, #2965f1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.glass-card {
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.glow-bg {
+  background: radial-gradient(circle at 20% 50%, rgba(168,85,247,0.3) 0%, transparent 50%),
+              radial-gradient(circle at 80% 50%, rgba(38,77,228,0.25) 0%, transparent 50%);
+}
+.icon { filter: drop-shadow(0 0 12px rgba(168,85,247,0.6)); }
+.overlay { background: rgba(38,77,228,0.4); }`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

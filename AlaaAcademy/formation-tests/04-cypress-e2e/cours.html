@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>TE04 — Tests End-to-End avec Cypress</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.cours-hero { padding: 2rem 0 1.6rem; }
+.cours-hero h1 { font-size: 1.7rem; font-weight: 900; color: var(--tests-lite); margin-bottom: 0.4rem; }
+.cours-hero p  { font-size: 0.9rem; color: var(--muted); max-width: 620px; line-height: 1.7; }
+.module-meta   { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.9rem 0 1.6rem; }
+.cy-pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+.cy-step { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+.cy-step .icon { font-size: 1.8rem; margin-bottom: 0.4rem; }
+.cy-step h4  { font-size: 0.8rem; font-weight: 700; color: var(--tests-lite); margin-bottom: 0.3rem; }
+.cy-step p   { font-size: 0.74rem; color: var(--muted); line-height: 1.55; }
+.sel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0.8rem 0; }
+@media(max-width:560px){ .cy-pipeline { grid-template-columns: 1fr; } .sel-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE04 — Tests End-to-End avec Cypress</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-hero">
+    <h1>TE04 — Tests End-to-End avec Cypress</h1>
+    <p>Cypress est le framework E2E moderne de référence : il s'exécute directement dans le navigateur, offre du time-travel debugging, des screenshots automatiques et une API fluide. Apprenez à tester vos applications comme un vrai utilisateur.</p>
+    <div class="module-meta">
+      <span class="tag">Cypress</span>
+      <span class="tag">E2E</span>
+      <span class="tag">cy.get()</span>
+      <span class="tag">cy.intercept()</span>
+      <span class="tag">data-testid</span>
+      <span class="tag">cy.fixture()</span>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal">
+    <h2>🌐 1. Qu'est-ce que Cypress ?</h2>
+    <p>Cypress est un framework de tests End-to-End (E2E) conçu pour les applications web modernes. Contrairement aux outils comme Selenium qui pilotent le navigateur depuis l'extérieur, Cypress s'exécute <strong>à l'intérieur même du navigateur</strong>, dans le même contexte que votre application. Cela lui confère une vitesse et une fiabilité bien supérieures.</p>
+
+    <h3>Les avantages clés</h3>
+    <div class="cy-pipeline">
+      <div class="cy-step">
+        <div class="icon">⏱️</div>
+        <h4>Time-Travel Debugging</h4>
+        <p>Cypress capture un snapshot à chaque commande. Survolez un step dans l'interface pour voir l'état exact de l'UI à ce moment.</p>
+      </div>
+      <div class="cy-step">
+        <div class="icon">📸</div>
+        <h4>Screenshots & Vidéos auto</h4>
+        <p>En cas d'échec, Cypress prend automatiquement un screenshot. En CI, toute l'exécution est enregistrée en vidéo.</p>
+      </div>
+      <div class="cy-step">
+        <div class="icon">🔄</div>
+        <h4>Auto-retry &amp; Wait</h4>
+        <p>Cypress attend automatiquement que les éléments apparaissent ou que les assertions passent — plus de <code>sleep()</code> fragiles.</p>
+      </div>
+    </div>
+
+    <h3>Cypress vs Playwright vs Selenium</h3>
+    <table class="ts-table">
+      <thead>
+        <tr><th>Critère</th><th>Cypress</th><th>Playwright</th><th>Selenium</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Vitesse</td><td style="color:var(--green)">Très rapide</td><td style="color:var(--green)">Très rapide</td><td style="color:var(--red)">Lent</td></tr>
+        <tr><td>DX (Developer Experience)</td><td style="color:var(--green)">Excellente</td><td style="color:var(--yellow)">Bonne</td><td style="color:var(--red)">Complexe</td></tr>
+        <tr><td>Multi-navigateurs</td><td style="color:var(--yellow)">Chrome/FF/Edge</td><td style="color:var(--green)">Tous + Safari</td><td style="color:var(--green)">Tous</td></tr>
+        <tr><td>Mocking réseau</td><td style="color:var(--green)">cy.intercept()</td><td style="color:var(--green)">route()</td><td style="color:var(--red)">Manuel</td></tr>
+        <tr><td>Time-travel debug</td><td style="color:var(--green)">Oui</td><td style="color:var(--yellow)">Trace UI</td><td style="color:var(--red)">Non</td></tr>
+        <tr><td>Iframes / multi-origines</td><td style="color:var(--red)">Limité</td><td style="color:var(--green)">Natif</td><td style="color:var(--green)">Natif</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info">💡 <strong>Quand choisir Cypress ?</strong> Pour tester des SPA (React, Vue, Angular) avec des parcours utilisateur simples à modérément complexes. Si vous avez besoin de tester plusieurs onglets simultanés ou Safari natif, préférez Playwright.</div>
+
+    <h3>Philosophie des tests E2E</h3>
+    <p>Les tests E2E simulent un vrai utilisateur : cliquer, remplir des formulaires, naviguer entre pages. Ils testent l'intégration complète front + back. Ils sont plus lents que les tests unitaires mais donnent la plus haute confiance en production.</p>
+    <pre class="code-block"><span class="cm">// Un test E2E typique — simuler une connexion utilisateur</span>
+<span class="fn">it</span>(<span class="st">'permet à un utilisateur de se connecter'</span>, () => {
+  <span class="cm">// Visiter la page de login</span>
+  cy.<span class="fn">visit</span>(<span class="st">'/login'</span>)
+
+  <span class="cm">// Remplir le formulaire</span>
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="email"]'</span>).<span class="fn">type</span>(<span class="st">'alice@example.com'</span>)
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="password"]'</span>).<span class="fn">type</span>(<span class="st">'motdepasse123'</span>)
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="submit"]'</span>).<span class="fn">click</span>()
+
+  <span class="cm">// Vérifier la redirection vers le dashboard</span>
+  cy.<span class="fn">url</span>().<span class="fn">should</span>(<span class="st">'include'</span>, <span class="st">'/dashboard'</span>)
+  cy.<span class="fn">contains</span>(<span class="st">'Bienvenue, Alice'</span>).<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+})</pre>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal">
+    <h2>⚙️ 2. Installation &amp; Configuration</h2>
+
+    <h3>Installation</h3>
+    <pre class="code-block"><span class="cm"># Installer Cypress en dépendance de développement</span>
+npm install -D cypress
+
+<span class="cm"># Ouvrir l'interface graphique (première fois — génère la config)</span>
+npx cypress open
+
+<span class="cm"># Lancer les tests en mode headless (CI)</span>
+npx cypress run
+
+<span class="cm"># Lancer uniquement un fichier spécifique</span>
+npx cypress run --spec <span class="st">"cypress/e2e/login.cy.js"</span></pre>
+
+    <h3>cypress.config.js — Configuration principale</h3>
+    <pre class="code-block"><span class="cm">// cypress.config.js</span>
+<span class="kw">import</span> { <span class="ty">defineConfig</span> } <span class="kw">from</span> <span class="st">'cypress'</span>
+
+<span class="kw">export default</span> <span class="fn">defineConfig</span>({
+  e2e: {
+    <span class="cm">// URL de base — cy.visit('/login') devient http://localhost:5173/login</span>
+    baseUrl: <span class="st">'http://localhost:5173'</span>,
+
+    <span class="cm">// Dossiers</span>
+    specPattern: <span class="st">'cypress/e2e/**/*.cy.{js,jsx,ts,tsx}'</span>,
+    supportFile: <span class="st">'cypress/support/e2e.js'</span>,
+    fixturesFolder: <span class="st">'cypress/fixtures'</span>,
+
+    <span class="cm">// Timeouts (ms)</span>
+    defaultCommandTimeout: <span class="nm">4000</span>,
+    pageLoadTimeout: <span class="nm">30000</span>,
+    requestTimeout: <span class="nm">5000</span>,
+
+    <span class="cm">// Screenshots & vidéo</span>
+    screenshotOnRunFailure: <span class="kw">true</span>,
+    video: <span class="kw">false</span>, <span class="cm">// true en CI</span>
+
+    <span class="cm">// Variables d'environnement</span>
+    env: {
+      API_URL: <span class="st">'http://localhost:3000/api'</span>,
+    },
+
+    <span class="fn">setupNodeEvents</span>(on, config) {
+      <span class="cm">// Plugins node.js ici (ex: code coverage)</span>
+      <span class="kw">return</span> config
+    },
+  },
+})</pre>
+
+    <h3>Structure des dossiers</h3>
+    <pre class="code-block">cypress/
+├── e2e/                    <span class="cm"># Vos fichiers de tests (.cy.js)</span>
+│   ├── auth/
+│   │   ├── login.cy.js
+│   │   └── register.cy.js
+│   ├── cart/
+│   │   └── checkout.cy.js
+│   └── navigation.cy.js
+├── fixtures/               <span class="cm"># Données statiques JSON (mocks)</span>
+│   ├── user.json
+│   └── products.json
+├── support/
+│   ├── commands.js         <span class="cm"># Commandes personnalisées</span>
+│   └── e2e.js              <span class="cm"># Fichier d'entrée support (import global)</span>
+└── downloads/              <span class="cm"># Fichiers téléchargés lors des tests</span>
+
+cypress.config.js
+package.json</pre>
+
+    <div class="tip">✅ <strong>Bonne pratique :</strong> Démarrez toujours votre serveur de dev <em>avant</em> de lancer Cypress. Pour l'automatiser, utilisez le plugin <code>start-server-and-test</code> : <code>npx start-server-and-test dev http://localhost:5173 cy:open</code>.</div>
+
+    <h3>Script package.json</h3>
+    <pre class="code-block"><span class="cm">// package.json</span>
+{
+  <span class="st">"scripts"</span>: {
+    <span class="st">"dev"</span>: <span class="st">"vite"</span>,
+    <span class="st">"cy:open"</span>: <span class="st">"cypress open"</span>,
+    <span class="st">"cy:run"</span>: <span class="st">"cypress run"</span>,
+    <span class="st">"test:e2e"</span>: <span class="st">"start-server-and-test dev http://localhost:5173 cy:run"</span>
+  }
+}</pre>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal">
+    <h2>🎯 3. Sélecteurs &amp; Actions</h2>
+
+    <h3>Sélectionner des éléments</h3>
+    <div class="sel-grid">
+      <div class="card">
+        <h4 style="color:var(--tests-lite);font-size:.85rem;margin-bottom:.5rem">cy.visit()</h4>
+        <pre class="code-block" style="font-size:.78rem">cy.<span class="fn">visit</span>(<span class="st">'/'</span>)
+cy.<span class="fn">visit</span>(<span class="st">'/produits/42'</span>)
+cy.<span class="fn">visit</span>(<span class="st">'https://example.com'</span>)</pre>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--tests-lite);font-size:.85rem;margin-bottom:.5rem">cy.get()</h4>
+        <pre class="code-block" style="font-size:.78rem">cy.<span class="fn">get</span>(<span class="st">'button'</span>)
+cy.<span class="fn">get</span>(<span class="st">'#mon-id'</span>)
+cy.<span class="fn">get</span>(<span class="st">'.ma-classe'</span>)
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="btn"]'</span>)</pre>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--tests-lite);font-size:.85rem;margin-bottom:.5rem">cy.contains()</h4>
+        <pre class="code-block" style="font-size:.78rem">cy.<span class="fn">contains</span>(<span class="st">'Connexion'</span>)
+cy.<span class="fn">contains</span>(<span class="st">'button'</span>, <span class="st">'Submit'</span>)
+cy.<span class="fn">contains</span>(<span class="st">/bienvenue/i</span>)</pre>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--tests-lite);font-size:.85rem;margin-bottom:.5rem">cy.find()</h4>
+        <pre class="code-block" style="font-size:.78rem">cy.<span class="fn">get</span>(<span class="st">'.card'</span>)
+  .<span class="fn">find</span>(<span class="st">'button'</span>)
+  .<span class="fn">first</span>()
+  .<span class="fn">click</span>()</pre>
+      </div>
+    </div>
+
+    <h3>Actions courantes</h3>
+    <pre class="code-block"><span class="cm">// Clic simple et double clic</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="btn-add"]'</span>).<span class="fn">click</span>()
+cy.<span class="fn">get</span>(<span class="st">'.image-zoom'</span>).<span class="fn">dblclick</span>()
+
+<span class="cm">// Saisie de texte</span>
+cy.<span class="fn">get</span>(<span class="st">'input[name="email"]'</span>)
+  .<span class="fn">clear</span>()                            <span class="cm">// vide le champ d'abord</span>
+  .<span class="fn">type</span>(<span class="st">'test@example.com'</span>)           <span class="cm">// tape caractère par caractère</span>
+
+<span class="cm">// Touches spéciales dans type()</span>
+cy.<span class="fn">get</span>(<span class="st">'input[name="search"]'</span>).<span class="fn">type</span>(<span class="st">'cypress{enter}'</span>)
+cy.<span class="fn">get</span>(<span class="st">'input'</span>).<span class="fn">type</span>(<span class="st">'{ctrl}a{backspace}'</span>)
+
+<span class="cm">// Select (liste déroulante)</span>
+cy.<span class="fn">get</span>(<span class="st">'select[name="pays"]'</span>).<span class="fn">select</span>(<span class="st">'France'</span>)
+cy.<span class="fn">get</span>(<span class="st">'select'</span>).<span class="fn">select</span>(<span class="st">'FR'</span>)  <span class="cm">// par value</span>
+
+<span class="cm">// Checkbox et radio</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="accept-cgu"]'</span>).<span class="fn">check</span>()
+cy.<span class="fn">get</span>(<span class="st">'input[value="express"]'</span>).<span class="fn">check</span>()
+
+<span class="cm">// Upload de fichier</span>
+cy.<span class="fn">get</span>(<span class="st">'input[type="file"]'</span>)
+  .<span class="fn">selectFile</span>(<span class="st">'cypress/fixtures/avatar.png'</span>)
+
+<span class="cm">// Scroll</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="footer"]'</span>).<span class="fn">scrollIntoView</span>()
+cy.<span class="fn">scrollTo</span>(<span class="st">'bottom'</span>)</pre>
+
+    <h3>Bonnes pratiques : data-testid</h3>
+    <p>N'utilisez jamais les classes CSS ou le texte visible comme sélecteurs principaux — ils changent souvent. Ajoutez des attributs <code>data-testid</code> dans votre code source dédiés aux tests :</p>
+    <pre class="code-block"><span class="cm">// ❌ Fragile — la classe CSS peut changer</span>
+cy.<span class="fn">get</span>(<span class="st">'.btn-primary-xl'</span>).<span class="fn">click</span>()
+
+<span class="cm">// ❌ Fragile — le texte peut être traduit</span>
+cy.<span class="fn">contains</span>(<span class="st">'Add to cart'</span>).<span class="fn">click</span>()
+
+<span class="cm">// ✅ Stable — attribut dédié aux tests</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="add-to-cart-btn"]'</span>).<span class="fn">click</span>()
+
+<span class="cm">// Dans votre composant React/Vue :</span>
+&lt;<span class="ty">button</span> <span class="nm">data-testid</span>=<span class="st">"add-to-cart-btn"</span> <span class="nm">onClick</span>={<span class="fn">addToCart</span>}&gt;
+  Ajouter au panier
+&lt;/<span class="ty">button</span>&gt;</pre>
+
+    <div class="tip">✅ Pour React, configurez <code>babel-plugin-react-remove-properties</code> pour retirer automatiquement les <code>data-testid</code> en production — ils ne servent qu'aux tests.</div>
+
+    <h3>Chaînage de commandes</h3>
+    <pre class="code-block"><span class="cm">// Les commandes Cypress sont chainables et asynchrones (mais Cypress gère la queue)</span>
+cy.<span class="fn">get</span>(<span class="st">'table tbody tr'</span>)
+  .<span class="fn">should</span>(<span class="st">'have.length.greaterThan'</span>, <span class="nm">0</span>)
+  .<span class="fn">first</span>()
+  .<span class="fn">find</span>(<span class="st">'[data-testid="edit-btn"]'</span>)
+  .<span class="fn">click</span>()
+
+<span class="cm">// within() — restreindre le contexte</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="product-card-42"]'</span>).<span class="fn">within</span>(() => {
+  cy.<span class="fn">get</span>(<span class="st">'h3'</span>).<span class="fn">should</span>(<span class="st">'contain'</span>, <span class="st">'T-shirt'</span>)
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="price"]'</span>).<span class="fn">should</span>(<span class="st">'contain'</span>, <span class="st">'29,99'</span>)
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="add-to-cart"]'</span>).<span class="fn">click</span>()
+})</pre>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal">
+    <h2>✅ 4. Assertions</h2>
+    <p>Les assertions Cypress utilisent la syntaxe Chai enchaînable via <code>.should()</code>. Cypress retry automatiquement les assertions jusqu'au timeout.</p>
+
+    <h3>Les assertions essentielles</h3>
+    <pre class="code-block"><span class="cm">// ── Visibilité ──────────────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="modal"]'</span>).<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="spinner"]'</span>).<span class="fn">should</span>(<span class="st">'not.exist'</span>)
+cy.<span class="fn">get</span>(<span class="st">'.error-msg'</span>).<span class="fn">should</span>(<span class="st">'be.hidden'</span>)
+
+<span class="cm">// ── Texte & contenu ─────────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'h1'</span>).<span class="fn">should</span>(<span class="st">'have.text'</span>, <span class="st">'Tableau de bord'</span>)
+cy.<span class="fn">get</span>(<span class="st">'p.intro'</span>).<span class="fn">should</span>(<span class="st">'contain.text'</span>, <span class="st">'Bienvenue'</span>)
+
+<span class="cm">// ── Valeurs de formulaire ────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'input[name="email"]'</span>).<span class="fn">should</span>(<span class="st">'have.value'</span>, <span class="st">'alice@test.com'</span>)
+cy.<span class="fn">get</span>(<span class="st">'input[name="remember"]'</span>).<span class="fn">should</span>(<span class="st">'be.checked'</span>)
+
+<span class="cm">// ── Classes CSS ──────────────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="tab-active"]'</span>).<span class="fn">should</span>(<span class="st">'have.class'</span>, <span class="st">'active'</span>)
+cy.<span class="fn">get</span>(<span class="st">'button'</span>).<span class="fn">should</span>(<span class="st">'not.have.class'</span>, <span class="st">'disabled'</span>)
+
+<span class="cm">// ── Attributs ────────────────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'a[data-testid="home-link"]'</span>)
+  .<span class="fn">should</span>(<span class="st">'have.attr'</span>, <span class="st">'href'</span>, <span class="st">'/'</span>)
+cy.<span class="fn">get</span>(<span class="st">'input[name="qty"]'</span>)
+  .<span class="fn">should</span>(<span class="st">'have.attr'</span>, <span class="st">'min'</span>, <span class="st">'1'</span>)
+
+<span class="cm">// ── Nombre d'éléments ────────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'.product-card'</span>).<span class="fn">should</span>(<span class="st">'have.length'</span>, <span class="nm">12</span>)
+cy.<span class="fn">get</span>(<span class="st">'li.notification'</span>).<span class="fn">should</span>(<span class="st">'have.length.at.least'</span>, <span class="nm">1</span>)
+
+<span class="cm">// ── URL ──────────────────────────────────────</span>
+cy.<span class="fn">url</span>().<span class="fn">should</span>(<span class="st">'include'</span>, <span class="st">'/dashboard'</span>)
+cy.<span class="fn">url</span>().<span class="fn">should</span>(<span class="st">'match'</span>, <span class="st">/\/produits\/\d+/</span>)
+
+<span class="cm">// ── Chaîner avec .and() ──────────────────────</span>
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="price-tag"]'</span>)
+  .<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+  .<span class="fn">and</span>(<span class="st">'contain.text'</span>, <span class="st">'€'</span>)
+  .<span class="fn">and</span>(<span class="st">'not.have.class'</span>, <span class="st">'out-of-stock'</span>)</pre>
+
+    <h3>expect() — assertions classiques</h3>
+    <pre class="code-block"><span class="cm">// expect() dans les callbacks cy.then()</span>
+cy.<span class="fn">get</span>(<span class="st">'.total-price'</span>).<span class="fn">invoke</span>(<span class="st">'text'</span>).<span class="fn">then</span>((text) => {
+  <span class="kw">const</span> price = <span class="fn">parseFloat</span>(text.<span class="fn">replace</span>(<span class="st">'€'</span>, <span class="st">''</span>).<span class="fn">trim</span>())
+  <span class="fn">expect</span>(price).<span class="fn">to</span>.<span class="fn">be</span>.<span class="fn">greaterThan</span>(<span class="nm">0</span>)
+  <span class="fn">expect</span>(price).<span class="fn">to</span>.<span class="fn">be</span>.<span class="fn">lessThan</span>(<span class="nm">1000</span>)
+})
+
+<span class="cm">// Vérifier un objet retourné par une API</span>
+cy.<span class="fn">request</span>(<span class="st">'/api/me'</span>).<span class="fn">then</span>((response) => {
+  <span class="fn">expect</span>(response.status).<span class="fn">to</span>.<span class="fn">eq</span>(<span class="nm">200</span>)
+  <span class="fn">expect</span>(response.body).<span class="fn">to</span>.<span class="fn">have</span>.<span class="fn">property</span>(<span class="st">'email'</span>)
+  <span class="fn">expect</span>(response.body.role).<span class="fn">to</span>.<span class="fn">eq</span>(<span class="st">'admin'</span>)
+})</pre>
+
+    <div class="warn">⚠️ <strong>Attention :</strong> <code>.should()</code> est retried automatiquement, mais <code>.then()</code> ne l'est pas. Utilisez <code>.should()</code> pour les assertions sur le DOM, et <code>.then()</code> pour la logique.</div>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal">
+    <h2>📦 5. Fixtures &amp; Interception Réseau</h2>
+    <p>L'un des points forts de Cypress est la capacité d'intercepter les requêtes réseau pour contrôler exactement les données que reçoit votre application — sans dépendre d'un backend réel.</p>
+
+    <h3>cy.fixture() — charger des données statiques</h3>
+    <pre class="code-block"><span class="cm">// cypress/fixtures/user.json</span>
+{
+  <span class="st">"id"</span>: <span class="nm">1</span>,
+  <span class="st">"name"</span>: <span class="st">"Alice Martin"</span>,
+  <span class="st">"email"</span>: <span class="st">"alice@example.com"</span>,
+  <span class="st">"role"</span>: <span class="st">"admin"</span>
+}
+
+<span class="cm">// cypress/fixtures/products.json</span>
+[
+  { <span class="st">"id"</span>: <span class="nm">1</span>, <span class="st">"name"</span>: <span class="st">"T-shirt"</span>, <span class="st">"price"</span>: <span class="nm">29.99</span>, <span class="st">"stock"</span>: <span class="nm">42</span> },
+  { <span class="st">"id"</span>: <span class="nm">2</span>, <span class="st">"name"</span>: <span class="st">"Hoodie"</span>,  <span class="st">"price"</span>: <span class="nm">59.99</span>, <span class="st">"stock"</span>: <span class="nm">8</span>  }
+]</pre>
+
+    <h3>cy.intercept() — mocker les requêtes HTTP</h3>
+    <pre class="code-block"><span class="cm">// ── Interception simple ──────────────────────────────</span>
+cy.<span class="fn">intercept</span>(<span class="st">'GET'</span>, <span class="st">'/api/products'</span>, { <span class="fn">fixture</span>: <span class="st">'products.json'</span> })
+  .<span class="fn">as</span>(<span class="st">'getProducts'</span>)
+
+cy.<span class="fn">visit</span>(<span class="st">'/shop'</span>)
+cy.<span class="fn">wait</span>(<span class="st">'@getProducts'</span>)   <span class="cm">// attendre que la requête soit faite</span>
+cy.<span class="fn">get</span>(<span class="st">'.product-card'</span>).<span class="fn">should</span>(<span class="st">'have.length'</span>, <span class="nm">2</span>)
+
+<span class="cm">// ── Tester l'état "loading" ─────────────────────────</span>
+cy.<span class="fn">intercept</span>(<span class="st">'GET'</span>, <span class="st">'/api/products'</span>, (req) => {
+  req.<span class="fn">on</span>(<span class="st">'response'</span>, (res) => {
+    res.<span class="fn">setDelay</span>(<span class="nm">1000</span>)   <span class="cm">// simuler un délai réseau de 1s</span>
+  })
+}).<span class="fn">as</span>(<span class="st">'slowProducts'</span>)
+
+cy.<span class="fn">visit</span>(<span class="st">'/shop'</span>)
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="loading-spinner"]'</span>).<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+cy.<span class="fn">wait</span>(<span class="st">'@slowProducts'</span>)
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="loading-spinner"]'</span>).<span class="fn">should</span>(<span class="st">'not.exist'</span>)
+
+<span class="cm">// ── Tester un état d'erreur réseau ──────────────────</span>
+cy.<span class="fn">intercept</span>(<span class="st">'GET'</span>, <span class="st">'/api/products'</span>, {
+  statusCode: <span class="nm">500</span>,
+  body: { error: <span class="st">'Internal Server Error'</span> }
+})
+
+cy.<span class="fn">visit</span>(<span class="st">'/shop'</span>)
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="error-message"]'</span>)
+  .<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+  .<span class="fn">and</span>(<span class="st">'contain.text'</span>, <span class="st">'Erreur de chargement'</span>)
+
+<span class="cm">// ── Vérifier les données envoyées (POST) ────────────</span>
+cy.<span class="fn">intercept</span>(<span class="st">'POST'</span>, <span class="st">'/api/orders'</span>).<span class="fn">as</span>(<span class="st">'createOrder'</span>)
+
+cy.<span class="fn">get</span>(<span class="st">'[data-testid="checkout-btn"]'</span>).<span class="fn">click</span>()
+
+cy.<span class="fn">wait</span>(<span class="st">'@createOrder'</span>).<span class="fn">then</span>(({ request, response }) => {
+  <span class="fn">expect</span>(request.body).<span class="fn">to</span>.<span class="fn">have</span>.<span class="fn">property</span>(<span class="st">'items'</span>)
+  <span class="fn">expect</span>(request.body.items).<span class="fn">to</span>.<span class="fn">have</span>.<span class="fn">length</span>.<span class="fn">greaterThan</span>(<span class="nm">0</span>)
+  <span class="fn">expect</span>(response.statusCode).<span class="fn">to</span>.<span class="fn">eq</span>(<span class="nm">201</span>)
+})</pre>
+
+    <h3>Utiliser fixture() avec intercept()</h3>
+    <pre class="code-block"><span class="kw">describe</span>(<span class="st">'Catalogue produits'</span>, () => {
+  <span class="fn">beforeEach</span>(() => {
+    <span class="cm">// Charger la fixture et intercepter</span>
+    cy.<span class="fn">fixture</span>(<span class="st">'products.json'</span>).<span class="fn">then</span>((products) => {
+      cy.<span class="fn">intercept</span>(<span class="st">'GET'</span>, <span class="st">'/api/products*'</span>, products).<span class="fn">as</span>(<span class="st">'getProducts'</span>)
+    })
+    cy.<span class="fn">visit</span>(<span class="st">'/shop'</span>)
+    cy.<span class="fn">wait</span>(<span class="st">'@getProducts'</span>)
+  })
+
+  <span class="fn">it</span>(<span class="st">'affiche tous les produits'</span>, () => {
+    cy.<span class="fn">get</span>(<span class="st">'.product-card'</span>).<span class="fn">should</span>(<span class="st">'have.length'</span>, <span class="nm">2</span>)
+  })
+
+  <span class="fn">it</span>(<span class="st">'affiche le nom et le prix'</span>, () => {
+    cy.<span class="fn">get</span>(<span class="st">'.product-card'</span>).<span class="fn">first</span>().<span class="fn">within</span>(() => {
+      cy.<span class="fn">contains</span>(<span class="st">'T-shirt'</span>)
+      cy.<span class="fn">contains</span>(<span class="st">'29,99'</span>)
+    })
+  })
+})</pre>
+  </div>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <div class="cours-section reveal">
+    <h2>🛠️ 6. Commandes Personnalisées</h2>
+    <p>Les commandes personnalisées permettent d'encapsuler des séquences répétitives dans une commande réutilisable. La commande <code>cy.login()</code> est l'exemple classique.</p>
+
+    <h3>Définir une commande dans commands.js</h3>
+    <pre class="code-block"><span class="cm">// cypress/support/commands.js</span>
+
+<span class="cm">// ── cy.login() — connexion via UI ────────────────────</span>
+Cypress.Commands.<span class="fn">add</span>(<span class="st">'login'</span>, (email, password) => {
+  cy.<span class="fn">session</span>([email, password], () => {
+    cy.<span class="fn">visit</span>(<span class="st">'/login'</span>)
+    cy.<span class="fn">get</span>(<span class="st">'[data-testid="email"]'</span>).<span class="fn">type</span>(email)
+    cy.<span class="fn">get</span>(<span class="st">'[data-testid="password"]'</span>).<span class="fn">type</span>(password)
+    cy.<span class="fn">get</span>(<span class="st">'[data-testid="submit"]'</span>).<span class="fn">click</span>()
+    cy.<span class="fn">url</span>().<span class="fn">should</span>(<span class="st">'include'</span>, <span class="st">'/dashboard'</span>)
+  })
+})
+
+<span class="cm">// ── cy.loginByApi() — connexion via requête API (plus rapide) ──</span>
+Cypress.Commands.<span class="fn">add</span>(<span class="st">'loginByApi'</span>, (email, password) => {
+  cy.<span class="fn">request</span>({
+    method: <span class="st">'POST'</span>,
+    url: <span class="st">'/api/auth/login'</span>,
+    body: { email, password }
+  }).<span class="fn">then</span>(({ body }) => {
+    window.localStorage.<span class="fn">setItem</span>(<span class="st">'token'</span>, body.token)
+  })
+})
+
+<span class="cm">// ── cy.addToCart() — ajouter un produit au panier ────</span>
+Cypress.Commands.<span class="fn">add</span>(<span class="st">'addToCart'</span>, (productId) => {
+  cy.<span class="fn">get</span>(<span class="st">`[data-testid="add-to-cart-${productId}"]`</span>).<span class="fn">click</span>()
+  cy.<span class="fn">get</span>(<span class="st">'[data-testid="cart-count"]'</span>)
+    .<span class="fn">invoke</span>(<span class="st">'text'</span>)
+    .<span class="fn">then</span>(Number)
+    .<span class="fn">should</span>(<span class="st">'be.greaterThan'</span>, <span class="nm">0</span>)
+})
+
+<span class="cm">// ── cy.getByTestId() — raccourci pour data-testid ────</span>
+Cypress.Commands.<span class="fn">add</span>(<span class="st">'getByTestId'</span>, (testId) => {
+  <span class="kw">return</span> cy.<span class="fn">get</span>(<span class="st">`[data-testid="${testId}"]`</span>)
+})</pre>
+
+    <h3>Utiliser les commandes dans les tests</h3>
+    <pre class="code-block"><span class="cm">// cypress/e2e/checkout.cy.js</span>
+<span class="kw">describe</span>(<span class="st">'Tunnel de commande'</span>, () => {
+  <span class="fn">beforeEach</span>(() => {
+    <span class="cm">// Commande personnalisée — login rapide via API</span>
+    cy.<span class="fn">loginByApi</span>(<span class="st">'alice@example.com'</span>, <span class="st">'password123'</span>)
+    cy.<span class="fn">visit</span>(<span class="st">'/shop'</span>)
+  })
+
+  <span class="fn">it</span>(<span class="st">'complète une commande avec succès'</span>, () => {
+    cy.<span class="fn">addToCart</span>(<span class="nm">1</span>)
+    cy.<span class="fn">addToCart</span>(<span class="nm">2</span>)
+
+    cy.<span class="fn">getByTestId</span>(<span class="st">'cart-icon'</span>).<span class="fn">click</span>()
+    cy.<span class="fn">getByTestId</span>(<span class="st">'checkout-btn'</span>).<span class="fn">click</span>()
+
+    <span class="cm">// Remplir l'adresse</span>
+    cy.<span class="fn">getByTestId</span>(<span class="st">'address-street'</span>).<span class="fn">type</span>(<span class="st">'12 Rue de la Paix'</span>)
+    cy.<span class="fn">getByTestId</span>(<span class="st">'address-city'</span>).<span class="fn">type</span>(<span class="st">'Paris'</span>)
+    cy.<span class="fn">getByTestId</span>(<span class="st">'address-zip'</span>).<span class="fn">type</span>(<span class="st">'75001'</span>)
+
+    cy.<span class="fn">intercept</span>(<span class="st">'POST'</span>, <span class="st">'/api/orders'</span>, { statusCode: <span class="nm">201</span>, body: { id: <span class="st">'ORD-001'</span> } })
+      .<span class="fn">as</span>(<span class="st">'createOrder'</span>)
+
+    cy.<span class="fn">getByTestId</span>(<span class="st">'confirm-order-btn'</span>).<span class="fn">click</span>()
+    cy.<span class="fn">wait</span>(<span class="st">'@createOrder'</span>)
+
+    cy.<span class="fn">getByTestId</span>(<span class="st">'order-confirmation'</span>)
+      .<span class="fn">should</span>(<span class="st">'be.visible'</span>)
+      .<span class="fn">and</span>(<span class="st">'contain.text'</span>, <span class="st">'ORD-001'</span>)
+  })
+})</pre>
+
+    <h3>TypeScript — typer les commandes personnalisées</h3>
+    <pre class="code-block"><span class="cm">// cypress/support/index.d.ts</span>
+<span class="kw">declare namespace</span> <span class="ty">Cypress</span> {
+  <span class="kw">interface</span> <span class="ty">Chainable</span> {
+    <span class="fn">login</span>(email: <span class="ty">string</span>, password: <span class="ty">string</span>): <span class="ty">Chainable</span>&lt;<span class="ty">void</span>&gt;
+    <span class="fn">loginByApi</span>(email: <span class="ty">string</span>, password: <span class="ty">string</span>): <span class="ty">Chainable</span>&lt;<span class="ty">void</span>&gt;
+    <span class="fn">addToCart</span>(productId: <span class="ty">number</span>): <span class="ty">Chainable</span>&lt;<span class="ty">void</span>&gt;
+    <span class="fn">getByTestId</span>(testId: <span class="ty">string</span>): <span class="ty">Chainable</span>&lt;<span class="ty">JQuery</span>&lt;<span class="ty">HTMLElement</span>&gt;&gt;
+  }
+}</pre>
+
+    <div class="info">💡 <strong>cy.session()</strong> est la façon moderne de gérer les sessions dans Cypress 9+. Elle met en cache la session entre les tests pour éviter de se reconnecter à chaque test, ce qui accélère considérablement l'exécution.</div>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices TE04</a>
+    <a href="../quiz/quiz.html?module=TE04" class="btn btn-sec">🎯 QCM TE04</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../05-tdd/cours.html" class="btn btn-ts">TE05 — TDD →</a>
+  </div>
+
+</div>
+
+<footer class="site-footer">Formation Tests &amp; Qualité · TE04 — Tests End-to-End avec Cypress</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B04 — Secrets & Variables d'env · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;} .cls{color:#ffa657;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-red{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);color:#f85149;}
+    .rules-list{list-style:none;padding:0;margin:0;}
+    .rules-list li{padding:0.45rem 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.84rem;color:#c9d1d9;display:flex;gap:0.5rem;}
+    .rules-list li:last-child{border-bottom:none;}
+    .rule-num{color:#fb923c;font-weight:700;min-width:24px;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B04 — Secrets & Variables d'env</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B04">📝 QCM B04</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B04</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">Secrets & <span style="color:#fb923c">Variables d'env</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">Gérez les secrets correctement — aucun secret ne doit jamais se retrouver dans le code source.</p>
+
+    <div class="section">
+      <h2><span class="num">01</span> Qu'est-ce qu'un secret ?</h2>
+      <p>Un secret est toute donnée qui donnerait accès à des ressources protégées si elle était compromise. Les secrets doivent être traités comme des mots de passe.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Type de secret</th><th>Exemples</th><th>Impact si exposé</th></tr>
+          <tr><td>Clés d'API tierces</td><td>Stripe, SendGrid, Twilio, Google Maps</td><td>Frais non autorisés, abus de service</td></tr>
+          <tr><td>Secrets JWT</td><td>JWT_SECRET, REFRESH_SECRET</td><td>Forge de tokens, usurpation d'identité</td></tr>
+          <tr><td>Mots de passe BDD</td><td>DB_PASSWORD, REDIS_URL</td><td>Accès complet aux données</td></tr>
+          <tr><td>Clés privées</td><td>Certificats TLS, SSH keys, PGP</td><td>Accès serveurs, déchiffrement</td></tr>
+          <tr><td>OAuth credentials</td><td>CLIENT_SECRET, GITHUB_SECRET</td><td>Usurpation d'application OAuth</td></tr>
+          <tr><td>Tokens Cloud</td><td>AWS_SECRET_ACCESS_KEY, GCP key</td><td>Accès infrastructure complète</td></tr>
+        </table>
+      </div>
+      <div class="alert alert-red">🚨 GitHub scanne automatiquement les commits pour certains patterns de secrets et notifie les fournisseurs (Stripe, AWS…). Votre clé peut être révoquée en quelques minutes.</div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">02</span> Erreurs classiques d'exposition</h2>
+      <div class="code-block"><pre><span class="cm">// ❌ Hardcoded dans le code source</span>
+<span class="kw">const</span> stripe = <span class="fn">require</span>(<span class="str">'stripe'</span>)(<span class="str">'STRIPE_LIVE_KEY_PLACEHOLDER'</span>); <span class="cm">// Ne jamais committer de clé réelle</span>
+
+<span class="cm">// ❌ Dans les logs</span>
+console.<span class="fn">log</span>(<span class="str">'Connecting with password: '</span> + process.env.DB_PASSWORD);
+
+<span class="cm">// ❌ Dans les query params (historique navigateur, logs nginx)</span>
+fetch(<span class="str">`/api/data?api_key=${apiKey}`</span>);
+
+<span class="cm">// ❌ Dans un fichier .env commité</span>
+<span class="cm">// git add .env → "oh j'ai oublié de le mettre dans .gitignore"</span>
+
+<span class="cm">// ❌ Dans les variables d'erreur retournées au client</span>
+app.<span class="fn">use</span>((err, req, res, next) => {
+  res.<span class="fn">json</span>({ error: err.message, stack: err.stack }); <span class="cm">// Ne jamais exposer en prod !</span>
+});</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">03</span> .env avec dotenv — bonnes pratiques</h2>
+      <div class="code-block"><pre><span class="cm"># .env (JAMAIS commité)</span>
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://DB_HOST:5432/DB_NAME
+JWT_SECRET=REDACTED_JWT_SECRET_PLACEHOLDER
+STRIPE_SECRET_KEY=STRIPE_SECRET_KEY_PLACEHOLDER
+REDIS_URL=redis://localhost:6379
+
+<span class="cm"># .env.example (commité — documentation sans valeurs)</span>
+NODE_ENV=
+PORT=
+DATABASE_URL=postgresql://DB_HOST:5432/DB_NAME
+JWT_SECRET=   <span class="cm"># Générer avec: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"</span>
+STRIPE_SECRET_KEY=STRIPE_SECRET_KEY_PLACEHOLDER   <span class="cm"># Depuis https://dashboard.stripe.com/apikeys</span>
+REDIS_URL=</pre></div>
+      <div class="code-block"><pre><span class="cm">// Chargement dans l'application</span>
+<span class="fn">require</span>(<span class="str">'dotenv'</span>).<span class="fn">config</span>(); <span class="cm">// À mettre en PREMIER, avant tous les imports</span>
+
+<span class="cm">// Valider que les secrets sont présents au démarrage</span>
+<span class="kw">const</span> REQUIRED_ENV = [<span class="str">'DATABASE_URL'</span>, <span class="str">'JWT_SECRET'</span>, <span class="str">'STRIPE_SECRET_KEY'</span>];
+<span class="kw">for</span> (<span class="kw">const</span> key <span class="kw">of</span> REQUIRED_ENV) {
+  <span class="kw">if</span> (!process.env[key]) {
+    console.<span class="fn">error</span>(<span class="str">`Variable d'env manquante: ${key}`</span>);
+    process.<span class="fn">exit</span>(<span class="num-c">1</span>);
+  }
+}</pre></div>
+      <h3>.gitignore obligatoire</h3>
+      <div class="code-block"><pre><span class="cm"># .gitignore</span>
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">04</span> Variables d'env en production</h2>
+      <p>En production, les secrets ne doivent jamais être dans des fichiers — ils sont injectés par la plateforme de déploiement.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Plateforme</th><th>Méthode</th><th>Accès</th></tr>
+          <tr><td>Vercel</td><td>Settings → Environment Variables</td><td>Dashboard ou CLI</td></tr>
+          <tr><td>Railway</td><td>Project → Variables</td><td>Dashboard ou railway env</td></tr>
+          <tr><td>Heroku</td><td>Config Vars (Settings)</td><td>heroku config:set KEY=value</td></tr>
+          <tr><td>AWS EC2</td><td>AWS Secrets Manager + IAM</td><td>SDK aws-sdk</td></tr>
+          <tr><td>Render</td><td>Environment → Secret Files</td><td>Dashboard</td></tr>
+          <tr><td>GitHub Actions</td><td>Settings → Secrets → Actions</td><td>${{ secrets.KEY }}</td></tr>
+        </table>
+      </div>
+      <div class="code-block"><pre><span class="cm">// Pas de dotenv en production — les env vars sont injectées directement</span>
+<span class="kw">if</span> (process.env.NODE_ENV !== <span class="str">'production'</span>) {
+  <span class="fn">require</span>(<span class="str">'dotenv'</span>).<span class="fn">config</span>();
+}</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">05</span> Solutions avancées — Vault, Secrets Manager</h2>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Solution</th><th>Cas d'usage</th><th>Avantages</th></tr>
+          <tr><td>HashiCorp Vault</td><td>Entreprises, multi-cloud</td><td>Rotation automatique, audit, dynamic secrets</td></tr>
+          <tr><td>AWS Secrets Manager</td><td>AWS natif</td><td>Rotation automatique RDS, intégration IAM</td></tr>
+          <tr><td>GCP Secret Manager</td><td>GCP natif</td><td>Versioning, IAM granulaire</td></tr>
+          <tr><td>Azure Key Vault</td><td>Azure natif</td><td>HSM, certificats TLS</td></tr>
+          <tr><td>Doppler / Infisical</td><td>Dev teams agiles</td><td>Interface simple, sync env vars multi-env</td></tr>
+        </table>
+      </div>
+      <h3>Les 10 règles d'or</h3>
+      <ul class="rules-list">
+        <li><span class="rule-num">1.</span>Jamais de secrets dans le code source (même dans les commentaires)</li>
+        <li><span class="rule-num">2.</span>.env dans .gitignore AVANT le premier commit</li>
+        <li><span class="rule-num">3.</span>Toujours fournir un .env.example sans valeurs réelles</li>
+        <li><span class="rule-num">4.</span>Valider la présence des secrets au démarrage (fail fast)</li>
+        <li><span class="rule-num">5.</span>Ne jamais logger les secrets — même partiellement</li>
+        <li><span class="rule-num">6.</span>Rotation régulière des secrets (surtout après un départ)</li>
+        <li><span class="rule-num">7.</span>Secrets différents par environnement (dev ≠ staging ≠ prod)</li>
+        <li><span class="rule-num">8.</span>Utiliser des variables d'env plateforme en production</li>
+        <li><span class="rule-num">9.</span>Auditer régulièrement avec des outils comme git-secrets, truffleHog</li>
+        <li><span class="rule-num">10.</span>Si exposé accidentellement : révoquer immédiatement, ne pas juste modifier le code</li>
+      </ul>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B04 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">🔒 Secret Scanner</a>
+      <a href="../05-https-tls/cours.html" class="btn btn-sec">B05 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B04 — Secrets & Variables d'env</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 06 — Structure & Index | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 06 — Structure &amp; Index</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#alter">ALTER TABLE</a>
+  <a class="nav-link" href="#index">Index</a>
+  <a class="nav-link" href="#types-index">Types d'index</a>
+  <a class="nav-link" href="#explain">EXPLAIN</a>
+  <a class="nav-link" href="#optim">Optimisation</a>
+  <a class="nav-link" href="#info">Introspection</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL06">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../05-modifications/cours.html">← 05 INSERT/UPDATE</a>
+  <a class="nav-link" href="../07-avance/cours.html">07 Avancé →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="alter">
+    <h2>🏗️ ALTER TABLE — Modifier la structure</h2>
+
+    <h3>Ajouter / Modifier / Supprimer des colonnes</h3>
+    <pre><code class="language-sql">-- Ajouter une colonne
+ALTER TABLE clients ADD COLUMN telephone VARCHAR(20) NULL;
+ALTER TABLE clients ADD COLUMN deleted_at DATETIME NULL AFTER email;
+
+-- Modifier le type ou les options d'une colonne
+ALTER TABLE clients MODIFY COLUMN ville VARCHAR(150) NOT NULL DEFAULT 'non_renseigne';
+
+-- Renommer une colonne (MySQL 8.0+)
+ALTER TABLE produits RENAME COLUMN poids_kg TO poids;
+
+-- Supprimer une colonne
+ALTER TABLE clients DROP COLUMN telephone;
+
+-- Plusieurs modifications en une seule requête (atomique)
+ALTER TABLE produits
+  ADD COLUMN description TEXT NULL,
+  MODIFY COLUMN prix DECIMAL(12, 2) NOT NULL,
+  ADD INDEX idx_nom (nom);</code></pre>
+
+    <h3>Renommer une table</h3>
+    <pre><code class="language-sql">RENAME TABLE produits TO articles;
+-- ou
+ALTER TABLE produits RENAME TO articles;</code></pre>
+
+    <div class="warn">En production, un <code>ALTER TABLE</code> sur une grande table peut verrouiller la table plusieurs minutes. Utilisez des outils comme <em>pt-online-schema-change</em> ou MySQL 8.0 Online DDL pour les tables de millions de lignes.</div>
+  </div>
+
+  <div class="section reveal" id="index">
+    <h2>🚀 Index — Accélérer les requêtes</h2>
+    <p>Un index est une structure de données (B-Tree par défaut) qui permet à MySQL de trouver des lignes sans scanner toute la table.</p>
+
+    <pre><code class="language-sql">-- Créer un index simple
+CREATE INDEX idx_produits_prix ON produits(prix);
+
+-- Index UNIQUE (interdit les doublons)
+CREATE UNIQUE INDEX idx_clients_email ON clients(email);
+
+-- Index composite (multi-colonnes)
+CREATE INDEX idx_commandes_client_statut ON commandes(client_id, statut);
+
+-- Index FULLTEXT (pour la recherche textuelle)
+CREATE FULLTEXT INDEX idx_produits_nom ON produits(nom, description);
+
+-- Supprimer un index
+DROP INDEX idx_produits_prix ON produits;
+
+-- Voir les index d'une table
+SHOW INDEX FROM produits;</code></pre>
+  </div>
+
+  <div class="section reveal" id="types-index">
+    <h2>📋 Types d'index</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Usage</th><th>Particularité</th></tr></thead>
+        <tbody>
+          <tr><td><code>PRIMARY KEY</code></td><td>Identifiant unique de la ligne</td><td>Clustered index (les données sont triées par la PK)</td></tr>
+          <tr><td><code>UNIQUE</code></td><td>Valeur unique, NULL autorisé</td><td>Plusieurs NULL possibles</td></tr>
+          <tr><td><code>INDEX</code></td><td>Accélération des recherches</td><td>Doublons autorisés</td></tr>
+          <tr><td><code>FULLTEXT</code></td><td>Recherche textuelle (<code>MATCH AGAINST</code>)</td><td>InnoDB MySQL 5.6+</td></tr>
+          <tr><td>Composite</td><td>Requêtes sur plusieurs colonnes</td><td>Règle du préfixe gauche</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Règle du préfixe gauche</h3>
+    <pre><code class="language-sql">-- Index composite : (client_id, statut)
+CREATE INDEX idx ON commandes(client_id, statut);
+
+-- UTILISE l'index (préfixe gauche respecté)
+SELECT * FROM commandes WHERE client_id = 1;
+SELECT * FROM commandes WHERE client_id = 1 AND statut = 'livree';
+
+-- N'UTILISE PAS l'index (col gauche absente)
+SELECT * FROM commandes WHERE statut = 'livree';</code></pre>
+  </div>
+
+  <div class="section reveal" id="explain">
+    <h2>🔬 EXPLAIN — Analyser les requêtes</h2>
+    <p><code>EXPLAIN</code> affiche le plan d'exécution sans exécuter la requête.</p>
+
+    <pre><code class="language-sql">EXPLAIN SELECT * FROM produits WHERE prix > 500;
+EXPLAIN SELECT p.nom, c.nom FROM produits p JOIN categories c ON p.categorie_id = c.id;</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Colonne</th><th>Signification</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td>Type d'accès : <code>ALL</code> (scan complet) → <code>ref</code> → <code>range</code> → <code>const</code> (meilleur)</td></tr>
+          <tr><td><code>key</code></td><td>Index utilisé (NULL = aucun)</td></tr>
+          <tr><td><code>rows</code></td><td>Nombre de lignes examinées (estimation)</td></tr>
+          <tr><td><code>Extra</code></td><td>Infos supplémentaires : Using index, Using filesort...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre><code class="language-sql">-- EXPLAIN ANALYZE (MySQL 8.0.18+) : exécute ET mesure
+EXPLAIN ANALYZE SELECT * FROM produits WHERE categorie_id = 1;</code></pre>
+
+    <div class="tip">Si <code>type = ALL</code> et <code>rows</code> est grand → ajoutez un index sur la colonne filtrée. Si <code>Extra = Using filesort</code> → un index sur la colonne ORDER BY peut aider.</div>
+  </div>
+
+  <div class="section reveal" id="optim">
+    <h2>⚡ Règles d'optimisation</h2>
+
+    <ul>
+      <li><strong>Indexez les colonnes de WHERE, JOIN ON et ORDER BY</strong> fréquemment utilisées</li>
+      <li><strong>Évitez les fonctions sur les colonnes indexées dans WHERE</strong> : <code>WHERE YEAR(created_at) = 2024</code> n'utilise pas l'index sur <code>created_at</code>. Utilisez <code>WHERE created_at BETWEEN '2024-01-01' AND '2024-12-31'</code></li>
+      <li><strong>Limitez le nombre d'index</strong> : chaque index ralentit les INSERT/UPDATE/DELETE</li>
+      <li><strong>Utilisez DECIMAL pour les montants</strong>, pas FLOAT</li>
+      <li><strong>Évitez SELECT *</strong> : sélectionnez seulement les colonnes nécessaires</li>
+    </ul>
+
+    <pre><code class="language-sql">-- Mauvais : empêche l'utilisation de l'index
+SELECT * FROM commandes WHERE YEAR(date_commande) = 2024;
+
+-- Bon : l'index sur date_commande peut être utilisé
+SELECT * FROM commandes
+WHERE date_commande >= '2024-01-01'
+  AND date_commande < '2025-01-01';</code></pre>
+  </div>
+
+  <div class="section reveal" id="info">
+    <h2>🔍 Introspection de la base</h2>
+    <pre><code class="language-sql">-- Structure d'une table
+DESCRIBE produits;
+SHOW COLUMNS FROM produits;
+
+-- DDL complet (CREATE TABLE avec tous les index et FK)
+SHOW CREATE TABLE commandes;
+
+-- Tous les index d'une table
+SHOW INDEX FROM produits;
+
+-- Tables et leur statut (taille, moteur, lignes...)
+SHOW TABLE STATUS FROM formation_mysql;
+
+-- Variables de configuration
+SHOW VARIABLES LIKE '%innodb%';
+SHOW VARIABLES LIKE 'max_connections';
+
+-- Processus en cours
+SHOW PROCESSLIST;</code></pre>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 06 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

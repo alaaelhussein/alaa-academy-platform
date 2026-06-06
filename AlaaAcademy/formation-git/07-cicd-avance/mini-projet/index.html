@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O07 — Simulateur Pipeline CI/CD | Formation Git</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .app { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1.2rem; }
+    .app-title { font-size: 1.3rem; font-weight: 700; color: var(--git); margin-bottom: 0.3rem; }
+    .app-sub { color: var(--muted); font-size: 0.84rem; margin-bottom: 1.5rem; }
+
+    .pipeline-controls { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+
+    /* Jobs grid */
+    .pipeline-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+
+    .job-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .job-card.running { border-color: var(--yellow); box-shadow: 0 0 16px rgba(240,196,25,0.2); }
+    .job-card.success { border-color: var(--green); box-shadow: 0 0 16px rgba(63,185,80,0.2); }
+    .job-card.failure { border-color: var(--red); box-shadow: 0 0 16px rgba(248,81,73,0.2); }
+    .job-card.skipped { opacity: 0.5; }
+
+    .job-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .job-icon { font-size: 1.2rem; }
+    .job-name { font-weight: 700; font-size: 0.9rem; }
+    .job-status { font-size: 0.72rem; color: var(--muted); }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      font-size: 0.72rem; font-weight: 700; padding: 0.18rem 0.55rem;
+      border-radius: 20px;
+    }
+    .badge-waiting { background: rgba(255,255,255,0.05); color: var(--muted); }
+    .badge-running { background: rgba(240,196,25,0.15); color: var(--yellow); }
+    .badge-success { background: rgba(63,185,80,0.15); color: var(--green); }
+    .badge-failure { background: rgba(248,81,73,0.15); color: var(--red); }
+    .badge-skipped { background: rgba(255,255,255,0.04); color: var(--faint); }
+
+    .timer { font-size: 0.75rem; color: var(--muted); font-family: monospace; }
+
+    /* Matrix sub-jobs */
+    .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin-top: 0.5rem; }
+    .matrix-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.3rem 0.4rem;
+      font-size: 0.72rem; text-align: center;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .matrix-item.running { background: rgba(240,196,25,0.12); border-color: var(--yellow); }
+    .matrix-item.success { background: rgba(63,185,80,0.12); border-color: var(--green); }
+    .matrix-item.failure { background: rgba(248,81,73,0.12); border-color: var(--red); }
+
+    /* Logs panel */
+    .logs-panel {
+      background: rgba(7,11,20,0.95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .logs-header {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.8rem; font-weight: 600;
+    }
+    .logs-body {
+      padding: 0.8rem 1rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.79rem;
+      max-height: 260px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+    .log-line { margin: 0; }
+    .log-info { color: var(--muted); }
+    .log-success { color: var(--green); }
+    .log-error { color: var(--red); }
+    .log-warn { color: var(--yellow); }
+    .log-step { color: var(--blue); }
+
+    .spinner { display: inline-block; animation: spin 0.8s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O07 — Simulateur Pipeline</span>
+  <a class="back-link" href="../exercices.html">← Exercices O07</a>
+</header>
+
+<div class="app">
+  <div class="app-title">🚀 Simulateur Pipeline CI/CD</div>
+  <div class="app-sub">Visualisez l'exécution d'un pipeline GitHub Actions avec matrix, jobs parallèles et déploiement.</div>
+
+  <div class="pipeline-controls">
+    <button class="btn btn-git" id="btn-run" onclick="lancerPipeline()">▶ Lancer le pipeline</button>
+    <button class="btn btn-yellow" onclick="simulerErreur()">💥 Simuler une erreur</button>
+    <button class="btn btn-ghost" onclick="resetPipeline()">↺ Reset</button>
+    <span id="pipeline-status" style="font-size:0.83rem;color:var(--muted)">En attente...</span>
+  </div>
+
+  <div class="pipeline-grid" id="pipeline-grid">
+    <!-- Job: lint -->
+    <div class="job-card" id="job-lint">
+      <div class="job-header">
+        <span class="job-icon">🔍</span>
+        <div>
+          <div class="job-name">lint</div>
+          <div class="job-status">ubuntu-latest</div>
+        </div>
+      </div>
+      <span class="status-badge badge-waiting" id="status-lint">⏳ Waiting</span>
+      <div class="timer" id="timer-lint" style="margin-top:0.4rem"></div>
+    </div>
+
+    <!-- Job: test (matrix) -->
+    <div class="job-card" id="job-test" style="grid-column: span 1">
+      <div class="job-header">
+        <span class="job-icon">🧪</span>
+        <div>
+          <div class="job-name">test (matrix)</div>
+          <div class="job-status">Node 18 · 20 · 22</div>
+        </div>
+      </div>
+      <span class="status-badge badge-waiting" id="status-test">⏳ Waiting</span>
+      <div class="timer" id="timer-test" style="margin-top:0.4rem"></div>
+      <div class="matrix-grid" id="matrix-grid">
+        <div class="matrix-item" id="matrix-18">Node 18</div>
+        <div class="matrix-item" id="matrix-20">Node 20</div>
+        <div class="matrix-item" id="matrix-22">Node 22</div>
+      </div>
+    </div>
+
+    <!-- Job: build -->
+    <div class="job-card" id="job-build">
+      <div class="job-header">
+        <span class="job-icon">🔨</span>
+        <div>
+          <div class="job-name">build</div>
+          <div class="job-status">needs: [lint, test]</div>
+        </div>
+      </div>
+      <span class="status-badge badge-waiting" id="status-build">⏳ Waiting</span>
+      <div class="timer" id="timer-build" style="margin-top:0.4rem"></div>
+    </div>
+
+    <!-- Job: deploy -->
+    <div class="job-card" id="job-deploy">
+      <div class="job-header">
+        <span class="job-icon">🚀</span>
+        <div>
+          <div class="job-name">deploy</div>
+          <div class="job-status">environment: production</div>
+        </div>
+      </div>
+      <span class="status-badge badge-waiting" id="status-deploy">⏳ Waiting</span>
+      <div class="timer" id="timer-deploy" style="margin-top:0.4rem"></div>
+    </div>
+  </div>
+
+  <div class="logs-panel">
+    <div class="logs-header">
+      <span>📋 Logs du pipeline</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Vider</button>
+    </div>
+    <div class="logs-body" id="logs-body">
+      <p class="log-line log-info">Pipeline en attente... Cliquez sur "▶ Lancer le pipeline"</p>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <p>Formation Git &amp; GitHub Avancé · O07 — Mini-projet Simulateur Pipeline</p>
+</footer>
+
+<script>
+let running = false;
+let forceError = false;
+let timers = {};
+
+function log(msg, type = 'info') {
+  const body = document.getElementById('logs-body');
+  const p = document.createElement('p');
+  p.className = 'log-line log-' + type;
+  const now = new Date();
+  const ts = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  p.textContent = `[${ts}] ${msg}`;
+  body.appendChild(p);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLogs() {
+  document.getElementById('logs-body').innerHTML = '';
+}
+
+function setStatus(jobId, status) {
+  const card = document.getElementById('job-' + jobId);
+  const badge = document.getElementById('status-' + jobId);
+  if (!card || !badge) return;
+
+  card.className = 'job-card';
+  if (status === 'running') {
+    card.classList.add('running');
+    badge.className = 'status-badge badge-running';
+    badge.innerHTML = '<span class="spinner">⟳</span> Running';
+  } else if (status === 'success') {
+    card.classList.add('success');
+    badge.className = 'status-badge badge-success';
+    badge.textContent = '✓ Success';
+  } else if (status === 'failure') {
+    card.classList.add('failure');
+    badge.className = 'status-badge badge-failure';
+    badge.textContent = '✗ Failure';
+  } else if (status === 'skipped') {
+    card.classList.add('skipped');
+    badge.className = 'status-badge badge-skipped';
+    badge.textContent = '⊘ Skipped';
+  } else {
+    badge.className = 'status-badge badge-waiting';
+    badge.textContent = '⏳ Waiting';
+  }
+}
+
+function setMatrix(nodeVer, status) {
+  const el = document.getElementById('matrix-' + nodeVer);
+  if (!el) return;
+  el.className = 'matrix-item ' + status;
+}
+
+function startTimer(jobId) {
+  let s = 0;
+  const el = document.getElementById('timer-' + jobId);
+  if (!el) return;
+  timers[jobId] = setInterval(() => {
+    s++;
+    el.textContent = s + 's';
+  }, 1000);
+}
+
+function stopTimer(jobId) {
+  clearInterval(timers[jobId]);
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function resetPipeline() {
+  running = false;
+  forceError = false;
+  ['lint', 'test', 'build', 'deploy'].forEach(j => {
+    setStatus(j, 'waiting');
+    const el = document.getElementById('timer-' + j);
+    if (el) el.textContent = '';
+    stopTimer(j);
+  });
+  ['18', '20', '22'].forEach(v => setMatrix(v, ''));
+  document.getElementById('pipeline-status').textContent = 'En attente...';
+  document.getElementById('pipeline-status').style.color = 'var(--muted)';
+  document.getElementById('btn-run').disabled = false;
+  clearLogs();
+  log('Pipeline réinitialisé.', 'info');
+}
+
+function simulerErreur() {
+  forceError = true;
+  log('💥 Mode erreur activé : le prochain pipeline simulera un échec sur Node 20.', 'warn');
+}
+
+async function lancerPipeline() {
+  if (running) return;
+  running = true;
+  forceError = !!forceError;
+  document.getElementById('btn-run').disabled = true;
+  clearLogs();
+
+  const ps = document.getElementById('pipeline-status');
+  ps.style.color = 'var(--yellow)';
+  ps.textContent = '🔄 Pipeline en cours...';
+
+  log('🚀 Démarrage du pipeline CI/CD', 'info');
+  log('Trigger: push → main', 'info');
+  log('Runner: ubuntu-latest', 'info');
+  log('─'.repeat(50), 'info');
+
+  // Phase 1 : lint + test en parallèle
+  log('▶ Phase 1 : lint et test (parallèle)', 'step');
+
+  // Lint
+  setStatus('lint', 'running');
+  startTimer('lint');
+  log('  [lint] Checkout code...', 'info');
+  await delay(600);
+  log('  [lint] npm ci...', 'info');
+  await delay(700);
+  log('  [lint] npm run lint...', 'info');
+  await delay(800);
+  log('  [lint] ✓ Lint passed — 0 errors, 0 warnings', 'success');
+  stopTimer('lint');
+  setStatus('lint', 'success');
+
+  // Test matrix (en parallèle)
+  setStatus('test', 'running');
+  startTimer('test');
+  log('  [test] Lancement matrix : Node 18, 20, 22 en parallèle...', 'info');
+
+  ['18', '20', '22'].forEach(v => setMatrix(v, 'running'));
+  await delay(500);
+
+  log('  [test/node-18] npm ci && npm test...', 'info');
+  log('  [test/node-20] npm ci && npm test...', 'info');
+  log('  [test/node-22] npm ci && npm test...', 'info');
+  await delay(1200);
+
+  setMatrix('18', 'success');
+  log('  [test/node-18] ✓ 42 tests passés', 'success');
+  await delay(300);
+  setMatrix('22', 'success');
+  log('  [test/node-22] ✓ 42 tests passés', 'success');
+  await delay(500);
+
+  if (forceError) {
+    setMatrix('20', 'failure');
+    log('  [test/node-20] ✗ FAIL — 3 tests échoués !', 'error');
+    stopTimer('test');
+    setStatus('test', 'failure');
+    log('─'.repeat(50), 'info');
+    log('❌ Pipeline ANNULÉ : test matrix a échoué (Node 20)', 'error');
+    log('  Les jobs "build" et "deploy" sont annulés.', 'error');
+    setStatus('build', 'skipped');
+    setStatus('deploy', 'skipped');
+    ps.style.color = 'var(--red)';
+    ps.textContent = '❌ Pipeline échoué — voir les logs';
+    running = false;
+    document.getElementById('btn-run').disabled = false;
+    forceError = false;
+    return;
+  }
+
+  setMatrix('20', 'success');
+  log('  [test/node-20] ✓ 42 tests passés', 'success');
+  stopTimer('test');
+  setStatus('test', 'success');
+
+  // Phase 2 : build
+  log('─'.repeat(50), 'info');
+  log('▶ Phase 2 : build (needs: [lint, test])', 'step');
+  setStatus('build', 'running');
+  startTimer('build');
+  log('  [build] Checkout code...', 'info');
+  await delay(400);
+  log('  [build] npm ci (cache hit ✓)...', 'info');
+  await delay(600);
+  log('  [build] npm run build...', 'info');
+  await delay(1000);
+  log('  [build] Taille du bundle : 243 KB (gzip: 78 KB)', 'info');
+  log('  [build] ✓ upload-artifact → dist-files', 'success');
+  stopTimer('build');
+  setStatus('build', 'success');
+
+  // Phase 3 : deploy
+  log('─'.repeat(50), 'info');
+  log('▶ Phase 3 : deploy (environment: production)', 'step');
+  log('  [deploy] En attente d\'approbation... ⏸', 'warn');
+  setStatus('deploy', 'running');
+  startTimer('deploy');
+  await delay(800);
+  log('  [deploy] Approbation accordée ✓', 'success');
+  await delay(400);
+  log('  [deploy] download-artifact → dist-files...', 'info');
+  await delay(500);
+  log('  [deploy] actions/deploy-pages@v4...', 'info');
+  await delay(700);
+  log('  [deploy] Page URL: https://monorg.github.io/monrepo/', 'success');
+  log('  [deploy] ✓ Déployé en production !', 'success');
+  stopTimer('deploy');
+  setStatus('deploy', 'success');
+
+  log('─'.repeat(50), 'info');
+  log('✅ Pipeline terminé avec succès — Durée totale : ~8s', 'success');
+  ps.style.color = 'var(--green)';
+  ps.textContent = '✅ Pipeline réussi !';
+  running = false;
+  document.getElementById('btn-run').disabled = false;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 03 — API Produits | Formation Python Backend</title>
+  <link rel="stylesheet" href="../../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub">Mini-projet 03 — API Produits avec Pydantic</span>
+  <a class="back-link" href="../cours.html">← Cours 03</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet 03</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#specs">Spécifications</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#etapes">Étapes</a>
+    <a class="nav-link" href="#tests">Tests API</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="solution/main.py">Solution main.py</a>
+    <a class="nav-link" href="solution/schemas.py">Solution schemas.py</a>
+  </nav>
+
+  <main class="content">
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Construire une <strong>API REST complète de gestion de produits</strong> avec FastAPI, Pydantic v2 et une persistance en mémoire. L'API doit exposer la documentation interactive automatique sur <code>/docs</code>.</p>
+      <div class="tip">
+        <strong>Compétences travaillées :</strong> Pydantic BaseModel, field_validator, response_model, pagination, HTTPException, Depends(), lifespan.
+      </div>
+    </div>
+
+    <div class="section" id="specs">
+      <h2>Spécifications</h2>
+      <table>
+        <thead><tr><th>Endpoint</th><th>Méthode</th><th>Description</th><th>Codes</th></tr></thead>
+        <tbody>
+          <tr><td><code>/produits</code></td><td>GET</td><td>Liste paginée (page, limit, category)</td><td>200</td></tr>
+          <tr><td><code>/produits</code></td><td>POST</td><td>Créer un produit (validation Pydantic)</td><td>201, 422</td></tr>
+          <tr><td><code>/produits/{id}</code></td><td>GET</td><td>Récupérer un produit</td><td>200, 404</td></tr>
+          <tr><td><code>/produits/{id}</code></td><td>PUT</td><td>Mettre à jour un produit</td><td>200, 404</td></tr>
+          <tr><td><code>/produits/{id}</code></td><td>DELETE</td><td>Supprimer un produit</td><td>204, 404</td></tr>
+          <tr><td><code>/health</code></td><td>GET</td><td>Vérification santé API</td><td>200</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure du projet</h2>
+      <pre><code class="language-bash">03-fastapi-bases/mini-projet/solution/
+├── main.py          # Application FastAPI + routes
+├── schemas.py       # Pydantic models (Create, Update, Response)
+└── requirements.txt # Dépendances</code></pre>
+    </div>
+
+    <div class="section" id="etapes">
+      <h2>Étapes</h2>
+      <ol>
+        <li>Créez le virtualenv : <code>python -m venv venv &amp;&amp; source venv/bin/activate</code></li>
+        <li>Installez les dépendances : <code>pip install -r requirements.txt</code></li>
+        <li>Implémentez <code>schemas.py</code> avec <code>ProductCreate</code>, <code>ProductUpdate</code>, <code>ProductResponse</code>, <code>PaginatedResponse[T]</code></li>
+        <li>Implémentez <code>main.py</code> avec toutes les routes CRUD</li>
+        <li>Lancez : <code>uvicorn main:app --reload</code></li>
+        <li>Testez sur <code>http://localhost:8000/docs</code></li>
+      </ol>
+    </div>
+
+    <div class="section" id="tests">
+      <h2>Tests API (curl)</h2>
+      <pre><code class="language-bash"># Créer un produit
+curl -X POST http://localhost:8000/produits \
+  -H "Content-Type: application/json" \
+  -d '{"name":"laptop","price":999.99,"stock":5,"category":"electronique"}'
+
+# Lister avec pagination
+curl "http://localhost:8000/produits?page=1&limit=10&category=electronique"
+
+# Récupérer par id
+curl http://localhost:8000/produits/1
+
+# Mettre à jour
+curl -X PUT http://localhost:8000/produits/1 \
+  -H "Content-Type: application/json" \
+  -d '{"price":899.99,"stock":3}'
+
+# Supprimer
+curl -X DELETE http://localhost:8000/produits/1</code></pre>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+      <a href="../cours.html" class="btn">← Retour au cours</a>
+      <a href="../../quiz/quiz.html?module=PY03" class="btn btn-yellow">🧠 QCM Module 03</a>
+      <a href="../../04-sqlalchemy/cours.html" class="btn btn-python">Module 04 — SQLAlchemy →</a>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

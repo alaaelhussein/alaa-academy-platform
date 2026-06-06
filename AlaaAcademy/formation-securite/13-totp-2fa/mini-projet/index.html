@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TOTP Simulator | A05</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+
+    /* Code display */
+    .totp-display{background:rgba(13,17,23,0.80);border:2px solid rgba(249,115,22,0.30);border-radius:14px;padding:1.5rem;text-align:center;margin-bottom:1rem;}
+    .totp-code{font-family:'Cascadia Code','Consolas',monospace;font-size:2.8rem;font-weight:700;letter-spacing:0.3em;color:#f97316;margin-bottom:0.5rem;}
+    .totp-code.expired{color:#f85149;opacity:0.5;}
+    .totp-timer-bar{height:4px;border-radius:2px;background:rgba(249,115,22,0.15);overflow:hidden;margin-bottom:0.5rem;}
+    .totp-timer-fill{height:100%;border-radius:2px;background:#f97316;transition:width 1s linear;}
+    .totp-timer-fill.danger{background:#f85149;}
+    .totp-timer-label{font-size:0.78rem;color:#8b949e;}
+
+    /* Secret config */
+    .secret-row{display:flex;gap:0.6rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap;}
+    .secret-input{flex:1;min-width:180px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.5rem 0.8rem;color:#e6edf3;font-size:0.85rem;font-family:'Cascadia Code','Consolas',monospace;outline:none;}
+    .secret-input:focus{border-color:rgba(249,115,22,0.4);}
+
+    /* Accounts */
+    .accounts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0.6rem;margin-bottom:1rem;}
+    .account-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.8rem 1rem;cursor:pointer;transition:all 0.2s;}
+    .account-card:hover,.account-card.active{border-color:rgba(249,115,22,0.4);background:rgba(249,115,22,0.06);}
+    .acc-name{font-size:0.85rem;font-weight:700;margin-bottom:0.1rem;}
+    .acc-issuer{font-size:0.72rem;color:#8b949e;}
+    .acc-code{font-family:'Cascadia Code','Consolas',monospace;font-size:1.3rem;font-weight:700;color:#f97316;letter-spacing:0.15em;margin-top:0.4rem;}
+    .acc-timer{font-size:0.65rem;color:#8b949e;margin-top:0.15rem;}
+
+    /* Verify panel */
+    .verify-panel{background:rgba(22,27,34,0.60);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem;}
+    .verify-input{width:160px;background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.12);border-radius:8px;padding:0.6rem 0.8rem;color:#e6edf3;font-size:1.3rem;font-family:'Cascadia Code','Consolas',monospace;letter-spacing:0.2em;text-align:center;outline:none;}
+    .verify-input:focus{border-color:rgba(249,115,22,0.5);}
+    .verify-result{padding:0.55rem 0.9rem;border-radius:7px;font-size:0.84rem;margin-top:0.6rem;display:none;}
+    .verify-ok{background:rgba(63,185,80,0.10);border:1px solid rgba(63,185,80,0.3);color:#3fb950;}
+    .verify-fail{background:rgba(248,81,73,0.10);border:1px solid rgba(248,81,73,0.3);color:#f85149;}
+
+    /* Algorithm info */
+    .algo-steps{display:flex;flex-direction:column;gap:0.4rem;margin-top:0.8rem;}
+    .algo-step{background:rgba(13,17,23,0.60);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:0.6rem 0.9rem;font-size:0.79rem;}
+    .algo-label{font-weight:700;color:#f0c419;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.2rem;}
+    .algo-val{font-family:'Cascadia Code','Consolas',monospace;color:#c9d1d9;word-break:break-all;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Mini-projet A05 — TOTP Simulator</span>
+  <a class="back-link" href="../cours.html">← Cours A05</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">TOTP Simulator</div>
+    <div style="font-size:0.77rem;color:var(--muted);line-height:1.6;padding:0 0.2rem;margin-top:0.5rem">
+      Simulateur TOTP en temps réel :<br><br>
+      • Code 6 chiffres (30s)<br>
+      • Barre de progression<br>
+      • Algorithme pas-à-pas<br>
+      • Vérification de code<br>
+      • Comptes multiples
+    </div>
+    <a href="../cours.html" class="nav-link" style="margin-top:1.5rem;color:var(--auth)">← Cours A05</a>
+    <a href="../exercices.html" class="nav-link" style="color:var(--muted)">→ Exercices</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.3rem">⏱ TOTP Simulator</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:0.9rem">Génération TOTP en temps réel — visualise l'algorithme RFC 6238 pas à pas.</p>
+
+      <!-- Main code display -->
+      <div class="totp-display">
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.6rem" id="active-account-label">MonApp · alice@example.com</div>
+        <div class="totp-code" id="main-code">------</div>
+        <div class="totp-timer-bar"><div class="totp-timer-fill" id="timer-fill" style="width:100%"></div></div>
+        <div class="totp-timer-label" id="timer-label">Calcul en cours...</div>
+      </div>
+
+      <!-- Secret config -->
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.4rem">Secret (Base32)</div>
+      <div class="secret-row">
+        <input type="text" class="secret-input" id="secret-input" value="JBSWY3DPEHPK3PXP" oninput="updateCustom()" placeholder="JBSWY3DPEHPK3PXP">
+        <button class="btn btn-sm" style="background:rgba(249,115,22,0.14);border:1px solid rgba(249,115,22,0.3);color:#f97316" onclick="randomSecret()">Aléatoire</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#c9d1d9" onclick="resetSecret()">Reset</button>
+      </div>
+
+      <!-- Algorithm steps -->
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">Algorithme TOTP — étapes</div>
+      <div class="algo-steps" id="algo-steps">
+        <div class="algo-step"><div class="algo-label">1. Timestep T = floor(Unix / 30)</div><div class="algo-val" id="step-t">—</div></div>
+        <div class="algo-step"><div class="algo-label">2. HMAC-SHA1(secret, T) → simulé</div><div class="algo-val" id="step-hmac">—</div></div>
+        <div class="algo-step"><div class="algo-label">3. Dynamic Truncation → 4 bytes</div><div class="algo-val" id="step-trunc">—</div></div>
+        <div class="algo-step"><div class="algo-label">4. Code final = truncated % 1 000 000</div><div class="algo-val" id="step-code">—</div></div>
+      </div>
+
+      <!-- Verify panel -->
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem;margin-top:1rem">Vérifier un code</div>
+      <div class="verify-panel">
+        <div style="font-size:0.82rem;color:#8b949e;margin-bottom:0.6rem">Entre un code 6 chiffres pour le vérifier contre le secret actif :</div>
+        <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap">
+          <input type="text" class="verify-input" id="verify-input" maxlength="6" placeholder="000000" oninput="liveVerify()">
+          <div style="font-size:0.8rem;color:#8b949e">← Code attendu : <span id="expected-hint" style="color:#f97316;font-family:monospace">------</span></div>
+        </div>
+        <div class="verify-result" id="verify-result"></div>
+      </div>
+
+      <!-- Multi-account simulator -->
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">Comptes simulés (comme Google Authenticator)</div>
+      <div class="accounts-grid" id="accounts-grid"></div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Mini-projet A05 — TOTP Simulator</footer>
+<script src="../../shared.js" defer></script>
+<script>
+  // --- Base32 decode ---
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  function base32decode(s) {
+    s = s.toUpperCase().replace(/=+$/, '').replace(/[^A-Z2-7]/g, '');
+    let bits = 0, val = 0;
+    const out = [];
+    for (const c of s) {
+      val = (val << 5) | B32.indexOf(c);
+      bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 0xFF); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+
+  // --- HMAC-SHA1 (pure JS) ---
+  // Simplified SHA1
+  function sha1(data) {
+    const msg = Array.from(data);
+    const len = msg.length;
+    msg.push(0x80);
+    while (msg.length % 64 !== 56) msg.push(0);
+    const bitLen = len * 8;
+    for (let i = 7; i >= 0; i--) msg.push((bitLen / Math.pow(2, i * 8)) & 0xFF);
+
+    let [h0, h1, h2, h3, h4] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+    const rot = (n, b) => (n << b) | (n >>> (32 - b));
+
+    for (let i = 0; i < msg.length; i += 64) {
+      const w = [];
+      for (let j = 0; j < 16; j++) w[j] = (msg[i+j*4]<<24)|(msg[i+j*4+1]<<16)|(msg[i+j*4+2]<<8)|msg[i+j*4+3];
+      for (let j = 16; j < 80; j++) w[j] = rot(w[j-3]^w[j-8]^w[j-14]^w[j-16], 1);
+
+      let [a, b, c, d, e] = [h0, h1, h2, h3, h4];
+      for (let j = 0; j < 80; j++) {
+        let f, k;
+        if (j < 20)      { f = (b&c)|((~b)&d); k = 0x5A827999; }
+        else if (j < 40) { f = b^c^d;           k = 0x6ED9EBA1; }
+        else if (j < 60) { f = (b&c)|(b&d)|(c&d); k = 0x8F1BBCDC; }
+        else             { f = b^c^d;           k = 0xCA62C1D6; }
+        const tmp = (rot(a,5) + f + e + k + w[j]) >>> 0;
+        e = d; d = c; c = rot(b, 30); b = a; a = tmp;
+      }
+      h0 = (h0+a)>>>0; h1 = (h1+b)>>>0; h2 = (h2+c)>>>0; h3 = (h3+d)>>>0; h4 = (h4+e)>>>0;
+    }
+
+    const result = new Uint8Array(20);
+    [h0,h1,h2,h3,h4].forEach((h, i) => {
+      result[i*4]   = (h >>> 24) & 0xFF;
+      result[i*4+1] = (h >>> 16) & 0xFF;
+      result[i*4+2] = (h >>>  8) & 0xFF;
+      result[i*4+3] =  h         & 0xFF;
+    });
+    return result;
+  }
+
+  function hmacSha1(key, data) {
+    let k = key.length > 64 ? sha1(key) : key;
+    const pad = new Uint8Array(64);
+    pad.set(k);
+    const ipad = pad.map(b => b ^ 0x36);
+    const opad = pad.map(b => b ^ 0x5C);
+    const inner = new Uint8Array(64 + data.length);
+    inner.set(ipad); inner.set(data, 64);
+    const outer = new Uint8Array(64 + 20);
+    outer.set(opad); outer.set(sha1(inner), 64);
+    return sha1(outer);
+  }
+
+  function totp(secretB32) {
+    const T = Math.floor(Date.now() / 1000 / 30);
+    const Tbytes = new Uint8Array(8);
+    let t = T;
+    for (let i = 7; i >= 0; i--) { Tbytes[i] = t & 0xFF; t = Math.floor(t / 256); }
+
+    const key  = base32decode(secretB32);
+    const hmac = hmacSha1(key, Tbytes);
+
+    const offset = hmac[19] & 0x0F;
+    const code4  = ((hmac[offset] & 0x7F) << 24) | (hmac[offset+1] << 16) | (hmac[offset+2] << 8) | hmac[offset+3];
+    const code   = code4 % 1000000;
+
+    return { code: String(code).padStart(6, '0'), T, hmac, offset, code4 };
+  }
+
+  // --- Accounts ---
+  const ACCOUNTS = [
+    { name: 'alice@example.com', issuer: 'MonApp',  secret: 'JBSWY3DPEHPK3PXP' },
+    { name: 'alice@github.com',  issuer: 'GitHub',  secret: 'MFRA2YLBMFRA2YLB' },
+    { name: 'alice@google.com',  issuer: 'Google',  secret: 'NBSWY3DPEHPK3PXP' },
+  ];
+  let activeSecret = ACCOUNTS[0].secret;
+  let activeLabel  = `${ACCOUNTS[0].issuer} · ${ACCOUNTS[0].name}`;
+
+  function selectAccount(idx) {
+    activeSecret = ACCOUNTS[idx].secret;
+    activeLabel  = `${ACCOUNTS[idx].issuer} · ${ACCOUNTS[idx].name}`;
+    document.getElementById('secret-input').value = activeSecret;
+    document.getElementById('active-account-label').textContent = activeLabel;
+    document.querySelectorAll('.account-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+    liveVerify();
+  }
+
+  function updateCustom() {
+    activeSecret = document.getElementById('secret-input').value.trim().toUpperCase() || 'JBSWY3DPEHPK3PXP';
+    activeLabel  = 'Custom Secret';
+    document.getElementById('active-account-label').textContent = activeLabel;
+    document.querySelectorAll('.account-card').forEach(c => c.classList.remove('active'));
+    liveVerify();
+  }
+
+  function randomSecret() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let s = '';
+    for (let i = 0; i < 16; i++) s += chars[Math.floor(Math.random() * 32)];
+    document.getElementById('secret-input').value = s;
+    updateCustom();
+  }
+
+  function resetSecret() {
+    document.getElementById('secret-input').value = ACCOUNTS[0].secret;
+    selectAccount(0);
+  }
+
+  function liveVerify() {
+    const input = document.getElementById('verify-input').value.trim();
+    const res   = document.getElementById('verify-result');
+    const { code } = totp(activeSecret);
+    document.getElementById('expected-hint').textContent = code;
+
+    if (!input) { res.style.display = 'none'; return; }
+    if (!/^\d{6}$/.test(input)) { res.textContent = '⚠️ Entrez exactement 6 chiffres.'; res.className = 'verify-result verify-fail'; res.style.display = 'block'; return; }
+
+    // Accept T-1, T, T+1
+    const T = Math.floor(Date.now() / 1000 / 30);
+    let valid = false;
+    for (let dt = -1; dt <= 1; dt++) {
+      const Tbytes = new Uint8Array(8);
+      let t = T + dt;
+      for (let i = 7; i >= 0; i--) { Tbytes[i] = t & 0xFF; t = Math.floor(t / 256); }
+      const key = base32decode(activeSecret);
+      const hmac = hmacSha1(key, Tbytes);
+      const offset = hmac[19] & 0x0F;
+      const code4 = ((hmac[offset] & 0x7F) << 24) | (hmac[offset+1] << 16) | (hmac[offset+2] << 8) | hmac[offset+3];
+      if (String(code4 % 1000000).padStart(6, '0') === input) { valid = true; break; }
+    }
+
+    if (valid) {
+      res.innerHTML = '✅ <strong>Code valide !</strong> Authentification réussie (window ±1 période).';
+      res.className = 'verify-result verify-ok';
+    } else {
+      res.innerHTML = '❌ <strong>Code invalide</strong> — mauvais code ou expiré.';
+      res.className = 'verify-result verify-fail';
+    }
+    res.style.display = 'block';
+  }
+
+  function toHex(arr) {
+    return Array.from(arr).slice(0, 8).map(b => b.toString(16).padStart(2,'0')).join(' ') + ' ...';
+  }
+
+  function tick() {
+    const now    = Math.floor(Date.now() / 1000);
+    const period = 30;
+    const remain = period - (now % period);
+    const pct    = (remain / period) * 100;
+
+    let { code, T, hmac, offset, code4 } = totp(activeSecret);
+
+    // Main display
+    const codeEl = document.getElementById('main-code');
+    codeEl.textContent = code;
+    codeEl.className = 'totp-code' + (remain <= 5 ? ' expired' : '');
+
+    const fill = document.getElementById('timer-fill');
+    fill.style.width = pct + '%';
+    fill.className = 'totp-timer-fill' + (remain <= 5 ? ' danger' : '');
+
+    document.getElementById('timer-label').textContent = `Expire dans ${remain}s · T = ${T}`;
+
+    // Algo steps
+    document.getElementById('step-t').textContent = `T = floor(${Math.floor(Date.now()/1000)} / 30) = ${T}  →  0x${T.toString(16).padStart(16,'0')}`;
+    document.getElementById('step-hmac').textContent = `HMAC-SHA1(key, T_bytes) → ${toHex(hmac)} [20 bytes]`;
+    document.getElementById('step-trunc').textContent = `offset = hmac[19] & 0x0F = ${offset}  →  bytes[${offset}..${offset+3}] = 0x${(code4>>>0).toString(16).padStart(8,'0')}`;
+    document.getElementById('step-code').textContent = `0x${(code4>>>0).toString(16)} & 0x7FFFFFFF = ${code4 & 0x7FFFFFFF}  →  % 1000000 = ${code}`;
+
+    // Verify hint
+    document.getElementById('expected-hint').textContent = code;
+
+    // Accounts
+    const grid = document.getElementById('accounts-grid');
+    if (!grid.children.length) {
+      grid.innerHTML = ACCOUNTS.map((a, i) =>
+        `<div class="account-card${i===0?' active':''}" onclick="selectAccount(${i})">
+          <div class="acc-issuer">${a.issuer}</div>
+          <div class="acc-name">${a.name}</div>
+          <div class="acc-code" id="acc-code-${i}">------</div>
+          <div class="acc-timer" id="acc-timer-${i}">—</div>
+        </div>`
+      ).join('');
+    }
+
+    ACCOUNTS.forEach((a, i) => {
+      const { code: c } = totp(a.secret);
+      const el = document.getElementById('acc-code-' + i);
+      const tl = document.getElementById('acc-timer-' + i);
+      if (el) { el.textContent = c; el.style.color = remain <= 5 ? '#f85149' : '#f97316'; }
+      if (tl) tl.textContent = `Expire dans ${remain}s`;
+    });
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

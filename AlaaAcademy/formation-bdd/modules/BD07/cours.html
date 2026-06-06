@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD07 — Redis Fondamentaux</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(220,56,45,.2); color: var(--redis); }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid var(--redis); padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .88rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(220,56,45,.15); }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: var(--redis); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD07</h3>
+    <a href="#intro" class="nav-link">Introduction</a>
+    <a href="#strings" class="nav-link">Strings</a>
+    <a href="#lists" class="nav-link">Lists</a>
+    <a href="#sets" class="nav-link">Sets</a>
+    <a href="#hashes" class="nav-link">Hashes</a>
+    <a href="#sorted" class="nav-link">Sorted Sets</a>
+    <a href="#expiration" class="nav-link">TTL & Expiration</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:var(--redis);text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🔴 BD07 — Redis Fondamentaux</h1>
+    <div class="module-meta">
+      <span class="badge badge-redis">Redis 7</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">In-Memory</span>
+    </div>
+
+    <section id="intro" class="reveal">
+      <h2>1. Introduction à Redis</h2>
+      <p>Redis (Remote Dictionary Server) est un store de données en mémoire, ultra-rapide (< 1 ms), utilisé comme cache, broker de messages, gestionnaire de sessions et bien plus.</p>
+      <h3>Cas d'usage</h3>
+      <table>
+        <thead><tr><th>Cas d'usage</th><th>Structure Redis</th></tr></thead>
+        <tbody>
+          <tr><td>Cache de requêtes API</td><td>String (JSON sérialisé)</td></tr>
+          <tr><td>Sessions utilisateur</td><td>Hash</td></tr>
+          <tr><td>File de tâches</td><td>List (LPUSH/BRPOP)</td></tr>
+          <tr><td>Tags & sets d'utilisateurs</td><td>Set</td></tr>
+          <tr><td>Leaderboards / classements</td><td>Sorted Set</td></tr>
+          <tr><td>Compteurs, rate limiting</td><td>String (INCR)</td></tr>
+          <tr><td>Pub/Sub messagerie</td><td>Channel</td></tr>
+          <tr><td>Streams temps réel</td><td>Stream (XADD)</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-bash">npm install ioredis
+# ou
+npm install redis</code></pre>
+      <pre><code class="language-javascript">const Redis = require('ioredis');
+const redis = new Redis({
+  host: process.env.REDIS_HOST || '127.0.0.1',
+  port: parseInt(process.env.REDIS_PORT || '6379'),
+  password: process.env.REDIS_PASSWORD,
+  db: 0,
+  retryStrategy: (times) => Math.min(times * 50, 2000)
+});</code></pre>
+    </section>
+
+    <section id="strings" class="reveal">
+      <h2>2. Strings</h2>
+      <p>Type de base : texte, entiers, binaires. Max 512 Mo.</p>
+      <pre><code class="language-javascript">// SET / GET
+await redis.set('user:42:name', 'Alice');
+const name = await redis.get('user:42:name');
+
+// SET avec expiration
+await redis.set('session:abc', JSON.stringify({ userId: 42 }), 'EX', 3600); // 1h
+await redis.setex('token:xyz', 900, 'data'); // 15 min
+
+// Compteurs atomiques
+await redis.incr('page:home:views');
+await redis.incrby('stats:logins', 1);
+await redis.decr('stock:product:1');
+
+// Opérations multiples
+await redis.mset('key1', 'val1', 'key2', 'val2');
+const vals = await redis.mget('key1', 'key2');
+
+// NX = only if Not eXists
+const ok = await redis.set('lock:resource', '1', 'EX', 30, 'NX');
+// ok = 'OK' si obtenu, null sinon</code></pre>
+    </section>
+
+    <section id="lists" class="reveal">
+      <h2>3. Lists</h2>
+      <p>Liste doublement chaînée. Idéal pour files de messages, historiques récents.</p>
+      <pre><code class="language-javascript">// LPUSH / RPUSH
+await redis.lpush('queue:emails', JSON.stringify({ to: 'alice@test.com', subject: 'Bienvenue' }));
+await redis.rpush('history:user:42', 'product:1', 'product:5');
+
+// Pop bloquant (file de workers)
+const [list, item] = await redis.blpop('queue:emails', 5); // timeout 5s
+if (item) {
+  const task = JSON.parse(item);
+  await sendEmail(task);
+}
+
+// Consultation
+const recent = await redis.lrange('history:user:42', 0, 9); // 10 derniers
+const length = await redis.llen('queue:emails');
+
+// Garder seulement les N derniers
+await redis.ltrim('history:user:42', 0, 49); // garder 50 max</code></pre>
+    </section>
+
+    <section id="sets" class="reveal">
+      <h2>4. Sets</h2>
+      <p>Ensemble non ordonné de membres uniques. Opérations d'ensemble très efficaces.</p>
+      <pre><code class="language-javascript">// Ajouter / retirer
+await redis.sadd('tags:post:1', 'javascript', 'redis', 'backend');
+await redis.srem('tags:post:1', 'redis');
+
+// Vérifier l'appartenance
+const isMember = await redis.sismember('online:users', '42'); // 0 ou 1
+
+// Lister
+const members = await redis.smembers('tags:post:1');
+const count = await redis.scard('online:users');
+
+// Opérations d'ensemble
+const common = await redis.sinter('friends:alice', 'friends:bob');    // intersection
+const all    = await redis.sunion('online:FR', 'online:BE');          // union
+const diff   = await redis.sdiff('subscribers:plan:pro', 'paid');     // différence
+
+// Déplacer un membre
+await redis.smove('online:users', 'away:users', '42');</code></pre>
+    </section>
+
+    <section id="hashes" class="reveal">
+      <h2>5. Hashes</h2>
+      <p>Dictionnaire clé-valeur. Parfait pour stocker les attributs d'un objet.</p>
+      <pre><code class="language-javascript">// HSET / HGET
+await redis.hset('user:42', {
+  name: 'Alice Dupont',
+  email: 'alice@example.com',
+  role: 'admin',
+  loginCount: '0'
+});
+
+const email = await redis.hget('user:42', 'email');
+const user  = await redis.hgetall('user:42'); // objet complet
+
+// Incrémenter un champ
+await redis.hincrby('user:42', 'loginCount', 1);
+
+// Vérifier / supprimer un champ
+const exists = await redis.hexists('user:42', 'phone');
+await redis.hdel('user:42', 'tempToken');
+
+// Lister les champs
+const keys   = await redis.hkeys('user:42');
+const values = await redis.hvals('user:42');
+const len    = await redis.hlen('user:42');</code></pre>
+    </section>
+
+    <section id="sorted" class="reveal">
+      <h2>6. Sorted Sets (ZSets)</h2>
+      <p>Ensemble avec score flottant. Membres triés par score. Idéal pour leaderboards.</p>
+      <pre><code class="language-javascript">// ZADD
+await redis.zadd('leaderboard:game', 1500, 'alice', 2300, 'bob', 900, 'charlie');
+
+// Classement (du plus grand score)
+const top10 = await redis.zrevrange('leaderboard:game', 0, 9, 'WITHSCORES');
+
+// Rang d'un joueur (0-based)
+const rank  = await redis.zrevrank('leaderboard:game', 'alice');
+const score = await redis.zscore('leaderboard:game', 'alice');
+
+// Incrémenter le score
+await redis.zincrby('leaderboard:game', 50, 'alice');
+
+// Plage de scores
+const midRange = await redis.zrangebyscore('leaderboard:game', 1000, 2000);
+
+// Supprimer
+await redis.zrem('leaderboard:game', 'charlie');
+const count = await redis.zcard('leaderboard:game');</code></pre>
+    </section>
+
+    <section id="expiration" class="reveal">
+      <h2>7. TTL & Expiration</h2>
+      <pre><code class="language-javascript">// Définir un TTL
+await redis.expire('cache:users', 300);        // 5 min (secondes)
+await redis.pexpire('rate:ip:1.2.3.4', 60000); // 60s (ms)
+
+// Vérifier le TTL restant
+const ttl  = await redis.ttl('session:abc');   // secondes (-2 = n'existe pas)
+const pttl = await redis.pttl('session:abc');  // millisecondes
+
+// Supprimer le TTL (rendre persistant)
+await redis.persist('important:key');
+
+// Supprimer une clé
+await redis.del('temp:data');
+await redis.del('key1', 'key2', 'key3'); // multiple
+
+// Vérifier l'existence
+const exists = await redis.exists('user:42'); // 1 ou 0
+
+// Pattern scan (préférer SCAN à KEYS en prod)
+const [cursor, keys] = await redis.scan(0, 'MATCH', 'user:*', 'COUNT', 100);</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD06/cours.html" class="btn-nav-page">← BD06</a>
+        <a href="../../quiz/quiz.html?module=BD07" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD07</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD07 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

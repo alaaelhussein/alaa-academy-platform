@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 02 — API Articles CRUD | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 02 — API Articles CRUD</span>
+  <a class="back-link" href="../cours.html">← Cours 02</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet 02</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#endpoints">Endpoints</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#setup">Setup</a>
+    <a class="nav-link" href="#tests">Tests curl</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="solution/app/Http/Controllers/ArticleController.php">ArticleController</a>
+    <a class="nav-link" href="solution/routes/api.php">routes/api.php</a>
+    <a class="nav-link" href="solution/README.md">README</a>
+  </nav>
+
+  <main class="content">
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Créer une <strong>API REST CRUD complète pour des articles</strong> avec Laravel, SQLite, validation et réponses JSON structurées.</p>
+      <div class="tip">
+        <strong>Stack :</strong> Laravel 11 · SQLite · Route::apiResource · StoreArticleRequest · UpdateArticleRequest
+      </div>
+    </div>
+
+    <div class="section" id="endpoints">
+      <h2>Endpoints</h2>
+      <table>
+        <thead><tr><th>Méthode</th><th>URL</th><th>Description</th><th>Réponse</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td><code>/api/articles</code></td><td>Lister (paginé)</td><td>200 + { data, links, meta }</td></tr>
+          <tr><td>POST</td><td><code>/api/articles</code></td><td>Créer</td><td>201 + { data }</td></tr>
+          <tr><td>GET</td><td><code>/api/articles/{id}</code></td><td>Détail</td><td>200 + { data }</td></tr>
+          <tr><td>PUT</td><td><code>/api/articles/{id}</code></td><td>Modifier</td><td>200 + { data }</td></tr>
+          <tr><td>DELETE</td><td><code>/api/articles/{id}</code></td><td>Supprimer</td><td>204</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure</h2>
+      <pre><code class="language-bash">02-laravel-fondamentaux/mini-projet/solution/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/ArticleController.php
+│   │   └── Requests/
+│   │       ├── StoreArticleRequest.php
+│   │       └── UpdateArticleRequest.php
+│   └── Models/Article.php
+├── database/
+│   └── migrations/xxxx_create_articles_table.php
+├── routes/api.php
+└── README.md</code></pre>
+    </div>
+
+    <div class="section" id="setup">
+      <h2>Setup</h2>
+      <pre><code class="language-bash">cd 02-laravel-fondamentaux/mini-projet/solution
+
+# Copier un projet Laravel existant ou créer
+composer create-project laravel/laravel .
+
+# Configurer SQLite
+echo "DB_CONNECTION=sqlite" >> .env
+touch database/database.sqlite
+
+# Lancer les migrations
+php artisan migrate
+
+# Démarrer le serveur
+php artisan serve
+# → http://localhost:8000</code></pre>
+    </div>
+
+    <div class="section" id="tests">
+      <h2>Tests curl</h2>
+      <pre><code class="language-bash"># Lister tous les articles
+curl http://localhost:8000/api/articles
+
+# Créer un article
+curl -X POST http://localhost:8000/api/articles \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"title":"Mon premier article","body":"Contenu...","status":"draft"}'
+
+# Voir un article
+curl http://localhost:8000/api/articles/1
+
+# Modifier
+curl -X PUT http://localhost:8000/api/articles/1 \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"title":"Titre modifié","status":"published"}'
+
+# Supprimer
+curl -X DELETE http://localhost:8000/api/articles/1
+
+# Pagination
+curl "http://localhost:8000/api/articles?page=2"
+
+# Validation : titre manquant → 422
+curl -X POST http://localhost:8000/api/articles \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"body":"Sans titre"}'
+# → {"message":"Le titre est obligatoire.","errors":{"title":["Le titre est obligatoire."]}}</code></pre>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+      <a href="../cours.html" class="btn">← Retour au cours</a>
+      <a href="../../quiz/quiz.html?module=LA02" class="btn btn-php">🧠 QCM Module 02</a>
+      <a href="../../03-blade-vues/cours.html" class="btn btn-laravel">Module 03 →</a>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 04 — Jointures : INNER JOIN, LEFT JOIN, Sous-requêtes</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #5A67D8; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #5A67D840; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #5A67D8; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #5A67D8; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #5A67D818; color: #5A67D8; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #5A67D8, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">04</span></div>
+    <div><h1>🔗 Jointures SQL</h1><p>INNER JOIN, LEFT JOIN, sous-requêtes</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="pourquoi-joindre">
+      <h2><span class="num">01</span> Pourquoi joindre des tables ?</h2>
+      <p>Les données sont réparties dans plusieurs tables pour éviter la répétition (principe de <strong>normalisation</strong>). Pour afficher des informations complètes, il faut <strong>joindre</strong> ces tables ensemble.</p>
+      <p>Imagine : tu as une table <code>users</code> et une table <code>orders</code>. Pour afficher "commandes avec nom du client", tu dois relier les deux tables via <code>user_id</code>.</p>
+      <table>
+        <thead>
+          <tr><th>Type de JOIN</th><th>Résultat</th><th>Analogie</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>INNER JOIN</strong></td><td>Seulement les lignes correspondantes dans les 2 tables</td><td>Intersection des 2 cercles</td></tr>
+          <tr><td><strong>LEFT JOIN</strong></td><td>Toutes les lignes de la table gauche + correspondances</td><td>Cercle gauche complet</td></tr>
+          <tr><td><strong>RIGHT JOIN</strong></td><td>Toutes les lignes de la table droite + correspondances</td><td>Cercle droit complet</td></tr>
+          <tr><td><strong>FULL JOIN</strong></td><td>Toutes les lignes des 2 tables (PostgreSQL)</td><td>Union des 2 cercles</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="inner-join">
+      <h2><span class="num">02</span> INNER JOIN — uniquement les lignes en commun</h2>
+      <p>L'<code>INNER JOIN</code> retourne uniquement les lignes qui ont une correspondance dans les DEUX tables. Les utilisateurs sans inscription et les cours sans inscrits sont exclus.</p>
+      <pre><code class="language-sql">-- Utilisateurs avec leurs inscriptions
+SELECT u.nom, c.title, e.enrolled_at
+FROM users u
+INNER JOIN enrollments e ON u.id = e.user_id
+INNER JOIN courses c     ON e.course_id = c.id
+ORDER BY u.nom;
+
+-- Commandes avec infos client et produit
+SELECT
+  o.id AS order_id,
+  u.nom AS client,
+  p.title AS produit,
+  o.quantity,
+  o.total
+FROM orders o
+INNER JOIN users    u ON o.user_id    = u.id
+INNER JOIN products p ON o.product_id = p.id
+WHERE o.created_at >= '2026-01-01'
+ORDER BY o.created_at DESC;</code></pre>
+      <div class="tip">💡 <span>On peut chaîner autant de JOIN que nécessaire. Les alias (<code>u</code>, <code>c</code>, <code>e</code>) rendent les requêtes plus lisibles — utilise des initiales du nom de la table.</span></div>
+    </section>
+
+    <section id="left-join">
+      <h2><span class="num">03</span> LEFT JOIN — garder toute une table</h2>
+      <p>Le <code>LEFT JOIN</code> retourne TOUTES les lignes de la table de gauche, même sans correspondance. Les colonnes de droite seront <code>NULL</code> si pas de correspondance.</p>
+      <pre><code class="language-sql">-- Tous les utilisateurs, même sans inscription
+-- COUNT(e.course_id) = 0 si aucune inscription
+SELECT
+  u.nom,
+  COUNT(e.course_id) AS nb_formations
+FROM users u
+LEFT JOIN enrollments e ON u.id = e.user_id
+GROUP BY u.id, u.nom
+ORDER BY nb_formations DESC;
+
+-- Trouver les utilisateurs SANS aucune inscription
+SELECT u.nom, u.email
+FROM users u
+LEFT JOIN enrollments e ON u.id = e.user_id
+WHERE e.user_id IS NULL;
+
+-- Tous les cours avec nombre d'inscrits (0 si aucun)
+SELECT
+  c.title,
+  COUNT(e.user_id) AS nb_inscrits
+FROM courses c
+LEFT JOIN enrollments e ON c.id = e.course_id
+GROUP BY c.id, c.title
+ORDER BY nb_inscrits DESC;</code></pre>
+      <div class="tip">💡 <span>Le pattern <code>LEFT JOIN ... WHERE right_table.col IS NULL</code> est le moyen le plus rapide de trouver les lignes "orphelines" — utilisateurs sans commandes, produits sans ventes, etc.</span></div>
+    </section>
+
+    <section id="sous-requetes">
+      <h2><span class="num">04</span> Sous-requêtes (Subqueries)</h2>
+      <p>Une sous-requête est une requête imbriquée dans une autre. Elle peut apparaître dans le <code>WHERE</code>, le <code>FROM</code> ou le <code>SELECT</code>.</p>
+      <pre><code class="language-sql">-- Sous-requête dans WHERE : users qui ont fait une commande > 100€
+SELECT nom, email FROM users
+WHERE id IN (
+  SELECT DISTINCT user_id FROM orders WHERE total > 100
+);
+
+-- Sous-requête corrélée : users dont le score est > moyenne
+SELECT nom, score FROM quiz_results
+WHERE score > (SELECT AVG(score) FROM quiz_results);
+
+-- Sous-requête dans FROM (table dérivée)
+SELECT ville, avg_age
+FROM (
+  SELECT ville, AVG(age) AS avg_age
+  FROM users
+  GROUP BY ville
+) AS stats
+WHERE avg_age > 25;
+
+-- CTE (Common Table Expression) — plus lisible qu'une sous-requête
+WITH top_users AS (
+  SELECT user_id, SUM(total) AS total_spent
+  FROM orders
+  GROUP BY user_id
+  HAVING SUM(total) > 500
+)
+SELECT u.nom, t.total_spent
+FROM users u
+INNER JOIN top_users t ON u.id = t.user_id
+ORDER BY t.total_spent DESC;</code></pre>
+      <div class="tip">💡 <span>Préfère les <strong>CTE</strong> (<code>WITH ... AS (...)</code>) aux sous-requêtes imbriquées profondes — le code est beaucoup plus lisible et maintenable.</span></div>
+    </section>
+
+    <section id="index">
+      <h2><span class="num">05</span> Index — accélérer les requêtes</h2>
+      <p>Un <strong>index</strong> est une structure de données qui accélère les recherches. Sans index, une requête <code>WHERE email = ?</code> parcourt toutes les lignes (full table scan). Avec un index, c'est quasi instantané même avec des millions de lignes.</p>
+      <pre><code class="language-sql">-- Créer un index simple
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_posts_user_id ON posts(user_id);
+
+-- Index unique (interdit les doublons + accélère)
+CREATE UNIQUE INDEX idx_users_email_unique ON users(email);
+
+-- Index composite (plusieurs colonnes)
+CREATE INDEX idx_orders_user_date ON orders(user_id, created_at);
+
+-- Voir les index d'une table (MySQL)
+SHOW INDEX FROM users;
+
+-- Analyser une requête avec EXPLAIN
+EXPLAIN SELECT * FROM users WHERE email = 'test@example.com';
+-- "type: ref" et "key: idx_users_email" = l'index est utilisé ✅
+-- "type: ALL" = full table scan, pas d'index ❌</code></pre>
+      <div class="warn">⚠️ <span>Les index accélèrent les <strong>lectures</strong> mais ralentissent les <strong>écritures</strong> (INSERT/UPDATE/DELETE). Crée des index sur les colonnes utilisées dans les WHERE, JOIN ON, et ORDER BY. Pas sur toutes les colonnes.</span></div>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li><code>INNER JOIN</code> : seulement les lignes qui correspondent dans les 2 tables</li>
+        <li><code>LEFT JOIN</code> : toute la table gauche, NULL pour les colonnes droites sans correspondance</li>
+        <li>Pattern pour trouver les orphelins : <code>LEFT JOIN ... WHERE right.col IS NULL</code></li>
+        <li>Les sous-requêtes et CTE (<code>WITH ... AS</code>) permettent de composer des requêtes complexes</li>
+        <li>Les <strong>index</strong> sont essentiels en production : crée-les sur les colonnes de WHERE et JOIN</li>
+        <li>Utilise <code>EXPLAIN</code> pour diagnostiquer les requêtes lentes</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=04" class="btn-quiz">🧠 Passer le QCM du module 04</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

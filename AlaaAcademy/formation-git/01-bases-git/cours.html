@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O01 — Bases Git | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O01 — Bases Git</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">O01 — Bases Git</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que Git ?</a>
+    <a href="#config" class="nav-link">2. Configuration initiale</a>
+    <a href="#lifecycle" class="nav-link">3. Cycle de vie</a>
+    <a href="#commandes" class="nav-link">4. Commandes fondamentales</a>
+    <a href="#historique" class="nav-link">5. Inspecter l'historique</a>
+    <a href="#annuler" class="nav-link">6. Annuler des changements</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — Qu'est-ce que Git ? -->
+    <section id="intro" class="section reveal">
+      <h2>1. Qu'est-ce que Git ?</h2>
+      <p>
+        <strong style="color:var(--git)">Git</strong> est un système de contrôle de version distribué (<em>DVCS</em>)
+        créé par Linus Torvalds en 2005 pour gérer le développement du noyau Linux.
+        Contrairement aux systèmes centralisés (SVN, CVS), <strong>chaque développeur possède
+        une copie complète de l'historique</strong> en local.
+      </p>
+
+      <h3>Snapshots, pas des diffs</h3>
+      <p>
+        La plupart des VCS stockent les changements comme une liste de différences (deltas) par fichier.
+        Git pense différemment : il stocke des <strong>instantanés (snapshots)</strong> de l'ensemble
+        du projet à chaque commit. Si un fichier n'a pas changé, Git stocke simplement un lien
+        vers la version précédente identique.
+      </p>
+
+      <pre><code><span class="cm">// Modèle delta (SVN, CVS)</span>
+<span class="cm">// Version 1 ──→ Δ1 ──→ Δ2 ──→ Δ3   (reconstruit en appliquant les deltas)</span>
+
+<span class="cm">// Modèle snapshot (Git)</span>
+<span class="cm">// Commit A  Commit B  Commit C</span>
+<span class="cm">// [snap A] → [snap B] → [snap C]    (chaque commit = photo complète)</span></code></pre>
+
+      <h3>Le DAG — Directed Acyclic Graph</h3>
+      <p>
+        L'historique Git forme un <strong>graphe acyclique dirigé</strong>. Chaque commit pointe
+        vers son (ses) parent(s). Cela permet les branches, merges et rebases.
+      </p>
+      <pre><code><span class="cm">A ──→ B ──→ C ──→ D  (main)</span>
+               <span class="cm">↘</span>
+                <span class="cm">E ──→ F  (feature/login)</span></code></pre>
+
+      <h3>Git vs sans contrôle de version</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Situation</th><th>Sans Git</th><th>Avec Git</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Revenir en arrière</td><td>Copier manuellement les fichiers…</td><td><code>git checkout &lt;hash&gt;</code></td></tr>
+            <tr><td>Travailler à plusieurs</td><td>Envoi de fichiers par email</td><td>Branches + merge automatisé</td></tr>
+            <tr><td>Savoir qui a modifié quoi</td><td>Impossible</td><td><code>git blame fichier.js</code></td></tr>
+            <tr><td>Tester une idée risquée</td><td>Dupliquer le dossier projet</td><td><code>git branch experiment</code></td></tr>
+            <tr><td>Retrouver un bug introduit</td><td>Chercher manuellement</td><td><code>git bisect</code></td></tr>
+            <tr><td>Sauvegarder en cours de route</td><td>project_v2_FINAL_bis.zip</td><td><code>git stash</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Git vs SVN (centralisé)</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Caractéristique</th><th>Git (distribué)</th><th>SVN (centralisé)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Historique complet</td><td style="color:var(--green)">En local (hors ligne)</td><td>Sur le serveur uniquement</td></tr>
+            <tr><td>Commits</td><td style="color:var(--green)">Locaux, puis push</td><td>Directs sur le serveur</td></tr>
+            <tr><td>Branches</td><td style="color:var(--green)">Légères, instantanées</td><td>Coûteuses (copie complète)</td></tr>
+            <tr><td>Réseau requis</td><td style="color:var(--green)">Non (sauf push/pull)</td><td>Oui pour chaque opération</td></tr>
+            <tr><td>Modèle de stockage</td><td style="color:var(--green)">Snapshots</td><td>Diffs (deltas)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <strong>Pourquoi Git s'est imposé ?</strong> Vitesse, intégrité des données (SHA-1/SHA-256),
+        modèle distribué et surtout la légèreté des branches. GitHub, GitLab et Bitbucket
+        ont ensuite démocratisé son usage au niveau mondial.
+      </div>
+    </section>
+
+    <!-- S2 — Configuration initiale -->
+    <section id="config" class="section reveal">
+      <h2>2. Configuration initiale</h2>
+      <p>
+        Avant votre premier commit, Git a besoin de savoir qui vous êtes.
+        Ces informations apparaîtront dans chaque commit que vous créerez.
+      </p>
+
+      <h3>Identité globale</h3>
+      <pre><code><span class="cm"># Définir le nom d'auteur (global = tous les dépôts)</span>
+<span class="git-c">git</span> config --global user.name <span class="str">"Prénom Nom"</span>
+
+<span class="cm"># Définir l'email</span>
+<span class="git-c">git</span> config --global user.email <span class="str">"prenom.nom@exemple.com"</span></code></pre>
+
+      <h3>Éditeur par défaut</h3>
+      <pre><code><span class="cm"># VS Code (recommandé)</span>
+<span class="git-c">git</span> config --global core.editor <span class="str">"code --wait"</span>
+
+<span class="cm"># Vim</span>
+<span class="git-c">git</span> config --global core.editor vim
+
+<span class="cm"># Nano</span>
+<span class="git-c">git</span> config --global core.editor nano</code></pre>
+
+      <h3>Branche par défaut</h3>
+      <pre><code><span class="cm"># Nommer "main" la branche initiale (convention moderne)</span>
+<span class="git-c">git</span> config --global init.defaultBranch main</code></pre>
+
+      <h3>Fin de ligne (Windows)</h3>
+      <pre><code><span class="cm"># Windows : convertir CRLF → LF en commit, LF → CRLF en checkout</span>
+<span class="git-c">git</span> config --global core.autocrlf true
+
+<span class="cm"># Linux/macOS : convertir CRLF → LF uniquement</span>
+<span class="git-c">git</span> config --global core.autocrlf input</code></pre>
+
+      <h3>Afficher et vérifier la configuration</h3>
+      <pre><code><span class="cm"># Lister toutes les valeurs avec leur origine</span>
+<span class="git-c">git</span> config --list
+
+<span class="cm"># Lister uniquement la config globale</span>
+<span class="git-c">git</span> config --global --list
+
+<span class="cm"># Lire une valeur précise</span>
+<span class="git-c">git</span> config user.name
+
+<span class="cm"># Modifier la config dans l'éditeur</span>
+<span class="git-c">git</span> config --global --edit</code></pre>
+
+      <h3>Niveaux de configuration</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Niveau</th><th>Fichier</th><th>Portée</th><th>Flag</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Système</td><td><code>/etc/gitconfig</code></td><td>Tous les utilisateurs</td><td><code>--system</code></td></tr>
+            <tr><td>Utilisateur</td><td><code>~/.gitconfig</code></td><td>Tous vos dépôts</td><td><code>--global</code></td></tr>
+            <tr><td>Projet</td><td><code>.git/config</code></td><td>Ce dépôt uniquement</td><td><code>--local</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        <strong>Priorité :</strong> <code>--local</code> &gt; <code>--global</code> &gt; <code>--system</code>.
+        La valeur la plus spécifique l'emporte toujours.
+      </div>
+    </section>
+
+    <!-- S3 — Cycle de vie des fichiers -->
+    <section id="lifecycle" class="section reveal">
+      <h2>3. Cycle de vie des fichiers</h2>
+      <p>
+        Tout fichier dans un dépôt Git passe par plusieurs états.
+        Comprendre ce cycle est fondamental pour maîtriser Git.
+      </p>
+
+      <h3>Les 4 états d'un fichier</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>État</th><th>Signification</th><th>Commande typique</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span style="color:var(--red)">Untracked</span></td><td>Fichier nouveau, inconnu de Git</td><td><code>git add fichier</code></td></tr>
+            <tr><td><span style="color:var(--orange)">Modified</span></td><td>Connu de Git, modifié depuis dernier commit</td><td><code>git add fichier</code></td></tr>
+            <tr><td><span style="color:var(--green)">Staged</span></td><td>Ajouté à l'index, prêt pour le commit</td><td><code>git commit -m "..."</code></td></tr>
+            <tr><td><span style="color:var(--blue)">Committed</span></td><td>Sauvegardé dans l'historique Git</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Schéma des transitions</h3>
+      <pre><code><span class="cm">┌─────────────────────────────────────────────────────────────┐</span>
+<span class="cm">│  Working Directory    Staging Area (Index)    Repository     │</span>
+<span class="cm">│                                                              │</span>
+<span class="cm">│  [Untracked]                                                 │</span>
+<span class="cm">│       │                                                      │</span>
+<span class="cm">│       │  git add ──────────→  [Staged]                       │</span>
+<span class="cm">│       │                           │                          │</span>
+<span class="cm">│  [Modified]                       │  git commit ──────────→  [Committed]</span>
+<span class="cm">│       │                           │                          │</span>
+<span class="cm">│       │  git add ──────────→  [Staged]                       │</span>
+<span class="cm">│       │                           │                          │</span>
+<span class="cm">│       ←── git restore ────────────┘                          │</span>
+<span class="cm">│       ←── git restore --staged ──────────────────────────────│</span>
+<span class="cm">└─────────────────────────────────────────────────────────────┘</span></code></pre>
+
+      <h3>Les 3 zones de Git</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Zone</th><th>Aussi appelée</th><th>Rôle</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Working Directory</strong></td><td>Working Tree</td><td>Les fichiers que vous éditez dans votre éditeur</td></tr>
+            <tr><td><strong>Staging Area</strong></td><td>Index / Cache</td><td>Zone de préparation du prochain commit</td></tr>
+            <tr><td><strong>Repository</strong></td><td>.git/objects</td><td>Base de données des commits (historique permanent)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>git status — lire l'état</h3>
+      <pre><code><span class="git-c">git</span> status
+
+<span class="cm"># Exemple de sortie :</span>
+<span class="str">On branch main</span>
+<span class="str">Changes to be committed:         ← Staged (vert)</span>
+<span class="str">  (use "git restore --staged ..." to unstage)</span>
+<span class="str">        new file:   src/app.js</span>
+
+<span class="str">Changes not staged for commit:   ← Modified (rouge)</span>
+<span class="str">  (use "git add ..." to update what will be committed)</span>
+<span class="str">        modified:   README.md</span>
+
+<span class="str">Untracked files:                 ← Untracked (rouge)</span>
+<span class="str">        notes.txt</span></code></pre>
+
+      <pre><code><span class="cm"># Version courte (-s = --short)</span>
+<span class="git-c">git</span> status -s
+
+<span class="cm"># Légende :  M = modified  A = added  ?? = untracked  D = deleted</span>
+<span class="str"> M README.md</span>
+<span class="str">A  src/app.js</span>
+<span class="str">?? notes.txt</span></code></pre>
+
+      <div class="tip">
+        <strong>Bonne pratique :</strong> Faites <code>git status</code> très souvent — avant un commit,
+        après un merge, après un pull. C'est votre tableau de bord Git.
+      </div>
+    </section>
+
+    <!-- S4 — Commandes fondamentales -->
+    <section id="commandes" class="section reveal">
+      <h2>4. Commandes fondamentales</h2>
+
+      <h3>Initialiser un dépôt</h3>
+      <pre><code><span class="cm"># Créer un nouveau dépôt dans le répertoire courant</span>
+<span class="git-c">git</span> init
+
+<span class="cm"># Créer un dépôt dans un nouveau dossier</span>
+<span class="git-c">git</span> init mon-projet
+<span class="kw">cd</span> mon-projet
+
+<span class="cm"># Résultat : création du dossier .git/ contenant la base de données Git</span></code></pre>
+
+      <h3>Cloner un dépôt existant</h3>
+      <pre><code><span class="cm"># Cloner depuis GitHub (HTTPS)</span>
+<span class="git-c">git</span> clone https://github.com/utilisateur/repo.git
+
+<span class="cm"># Cloner dans un dossier avec un nom spécifique</span>
+<span class="git-c">git</span> clone https://github.com/utilisateur/repo.git mon-dossier
+
+<span class="cm"># Cloner via SSH (avec clé SSH configurée)</span>
+<span class="git-c">git</span> clone git@github.com:utilisateur/repo.git
+
+<span class="cm"># Cloner uniquement la branche main (plus rapide)</span>
+<span class="git-c">git</span> clone --branch main --single-branch https://github.com/utilisateur/repo.git</code></pre>
+
+      <h3>Ajouter des fichiers à l'index (staging)</h3>
+      <pre><code><span class="cm"># Ajouter un fichier précis</span>
+<span class="git-c">git</span> add index.html
+
+<span class="cm"># Ajouter plusieurs fichiers</span>
+<span class="git-c">git</span> add src/app.js src/utils.js
+
+<span class="cm"># Ajouter tous les fichiers du répertoire courant</span>
+<span class="git-c">git</span> add .
+
+<span class="cm"># Ajouter tous les fichiers .js</span>
+<span class="git-c">git</span> add *.js
+
+<span class="cm"># Mode interactif (choisir ligne par ligne)</span>
+<span class="git-c">git</span> add -p fichier.js</code></pre>
+
+      <h3>Créer un commit</h3>
+      <pre><code><span class="cm"># Commit avec message inline</span>
+<span class="git-c">git</span> commit -m <span class="str">"feat: ajouter la page d'accueil"</span>
+
+<span class="cm"># Commit en ouvrant l'éditeur pour un message long</span>
+<span class="git-c">git</span> commit
+
+<span class="cm"># Ajouter les fichiers trackés ET committer en une seule commande</span>
+<span class="git-c">git</span> commit -am <span class="str">"fix: corriger le calcul du total"</span>
+
+<span class="cm"># Modifier le dernier commit (message ou fichiers) — avant push !</span>
+<span class="git-c">git</span> commit --amend -m <span class="str">"feat: ajouter la page d'accueil (avec nav)"</span></code></pre>
+
+      <h3>Conventional Commits (standard industriel)</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Usage</th><th>Exemple</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>feat</code></td><td>Nouvelle fonctionnalité</td><td><code>feat: ajouter authentification OAuth</code></td></tr>
+            <tr><td><code>fix</code></td><td>Correction de bug</td><td><code>fix: corriger le crash au login</code></td></tr>
+            <tr><td><code>docs</code></td><td>Documentation</td><td><code>docs: mettre à jour le README</code></td></tr>
+            <tr><td><code>style</code></td><td>Formatage (pas de logique)</td><td><code>style: corriger l'indentation</code></td></tr>
+            <tr><td><code>refactor</code></td><td>Réécriture sans changement fonctionnel</td><td><code>refactor: extraire la fonction calcTax</code></td></tr>
+            <tr><td><code>test</code></td><td>Ajout/correction de tests</td><td><code>test: ajouter tests unitaires User</code></td></tr>
+            <tr><td><code>chore</code></td><td>Maintenance (build, deps)</td><td><code>chore: mettre à jour les dépendances</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <strong>git commit --amend</strong> réécrit l'historique. Ne l'utilisez
+        <strong>jamais</strong> sur un commit déjà poussé (push) sur un dépôt partagé —
+        cela cassera l'historique de vos collègues.
+      </div>
+    </section>
+
+    <!-- S5 — Inspecter l'historique -->
+    <section id="historique" class="section reveal">
+      <h2>5. Inspecter l'historique</h2>
+
+      <h3>git log — consulter les commits</h3>
+      <pre><code><span class="cm"># Log classique (verbose)</span>
+<span class="git-c">git</span> log
+
+<span class="cm"># Log condensé sur une ligne par commit</span>
+<span class="git-c">git</span> log --oneline
+
+<span class="cm"># Log avec graphe des branches</span>
+<span class="git-c">git</span> log --oneline --graph --all
+
+<span class="cm"># Exemple de sortie :</span>
+<span class="str">* a3f8c1d (HEAD -> main) feat: ajouter formulaire contact</span>
+<span class="str">* 7b2e4a9 fix: corriger la validation email</span>
+<span class="str">* 1c9d5f2 feat: page d'accueil responsive</span>
+<span class="str">* 0e8b3c1 chore: initialiser le projet</span></code></pre>
+
+      <pre><code><span class="cm"># Afficher les N derniers commits</span>
+<span class="git-c">git</span> log -5
+
+<span class="cm"># Filtrer par auteur</span>
+<span class="git-c">git</span> log --author=<span class="str">"Jean"</span>
+
+<span class="cm"># Filtrer par date</span>
+<span class="git-c">git</span> log --since=<span class="str">"2024-01-01"</span> --until=<span class="str">"2024-12-31"</span>
+
+<span class="cm"># Rechercher dans les messages de commit</span>
+<span class="git-c">git</span> log --grep=<span class="str">"feat"</span>
+
+<span class="cm"># Log d'un fichier spécifique</span>
+<span class="git-c">git</span> log --oneline src/app.js</code></pre>
+
+      <h3>git diff — voir les modifications</h3>
+      <pre><code><span class="cm"># Diff Working Directory vs Staging (non stagé)</span>
+<span class="git-c">git</span> diff
+
+<span class="cm"># Diff Staging vs dernier commit (ce qui sera commité)</span>
+<span class="git-c">git</span> diff --staged
+
+<span class="cm"># Diff entre deux commits</span>
+<span class="git-c">git</span> diff HEAD~1 HEAD
+
+<span class="cm"># Diff entre deux branches</span>
+<span class="git-c">git</span> diff main..feature/login
+
+<span class="cm"># Diff d'un fichier précis</span>
+<span class="git-c">git</span> diff HEAD~2 -- src/app.js</code></pre>
+
+      <h3>git show — inspecter un commit</h3>
+      <pre><code><span class="cm"># Voir les détails du dernier commit</span>
+<span class="git-c">git</span> show
+
+<span class="cm"># Voir un commit par son hash</span>
+<span class="git-c">git</span> show a3f8c1d
+
+<span class="cm"># Voir un fichier à un commit précis</span>
+<span class="git-c">git</span> show HEAD~1:src/app.js</code></pre>
+
+      <h3>Références relatives</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Référence</th><th>Signification</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>HEAD</code></td><td>Le commit courant (là où vous êtes)</td></tr>
+            <tr><td><code>HEAD~1</code> ou <code>HEAD^</code></td><td>Le commit parent (un avant HEAD)</td></tr>
+            <tr><td><code>HEAD~3</code></td><td>3 commits avant HEAD</td></tr>
+            <tr><td><code>main~2</code></td><td>2 commits avant le tip de main</td></tr>
+            <tr><td><code>a3f8c1d</code></td><td>Commit identifié par son hash SHA</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <strong>Astuce :</strong> <code>git log --oneline --graph --all --decorate</code> est votre
+        meilleure commande pour avoir une vue d'ensemble de l'historique.
+        Créez un alias : <code>git config --global alias.lg "log --oneline --graph --all --decorate"</code>
+        puis tapez simplement <code>git lg</code>.
+      </div>
+    </section>
+
+    <!-- S6 — Annuler des changements -->
+    <section id="annuler" class="section reveal">
+      <h2>6. Annuler des changements</h2>
+      <p>
+        Git offre plusieurs façons d'annuler des modifications, selon leur état
+        (non stagé, stagé ou commité). Il est crucial de choisir la bonne commande.
+      </p>
+
+      <h3>Annuler dans le Working Directory</h3>
+      <pre><code><span class="cm"># Annuler les modifications d'un fichier (retour au dernier commit)</span>
+<span class="git-c">git</span> restore fichier.js
+
+<span class="cm"># Annuler toutes les modifications non stagées</span>
+<span class="git-c">git</span> restore .
+
+<span class="cm"># Ancienne syntaxe (toujours valide)</span>
+<span class="git-c">git</span> checkout -- fichier.js</code></pre>
+
+      <h3>Désindexer un fichier (unstage)</h3>
+      <pre><code><span class="cm"># Retirer un fichier de la staging area (garde les modifications)</span>
+<span class="git-c">git</span> restore --staged fichier.js
+
+<span class="cm"># Ancienne syntaxe</span>
+<span class="git-c">git</span> reset HEAD fichier.js</code></pre>
+
+      <h3>Annuler des commits avec git reset</h3>
+      <pre><code><span class="cm"># --soft : annule le commit, garde les fichiers stagés</span>
+<span class="git-c">git</span> reset --soft HEAD~1
+
+<span class="cm"># --mixed (défaut) : annule le commit, désindexe mais garde les modifs</span>
+<span class="git-c">git</span> reset HEAD~1
+
+<span class="cm"># --hard : annule le commit ET efface toutes les modifications !</span>
+<span class="git-c">git</span> reset --hard HEAD~1   <span class="cm">⚠ DESTRUCTIF</span></code></pre>
+
+      <h3>Annuler proprement avec git revert</h3>
+      <pre><code><span class="cm"># Créer un nouveau commit qui inverse le dernier commit</span>
+<span class="git-c">git</span> revert HEAD
+
+<span class="cm"># Inverser un commit spécifique (sans ouvrir l'éditeur)</span>
+<span class="git-c">git</span> revert a3f8c1d --no-edit
+
+<span class="cm"># Revert de plusieurs commits</span>
+<span class="git-c">git</span> revert HEAD~3..HEAD</code></pre>
+
+      <h3>Mettre de côté avec git stash</h3>
+      <pre><code><span class="cm"># Sauvegarder les modifications non commitées</span>
+<span class="git-c">git</span> stash
+
+<span class="cm"># Stash avec un message descriptif</span>
+<span class="git-c">git</span> stash push -m <span class="str">"WIP: refactoring du formulaire"</span>
+
+<span class="cm"># Lister les stashs</span>
+<span class="git-c">git</span> stash list
+
+<span class="cm"># Réappliquer le dernier stash et le supprimer</span>
+<span class="git-c">git</span> stash pop
+
+<span class="cm"># Réappliquer sans supprimer</span>
+<span class="git-c">git</span> stash apply stash@{1}</code></pre>
+
+      <h3>Tableau comparatif des méthodes d'annulation</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Commande</th><th>Cible</th><th>Garde les modifs</th><th>Réécrit l'historique</th><th>Danger</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>git restore fichier</code></td><td>Working Dir</td><td style="color:var(--red)">Non</td><td style="color:var(--red)">Non (pas de commit)</td><td style="color:var(--orange)">Moyen</td></tr>
+            <tr><td><code>git restore --staged</code></td><td>Staging Area</td><td style="color:var(--green)">Oui</td><td style="color:var(--red)">Non</td><td style="color:var(--green)">Faible</td></tr>
+            <tr><td><code>git reset --soft</code></td><td>Commit</td><td style="color:var(--green)">Oui (stagés)</td><td style="color:var(--orange)">Oui</td><td style="color:var(--orange)">Moyen</td></tr>
+            <tr><td><code>git reset --mixed</code></td><td>Commit</td><td style="color:var(--green)">Oui (non stagés)</td><td style="color:var(--orange)">Oui</td><td style="color:var(--orange)">Moyen</td></tr>
+            <tr><td><code>git reset --hard</code></td><td>Commit + fichiers</td><td style="color:var(--red)">Non</td><td style="color:var(--orange)">Oui</td><td style="color:var(--red)">Élevé !</td></tr>
+            <tr><td><code>git revert</code></td><td>Commit (nouveau)</td><td style="color:var(--green)">N/A</td><td style="color:var(--green)">Non</td><td style="color:var(--green)">Faible</td></tr>
+            <tr><td><code>git stash</code></td><td>Working Dir + Staging</td><td style="color:var(--green)">Oui (dans stash)</td><td style="color:var(--red)">Non</td><td style="color:var(--green)">Faible</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <strong>Règle d'or :</strong> Utilisez <code>git revert</code> pour annuler des commits
+        <strong>déjà partagés</strong> (pusés). Utilisez <code>git reset</code> uniquement pour
+        des commits <em>locaux</em>. La différence : <code>revert</code> crée un nouveau commit
+        visible, <code>reset</code> réécrit l'historique.
+      </div>
+
+      <div class="tip">
+        <strong>Récupérer après un reset --hard :</strong> Pas de panique !
+        <code>git reflog</code> garde une trace de tous vos déplacements HEAD.
+        Utilisez <code>git reset --hard &lt;hash-du-reflog&gt;</code> pour revenir en arrière.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="../shared.js" defer></script>
+</body>
+</html>

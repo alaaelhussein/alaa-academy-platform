@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA02 — Loader & Skeleton</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 400px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 400px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA02</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Loader & Skeleton Screen</div>
+    <div class="header-sub">Module CA02 · Animations @keyframes</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>Créer un <code>.spinner</code> qui tourne à l'infini avec <code>border-top-color</code> violet</li>
+      <li>Créer des <code>.dot</code> qui rebondissent en cascade (délai entre chaque point)</li>
+      <li>Créer une barre de progression <code>.progress-bar</code> qui va de 0% à 100% en 2s, reste à la fin</li>
+      <li>Créer un <code>.skeleton</code> avec l'effet shimmer (gradient qui défile)</li>
+      <li>Le bouton "Pause" doit mettre toutes les animations en pause via <code>animation-play-state</code></li>
+      <li>Ajouter <code>@media (prefers-reduced-motion: reduce)</code> pour respecter l'accessibilité</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Éditeur</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Loaders & Animations — CA02 */
+
+/* @keyframes à définir */
+
+/* 1. Spinner */
+.spinner {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 3px solid rgba(168,85,247,0.2);
+  border-top-color: #a855f7;
+  /* animation: */
+}
+
+/* 2. Points rebondissants */
+.dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #a855f7;
+  /* animation: */
+}
+.dot:nth-child(2) { animation-delay: }
+.dot:nth-child(3) { animation-delay: }
+
+/* 3. Barre de progression */
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #e879f9);
+  border-radius: 20px;
+  width: 0%;
+  /* animation: forwards — reste à la fin */
+}
+
+/* 4. Skeleton shimmer */
+.skeleton {
+  height: 14px;
+  border-radius: 6px;
+  /* gradient + animation */
+}
+
+/* 5. État paused */
+.paused .spinner,
+.paused .dot,
+.paused .progress-fill { animation-play-state: }
+
+/* 6. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { padding: 2rem; background: #0a0e1a; color: #e6edf3; display: flex; flex-direction: column; gap: 2rem; min-height: 100vh; }
+h3 { color: #8b949e; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.8rem; }
+.row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.progress-track { background: rgba(255,255,255,0.07); border-radius: 20px; height: 8px; overflow: hidden; width: 200px; }
+.skeletons { display: flex; flex-direction: column; gap: 0.5rem; max-width: 240px; }
+.skeleton:nth-child(1) { width: 60%; }
+.skeleton:nth-child(3) { width: 75%; }
+.controls { margin-top: 0.5rem; }
+.pause-btn { background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.35); color: #a855f7; padding: 0.4rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+.container { transition: none; }
+</style></head><body>
+<div class="container" id="container">
+<div>
+  <h3>Spinner</h3>
+  <div class="row"><div class="spinner"></div></div>
+</div>
+<div>
+  <h3>Points rebondissants</h3>
+  <div class="row"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+</div>
+<div>
+  <h3>Barre de progression</h3>
+  <div class="row"><div class="progress-track"><div class="progress-fill"></div></div></div>
+</div>
+<div>
+  <h3>Skeleton Screen</h3>
+  <div class="skeletons">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+</div>
+</div>
+<div class="controls">
+  <button class="pause-btn" onclick="document.getElementById('container').classList.toggle('paused'); this.textContent = document.getElementById('container').classList.contains('paused') ? '▶ Reprendre' : '⏸ Pause'">⏸ Pause</button>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes fillBar { from { width: 0%; } to { width: 100%; } }
+@keyframes shimmer {
+  from { background-position: -300px 0; }
+  to   { background-position:  300px 0; }
+}
+
+.spinner {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 3px solid rgba(168,85,247,0.2);
+  border-top-color: #a855f7;
+  animation: spin 0.85s linear infinite;
+}
+.dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #a855f7;
+  animation: bounce 0.8s ease-in-out infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.12s; }
+.dot:nth-child(3) { animation-delay: 0.24s; }
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #e879f9);
+  border-radius: 20px;
+  width: 0%;
+  animation: fillBar 2s ease-out 0.3s forwards;
+}
+.skeleton {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.05) 0%,
+    rgba(255,255,255,0.12) 50%,
+    rgba(255,255,255,0.05) 100%);
+  background-size: 600px 100%;
+  animation: shimmer 1.6s infinite;
+}
+.paused .spinner,
+.paused .dot,
+.paused .progress-fill,
+.paused .skeleton { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .dot, .progress-fill, .skeleton {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

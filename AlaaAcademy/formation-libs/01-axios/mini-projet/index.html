@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Dashboard Utilisateurs â€” Mini-projet Axios</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh}
+    header{background:rgba(22,27,34,0.9);border-bottom:1px solid rgba(255,255,255,0.08);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;backdrop-filter:blur(12px);position:sticky;top:0;z-index:10}
+    .logo{font-weight:700;font-size:1rem;color:#f59e0b}
+    .back-link{color:#8b949e;font-size:0.82rem;text-decoration:none;padding:0.4rem 0.8rem;border:1px solid rgba(255,255,255,0.08);border-radius:6px;transition:color 0.2s}
+    .back-link:hover{color:#e6edf3}
+    .main{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+    h1{font-size:1.6rem;font-weight:700;margin-bottom:0.3rem}
+    .subtitle{color:#8b949e;font-size:0.88rem;margin-bottom:2rem}
+    .toolbar{display:flex;gap:0.8rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+    .search-input{flex:1;min-width:200px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.6rem 0.9rem;color:#e6edf3;font-size:0.88rem;outline:none;transition:border-color 0.2s}
+    .search-input:focus{border-color:rgba(245,158,11,0.5)}
+    .search-input::placeholder{color:#8b949e}
+    .btn{padding:0.5rem 1rem;border:none;border-radius:8px;font-weight:600;font-size:0.82rem;cursor:pointer;transition:opacity 0.2s}
+    .btn:hover{opacity:0.85}
+    .btn-amber{background:#f59e0b;color:#0d1117}
+    .btn-ghost{background:rgba(255,255,255,0.06);color:#e6edf3;border:1px solid rgba(255,255,255,0.1)}
+    .status-bar{display:flex;align-items:center;gap:0.8rem;margin-bottom:1.5rem;font-size:0.82rem;color:#8b949e;flex-wrap:wrap}
+    .status-count{color:#f59e0b;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem}
+    .card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;transition:transform 0.2s,border-color 0.2s}
+    .card:hover{transform:translateY(-3px);border-color:rgba(245,158,11,0.25)}
+    .card-header{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+    .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#b45309);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;color:#0d1117;flex-shrink:0}
+    .card-name{font-weight:700;font-size:1rem}
+    .card-username{color:#8b949e;font-size:0.78rem}
+    .card-detail{display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:#c9d1d9;margin-bottom:0.4rem}
+    .card-detail-label{color:#8b949e;font-size:0.75rem;min-width:60px}
+    .card-footer{margin-top:1rem;padding-top:0.8rem;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;gap:0.5rem}
+    .company-badge{font-size:0.72rem;padding:0.2rem 0.6rem;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:20px;color:#f59e0b;font-weight:600}
+    .posts-section{margin-top:0.8rem;display:none}
+    .posts-section.open{display:block}
+    .posts-list{margin-top:0.6rem;max-height:180px;overflow-y:auto}
+    .post-item{padding:0.5rem 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.78rem;color:#c9d1d9;line-height:1.4}
+    .post-item:last-child{border-bottom:none}
+    .loader{display:flex;align-items:center;justify-content:center;padding:4rem;gap:1rem;color:#8b949e}
+    .spinner{width:32px;height:32px;border:3px solid rgba(245,158,11,0.2);border-top-color:#f59e0b;border-radius:50%;animation:spin 0.8s linear infinite}
+    .posts-loading{font-size:0.78rem;color:#f59e0b;padding:0.4rem 0}
+    .error-msg{background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);border-radius:10px;padding:1rem 1.5rem;color:#f85149;text-align:center;margin:2rem 0}
+    .empty-msg{text-align:center;padding:3rem;color:#8b949e}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .card{animation:fadeIn 0.3s ease both}
+    .dl-btn{position:fixed;bottom:1.5rem;right:1.5rem;background:#f59e0b;color:#0d1117;border:none;padding:0.7rem 1.2rem;border-radius:10px;font-weight:700;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 16px rgba(245,158,11,0.3);transition:opacity 0.2s}
+    .dl-btn:hover{opacity:0.85}
+  </style>
+</head>
+<body>
+<header>
+  <span class="logo">ðŸ“¡ Dashboard Utilisateurs â€” Mini-projet Axios</span>
+  <a href="../cours.html" class="back-link">â† L01 Axios</a>
+</header>
+
+<div class="main">
+  <h1>Dashboard Utilisateurs</h1>
+  <p class="subtitle">Liste des utilisateurs depuis JSONPlaceholder Â· Axios Â· Chargement dynamique des posts</p>
+
+  <div class="toolbar">
+    <input class="search-input" id="search" type="text" placeholder="ðŸ” Rechercher par nom, email, villeâ€¦" oninput="filtrer()" />
+    <button class="btn btn-amber" onclick="chargerUtilisateurs()">âŸ³ RafraÃ®chir</button>
+  </div>
+
+  <div class="status-bar">
+    <span id="status-txt">Chargementâ€¦</span>
+  </div>
+
+  <div id="main-content">
+    <div class="loader"><div class="spinner"></div><span>Chargement via Axiosâ€¦</span></div>
+  </div>
+</div>
+
+<button class="dl-btn" onclick="telecharger()">â¬‡ TÃ©lÃ©charger l'app</button>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+  let tousLesUtilisateurs = [];
+  let postsOuverts = {};
+
+  async function chargerUtilisateurs() {
+    const el = document.getElementById('main-content');
+    el.innerHTML = '<div class="loader"><div class="spinner"></div><span>Chargement via Axiosâ€¦</span></div>';
+    document.getElementById('status-txt').textContent = 'Chargementâ€¦';
+    document.getElementById('search').value = '';
+    postsOuverts = {};
+
+    try {
+      const response = await axios.get('https://jsonplaceholder.typicode.com/users');
+      tousLesUtilisateurs = response.data;
+      document.getElementById('status-txt').innerHTML =
+        '<span class="status-count">' + tousLesUtilisateurs.length + '</span> utilisateurs chargÃ©s';
+      afficher(tousLesUtilisateurs);
+    } catch (err) {
+      el.innerHTML = '<div class="error-msg">âŒ Erreur de chargement : ' + (err.message || 'Inconnue') + '<br><small>' + (err.response ? 'HTTP ' + err.response.status : 'Erreur rÃ©seau') + '</small></div>';
+      document.getElementById('status-txt').textContent = 'Erreur de chargement';
+    }
+  }
+
+  function afficher(users) {
+    const el = document.getElementById('main-content');
+    if (!users.length) {
+      el.innerHTML = '<div class="empty-msg">Aucun utilisateur trouvÃ©.</div>';
+      return;
+    }
+    el.innerHTML = '<div class="grid">' + users.map(u => carteHtml(u)).join('') + '</div>';
+    users.forEach((u, i) => {
+      const card = el.querySelector('.grid').children[i];
+      if (card) card.style.animationDelay = (i * 0.04) + 's';
+    });
+  }
+
+  function carteHtml(u) {
+    const initiale = u.name.charAt(0).toUpperCase();
+    return `
+      <div class="card" id="card-${u.id}">
+        <div class="card-header">
+          <div class="avatar">${initiale}</div>
+          <div>
+            <div class="card-name">${esc(u.name)}</div>
+            <div class="card-username">@${esc(u.username)}</div>
+          </div>
+        </div>
+        <div class="card-detail"><span class="card-detail-label">Email</span>${esc(u.email)}</div>
+        <div class="card-detail"><span class="card-detail-label">Ville</span>${esc(u.address.city)}</div>
+        <div class="card-detail"><span class="card-detail-label">TÃ©l.</span>${esc(u.phone)}</div>
+        <div class="card-footer">
+          <span class="company-badge">${esc(u.company.name)}</span>
+          <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.7rem"
+            onclick="togglePosts(${u.id})">ðŸ“° Posts</button>
+        </div>
+        <div class="posts-section" id="posts-${u.id}">
+          <div class="posts-loading">Chargement des postsâ€¦</div>
+        </div>
+      </div>`;
+  }
+
+  async function togglePosts(userId) {
+    const section = document.getElementById('posts-' + userId);
+    if (!section) return;
+
+    if (section.classList.contains('open')) {
+      section.classList.remove('open');
+      return;
+    }
+
+    section.classList.add('open');
+    if (postsOuverts[userId]) return;
+
+    try {
+      const res = await axios.get('https://jsonplaceholder.typicode.com/posts', {
+        params: { userId }
+      });
+      const posts = res.data;
+      postsOuverts[userId] = true;
+      section.innerHTML = `
+        <div style="font-size:0.78rem;color:#f59e0b;margin-bottom:0.4rem;font-weight:600">
+          ${posts.length} post${posts.length > 1 ? 's' : ''}
+        </div>
+        <div class="posts-list">
+          ${posts.map(p => `<div class="post-item">â€¢ ${esc(p.title)}</div>`).join('')}
+        </div>`;
+    } catch {
+      section.innerHTML = '<div style="font-size:0.78rem;color:#f85149">âŒ Erreur de chargement</div>';
+    }
+  }
+
+  function filtrer() {
+    const q = document.getElementById('search').value.toLowerCase().trim();
+    if (!q) { afficher(tousLesUtilisateurs); return; }
+    const filtres = tousLesUtilisateurs.filter(u =>
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.address.city.toLowerCase().includes(q) ||
+      u.company.name.toLowerCase().includes(q)
+    );
+    afficher(filtres);
+    document.getElementById('status-txt').innerHTML =
+      '<span class="status-count">' + filtres.length + '</span> / ' + tousLesUtilisateurs.length + ' utilisateurs';
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function telecharger() {
+    const a = document.createElement('a');
+    a.href = window.location.href;
+    a.download = 'dashboard-utilisateurs.html';
+    a.click();
+  }
+
+  chargerUtilisateurs();
+</script>
+</body>
+</html>

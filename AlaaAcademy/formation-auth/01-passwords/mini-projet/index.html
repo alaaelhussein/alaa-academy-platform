@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Password Strength Analyzer | A01</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+    .analyzer-wrap{max-width:680px;margin:0 auto;}
+    .pwd-input-wrap{position:relative;margin-bottom:1.2rem;}
+    .pwd-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:0.85rem 3rem 0.85rem 1rem;color:#e6edf3;font-size:1.05rem;font-family:'Consolas',monospace;outline:none;transition:border-color 0.2s;}
+    .pwd-input:focus{border-color:rgba(249,115,22,0.5);}
+    .pwd-toggle{position:absolute;right:0.8rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#8b949e;cursor:pointer;font-size:1rem;}
+    .strength-bar-wrap{height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;margin-bottom:0.5rem;}
+    .strength-bar{height:100%;border-radius:4px;transition:width 0.4s ease,background 0.4s ease;width:0%;}
+    .strength-label{font-size:0.8rem;font-weight:700;margin-bottom:1.2rem;}
+    .metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;margin-bottom:1.2rem;}
+    .metric-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.8rem 1rem;}
+    .metric-label{font-size:0.7rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.2rem;}
+    .metric-val{font-size:1rem;font-weight:700;}
+    .checks-list{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1.2rem;}
+    .check-row{display:flex;align-items:center;gap:0.6rem;font-size:0.83rem;}
+    .check-icon{font-size:0.85rem;width:18px;text-align:center;}
+    .crack-table{width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:1rem;}
+    .crack-table th{background:rgba(249,115,22,0.10);color:var(--auth);padding:0.5rem 0.7rem;text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;}
+    .crack-table td{padding:0.45rem 0.7rem;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .crack-table tr:last-child td{border:none;}
+    .suggestions{background:rgba(249,115,22,0.06);border:1px solid rgba(249,115,22,0.20);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;}
+    .suggestions ul{list-style:none;display:flex;flex-direction:column;gap:0.3rem;margin-top:0.4rem;}
+    .suggestions li{font-size:0.81rem;color:#c9d1d9;display:flex;gap:0.4rem;}
+    .suggestions li::before{content:'→';color:var(--auth);font-weight:700;}
+    .hibp-box{border-radius:10px;padding:0.7rem 1rem;font-size:0.82rem;font-weight:600;margin-bottom:1rem;}
+    .hibp-ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.25);color:#3fb950;}
+    .hibp-warn{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);color:#f85149;}
+    .hibp-neutral{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#8b949e;}
+    .algo-pill{display:inline-block;padding:0.25rem 0.7rem;border-radius:6px;font-size:0.72rem;font-weight:700;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Mini-projet A01 — Password Strength Analyzer</span>
+  <a class="back-link" href="../cours.html">← Cours A01</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Password Analyzer</div>
+    <div style="font-size:0.77rem;color:var(--muted);line-height:1.6;padding:0 0.2rem;margin-top:0.5rem">
+      Analyse en temps réel la force d'un mot de passe :<br><br>
+      • Score 0-100<br>
+      • Temps de crack estimé<br>
+      • Algorithme recommandé<br>
+      • Vérification HIBP simulée<br>
+      • Suggestions concrètes
+    </div>
+    <a href="../cours.html" class="nav-link" style="margin-top:1.5rem;color:var(--auth)">← Cours A01</a>
+    <a href="../exercices.html" class="nav-link" style="color:var(--muted)">→ Exercices</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.3rem">🔑 Password Strength Analyzer</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.2rem">Tape un mot de passe pour analyser sa sécurité en temps réel.</p>
+
+      <div class="analyzer-wrap">
+        <div class="pwd-input-wrap">
+          <input type="password" class="pwd-input" id="pwd-input" placeholder="Entrez un mot de passe..." oninput="analyze()" autocomplete="off" spellcheck="false">
+          <button class="pwd-toggle" onclick="toggleVis()" id="toggle-btn">👁️</button>
+        </div>
+
+        <div class="strength-bar-wrap"><div class="strength-bar" id="strength-bar"></div></div>
+        <div class="strength-label" id="strength-label" style="color:#8b949e">Saisissez un mot de passe</div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Score de force</div>
+            <div class="metric-val" id="m-score" style="color:#8b949e">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Entropie estimée</div>
+            <div class="metric-val" id="m-entropy" style="color:#8b949e">— bits</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Algorithme recommandé</div>
+            <div class="metric-val" id="m-algo">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Longueur</div>
+            <div class="metric-val" id="m-len" style="color:#8b949e">0 chars</div>
+          </div>
+        </div>
+
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">Critères de sécurité</div>
+        <div class="checks-list" id="checks-list"></div>
+
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin:0.8rem 0 0.5rem">Temps de crack estimé (brute force)</div>
+        <table class="crack-table">
+          <thead><tr><th>Contexte</th><th>Vitesse</th><th>Temps estimé</th></tr></thead>
+          <tbody id="crack-body">
+            <tr><td colspan="3" style="color:#8b949e;text-align:center">Saisissez un mot de passe</td></tr>
+          </tbody>
+        </table>
+
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">Statut HIBP (simulé)</div>
+        <div class="hibp-box hibp-neutral" id="hibp-box">Saisissez un mot de passe pour vérifier</div>
+
+        <div id="suggestions-wrap" style="display:none">
+          <div class="suggestions">
+            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--auth)">Suggestions d'amélioration</div>
+            <ul id="suggestions-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Mini-projet A01 — Password Strength Analyzer</footer>
+<script src="../../shared.js" defer></script>
+<script>
+  const COMMON_PASSWORDS = [
+    'password','123456','password123','admin','letmein','qwerty','abc123',
+    'monkey','1234567890','iloveyou','sunshine','princess','welcome','shadow',
+    'master','dragon','pass','test','hello','login','football','baseball'
+  ];
+
+  const CHECKS = [
+    { id:'len8',  label:'Au moins 8 caractères',  test: p => p.length >= 8  },
+    { id:'len12', label:'Au moins 12 caractères', test: p => p.length >= 12 },
+    { id:'len16', label:'16+ caractères (excellent)', test: p => p.length >= 16 },
+    { id:'lower', label:'Lettres minuscules (a-z)',  test: p => /[a-z]/.test(p) },
+    { id:'upper', label:'Lettres majuscules (A-Z)',  test: p => /[A-Z]/.test(p) },
+    { id:'digit', label:'Chiffres (0-9)',            test: p => /\d/.test(p)   },
+    { id:'spec',  label:'Caractères spéciaux (!@#…)',test: p => /[^A-Za-z0-9]/.test(p) },
+    { id:'hibp',  label:'Non dans top 20 passwords courants', test: p => !COMMON_PASSWORDS.includes(p.toLowerCase()) },
+  ];
+
+  function calcEntropy(p) {
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26;
+    if (/[A-Z]/.test(p)) pool += 26;
+    if (/\d/.test(p))    pool += 10;
+    if (/[^A-Za-z0-9]/.test(p)) pool += 32;
+    if (pool === 0) return 0;
+    return Math.round(p.length * Math.log2(pool));
+  }
+
+  function formatTime(seconds) {
+    if (seconds < 1)         return '< 1 seconde';
+    if (seconds < 60)        return Math.round(seconds) + ' secondes';
+    if (seconds < 3600)      return Math.round(seconds/60) + ' minutes';
+    if (seconds < 86400)     return Math.round(seconds/3600) + ' heures';
+    if (seconds < 2592000)   return Math.round(seconds/86400) + ' jours';
+    if (seconds < 31536000)  return Math.round(seconds/2592000) + ' mois';
+    if (seconds < 3153600000) return Math.round(seconds/31536000) + ' ans';
+    return '> 100 ans ✅';
+  }
+
+  function calcCombinations(p) {
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26;
+    if (/[A-Z]/.test(p)) pool += 26;
+    if (/\d/.test(p))    pool += 10;
+    if (/[^A-Za-z0-9]/.test(p)) pool += 32;
+    if (pool === 0) return 1;
+    return Math.pow(pool, p.length);
+  }
+
+  function analyze() {
+    const pwd = document.getElementById('pwd-input').value;
+    if (!pwd) { reset(); return; }
+
+    const checks = CHECKS.map(c => ({ ...c, pass: c.test(pwd) }));
+    const passCount = checks.filter(c => c.pass).length;
+    const score = Math.round(passCount / checks.length * 100);
+    const entropy = calcEntropy(pwd);
+    const combos = calcCombinations(pwd);
+
+    // Score color + label
+    let color, label;
+    if (score < 30)      { color='#f85149'; label='🔴 Très faible'; }
+    else if (score < 50) { color='#f0c419'; label='🟡 Faible'; }
+    else if (score < 70) { color='#f97316'; label='🟠 Moyen'; }
+    else if (score < 90) { color='#79c0ff'; label='🔵 Bon'; }
+    else                 { color='#3fb950'; label='🟢 Excellent'; }
+
+    document.getElementById('strength-bar').style.width = score + '%';
+    document.getElementById('strength-bar').style.background = color;
+    document.getElementById('strength-label').textContent = label + ' — Score ' + score + '/100';
+    document.getElementById('strength-label').style.color = color;
+    document.getElementById('m-score').textContent = score + ' / 100';
+    document.getElementById('m-score').style.color = color;
+    document.getElementById('m-entropy').textContent = entropy + ' bits';
+    document.getElementById('m-entropy').style.color = entropy >= 60 ? '#3fb950' : entropy >= 40 ? '#f0c419' : '#f85149';
+    document.getElementById('m-len').textContent = pwd.length + ' chars';
+    document.getElementById('m-len').style.color = pwd.length >= 12 ? '#3fb950' : pwd.length >= 8 ? '#f0c419' : '#f85149';
+
+    // Algo recommandé
+    let algo, algoColor;
+    if (score >= 70) { algo = 'argon2id'; algoColor = '#3fb950'; }
+    else if (score >= 40) { algo = 'bcrypt (cost=12)'; algoColor = '#f0c419'; }
+    else { algo = '⚠️ Renforcer d\'abord'; algoColor = '#f85149'; }
+    document.getElementById('m-algo').innerHTML = `<span class="algo-pill" style="background:${algoColor}22;color:${algoColor};border:1px solid ${algoColor}44">${algo}</span>`;
+
+    // Checks list
+    const checkHtml = checks.map(c =>
+      `<div class="check-row">
+        <span class="check-icon">${c.pass ? '✅' : '❌'}</span>
+        <span style="color:${c.pass ? '#c9d1d9' : '#8b949e'}">${c.label}</span>
+      </div>`
+    ).join('');
+    document.getElementById('checks-list').innerHTML = checkHtml;
+
+    // Crack times
+    const scenarios = [
+      { label: 'Attaque en ligne (lente)',     speed: 10,         unit: 'hash/s',  desc: '10/s' },
+      { label: 'bcrypt cost=12',               speed: 200,        unit: 'hash/s',  desc: '200/s' },
+      { label: 'SHA-256 GPU (RTX 4090)',        speed: 1e10,       unit: 'hash/s',  desc: '10 Mds/s' },
+      { label: 'Réseau de GPUs (cloud)',        speed: 1e12,       unit: 'hash/s',  desc: '1 000 Mds/s' },
+    ];
+    let crackHtml = '';
+    scenarios.forEach(s => {
+      const secs = combos / s.speed / 2; // /2 : en moyenne moitié du temps
+      const t = formatTime(secs);
+      const tColor = secs > 31536000 ? '#3fb950' : secs > 86400 ? '#f0c419' : '#f85149';
+      crackHtml += `<tr>
+        <td>${s.label}</td>
+        <td style="color:#8b949e;font-size:0.75rem">${s.desc}</td>
+        <td style="font-weight:700;color:${tColor}">${t}</td>
+      </tr>`;
+    });
+    document.getElementById('crack-body').innerHTML = crackHtml;
+
+    // HIBP simulé
+    const hibpBox = document.getElementById('hibp-box');
+    if (COMMON_PASSWORDS.includes(pwd.toLowerCase())) {
+      hibpBox.className = 'hibp-box hibp-warn';
+      hibpBox.textContent = '🚨 Ce mot de passe figure dans les listes compromises connues — à ne JAMAIS utiliser.';
+    } else if (pwd.length < 6) {
+      hibpBox.className = 'hibp-box hibp-neutral';
+      hibpBox.textContent = '⏳ Mot de passe trop court pour vérification HIBP.';
+    } else {
+      hibpBox.className = 'hibp-box hibp-ok';
+      hibpBox.textContent = '✅ Non trouvé dans la liste des 20 passwords les plus compromis (simulation locale).';
+    }
+
+    // Suggestions
+    const sugg = [];
+    if (pwd.length < 8)  sugg.push('Utilise au moins 8 caractères (idéalement 16+)');
+    if (!/[A-Z]/.test(pwd)) sugg.push('Ajoute des lettres majuscules');
+    if (!/[a-z]/.test(pwd)) sugg.push('Ajoute des lettres minuscules');
+    if (!/\d/.test(pwd))    sugg.push('Ajoute des chiffres');
+    if (!/[^A-Za-z0-9]/.test(pwd)) sugg.push('Ajoute des caractères spéciaux (!@#$%...)');
+    if (COMMON_PASSWORDS.includes(pwd.toLowerCase())) sugg.push('Évite les mots de passe courants et les patterns prévisibles');
+    if (pwd.length >= 16 && passCount >= 7) sugg.push('Excellent ! Pense à utiliser un gestionnaire de mots de passe.');
+
+    const sw = document.getElementById('suggestions-wrap');
+    if (sugg.length > 0) {
+      sw.style.display = 'block';
+      document.getElementById('suggestions-list').innerHTML = sugg.map(s => `<li>${s}</li>`).join('');
+    } else {
+      sw.style.display = 'none';
+    }
+  }
+
+  function reset() {
+    document.getElementById('strength-bar').style.width = '0%';
+    document.getElementById('strength-label').textContent = 'Saisissez un mot de passe';
+    document.getElementById('strength-label').style.color = '#8b949e';
+    document.getElementById('m-score').textContent = '—';
+    document.getElementById('m-entropy').textContent = '— bits';
+    document.getElementById('m-algo').textContent = '—';
+    document.getElementById('m-len').textContent = '0 chars';
+    document.getElementById('checks-list').innerHTML = '';
+    document.getElementById('crack-body').innerHTML = '<tr><td colspan="3" style="color:#8b949e;text-align:center">Saisissez un mot de passe</td></tr>';
+    document.getElementById('hibp-box').className = 'hibp-box hibp-neutral';
+    document.getElementById('hibp-box').textContent = 'Saisissez un mot de passe pour vérifier';
+    document.getElementById('suggestions-wrap').style.display = 'none';
+  }
+
+  function toggleVis() {
+    const inp = document.getElementById('pwd-input');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+</script>
+</body>
+</html>

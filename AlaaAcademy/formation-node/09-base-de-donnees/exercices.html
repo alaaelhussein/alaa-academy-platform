@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N09 — Exercices Bases de Données | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N09 — Bases de Données</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N09 — Exercices</div>
+    <a href="#ex1"  class="nav-link">EX1 · Constructeur JsonDB</a>
+    <a href="#ex2"  class="nav-link">EX2 · findAll()</a>
+    <a href="#ex3"  class="nav-link">EX3 · findById()</a>
+    <a href="#ex4"  class="nav-link">EX4 · insert()</a>
+    <a href="#ex5"  class="nav-link">EX5 · update()</a>
+    <a href="#ex6"  class="nav-link">EX6 · delete()</a>
+    <a href="#ex7"  class="nav-link">EX7 · _save()</a>
+    <a href="#ex8"  class="nav-link">EX8 · JsonDB + Express</a>
+    <a href="#ex9"  class="nav-link">EX9 · Pagination</a>
+    <a href="#ex10" class="nav-link">EX10 · Gestion erreurs</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--node)">← Cours</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.5rem">Exercices — N09 Bases de Données</h1>
+      <p style="color:var(--muted);font-size:0.9rem">10 exercices pour maîtriser la persistance JSON, la classe JsonDB et son intégration avec Express.</p>
+    </div>
+
+    <!-- EX1 -->
+    <div id="ex1" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX1</span>
+        <h3>Constructeur de la classe JsonDB</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une classe <code>JsonDB</code> avec un <code>constructor(filename)</code> qui stocke le chemin
+        du fichier dans <code>this.filepath</code> (utilisez <code>path.join(__dirname, filename)</code>)
+        et initialise <code>this.data</code> en appelant <code>this._load()</code>.
+      </p>
+      <textarea id="ed1" class="editor-area" rows="14" spellcheck="false" placeholder="const fs   = require('fs');
+const path = require('path');
+
+class JsonDB {
+  constructor(filename) {
+    // this.filepath = ...
+    // this.data = ...
+  }
+  _load() { /* lire + parser le fichier */ }
+  _save() { /* écrire sur le disque */ }
+}"></textarea>
+      <div id="out1" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(1)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(1)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(1)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX2 -->
+    <div id="ex2" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX2</span>
+        <h3>findAll() — Retourner tous les enregistrements</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez la méthode <code>findAll()</code> qui retourne
+        <code>this.data.items</code> (ou un tableau vide si la propriété n'existe pas).
+        Utilisez <code>return this.data.items || []</code>.
+      </p>
+      <textarea id="ed2" class="editor-area" rows="10" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  findAll() {
+    // Retourner tous les items
+  }
+}"></textarea>
+      <div id="out2" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(2)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(2)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(2)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX3 -->
+    <div id="ex3" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX3</span>
+        <h3>findById(id) — Chercher par ID</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez <code>findById(id)</code> qui utilise <code>.find()</code> pour retourner l'élément
+        dont l'ID correspond. Utilisez <code>parseInt(id)</code> pour la comparaison
+        (les IDs dans l'URL sont des strings).
+      </p>
+      <textarea id="ed3" class="editor-area" rows="8" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  findById(id) {
+    // Chercher avec .find() et parseInt()
+  }
+}"></textarea>
+      <div id="out3" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(3)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(3)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(3)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX4 -->
+    <div id="ex4" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX4</span>
+        <h3>insert(data) — Créer avec auto-increment</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez <code>insert(item)</code> qui : (1) calcule un ID auto-increment
+        (<code>Math.max(...ids) + 1</code> ou <code>1</code> si vide),
+        (2) ajoute <code>createdAt</code>, (3) <code>.push()</code> dans le tableau,
+        (4) appelle <code>this._save()</code>, (5) retourne l'item créé.
+      </p>
+      <textarea id="ed4" class="editor-area" rows="14" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  insert(item) {
+    // auto-increment id
+    // createdAt
+    // push + _save
+    // return item
+  }
+}"></textarea>
+      <div id="out4" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(4)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(4)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(4)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX5 -->
+    <div id="ex5" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX5</span>
+        <h3>update(id, data) — Fusionner et sauvegarder</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez <code>update(id, data)</code> qui : (1) trouve l'index avec <code>findIndex()</code>,
+        (2) retourne <code>null</code> si introuvable,
+        (3) fusionne avec spread <code>{ ...ancien, ...nouveau }</code>,
+        (4) appelle <code>_save()</code>.
+      </p>
+      <textarea id="ed5" class="editor-area" rows="12" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  update(id, data) {
+    // findIndex + null si -1
+    // spread merge
+    // _save + return
+  }
+}"></textarea>
+      <div id="out5" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(5)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(5)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(5)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX6 -->
+    <div id="ex6" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX6</span>
+        <h3>delete(id) — Filtrer et persister</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez <code>delete(id)</code> qui utilise <code>.filter()</code> pour créer un nouveau tableau
+        sans l'élément ciblé. Si la longueur n'a pas changé, retournez <code>false</code>.
+        Sinon sauvegardez avec <code>_save()</code> et retournez <code>true</code>.
+      </p>
+      <textarea id="ed6" class="editor-area" rows="12" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  delete(id) {
+    // filter + comparer longueur
+    // _save si supprimé
+    // return true/false
+  }
+}"></textarea>
+      <div id="out6" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(6)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(6)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(6)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX7 -->
+    <div id="ex7" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX7</span>
+        <h3>_save() — Écrire sur le disque</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez la méthode <code>_save()</code> qui utilise <code>fs.writeFileSync()</code>
+        pour écrire <code>this.data</code> sérialisé avec <code>JSON.stringify(this.data, null, 2)</code>
+        dans <code>this.filepath</code>. Le <code>null, 2</code> ajoute une indentation lisible.
+      </p>
+      <textarea id="ed7" class="editor-area" rows="10" spellcheck="false" placeholder="class JsonDB {
+  // ...
+  _save() {
+    // fs.writeFileSync + JSON.stringify
+  }
+}"></textarea>
+      <div id="out7" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(7)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(7)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(7)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX8 -->
+    <div id="ex8" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX8</span>
+        <h3>JsonDB + Express — Intégration complète</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Instanciez <code>JsonDB</code> et créez une route
+        <code>GET /articles</code> avec Express qui retourne <code>db.findAll()</code> en JSON.
+        N'oubliez pas <code>const db = new JsonDB('articles.json')</code> avant les routes.
+      </p>
+      <textarea id="ed8" class="editor-area" rows="18" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+app.use(express.json());
+
+// Définir ou importer JsonDB...
+// const db = new JsonDB('articles.json');
+
+app.get('/articles', (req, res) => {
+  // res.json(db.findAll())
+});"></textarea>
+      <div id="out8" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(8)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(8)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(8)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX9 -->
+    <div id="ex9" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX9</span>
+        <h3>Pagination dans une route Express</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez la pagination à une route <code>GET /articles</code> :
+        lisez <code>req.query.page</code> et <code>req.query.limit</code>,
+        convertissez avec <code>parseInt()</code>, calculez
+        <code>const start = (page - 1) * limit</code>,
+        puis utilisez <code>.slice(start, start + limit)</code>.
+      </p>
+      <textarea id="ed9" class="editor-area" rows="14" spellcheck="false" placeholder="app.get('/articles', (req, res) => {
+  const page  = parseInt(req.query.page)  || 1;
+  const limit = // ...
+  const start = // (page - 1) * limit
+  // slice + res.json(...)
+});"></textarea>
+      <div id="out9" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(9)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(9)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(9)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX10 -->
+    <div id="ex10" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX10</span>
+        <h3>Gestion d'erreurs — try/catch pour les fichiers</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Entourez les opérations fichier (<code>readFileSync</code>, <code>writeFileSync</code>)
+        d'un <code>try/catch</code>. Dans le <code>catch</code> de <code>_load()</code>,
+        retournez <code>{ items: [] }</code> (tableau vide) plutôt que de faire planter le serveur.
+      </p>
+      <textarea id="ed10" class="editor-area" rows="18" spellcheck="false" placeholder="class JsonDB {
+  _load() {
+    try {
+      return JSON.parse(fs.readFileSync(this.filepath, 'utf-8'));
+    } catch (err) {
+      // Retourner une valeur par défaut
+    }
+  }
+  _save() {
+    try {
+      // writeFileSync
+    } catch (err) {
+      // Gérer l'erreur
+    }
+  }
+}"></textarea>
+      <div id="out10" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(10)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(10)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(10)">Télécharger</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="cours.html" class="btn btn-ghost">← Cours</a>
+      <a href="mini-projet/index.html" class="btn btn-node">Mini-projet →</a>
+    </div>
+
+  </main>
+</div>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Exercices S07 — Auth | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S07 — Exercices Auth & Access Control</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Exercices S07</div>
+    <a href="#ex1" class="nav-link">E01 — Credential stuffing</a>
+    <a href="#ex2" class="nav-link">E02 — Session fixation</a>
+    <a href="#ex3" class="nav-link">E03 — Rate limiting</a>
+    <a href="#ex4" class="nav-link">E04 — HttpOnly cookie</a>
+    <a href="#ex5" class="nav-link">E05 — RBAC</a>
+    <a href="#ex6" class="nav-link">E06 — MFA/2FA</a>
+    <a href="#ex7" class="nav-link">E07 — Session logout</a>
+    <a href="#ex8" class="nav-link">E08 — NIST mdp</a>
+    <a href="#ex9" class="nav-link">E09 — Énumération email</a>
+    <a href="#ex10" class="nav-link">E10 — JWT blacklist</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">← Cours S07</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:1rem">EXERCICES S07 — AUTH & ACCESS CONTROL</div>
+    <h1 style="margin-bottom:1.5rem">10 exercices sur l'authentification</h1>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-num">E01</div>
+      <div class="exo-title">Credential Stuffing</div>
+      <p>Un attaquant utilise une liste de 10 millions de paires email/mot de passe leakées depuis d'autres sites pour tenter de se connecter à votre application. C'est :</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex1" value="0"> A. Brute Force</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="1"> B. Credential Stuffing</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="2"> C. Password Spraying</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="3"> D. Session Hijacking</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex1',1,'Credential stuffing : réutilisation de credentials leakées depuis d\'autres services. Efficace car beaucoup d\'utilisateurs réutilisent les mêmes mots de passe. Brute force = essai de combinaisons aléatoires. Password spraying = un seul mdp contre beaucoup de comptes.')">Valider</button>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-num">E02</div>
+      <div class="exo-title">Session Fixation</div>
+      <p>Lors de la connexion réussie d'un utilisateur, que faut-il faire avec le session ID ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex2" value="0"> A. Conserver le même session ID pour la continuité</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="1"> B. Régénérer un nouveau session ID après authentification</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="2"> C. Chiffrer le session ID existant avec le mot de passe</label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="3"> D. Supprimer tous les cookies et en recréer</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex2',1,'Régénérer le session ID (req.session.regenerate()) après connexion empêche la session fixation. Si un attaquant avait injecté un session ID au visiteur avant login, régénérer l\'invalide — l\'attaquant perd le contrôle.')">Valider</button>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-num">E03</div>
+      <div class="exo-title">Rate Limiting</div>
+      <p>Un endpoint <code>POST /login</code> n'a pas de rate limiting. Un attaquant peut :</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex3" value="0"> A. Tenter uniquement 3 mots de passe par compte (limite navigateur)</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="1"> B. Lancer un brute force ou credential stuffing sans restriction à des milliers de req/s</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="2"> C. Accéder aux sessions actives directement</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="3"> D. Réinitialiser les mots de passe sans email</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex3',1,'Sans rate limiting, un attaquant peut envoyer des milliers de tentatives par seconde. Un outil comme hydra ou ffuf peut tester 10 000 mots de passe en quelques secondes. Rate limiting + lockout progressif sont indispensables.')">Valider</button>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-num">E04</div>
+      <div class="exo-title">Cookie HttpOnly</div>
+      <p>Un cookie de session sans le flag <code>HttpOnly</code> est vulnérable à :</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex4" value="0"> A. Brute force sur le cookie</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="1"> B. Lecture via document.cookie en cas de XSS → session hijacking</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="2"> C. Interception réseau uniquement en HTTP</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="3"> D. Expiration prématurée du cookie</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex4',1,'Sans HttpOnly, un payload XSS peut lire document.cookie et envoyer le session ID à un serveur attaquant. HttpOnly rend le cookie inaccessible à JavaScript — même en cas de XSS réussie, le cookie de session est protégé.')">Valider</button>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-num">E05</div>
+      <div class="exo-title">RBAC — Principe</div>
+      <p>Dans un système RBAC (Role-Based Access Control), un utilisateur avec le rôle "user" essaie d'accéder à <code>DELETE /admin/users/5</code> qui nécessite le rôle "admin". Que doit retourner le serveur ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex5" value="0"> A. 200 OK — laisser passer et logger</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="1"> B. 403 Forbidden — autorisation insuffisante</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="2"> C. 401 Unauthorized — doit se reconnecter</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="3"> D. 404 Not Found — pour ne pas révéler l'existence de l'endpoint</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex5',1,'403 Forbidden : l\'utilisateur est authentifié (pas 401) mais n\'a pas les droits (pas 200). Le 404 est parfois utilisé pour masquer l\'existence de l\'endpoint admin, mais 403 est la réponse sémantiquement correcte.')">Valider</button>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-num">E06</div>
+      <div class="exo-title">MFA — 2FA</div>
+      <p>Le credential stuffing est largement neutralisé par quelle mesure ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex6" value="0"> A. Changer les mots de passe tous les 30 jours</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="1"> B. Multi-Factor Authentication (MFA/2FA)</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="2"> C. Exiger un mot de passe de 8 caractères minimum</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="3"> D. Vérifier l'adresse email lors de la connexion</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex6',1,'MFA exige un second facteur (code TOTP, SMS, passkey) en plus du mot de passe. Même si l\'attaquant a le bon mot de passe (credential stuffing), il ne peut pas se connecter sans le 2e facteur.')">Valider</button>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-num">E07</div>
+      <div class="exo-title">Logout sécurisé</div>
+      <p>Que doit faire un endpoint <code>POST /logout</code> correctement implémenté ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex7" value="0"> A. Rediriger vers la page d'accueil sans autre action</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="1"> B. Invalider la session côté serveur ET effacer le cookie côté client</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="2"> C. Supprimer uniquement le cookie côté client</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="3"> D. Effacer le localStorage uniquement</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex7',1,'Les deux sont nécessaires. Supprimer uniquement le cookie client laisse la session valide côté serveur — un attaquant qui a le cookie peut toujours l\'utiliser. Détruire la session serveur + effacer le cookie = vraie déconnexion.')">Valider</button>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-num">E08</div>
+      <div class="exo-title">NIST — Politique de mots de passe</div>
+      <p>Selon les recommandations NIST SP 800-63B, quelle pratique est déconseillée ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex8" value="0"> A. Exiger une longueur minimale de 12 caractères</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="1"> B. Forcer le changement de mot de passe tous les 90 jours</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="2"> C. Vérifier contre une liste de mots de passe leakés</label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="3"> D. Permettre des phrases de passe longues (64+ chars)</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex8',1,'Le NIST déconseille la rotation périodique forcée — les utilisateurs répondent avec des patterns prévisibles (mdp1→mdp2→mdp3). La rotation n\'est recommandée qu\'en cas de compromission avérée.')">Valider</button>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-num">E09</div>
+      <div class="exo-title">Énumération d'emails</div>
+      <p>Un formulaire de connexion retourne "Email inconnu" si l'email n'existe pas. Quel risque cela crée-t-il ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex9" value="0"> A. Aucun risque — c'est utile pour l'UX</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="1"> B. Énumération de comptes — permet de savoir quels emails sont enregistrés</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="2"> C. Phishing uniquement</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="3"> D. Risque de SQL injection uniquement</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex9',1,'L\'énumération permet à un attaquant de vérifier rapidement quels emails ont un compte. Utile pour cibler du credential stuffing ou du phishing. La bonne pratique : toujours retourner le même message générique "Email ou mot de passe incorrect".')">Valider</button>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-num">E10</div>
+      <div class="exo-title">JWT — Invalidation</div>
+      <p>Un JWT est signé et valide pendant 24h. L'utilisateur se déconnecte. Comment invalider immédiatement le token ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex10" value="0"> A. Les JWT ne peuvent pas être invalidés avant expiration</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="1"> B. Maintenir une blacklist des JTI (JWT ID) révoqués en Redis</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="2"> C. Changer la clé secrète JWT (invalide TOUS les tokens)</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="3"> D. Supprimer le token du localStorage côté client</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex10',1,'Une blacklist Redis stocke les JTI (identifiants uniques) des tokens révoqués. À chaque requête, vérifier si le JTI est blacklisté. La TTL Redis = durée de vie restante du token. Supprimer le localStorage ne protège pas contre un attaquant qui a copié le token.')">Valider</button>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="cours.html" class="btn btn-sec">← Cours S07</a>
+      <a href="mini-projet/index.html" class="btn btn-primary">🔑 Auth Simulator</a>
+      <a href="../quiz/quiz.html?module=S07" class="btn btn-blue">📝 QCM S07</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S07 — Exercices Auth & Access Control</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js" defer></script>
+</body>
+</html>

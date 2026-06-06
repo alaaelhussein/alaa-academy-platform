@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Vérification email — AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:     #0a0e1a;
+      --glass:  rgba(22, 27, 34, 0.80);
+      --border: rgba(255, 255, 255, 0.08);
+      --text:   #e6edf3;
+      --muted:  #8b949e;
+      --accent: #8b5cf6;
+      --error:  #f87171;
+      --success: #34d399;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+      background-image: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(109,40,217,0.15), transparent 70%);
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 3rem 2rem;
+      width: 100%; max-width: 420px;
+      text-align: center;
+    }
+
+    .icon { font-size: 3.5rem; margin-bottom: 1.2rem; display: block; }
+
+    h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.6rem; }
+    p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 1.5rem; }
+
+    .btn {
+      display: inline-block;
+      padding: 0.75rem 2rem;
+      background: var(--accent); border: none; border-radius: 9px;
+      color: #fff; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #a78bfa; transform: translateY(-1px); }
+
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <!-- État initial : vérification en cours -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <h1>Vérification…</h1>
+    <p>On vérifie ton email, patienter quelques secondes.</p>
+  </div>
+</div>
+
+<script type="module">
+  // Récupérer le token depuis l'URL : /verify-email.html?token=xxxx
+  const params = new URLSearchParams(window.location.search);
+  const token  = params.get('token');
+
+  const API =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:4000/api'
+      : 'https://api.alaaelhussein.fr/api';
+
+  async function verify() {
+    if (!token) {
+      showError('Token manquant dans l\'URL.');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/auth/verify/${token}`);
+      const data = await res.json();
+
+      if (data.success) {
+        showSuccess();
+      } else {
+        showError(data.message || 'Lien invalide ou expiré.');
+      }
+    } catch {
+      showError('Erreur réseau. Vérifie ta connexion.');
+    }
+  }
+
+  function showSuccess() {
+    document.getElementById('card').innerHTML = `
+      <span class="icon">✅</span>
+      <h1>Email vérifié !</h1>
+      <p>Ton compte est activé. Tu peux maintenant accéder à toutes les formations.</p>
+      <a href="/login.html?verified=1" class="btn">Se connecter</a>
+    `;
+  }
+
+  function showError(msg) {
+    document.getElementById('card').innerHTML = `
+      <span class="icon" style="color:#f87171">❌</span>
+      <h1>Lien invalide</h1>
+      <p style="color:#f87171">${msg}</p>
+      <p>Si ton compte n'est pas encore activé, réinscris-toi ou contacte le support.</p>
+      <a href="/register.html" class="btn">S'inscrire à nouveau</a>
+    `;
+  }
+
+  verify();
+</script>
+</body>
+</html>

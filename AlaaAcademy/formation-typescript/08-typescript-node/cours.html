@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T08 — TypeScript & Node.js · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T08 — TypeScript &amp; Node.js</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🚀 Setup Node.js + TypeScript</h2>
+    <pre class="code-block"><span class="cm"># Installation</span>
+npm init -y
+npm install -D typescript @types/node tsx
+npx tsc --init
+
+<span class="cm">// tsconfig.json pour Node.js</span>
+{
+  <span class="st">"compilerOptions"</span>: {
+    <span class="st">"target"</span>: <span class="st">"ES2022"</span>,
+    <span class="st">"module"</span>: <span class="st">"CommonJS"</span>,    <span class="cm">// ou "NodeNext" pour ESM</span>
+    <span class="st">"lib"</span>: [<span class="st">"ES2022"</span>],
+    <span class="st">"outDir"</span>: <span class="st">"./dist"</span>,
+    <span class="st">"rootDir"</span>: <span class="st">"./src"</span>,
+    <span class="st">"strict"</span>: <span class="kw">true</span>,
+    <span class="st">"resolveJsonModule"</span>: <span class="kw">true</span>
+  }
+}
+
+<span class="cm">// package.json scripts</span>
+{
+  <span class="st">"scripts"</span>: {
+    <span class="st">"dev"</span>:   <span class="st">"tsx watch src/index.ts"</span>,
+    <span class="st">"build"</span>: <span class="st">"tsc"</span>,
+    <span class="st">"start"</span>: <span class="st">"node dist/index.js"</span>
+  }
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🌐 Express typé</h2>
+    <pre class="code-block">npm install express
+npm install -D @types/express
+
+<span class="kw">import</span> express, { <span class="ts-type">Request</span>, <span class="ts-type">Response</span>, <span class="ts-type">NextFunction</span> } <span class="kw">from</span> <span class="st">"express"</span>;
+
+<span class="kw">const</span> app = <span class="fn">express</span>();
+app.<span class="fn">use</span>(express.<span class="fn">json</span>());
+
+<span class="cm">// Route typée avec params et body</span>
+<span class="kw">interface</span> <span class="ts-type">UserParams</span> { id: <span class="ts-type">string</span>; }
+<span class="kw">interface</span> <span class="ts-type">UpdateBody</span>  { name?: <span class="ts-type">string</span>; email?: <span class="ts-type">string</span>; }
+
+app.<span class="fn">put</span>&lt;<span class="ts-type">UserParams</span>, <span class="ts-type">User</span>, <span class="ts-type">UpdateBody</span>&gt;(
+  <span class="st">"/users/:id"</span>,
+  <span class="kw">async</span> (req: <span class="ts-type">Request</span>&lt;<span class="ts-type">UserParams</span>, <span class="ts-type">User</span>, <span class="ts-type">UpdateBody</span>&gt;, res: <span class="ts-type">Response</span>&lt;<span class="ts-type">User</span>&gt;) => {
+    <span class="kw">const</span> { id } = req.params;   <span class="cm">// string — typé</span>
+    <span class="kw">const</span> { name } = req.body;   <span class="cm">// string | undefined — typé</span>
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">updateUser</span>(id, { name });
+    res.<span class="fn">json</span>(user);
+  }
+);</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🛡️ Middleware typé</h2>
+    <pre class="code-block"><span class="cm">// Étendre Request pour ajouter user</span>
+<span class="cm">// src/types/express.d.ts</span>
+<span class="kw">declare</span> <span class="kw">namespace</span> Express {
+  <span class="kw">interface</span> <span class="ts-type">Request</span> {
+    user?: { id: <span class="ts-type">number</span>; role: <span class="st">"admin"</span> | <span class="st">"user"</span> };
+  }
+}
+
+<span class="cm">// Middleware d'authentification</span>
+<span class="kw">const</span> <span class="fn">authMiddleware</span> = (req: <span class="ts-type">Request</span>, res: <span class="ts-type">Response</span>, next: <span class="ts-type">NextFunction</span>): <span class="ts-type">void</span> => {
+  <span class="kw">const</span> token = req.headers.authorization?.split(<span class="st">" "</span>)[<span class="nm">1</span>];
+  <span class="kw">if</span> (!token) { res.<span class="fn">status</span>(<span class="nm">401</span>).<span class="fn">json</span>({ error: <span class="st">"Unauthorized"</span> }); <span class="kw">return</span>; }
+  req.user = <span class="fn">verifyToken</span>(token); <span class="cm">// maintenant typé</span>
+  <span class="fn">next</span>();
+};</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>✅ Validation avec Zod</h2>
+    <pre class="code-block">npm install zod
+
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">"zod"</span>;
+
+<span class="cm">// Définir le schéma ET inférer le type</span>
+<span class="kw">const</span> UserSchema = z.<span class="fn">object</span>({
+  name:  z.<span class="fn">string</span>().<span class="fn">min</span>(<span class="nm">2</span>).<span class="fn">max</span>(<span class="nm">50</span>),
+  email: z.<span class="fn">string</span>().<span class="fn">email</span>(),
+  age:   z.<span class="fn">number</span>().<span class="fn">int</span>().<span class="fn">min</span>(<span class="nm">0</span>).<span class="fn">max</span>(<span class="nm">120</span>).<span class="fn">optional</span>(),
+  role:  z.<span class="fn">enum</span>([<span class="st">"admin"</span>, <span class="st">"user"</span>]).<span class="fn">default</span>(<span class="st">"user"</span>)
+});
+
+<span class="cm">// Type inféré automatiquement depuis le schéma</span>
+<span class="kw">type</span> <span class="ts-type">User</span> = z.<span class="fn">infer</span>&lt;<span class="kw">typeof</span> UserSchema&gt;;
+
+<span class="cm">// Dans un handler Express</span>
+app.<span class="fn">post</span>(<span class="st">"/users"</span>, (req, res) => {
+  <span class="kw">const</span> result = UserSchema.<span class="fn">safeParse</span>(req.body);
+  <span class="kw">if</span> (!result.success) {
+    <span class="kw">return</span> res.<span class="fn">status</span>(<span class="nm">400</span>).<span class="fn">json</span>({ errors: result.error.<span class="fn">flatten</span>() });
+  }
+  <span class="kw">const</span> user: <span class="ts-type">User</span> = result.data; <span class="cm">// typé et validé</span>
+});</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🗄️ Prisma ORM — TypeScript natif</h2>
+    <pre class="code-block">npm install prisma @prisma/client
+npx prisma init
+
+<span class="cm">// prisma/schema.prisma</span>
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  posts     Post[]
+}
+
+<span class="cm">// Prisma génère les types automatiquement</span>
+npx prisma generate
+
+<span class="cm">// Utilisation — types inférés</span>
+<span class="kw">import</span> { PrismaClient } <span class="kw">from</span> <span class="st">"@prisma/client"</span>;
+<span class="kw">const</span> prisma = <span class="kw">new</span> <span class="fn">PrismaClient</span>();
+
+<span class="cm">// user est de type Prisma.User — entièrement typé</span>
+<span class="kw">const</span> user = <span class="kw">await</span> prisma.user.<span class="fn">findUnique</span>({ where: { id: <span class="nm">1</span> } });
+user?.name; <span class="cm">// string | undefined — typé</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔐 Variables d'environnement typées</h2>
+    <pre class="code-block">npm install zod
+
+<span class="cm">// src/config/env.ts</span>
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">"zod"</span>;
+
+<span class="kw">const</span> EnvSchema = z.<span class="fn">object</span>({
+  NODE_ENV:     z.<span class="fn">enum</span>([<span class="st">"development"</span>, <span class="st">"production"</span>, <span class="st">"test"</span>]),
+  DATABASE_URL: z.<span class="fn">string</span>().<span class="fn">url</span>(),
+  JWT_SECRET:   z.<span class="fn">string</span>().<span class="fn">min</span>(<span class="nm">32</span>),
+  PORT:         z.<span class="fn">coerce</span>.<span class="fn">number</span>().<span class="fn">default</span>(<span class="nm">3000</span>)
+});
+
+<span class="kw">export const</span> env = EnvSchema.<span class="fn">parse</span>(process.env);
+<span class="cm">// Lance une erreur explicite si une variable est manquante ou invalide</span>
+
+<span class="cm">// Utilisation — env est entièrement typé</span>
+app.<span class="fn">listen</span>(env.PORT);</pre>
+    <div class="tip"><strong>Bonne pratique :</strong> validez toujours vos variables d'environnement au démarrage avec Zod. Vous saurez immédiatement si une config est manquante plutôt que de découvrir le problème en production.</div>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T08</a>
+    <a href="../quiz/quiz.html?module=T08" class="btn btn-sec">🎯 QCM T08</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../projet-final/index.html" class="btn btn-yellow">🏆 Projet Final →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T08 — TypeScript &amp; Node.js · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

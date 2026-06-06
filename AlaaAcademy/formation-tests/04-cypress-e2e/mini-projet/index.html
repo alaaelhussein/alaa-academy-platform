@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet TE04 — Cypress Simulator</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .lab { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; }
+    .lab-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.4rem; }
+    .lab-h { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.7rem; }
+    .app-frame { background: #111; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+    .app-bar { background: var(--bg-3); padding: 0.4rem 0.8rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .d-r { background: #f85149; } .d-y { background: #f0c419; } .d-g { background: #3fb950; }
+    .url-bar { flex: 1; background: var(--bg-2); border: 1px solid var(--border); border-radius: 4px; padding: 0.2rem 0.6rem; font-size: 0.72rem; color: var(--muted); font-family: 'Consolas', monospace; }
+    .app-body { padding: 1rem 1.5rem; min-height: 120px; }
+    .cmd-step { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.4rem 0.6rem; border-radius: 5px; margin: 0.2rem 0; font-size: 0.78rem; cursor: pointer; transition: background 0.15s; border: 1px solid transparent; }
+    .cmd-step:hover { background: var(--glass-hover); }
+    .cmd-step.running { background: rgba(240,196,25,0.1); border-color: rgba(240,196,25,0.3); }
+    .cmd-step.passed  { background: rgba(110,159,24,0.1); border-color: rgba(110,159,24,0.25); }
+    .cmd-step.failed  { background: rgba(248,81,73,0.1); border-color: rgba(248,81,73,0.3); }
+    .cmd-icon { width: 18px; text-align: center; flex-shrink: 0; }
+    .cmd-text { font-family: 'Consolas', monospace; color: var(--text); }
+    .cmd-detail { color: var(--muted); font-size: 0.73rem; margin-top: 0.1rem; }
+    .selector-input { background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); font-family: 'Consolas', monospace; font-size: 0.8rem; width: 100%; }
+    .selector-input:focus { outline: none; border-color: var(--tests); }
+    .sel-score { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .sel-great { background: rgba(110,159,24,0.15); color: #a3e635; border: 1px solid rgba(110,159,24,0.3); }
+    .sel-ok    { background: rgba(240,196,25,0.12); color: #fde68a; border: 1px solid rgba(240,196,25,0.3); }
+    .sel-bad   { background: rgba(248,81,73,0.12); color: #f87171; border: 1px solid rgba(248,81,73,0.3); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Mini-projet TE04 — Cypress Simulator</span>
+  <a class="back-link" href="../cours.html">← TE04 Cours</a>
+</header>
+<div class="container">
+  <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:0.3rem">🌲 Cypress Simulator</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Simulez un test Cypress E2E — timeline de commandes, sélecteurs, et résultats.</p>
+
+  <!-- Lab 1 — Cypress command runner -->
+  <div class="lab">
+    <div class="lab-title">Lab 01</div>
+    <div class="lab-h">Test Runner simulé</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem">Simulez l'exécution d'un test de login. Observez la timeline des commandes Cypress.</p>
+
+    <div style="display:flex;gap:1rem;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px">
+        <div style="font-size:0.73rem;color:var(--muted);margin-bottom:0.3rem">Timeline des commandes</div>
+        <div id="cmdTimeline"></div>
+        <div style="margin-top:0.6rem;display:flex;gap:0.5rem">
+          <button class="btn btn-primary" onclick="runTest(true)">▶ Exécuter (succès)</button>
+          <button class="btn" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f87171" onclick="runTest(false)">▶ Exécuter (échec)</button>
+        </div>
+      </div>
+      <div style="flex:1;min-width:220px">
+        <div style="font-size:0.73rem;color:var(--muted);margin-bottom:0.3rem">Application simulée</div>
+        <div class="app-frame">
+          <div class="app-bar">
+            <div class="dot d-r"></div><div class="dot d-y"></div><div class="dot d-g"></div>
+            <div class="url-bar">http://localhost:3000<span id="appPath">/login</span></div>
+          </div>
+          <div class="app-body" id="appBody">
+            <div style="text-align:center;padding:0.5rem">
+              <h3 style="font-size:0.9rem;color:var(--text);margin-bottom:0.8rem">🔐 Connexion</h3>
+              <input id="simEmail" type="text" placeholder="Email" style="display:block;width:100%;margin-bottom:0.4rem;background:var(--bg-2);border:1px solid var(--border);color:var(--text);padding:0.4rem;border-radius:5px;font-size:0.8rem" readonly>
+              <input id="simPassword" type="password" placeholder="Mot de passe" style="display:block;width:100%;margin-bottom:0.6rem;background:var(--bg-2);border:1px solid var(--border);color:var(--text);padding:0.4rem;border-radius:5px;font-size:0.8rem" readonly>
+              <button id="simSubmit" style="width:100%;padding:0.4rem;background:var(--tests);color:#fff;border:none;border-radius:5px;font-weight:700;font-size:0.8rem;cursor:pointer">Se connecter</button>
+            </div>
+          </div>
+        </div>
+        <div id="testStatus" style="margin-top:0.4rem;font-size:0.78rem;color:var(--muted)">— En attente</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab 2 — Selector quality checker -->
+  <div class="lab">
+    <div class="lab-title">Lab 02</div>
+    <div class="lab-h">Qualité des sélecteurs CSS</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Entrez un sélecteur Cypress et obtenez une évaluation de sa robustesse.</p>
+    <input class="selector-input" id="selectorInput" placeholder="ex: [data-testid='login-btn']" oninput="evaluateSelector()">
+    <div id="selectorResult" style="margin-top:0.5rem;font-size:0.8rem;color:var(--muted)">— Tapez un sélecteur</div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const commands = [
+  { cmd: "cy.visit('/login')",                          icon: '🔗', detail: 'Naviguer vers /login' },
+  { cmd: "cy.get('[data-testid=\"email\"]')",            icon: '🔍', detail: 'Localiser le champ email' },
+  { cmd: ".type('alice@test.com')",                      icon: '⌨️', detail: 'Saisir email' },
+  { cmd: "cy.get('[data-testid=\"password\"]')",         icon: '🔍', detail: 'Localiser le champ mot de passe' },
+  { cmd: ".type('secret123')",                           icon: '⌨️', detail: 'Saisir mot de passe' },
+  { cmd: "cy.get('[data-testid=\"submit\"]').click()",   icon: '🖱️', detail: 'Cliquer sur Se connecter' },
+  { cmd: "cy.url().should('include', '/dashboard')",     icon: '✅', detail: 'Vérifier la redirection' },
+  { cmd: "cy.get('[data-testid=\"welcome\"]').should('be.visible')", icon: '✅', detail: 'Vérifier le message de bienvenue' },
+];
+
+const timeline = document.getElementById('cmdTimeline');
+commands.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'cmd-step';
+  d.id = 'cmd-' + i;
+  d.innerHTML = `<span class="cmd-icon">${c.icon}</span>
+    <div><div class="cmd-text">${c.cmd}</div><div class="cmd-detail">${c.detail}</div></div>`;
+  timeline.appendChild(d);
+});
+
+let animating = false;
+async function runTest(success) {
+  if (animating) return;
+  animating = true;
+
+  commands.forEach((_, i) => {
+    const el = document.getElementById('cmd-' + i);
+    el.className = 'cmd-step';
+  });
+  document.getElementById('testStatus').textContent = '⏳ Test en cours...';
+  document.getElementById('testStatus').style.color = '#fde68a';
+
+  // Reset app
+  document.getElementById('appPath').textContent = '/login';
+  document.getElementById('simEmail').value = '';
+  document.getElementById('simPassword').value = '';
+
+  const failAt = success ? 99 : 6; // fail at step 6 if not success
+
+  for (let i = 0; i < commands.length; i++) {
+    const el = document.getElementById('cmd-' + i);
+    el.className = 'cmd-step running';
+    await new Promise(r => setTimeout(r, 300));
+
+    if (i === failAt) {
+      el.className = 'cmd-step failed';
+      document.getElementById('testStatus').textContent = '❌ FAIL — cy.url() expected to include "/dashboard"';
+      document.getElementById('testStatus').style.color = '#f87171';
+      animating = false;
+      return;
+    }
+
+    // Simulate app interaction
+    if (i === 2) document.getElementById('simEmail').value = 'alice@test.com';
+    if (i === 4) document.getElementById('simPassword').value = '••••••••';
+    if (i === 5) {
+      document.getElementById('appPath').textContent = '/dashboard';
+      document.getElementById('appBody').innerHTML = `<div style="text-align:center;padding:0.5rem"><div data-testid="welcome" style="font-size:0.85rem;color:#a3e635">✅ Bienvenue Alice !</div><div style="font-size:0.73rem;color:var(--muted);margin-top:0.4rem">Tableau de bord</div></div>`;
+    }
+
+    el.className = 'cmd-step passed';
+  }
+
+  document.getElementById('testStatus').textContent = '✅ PASS — Test réussi (8 commandes)';
+  document.getElementById('testStatus').style.color = '#a3e635';
+  animating = false;
+}
+
+// Selector evaluator
+function evaluateSelector() {
+  const sel = document.getElementById('selectorInput').value.trim();
+  const result = document.getElementById('selectorResult');
+
+  if (!sel) { result.textContent = '— Tapez un sélecteur'; result.style.color='var(--muted)'; return; }
+
+  const rules = [
+    { test: s => /data-testid|data-cy|data-test/.test(s), score: 5, label: 'Excellent', cls: 'sel-great',
+      msg: 'data-testid est la meilleure pratique Cypress — stable et sémantique' },
+    { test: s => /\[aria-label|role=/.test(s), score: 4, label: 'Très bien', cls: 'sel-great',
+      msg: 'Les attributs ARIA sont stables et accessibles' },
+    { test: s => /^#[a-zA-Z]/.test(s), score: 3, label: 'Acceptable', cls: 'sel-ok',
+      msg: 'Les IDs sont stables mais doivent être uniques par page' },
+    { test: s => /\.[a-zA-Z]/.test(s) && !/.btn-|.icon-/.test(s), score: 2, label: 'Fragile', cls: 'sel-bad',
+      msg: 'Les classes CSS peuvent changer lors du refactoring UI' },
+    { test: s => /nth-child|nth-of-type/.test(s), score: 1, label: 'Très fragile', cls: 'sel-bad',
+      msg: 'Les sélecteurs positionnels cassent si l\'ordre des éléments change' },
+  ];
+
+  const match = rules.find(r => r.test(sel));
+  if (match) {
+    result.innerHTML = `<span class="sel-score ${match.cls}">${match.label}</span> — ${match.msg}`;
+  } else {
+    result.innerHTML = `<span class="sel-score sel-ok">Moyen</span> — Préférez [data-testid="..."] pour plus de stabilité`;
+  }
+}
+</script>
+</body>
+</html>

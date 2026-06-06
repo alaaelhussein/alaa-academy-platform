@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R02 — Composants &amp; Props | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R02 — Composants &amp; Props</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R02 — Composants</div>
+    <a href="#anatomy" class="nav-link">1. Anatomie d'un composant</a>
+    <a href="#props" class="nav-link">2. Les props</a>
+    <a href="#destructuring" class="nav-link">3. Destructuration</a>
+    <a href="#default-props" class="nav-link">4. Props par défaut</a>
+    <a href="#children" class="nav-link">5. props.children</a>
+    <a href="#composition" class="nav-link">6. Composition</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R02" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="anatomy" class="section">
+      <h2>🧩 Anatomie d'un composant React</h2>
+      <p>Un composant React est une fonction JavaScript qui reçoit des <strong>props</strong> en entrée et retourne du <strong>JSX</strong>. C'est la brique de base de toute interface React.</p>
+      <pre><code class="language-jsx">// Structure d'un composant
+function NomComposant(props) {
+  // 1. Logique / calculs
+  const valeur = props.donnee * 2;
+
+  // 2. Gestionnaires d'événements
+  function handleClick() {
+    console.log('clic !');
+  }
+
+  // 3. JSX retourné
+  return (
+    &lt;div className="composant"&gt;
+      &lt;h2&gt;{valeur}&lt;/h2&gt;
+      &lt;button onClick={handleClick}&gt;Cliquer&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ Convention : nom en <strong>PascalCase</strong> (ex : <code>MonComposant</code>), fichier en <code>MonComposant.jsx</code>.</div>
+    </section>
+
+    <section id="props" class="section">
+      <h2>📦 Les props — passer des données</h2>
+      <p>Les props (<em>properties</em>) sont les paramètres d'un composant. Elles sont <strong>en lecture seule</strong> — un composant ne peut jamais modifier ses propres props.</p>
+      <pre><code class="language-jsx">// Composant parent : passe des props
+function App() {
+  return (
+    &lt;div&gt;
+      &lt;Bouton texte="Valider" couleur="vert" onClick={handleSubmit} /&gt;
+      &lt;Bouton texte="Annuler" couleur="rouge" onClick={handleCancel} /&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Composant enfant : reçoit les props
+function Bouton(props) {
+  return (
+    &lt;button
+      style={{ background: props.couleur }}
+      onClick={props.onClick}
+    &gt;
+      {props.texte}
+    &lt;/button&gt;
+  );
+}
+</code></pre>
+      <div class="warn">⚠️ Les props sont <strong>immutables</strong> — une règle fondamentale de React. Pour modifier une valeur, utilisez <code>useState</code> (module R03).</div>
+    </section>
+
+    <section id="destructuring" class="section">
+      <h2>✂️ Destructuration des props</h2>
+      <p>On destructure généralement les props dans les paramètres de la fonction pour un code plus lisible.</p>
+      <pre><code class="language-jsx">// Sans destructuration
+function Carte(props) {
+  return &lt;h2&gt;{props.titre}&lt;/h2&gt;;
+}
+
+// Avec destructuration (recommandé)
+function Carte({ titre, description, couleur }) {
+  return (
+    &lt;div style={{ borderColor: couleur }}&gt;
+      &lt;h2&gt;{titre}&lt;/h2&gt;
+      &lt;p&gt;{description}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Avec alias et valeur par défaut
+function Carte({ titre: heading = 'Sans titre', description = '' }) {
+  return &lt;div&gt;&lt;h2&gt;{heading}&lt;/h2&gt;&lt;p&gt;{description}&lt;/p&gt;&lt;/div&gt;;
+}
+</code></pre>
+    </section>
+
+    <section id="default-props" class="section">
+      <h2>🎯 Valeurs par défaut des props</h2>
+      <p>Deux façons de définir des valeurs par défaut : dans la destructuration ou avec <code>defaultProps</code>.</p>
+      <pre><code class="language-jsx">// Méthode moderne — valeurs par défaut dans la destructuration
+function Avatar({ nom = 'Anonyme', taille = 48, couleur = '#61dafb' }) {
+  return (
+    &lt;div style={{
+      width: taille,
+      height: taille,
+      borderRadius: '50%',
+      background: couleur,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontWeight: 'bold',
+      fontSize: taille * 0.4
+    }}&gt;
+      {nom[0].toUpperCase()}
+    &lt;/div&gt;
+  );
+}
+
+// Utilisation
+&lt;Avatar /&gt;                          {/* A — taille 48, bleu */}
+&lt;Avatar nom="Marie" taille={64} /&gt;  {/* M — taille 64, bleu */}
+&lt;Avatar nom="Bob" couleur="#f85149" /&gt;  {/* B — rouge */}
+</code></pre>
+    </section>
+
+    <section id="children" class="section">
+      <h2>👶 props.children</h2>
+      <p>La prop spéciale <code>children</code> contient tout ce qui est passé entre les balises ouvrante et fermante du composant.</p>
+      <pre><code class="language-jsx">// Composant conteneur
+function Panneau({ titre, children }) {
+  return (
+    &lt;div className="panneau"&gt;
+      &lt;h3 className="panneau-titre"&gt;{titre}&lt;/h3&gt;
+      &lt;div className="panneau-corps"&gt;
+        {children}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Utilisation — le contenu JSX devient children
+function App() {
+  return (
+    &lt;Panneau titre="Mon panneau"&gt;
+      &lt;p&gt;Ce texte est dans children&lt;/p&gt;
+      &lt;button&gt;Un bouton aussi&lt;/button&gt;
+    &lt;/Panneau&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ <code>children</code> permet de créer des composants de mise en page flexibles (cartes, modales, layouts) sans coupling fort.</div>
+    </section>
+
+    <section id="composition" class="section">
+      <h2>🔀 Composition de composants</h2>
+      <p>React favorise la <strong>composition</strong> plutôt que l'héritage : on assemble de petits composants pour en former de plus grands.</p>
+      <pre><code class="language-jsx">// Composants atomiques
+function Badge({ label, couleur = '#61dafb' }) {
+  return (
+    &lt;span style={{ background: couleur, borderRadius: '12px', padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}&gt;
+      {label}
+    &lt;/span&gt;
+  );
+}
+
+function Avatar({ nom, taille = 40 }) {
+  return (
+    &lt;div style={{ width: taille, height: taille, borderRadius: '50%', background: '#61dafb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}&gt;
+      {nom[0]}
+    &lt;/div&gt;
+  );
+}
+
+// Composant composite : assemble Avatar + Badge
+function CarteUtilisateur({ nom, role, badge }) {
+  return (
+    &lt;div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', border: '1px solid #30363d', borderRadius: '10px' }}&gt;
+      &lt;Avatar nom={nom} taille={48} /&gt;
+      &lt;div&gt;
+        &lt;strong&gt;{nom}&lt;/strong&gt;
+        &lt;div style={{ fontSize: '0.82rem', color: '#8b949e' }}&gt;{role}&lt;/div&gt;
+        &lt;Badge label={badge} /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+// App finale
+function App() {
+  return (
+    &lt;div&gt;
+      &lt;CarteUtilisateur nom="Alice" role="Dev Frontend" badge="React" /&gt;
+      &lt;CarteUtilisateur nom="Bob" role="Dev Backend" badge="Node.js" /&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R02</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Card Gallery</a>
+        <a href="../quiz/quiz.html?module=R02" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R02</a>
+        <a href="../03-state/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : useState →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — R02 Composants &amp; Props</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

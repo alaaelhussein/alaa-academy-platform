@@ -1,0 +1,344 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Gestionnaire de Contacts — Module 06</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 { font-size: 1.5rem; color: #3fb950; margin-bottom: 0.3rem; }
+    .subtitle { color: #8b949e; font-size: 0.85rem; margin-bottom: 2rem; }
+
+    .app { width: 100%; max-width: 680px; }
+
+    /* Formulaire */
+    .form-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      margin-bottom: 0.7rem;
+    }
+    .form-grid input, .form-grid select {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 7px;
+      color: #e6edf3;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.88rem;
+      outline: none;
+      width: 100%;
+    }
+    .form-grid input:focus, .form-grid select:focus { border-color: #3fb950; }
+    .btn-ajouter {
+      background: #3fb950;
+      color: #0d1117;
+      border: none;
+      border-radius: 7px;
+      padding: 0.6rem 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-ajouter:hover { opacity: 0.85; }
+
+    /* Barre de recherche */
+    .search-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .search-bar input {
+      flex: 1;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 7px;
+      color: #e6edf3;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .search-bar input:focus { border-color: #3fb950; }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #8b949e;
+      margin-bottom: 0.8rem;
+    }
+
+    /* Liste de contacts */
+    .contact-grid {
+      display: grid;
+      gap: 0.6rem;
+    }
+    .contact-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .contact-info { flex: 1; min-width: 0; }
+    .contact-nom { font-weight: 600; font-size: 0.95rem; }
+    .contact-email { font-size: 0.8rem; color: #8b949e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .contact-tel { font-size: 0.78rem; color: #484f58; }
+    .contact-categorie {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .cat-travail  { background: #1f3d5c; color: #79c0ff; }
+    .cat-famille  { background: #3d1f5c; color: #d2a8ff; }
+    .cat-ami      { background: #1f3d2b; color: #3fb950; }
+    .cat-autre    { background: #21262d; color: #8b949e; }
+
+    .btn-suppr-contact {
+      background: none; border: none; color: #f85149;
+      cursor: pointer; font-size: 1rem; opacity: 0.4;
+    }
+    .btn-suppr-contact:hover { opacity: 1; }
+
+    .vide { text-align: center; color: #484f58; padding: 3rem; }
+    .err  { color: #f85149; font-size: 0.8rem; margin-top: 0.3rem; }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>👤 Contacts</h1>
+  <p class="subtitle">Module 06 — Classes, CRUD, JSON, localStorage</p>
+
+  <div class="form-card">
+    <div class="form-grid">
+      <input type="text"  id="f-prenom" placeholder="Prénom *">
+      <input type="text"  id="f-nom"    placeholder="Nom *">
+      <input type="email" id="f-email"  placeholder="Email">
+      <input type="tel"   id="f-tel"    placeholder="Téléphone">
+      <select id="f-categorie">
+        <option value="ami">Ami</option>
+        <option value="travail">Travail</option>
+        <option value="famille">Famille</option>
+        <option value="autre">Autre</option>
+      </select>
+      <button class="btn-ajouter" onclick="ajouterContact()">+ Ajouter</button>
+    </div>
+    <div class="err" id="form-err"></div>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="search" placeholder="Rechercher..." oninput="afficher()">
+  </div>
+
+  <div class="stats-bar">
+    <span id="stats">0 contact</span>
+    <span id="stats-cat"></span>
+  </div>
+
+  <div class="contact-grid" id="contacts-liste"></div>
+</div>
+
+<script>
+  // ============================================================
+  // CLASSE Contact — POO
+  // ============================================================
+  class Contact {
+    constructor({ prenom, nom, email = '', tel = '', categorie = 'autre' }) {
+      this.id        = Date.now() + Math.random(); // id unique
+      this.prenom    = prenom.trim();
+      this.nom       = nom.trim();
+      this.email     = email.trim();
+      this.tel       = tel.trim();
+      this.categorie = categorie;
+      this.creeAt    = new Date().toLocaleDateString('fr-FR');
+    }
+
+    get nomComplet() {
+      return `${this.prenom} ${this.nom}`;
+    }
+
+    get initiales() {
+      return (this.prenom[0] + this.nom[0]).toUpperCase();
+    }
+
+    // Couleur déterministe basée sur le nom
+    get couleur() {
+      const couleurs = ['#f0c419','#79c0ff','#3fb950','#d2a8ff','#f78166','#56d364'];
+      const index = (this.prenom.charCodeAt(0) + this.nom.charCodeAt(0)) % couleurs.length;
+      return couleurs[index];
+    }
+
+    // Validation
+    static valider({ prenom, nom }) {
+      if (!prenom || prenom.trim().length < 2) throw new Error("Prénom trop court (min 2 car.)");
+      if (!nom   || nom.trim().length < 2)     throw new Error("Nom trop court (min 2 car.)");
+    }
+  }
+
+  // ============================================================
+  // CLASSE ContactManager — gestion du CRUD + persistance
+  // ============================================================
+  class ContactManager {
+    #contacts = []; // propriété privée (#)
+
+    constructor() {
+      this.#charger();
+    }
+
+    ajouter(donnees) {
+      Contact.valider(donnees); // peut lancer une Error
+      const contact = new Contact(donnees);
+      this.#contacts.unshift(contact);
+      this.#sauvegarder();
+      return contact;
+    }
+
+    supprimer(id) {
+      this.#contacts = this.#contacts.filter(c => c.id !== id);
+      this.#sauvegarder();
+    }
+
+    rechercher(terme) {
+      const t = terme.toLowerCase();
+      return this.#contacts.filter(c =>
+        c.nomComplet.toLowerCase().includes(t) ||
+        c.email.toLowerCase().includes(t) ||
+        c.tel.includes(t)
+      );
+    }
+
+    get tous() { return this.#contacts; }
+    get total() { return this.#contacts.length; }
+
+    statsParCategorie() {
+      return this.#contacts.reduce((acc, c) => {
+        acc[c.categorie] = (acc[c.categorie] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    #sauvegarder() {
+      // JSON.stringify pour convertir les instances en objets bruts
+      localStorage.setItem('contacts-mod06', JSON.stringify(this.#contacts));
+    }
+
+    #charger() {
+      const raw = JSON.parse(localStorage.getItem('contacts-mod06') || '[]');
+      // Recrée des instances Contact depuis les données brutes
+      this.#contacts = raw.map(d => new Contact(d));
+    }
+  }
+
+  // ============================================================
+  // APPLICATION
+  // ============================================================
+  const manager = new ContactManager();
+
+  function ajouterContact() {
+    const errEl = document.getElementById('form-err');
+    errEl.textContent = '';
+    try {
+      manager.ajouter({
+        prenom:    document.getElementById('f-prenom').value,
+        nom:       document.getElementById('f-nom').value,
+        email:     document.getElementById('f-email').value,
+        tel:       document.getElementById('f-tel').value,
+        categorie: document.getElementById('f-categorie').value,
+      });
+      // Vider le formulaire
+      ['f-prenom','f-nom','f-email','f-tel'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      afficher();
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  }
+
+  function afficher() {
+    const terme = document.getElementById('search').value;
+    const contacts = terme ? manager.rechercher(terme) : manager.tous;
+
+    document.getElementById('stats').textContent =
+      `${manager.total} contact${manager.total > 1 ? 's' : ''}`;
+
+    const stats = manager.statsParCategorie();
+    document.getElementById('stats-cat').textContent =
+      Object.entries(stats).map(([k, v]) => `${k}: ${v}`).join(' · ');
+
+    const liste = document.getElementById('contacts-liste');
+
+    if (contacts.length === 0) {
+      liste.innerHTML = '<div class="vide">Aucun contact.</div>';
+      return;
+    }
+
+    liste.innerHTML = contacts.map(c => `
+      <div class="contact-card">
+        <div class="avatar" style="background: ${htmlEscape(c.couleur)}20; color: ${htmlEscape(c.couleur)}">
+          ${htmlEscape(c.initiales)}
+        </div>
+        <div class="contact-info">
+          <div class="contact-nom">${htmlEscape(c.nomComplet)}</div>
+          <div class="contact-email">${htmlEscape(c.email || '—')}</div>
+          <div class="contact-tel">${htmlEscape(c.tel || '—')}</div>
+        </div>
+        <span class="contact-categorie cat-${htmlEscape(c.categorie)}">${htmlEscape(c.categorie)}</span>
+        <button class="btn-suppr-contact" data-contact-id="${c.id}" title="Supprimer">✕</button>
+      </div>
+    `).join('');
+    liste.querySelectorAll('[data-contact-id]').forEach(btn => {
+      btn.addEventListener('click', () => supprimerContact(Number(btn.dataset.contactId)));
+    });
+  }
+
+  function supprimerContact(id) {
+    manager.supprimer(id);
+    afficher();
+  }
+
+  // Ajouter quelques contacts démo si la liste est vide
+  if (manager.total === 0) {
+    [
+      { prenom: "Alice",   nom: "Martin",  email: "alice@example.com",  tel: "06 12 34 56 78", categorie: "ami" },
+      { prenom: "Bob",     nom: "Dupont",  email: "bob@work.com",       tel: "07 98 76 54 32", categorie: "travail" },
+      { prenom: "Charles", nom: "Dubois",  email: "charles@family.fr",  tel: "06 55 44 33 22", categorie: "famille" },
+    ].forEach(d => manager.ajouter(d));
+  }
+
+  afficher();
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

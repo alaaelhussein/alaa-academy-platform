@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>S06 — Security Misconfiguration | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S06 — Security Misconfiguration</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">S06 — Misconfiguration</div>
+    <a href="#s1" class="nav-link">1. Qu'est-ce que A05 ?</a>
+    <a href="#s2" class="nav-link">2. Headers de sécurité</a>
+    <a href="#s3" class="nav-link">3. Verbose errors</a>
+    <a href="#s4" class="nav-link">4. Fichiers exposés</a>
+    <a href="#s5" class="nav-link">5. Hardening checklist</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=S06" class="nav-link" style="color:var(--purple)">→ QCM S06</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:0.5rem">MODULE S06</div>
+      <h1>Security Misconfiguration (A05)</h1>
+      <p>A05 OWASP 2021 — Security Misconfiguration couvre toutes les configurations par défaut non modifiées, les features non nécessaires activées, les messages d'erreur verbeux, et les headers HTTP manquants.</p>
+
+      <h2>1. Catégories de misconfiguration</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.7rem;margin-top:0.8rem">
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🔓</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--sec)">Credentials par défaut</div>
+          <div style="font-size:0.74rem;color:var(--muted)">admin/admin, root/root, mots de passe constructeur non changés</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">📄</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--yellow)">Fichiers sensibles exposés</div>
+          <div style="font-size:0.74rem;color:var(--muted)">.git/, .env, backup.zip, phpinfo.php, swagger.json</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">📢</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--blue)">Erreurs verboses</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Stack traces, IPs internes, noms de tables DB en production</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🛡️</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--green)">Headers manquants</div>
+          <div style="font-size:0.74rem;color:var(--muted)">CSP, HSTS, X-Frame-Options, X-Content-Type-Options absents</div>
+        </div>
+      </div>
+
+      <div class="warn" style="margin-top:1rem">
+        <strong>⚠️ Statistiques :</strong> 90% des applications testées avaient au moins une misconfiguration selon l'OWASP. C'est souvent la première vulnérabilité exploitée lors d'un audit.
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Headers de sécurité HTTP</h2>
+
+      <h3>Headers essentiels</h3>
+      <pre><code><span class="cm">// Strict-Transport-Security (HSTS)</span>
+<span class="sec-safe">Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</span>
+<span class="cm">// Force HTTPS pendant 1 an, même si l'utilisateur tape http://</span>
+
+<span class="cm">// Content-Security-Policy</span>
+<span class="sec-safe">Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-XYZ'; object-src 'none'</span>
+<span class="cm">// Contrôle les sources de contenu autorisées</span>
+
+<span class="cm">// X-Frame-Options (protection clickjacking)</span>
+<span class="sec-safe">X-Frame-Options: DENY</span>
+<span class="cm">// Empêche l'intégration dans iframe</span>
+
+<span class="cm">// X-Content-Type-Options (MIME sniffing)</span>
+<span class="sec-safe">X-Content-Type-Options: nosniff</span>
+<span class="cm">// Empêche le navigateur de "deviner" le type MIME</span>
+
+<span class="cm">// Permissions-Policy (anciennement Feature-Policy)</span>
+<span class="sec-safe">Permissions-Policy: camera=(), microphone=(), geolocation=()</span>
+
+<span class="cm">// Referrer-Policy</span>
+<span class="sec-safe">Referrer-Policy: strict-origin-when-cross-origin</span></code></pre>
+
+      <h3>Implémenter avec Helmet.js (Node.js)</h3>
+      <pre><code><span class="kw">const</span> helmet = require(<span class="str">'helmet'</span>);
+<span class="kw">const</span> app = express();
+
+<span class="cm">// Active tous les headers de sécurité en une ligne</span>
+app.use(helmet());
+
+<span class="cm">// Configuration fine</span>
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: [<span class="str">"'self'"</span>],
+      scriptSrc:  [<span class="str">"'self'"</span>, (req, res) => `'nonce-${res.locals.nonce}'`],
+    }
+  },
+  hsts: { maxAge: 31536000, includeSubDomains: true },
+  frameguard: { action: <span class="str">'deny'</span> },
+}));</code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Messages d'erreur verbeux</h2>
+
+      <h3>Ce qu'il ne faut PAS afficher en production</h3>
+      <pre><code><span class="cm">// ❌ Message d'erreur verbeux (expose la structure interne)</span>
+<span class="sec-danger">Error: Connection to 10.0.0.5:5432 failed
+  psycopg2.OperationalError: FATAL: password authentication failed for user "admin_db"
+  at /app/models/user.py:42 in authenticate()
+  SELECT * FROM users WHERE email='test' AND password='...'</span>
+
+<span class="cm">// ✅ Message d'erreur sécurisé (côté client)</span>
+<span class="sec-safe">{ "error": "Une erreur interne est survenue. Référence : ERR-2024-1234" }</span>
+
+<span class="cm">// ✅ Détail complet uniquement dans les logs serveur (jamais client)</span>
+logger.error('DB connection failed', {
+  host: dbHost, user: dbUser, error: err.message
+});</code></pre>
+
+      <h3>Configuration Node.js / Express</h3>
+      <pre><code><span class="cm">// Désactiver le header X-Powered-By</span>
+app.disable(<span class="str">'x-powered-by'</span>);  <span class="cm">// Évite de révéler "Express"</span>
+
+<span class="cm">// Gestionnaire d'erreur production</span>
+app.use((err, req, res, next) => {
+  logger.error(err);  <span class="cm">// Log complet côté serveur</span>
+  <span class="kw">const</span> isDev = process.env.NODE_ENV === <span class="str">'development'</span>;
+  res.status(500).json({
+    error: isDev ? err.message : <span class="str">'Erreur interne du serveur'</span>,
+  });
+});</code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. Fichiers et endpoints sensibles exposés</h2>
+
+      <h3>Fichiers à ne jamais exposer</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Fichier/Path</th><th>Risque</th><th>Prévention</th></tr></thead>
+          <tbody>
+            <tr><td><code>/.git/</code></td><td>Code source complet récupérable</td><td>Bloquer dans nginx/Apache</td></tr>
+            <tr><td><code>/.env</code></td><td>Variables d'env, secrets, DB passwords</td><td>Exclure du dossier web</td></tr>
+            <tr><td><code>/phpinfo.php</code></td><td>Version PHP, config, extensions</td><td>Supprimer en production</td></tr>
+            <tr><td><code>/swagger.json</code></td><td>Documentation API complète (endpoints, paramètres)</td><td>Protéger par auth</td></tr>
+            <tr><td><code>/backup.zip</code></td><td>Archives de code/données</td><td>Jamais dans le dossier web</td></tr>
+            <tr><td><code>/.DS_Store</code></td><td>Structure de répertoires macOS</td><td>.gitignore + web config</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Configuration nginx — bloquer les fichiers sensibles</h3>
+      <pre><code><span class="cm"># nginx.conf</span>
+location ~ /\. {
+    deny all;  <span class="cm"># Bloque tous les fichiers/dossiers commençant par .</span>
+}
+location ~* \.(env|git|bak|sql|zip|tar|log)$ {
+    deny all;  <span class="cm"># Bloque les extensions dangereuses</span>
+}
+location /admin {
+    allow 10.0.0.0/8;  <span class="cm"># Panel admin accessible uniquement depuis le réseau interne</span>
+    deny all;
+}</code></pre>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Hardening Checklist</h2>
+
+      <h3>Serveur Web</h3>
+      <ul>
+        <li>Supprimer ou désactiver les modules non utilisés (Apache, nginx)</li>
+        <li>Masquer les versions logicielles (<code>Server:</code> header, <code>X-Powered-By</code>)</li>
+        <li>Configurer tous les headers de sécurité</li>
+        <li>Activer HSTS + redirection HTTP → HTTPS</li>
+        <li>Configurer les erreurs personnalisées (404, 500)</li>
+        <li>Désactiver l'indexation de répertoires (<code>Options -Indexes</code>)</li>
+      </ul>
+
+      <h3>Application</h3>
+      <ul>
+        <li>Changer tous les credentials par défaut (DB, admin panels)</li>
+        <li>Supprimer les endpoints de debug/dev en production</li>
+        <li>Désactiver les stack traces en production</li>
+        <li>Restreindre les permissions des fichiers (600 pour .env)</li>
+        <li>Scanner avec des outils : <a href="#" onclick="return false">Mozilla Observatory</a>, Qualys SSL Labs, <code>nikto</code></li>
+      </ul>
+
+      <h3>CORS — ne pas over-configurer</h3>
+      <pre><code><span class="cm">// ❌ Trop permissif</span>
+<span class="sec-danger">app.use(cors({ origin: '*', credentials: true }));  // JAMAIS en production</span>
+
+<span class="cm">// ✅ Allowlist explicite</span>
+<span class="sec-safe">const whitelist = ['https://app.mycompany.com', 'https://admin.mycompany.com'];
+app.use(cors({
+  origin: (origin, cb) => cb(null, whitelist.includes(origin)),
+  credentials: true,
+}));</span></code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">⚙️ Security Headers Checker</a>
+        <a href="../quiz/quiz.html?module=S06" class="btn btn-blue">📝 QCM S06</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S06 — Security Misconfiguration</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

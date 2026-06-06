@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>SRI Hash Generator · F02 Mini-Projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .gen-wrap{max-width:860px;margin:0 auto;padding:1.5rem 1rem;}
+    .tab-bar{display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;flex-wrap:wrap;}
+    .tab-btn{padding:0.55rem 1rem;font-size:0.82rem;font-weight:600;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.18s;}
+    .tab-btn.active{color:var(--sec);border-bottom-color:var(--sec);}
+    .tab-panel{display:none;} .tab-panel.active{display:block;}
+    .panel{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem;margin-bottom:1rem;}
+    .result-box{background:rgba(7,11,20,0.9);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;font-family:monospace;font-size:0.8rem;line-height:1.8;word-break:break-all;color:#c9d1d9;min-height:80px;position:relative;}
+    .hash-row{display:flex;gap:0.8rem;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;}
+    .hash-algo{background:rgba(139,92,246,0.12);color:var(--sec);font-size:0.72rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:4px;border:1px solid rgba(139,92,246,0.22);font-family:monospace;min-width:60px;text-align:center;}
+    .hash-val{font-family:monospace;font-size:0.78rem;color:#c9d1d9;word-break:break-all;flex:1;}
+    .copy-inline{background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:0.72rem;padding:0.15rem 0.45rem;cursor:pointer;transition:all 0.15s;}
+    .copy-inline:hover{color:var(--sec);border-color:rgba(139,92,246,0.4);}
+    .sri-snippet{background:rgba(7,11,20,0.9);border:1px solid rgba(139,92,246,0.20);border-radius:var(--radius-sm);padding:0.9rem;font-family:monospace;font-size:0.79rem;line-height:1.7;color:#c9d1d9;margin-top:0.8rem;overflow-x:auto;}
+    .presets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.7rem;margin-bottom:1rem;}
+    .preset-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;cursor:pointer;transition:border-color 0.18s;}
+    .preset-card:hover{border-color:rgba(139,92,246,0.4);}
+    .preset-name{font-size:0.82rem;font-weight:700;margin-bottom:0.2rem;}
+    .preset-url{font-size:0.7rem;color:var(--muted);font-family:monospace;word-break:break-all;}
+    label{font-size:0.82rem;color:var(--muted);display:block;margin-bottom:0.4rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F02 — SRI Hash Generator</span>
+  <a class="back-link" href="../cours.html">← F02 Cours</a>
+</header>
+
+<div class="gen-wrap">
+  <div style="margin-bottom:1.2rem;">
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:0.3rem;">🔗 SRI Hash Generator</h2>
+    <p style="font-size:0.84rem;color:var(--muted);">Simulez la génération de hashes SRI pour sécuriser vos ressources CDN tierces. Entrez le contenu d'un fichier ou sélectionnez un exemple.</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('generator')">⚗️ Générateur</button>
+    <button class="tab-btn" onclick="switchTab('checker')">🔍 Vérificateur</button>
+    <button class="tab-btn" onclick="switchTab('examples')">📚 Exemples CDN</button>
+  </div>
+
+  <!-- TAB 1: Generator -->
+  <div class="tab-panel active" id="tab-generator">
+    <div class="panel">
+      <label>Contenu du fichier (collez le contenu JS ou CSS)</label>
+      <textarea class="editor-area" id="file-content" rows="6" placeholder="console.log('hello world');&#10;// Collez ici le contenu de votre script ou CSS..."></textarea>
+      <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="generateHashes()">⚗️ Générer les hashes</button>
+        <button class="btn" onclick="loadSample()">📥 Exemple jQuery</button>
+        <button class="btn" onclick="document.getElementById('file-content').value='';clearResults()">🗑️ Effacer</button>
+      </div>
+    </div>
+
+    <div class="panel" id="results-panel" style="display:none;">
+      <div style="font-size:0.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:0.8rem;">Hashes générés</div>
+      <div id="hash-results"></div>
+      <div style="margin-top:1rem;">
+        <div style="font-size:0.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Balise HTML complète (sha384)</div>
+        <div class="sri-snippet" id="sri-snippet"></div>
+        <button class="btn btn-sec" onclick="copySnippet()" style="margin-top:0.6rem;">⎘ Copier la balise</button>
+      </div>
+    </div>
+
+    <div class="info">
+      <strong>Note :</strong> Dans un projet réel, le hash est calculé sur le <em>contenu exact</em> du fichier téléchargé depuis le CDN. Ici, la simulation utilise l'<strong>API SubtleCrypto</strong> du navigateur pour calculer de vrais hashes sha256/sha384/sha512.
+    </div>
+  </div>
+
+  <!-- TAB 2: Checker -->
+  <div class="tab-panel" id="tab-checker">
+    <div class="panel">
+      <label>Hash SRI à vérifier</label>
+      <input type="text" id="check-hash" placeholder="sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K...">
+      <label style="margin-top:0.8rem;">Contenu du fichier</label>
+      <textarea class="editor-area" id="check-content" rows="4" placeholder="Collez le contenu du fichier à vérifier..."></textarea>
+      <button class="btn btn-primary" onclick="checkIntegrity()" style="margin-top:0.8rem;">🔍 Vérifier</button>
+    </div>
+    <div id="check-result" style="display:none;"></div>
+  </div>
+
+  <!-- TAB 3: Examples -->
+  <div class="tab-panel" id="tab-examples">
+    <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Exemples de balises HTML avec SRI pour des CDN populaires (hashes simulés pour la démonstration) :</p>
+    <div class="presets-grid" id="cdn-presets"></div>
+    <div class="panel" id="example-output" style="display:none;">
+      <div style="font-size:0.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Balise générée</div>
+      <div class="sri-snippet" id="example-code"></div>
+      <button class="btn btn-sec" onclick="copyExample()" style="margin-top:0.6rem;">⎘ Copier</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">F02 — SRI Hash Generator · Sécurité Frontend S05</footer>
+<script src="../../shared.js" defer></script>
+<script>
+const CDN_EXAMPLES = [
+  { name: 'jQuery 3.7.1', type: 'script', url: 'https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js', hash: 'sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=' },
+  { name: 'Bootstrap 5.3 CSS', type: 'style', url: 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css', hash: 'sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN' },
+  { name: 'Bootstrap 5.3 JS', type: 'script', url: 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js', hash: 'sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL' },
+  { name: 'DOMPurify 3.0', type: 'script', url: 'https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js', hash: 'sha256-aSijJ5Hj+nENBbOdJ0nE3QBDM04VE71V5v3YOoaYCQ0=' },
+  { name: 'Alpine.js 3.x', type: 'script', url: 'https://cdn.jsdelivr.net/npm/alpinejs@3.13.0/dist/cdn.min.js', hash: 'sha256-/mFkQQHK7hUMpqNJ3b2G4AcsMUn3iZe0LJvKLnrNOKA=' },
+  { name: 'Tailwind CSS', type: 'style', url: 'https://cdn.tailwindcss.com', hash: 'sha256-EXEMPLE_HASH_ICI=' },
+];
+
+function renderCDNPresets() {
+  const grid = document.getElementById('cdn-presets');
+  grid.innerHTML = CDN_EXAMPLES.map((ex, i) => `
+    <div class="preset-card" onclick="showExample(${i})">
+      <div class="preset-name">${ex.name}</div>
+      <div class="preset-url">${ex.url.replace('https://', '')}</div>
+    </div>`).join('');
+}
+
+function showExample(i) {
+  const ex = CDN_EXAMPLES[i];
+  let html = '';
+  if (ex.type === 'script') {
+    html = `&lt;script\n  src="${ex.url}"\n  integrity="${ex.hash}"\n  crossorigin="anonymous"\n&gt;&lt;/script&gt;`;
+  } else {
+    html = `&lt;link\n  rel="stylesheet"\n  href="${ex.url}"\n  integrity="${ex.hash}"\n  crossorigin="anonymous"\n/&gt;`;
+  }
+  document.getElementById('example-code').innerHTML = html.replace(/"/g, '<span style="color:#a5d6ff;">"</span>').replace(/&lt;(script|link|\/script)(&gt;|)/g, '<span style="color:#79c0ff;">&lt;$1$2</span>');
+  document.getElementById('example-output').style.display = 'block';
+}
+
+function copyExample() {
+  const code = document.getElementById('example-code').innerText;
+  navigator.clipboard?.writeText(code);
+}
+
+async function computeHash(content, algo) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(content);
+  const hashBuffer = await crypto.subtle.digest(algo.replace('sha', 'SHA-'), data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashBase64 = btoa(String.fromCharCode(...hashArray));
+  return algo.replace('sha', 'sha') + '-' + hashBase64;
+}
+
+async function generateHashes() {
+  const content = document.getElementById('file-content').value;
+  if (!content.trim()) { alert('Veuillez entrer le contenu du fichier.'); return; }
+
+  const btn = document.querySelector('#tab-generator .btn-primary');
+  btn.textContent = '⏳ Calcul en cours…';
+  btn.disabled = true;
+
+  const algos = ['sha256', 'sha384', 'sha512'];
+  const hashes = await Promise.all(algos.map(a => computeHash(content, a)));
+
+  btn.textContent = '⚗️ Générer les hashes';
+  btn.disabled = false;
+
+  const resultsEl = document.getElementById('hash-results');
+  resultsEl.innerHTML = hashes.map((h, i) => `
+    <div class="hash-row">
+      <span class="hash-algo">${algos[i]}</span>
+      <span class="hash-val">${h}</span>
+      <button class="copy-inline" onclick="navigator.clipboard.writeText('${h}');this.textContent='✓';setTimeout(()=>this.textContent='⎘',1200)">⎘</button>
+    </div>`).join('');
+
+  const sha384 = hashes[1];
+  document.getElementById('sri-snippet').innerHTML =
+    `<span style="color:#79c0ff;">&lt;script</span>\n  <span style="color:#d2a8ff;">src</span>=<span style="color:#a5d6ff;">"https://cdn.example.com/lib.js"</span>\n  <span style="color:#d2a8ff;">integrity</span>=<span style="color:#a5d6ff;">"${sha384}"</span>\n  <span style="color:#d2a8ff;">crossorigin</span>=<span style="color:#a5d6ff;">"anonymous"</span>\n<span style="color:#79c0ff;">&gt;&lt;/script&gt;</span>`;
+
+  document.getElementById('results-panel').style.display = 'block';
+}
+
+function copySnippet() {
+  const text = document.getElementById('sri-snippet').innerText;
+  navigator.clipboard?.writeText(text);
+}
+
+async function checkIntegrity() {
+  const hashInput = document.getElementById('check-hash').value.trim();
+  const content = document.getElementById('check-content').value;
+  if (!hashInput || !content) return;
+
+  const [algoPrefix, ...hashParts] = hashInput.split('-');
+  const expectedHash = hashParts.join('-');
+  const actualHash = await computeHash(content, algoPrefix);
+  const actualHashB64 = actualHash.split('-')[1];
+
+  const resultEl = document.getElementById('check-result');
+  const match = actualHashB64 === expectedHash;
+  resultEl.style.display = 'block';
+  resultEl.innerHTML = match
+    ? `<div class="tip">✓ <strong>Hash valide</strong> — Le contenu correspond au hash fourni. La ressource est intègre.</div>`
+    : `<div class="warn">✗ <strong>Hash invalide</strong> — Le contenu ne correspond pas au hash. La ressource a peut-être été altérée.<br><small>Hash calculé : ${actualHash}</small></div>`;
+}
+
+function clearResults() {
+  document.getElementById('results-panel').style.display = 'none';
+}
+
+function loadSample() {
+  document.getElementById('file-content').value = '/*! jQuery v3.7.1 */ (function(g,f){"use strict";if(typeof module==="object"&&typeof module.exports==="object"){module.exports=g.document?f(g,true):function(w){if(!w.document){throw new Error("jQuery requires a window with a document")}return f(w)}}else{f(g)}})(typeof window!=="undefined"?window:this,function(window,noGlobal){/* ... jQuery core code ... */\nconsole.log("jQuery 3.7.1 loaded");});';
+  generateHashes();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', ['generator','checker','examples'][i] === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+renderCDNPresets();
+</script>
+</body>
+</html>

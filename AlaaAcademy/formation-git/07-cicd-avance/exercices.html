@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O07 — Exercices CI/CD Avancé | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O07 — Exercices CI/CD Avancé</span>
+  <a class="back-link" href="cours.html">← Cours O07</a>
+</header>
+
+<div style="max-width:820px;margin:0 auto;padding:2rem 1.2rem">
+
+  <div style="margin-bottom:2rem">
+    <h1 style="font-size:1.35rem;font-weight:700;color:var(--git);margin-bottom:0.4rem">
+      🚀 Exercices — CI/CD Avancé
+    </h1>
+    <p style="color:var(--muted);font-size:0.88rem">
+      10 exercices YAML avancés : matrix, environments, artifacts, workflows réutilisables.
+    </p>
+  </div>
+
+  <!-- Exercice 1 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 01</span>
+      <h3>Matrix — 3 versions Node.js</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Configurez une stratégie <code>matrix</code> pour tester en parallèle sur Node.js
+      <strong>18, 20 et 22</strong>. Utilisez <code>fail-fast: false</code>.
+    </p>
+    <textarea class="editor-area" id="ed1" rows="12" placeholder="jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [...]
+      fail-fast: false
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}"></textarea>
+    <div id="out1" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(1)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(1)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(1)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 2 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 02</span>
+      <h3>Matrix OS × Node.js</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Créez une matrix <strong>multi-dimensionnelle</strong> : 3 OS (ubuntu, windows, macos)
+      × 2 versions Node (18, 20). Utilisez <code>$&#123;&#123; matrix.os &#125;&#125;</code> pour le runner.
+    </p>
+    <textarea class="editor-area" id="ed2" rows="14" placeholder="strategy:
+  matrix:
+    os: [ubuntu-latest, windows-latest, macos-latest]
+    node: [18, 20]
+runs-on: ${{ matrix.os }}"></textarea>
+    <div id="out2" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(2)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(2)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(2)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 3 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 03</span>
+      <h3>needs: [test, lint]</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Définissez 3 jobs : <code>lint</code>, <code>test</code> et <code>build</code>.
+      Le job <code>build</code> attend que <strong>les deux</strong> réussissent.
+    </p>
+    <textarea class="editor-area" id="ed3" rows="18" placeholder="jobs:
+  lint: ...
+  test: ...
+  build:
+    needs: [test, lint]
+    ..."></textarea>
+    <div id="out3" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(3)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(3)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(3)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 4 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 04</span>
+      <h3>environment: production avec url</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Configurez un job deploy qui cible l'environment <code>production</code>
+      et expose l'URL de déploiement via <code>url:</code>.
+    </p>
+    <textarea class="editor-area" id="ed4" rows="12" placeholder="jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps: [...]"></textarea>
+    <div id="out4" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(4)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(4)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(4)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 5 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 05</span>
+      <h3>Utiliser $&#123;&#123; secrets.DEPLOY_TOKEN &#125;&#125;</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Écrivez un step de déploiement qui passe le secret <code>DEPLOY_TOKEN</code>
+      comme variable d'environnement dans un script.
+    </p>
+    <textarea class="editor-area" id="ed5" rows="9" placeholder="steps:
+  - name: Deploy with token
+    env:
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+    run: ./deploy.sh"></textarea>
+    <div id="out5" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(5)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(5)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(5)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 6 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 06</span>
+      <h3>actions/cache@v4 pour node_modules</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Configurez <code>actions/cache@v4</code> avec une clé basée sur le hash
+      du <code>package-lock.json</code> et un <code>restore-keys</code> de fallback.
+    </p>
+    <textarea class="editor-area" id="ed6" rows="12" placeholder="- uses: actions/cache@v4
+  with:
+    path: ~/.npm
+    key: ${{ runner.os }}-node-${{ hashFiles(...) }}
+    restore-keys: |
+      ${{ runner.os }}-node-"></textarea>
+    <div id="out6" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(6)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(6)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(6)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 7 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 07</span>
+      <h3>upload-artifact + download-artifact entre 2 jobs</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Job <code>build</code> : upload le dossier <code>dist/</code> comme artifact.
+      Job <code>deploy</code> : télécharge cet artifact et exécute le déploiement.
+    </p>
+    <textarea class="editor-area" id="ed7" rows="20" placeholder="jobs:
+  build:
+    steps:
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+
+  deploy:
+    needs: build
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-files"></textarea>
+    <div id="out7" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(7)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(7)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(7)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 8 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 08</span>
+      <h3>Workflow réutilisable avec workflow_call et inputs</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Écrivez un workflow réutilisable qui accepte un input <code>node-version</code>
+      via <code>on: workflow_call: inputs:</code>.
+    </p>
+    <textarea class="editor-area" id="ed8" rows="14" placeholder="on:
+  workflow_call:
+    inputs:
+      node-version:
+        required: true
+        type: string
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}"></textarea>
+    <div id="out8" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(8)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(8)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(8)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 9 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 09</span>
+      <h3>Déploiement conditionnel : if: github.ref == 'refs/heads/main'</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Ajoutez une condition <code>if:</code> sur le step de déploiement pour
+      qu'il ne s'exécute que sur la branche <code>main</code> lors d'un <code>push</code>.
+    </p>
+    <textarea class="editor-area" id="ed9" rows="10" placeholder="steps:
+  - name: Deploy to production
+    if: github.ref == 'refs/heads/main' && ...
+    env:
+      TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+    run: ./deploy.sh --prod"></textarea>
+    <div id="out9" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(9)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(9)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(9)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <!-- Exercice 10 -->
+  <div class="exo-card reveal">
+    <div class="exo-header">
+      <span class="exo-num">EX 10</span>
+      <h3>Workflow complet : matrix test → build → deploy pages</h3>
+    </div>
+    <p style="color:var(--muted);font-size:0.86rem;margin-bottom:0.5rem">
+      Pipeline complet : job <code>test</code> avec matrix Node, job <code>build</code>
+      qui attend test, job <code>deploy</code> sur GitHub Pages avec environment.
+    </p>
+    <textarea class="editor-area" id="ed10" rows="22" placeholder="jobs:
+  test:
+    strategy:
+      matrix:
+        node-version: [18, 20]
+    ...
+
+  build:
+    needs: test
+    ...
+    - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+    - uses: actions/deploy-pages@v4"></textarea>
+    <div id="out10" class="output-area"></div>
+    <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap">
+      <button class="btn btn-git" onclick="valider(10)">▶ Valider</button>
+      <button class="btn btn-ghost" onclick="solution(10)">💡 Solution</button>
+      <button class="btn btn-ghost btn-sm" onclick="telecharger(10)">⬇ .yml</button>
+    </div>
+  </div>
+
+  <div style="margin-top:2rem;text-align:center">
+    <a href="mini-projet/index.html" class="btn btn-git" style="font-size:0.95rem;padding:0.6rem 1.4rem;">
+      → Mini-projet : Simulateur Pipeline CI/CD
+    </a>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <p>Formation Git &amp; GitHub Avancé · O07 — Exercices CI/CD Avancé</p>
+</footer>
+
+<script src="exercices.js"></script>
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.06 });
+  reveals.forEach(r => io.observe(r));
+</script>
+</body>
+</html>

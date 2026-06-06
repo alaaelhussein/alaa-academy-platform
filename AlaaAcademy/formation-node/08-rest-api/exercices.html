@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N08 — Exercices API REST | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N08 — API REST &amp; Bonnes Pratiques</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N08 — Exercices</div>
+    <a href="#ex1"  class="nav-link">EX1 · Status 201</a>
+    <a href="#ex2"  class="nav-link">EX2 · Réponse standardisée</a>
+    <a href="#ex3"  class="nav-link">EX3 · Validation body</a>
+    <a href="#ex4"  class="nav-link">EX4 · Validation email</a>
+    <a href="#ex5"  class="nav-link">EX5 · Pagination</a>
+    <a href="#ex6"  class="nav-link">EX6 · Tri et filtrage</a>
+    <a href="#ex7"  class="nav-link">EX7 · Gestion 404</a>
+    <a href="#ex8"  class="nav-link">EX8 · Status 422</a>
+    <a href="#ex9"  class="nav-link">EX9 · Middleware validation</a>
+    <a href="#ex10" class="nav-link">EX10 · API CRUD complète</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--node)">← Cours</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.5rem">Exercices — N08 API REST &amp; Bonnes Pratiques</h1>
+      <p style="color:var(--muted);font-size:0.9rem">10 exercices pour maîtriser les standards REST : status codes, pagination, validation et réponses uniformes.</p>
+    </div>
+
+    <!-- EX1 -->
+    <div id="ex1" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX1</span>
+        <h3>Status codes corrects — 201 pour POST</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez un routeur Express avec une route <code>POST /</code> qui crée un item et répond avec
+        <code>res.status(201)</code>. Le status 201 signale qu'une ressource a été créée avec succès.
+        Utilisez <code>res.status(201).json(...)</code>.
+      </p>
+      <textarea id="ed1" class="editor-area" rows="10" spellcheck="false" placeholder="const express = require('express');
+const router  = express.Router();
+let items = [];
+// Route POST / — retourner 201 Created..."></textarea>
+      <div id="out1" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(1)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(1)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(1)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX2 -->
+    <div id="ex2" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX2</span>
+        <h3>Réponse JSON standardisée — { success, data }</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une API Express où chaque réponse respecte le format
+        <code>{ success: true, data: ... }</code> pour les succès
+        et <code>{ success: false, error: '...' }</code> pour les erreurs.
+        Utilisez <code>res.json()</code>.
+      </p>
+      <textarea id="ed2" class="editor-area" rows="12" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+app.use(express.json());
+// Toujours répondre { success, data } ou { success, error }..."></textarea>
+      <div id="out2" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(2)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(2)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(2)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX3 -->
+    <div id="ex3" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX3</span>
+        <h3>Validation body — Champs requis avec 400</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une route <code>POST /books</code> qui vérifie que <code>title</code>,
+        <code>author</code> et <code>genre</code> sont présents dans <code>req.body</code>.
+        Retournez <code>400</code> avec un tableau d'erreurs si des champs sont manquants.
+        Utilisez <code>return res.status(400).json(...)</code> pour stopper l'exécution.
+      </p>
+      <textarea id="ed3" class="editor-area" rows="12" spellcheck="false" placeholder="const express = require('express');
+const router  = express.Router();
+// POST / avec validation des champs requis..."></textarea>
+      <div id="out3" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(3)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(3)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(3)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX4 -->
+    <div id="ex4" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX4</span>
+        <h3>Validation email avec regex</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une route <code>POST /api/users</code> qui valide le format de l'email avec une
+        <strong>regex</strong> (ex: <code>/^[^\s@]+@[^\s@]+\.[^\s@]+$/</code>).
+        Retournez 400 si l'email est absent ou mal formé.
+        Utilisez <code>.test(email)</code> ou <code>email.match(regex)</code>.
+      </p>
+      <textarea id="ed4" class="editor-area" rows="12" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+app.use(express.json());
+// Regex email validation..."></textarea>
+      <div id="out4" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(4)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(4)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(4)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX5 -->
+    <div id="ex5" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX5</span>
+        <h3>Pagination avec req.query</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez de la pagination à une route <code>GET /books</code>.
+        Lisez <code>?page=</code> et <code>?limit=</code> depuis <code>req.query</code>,
+        puis utilisez <code>.slice()</code> pour retourner uniquement les éléments de la page courante.
+        Retournez aussi <code>{ total, page, limit, totalPages }</code>.
+      </p>
+      <textarea id="ed5" class="editor-area" rows="16" spellcheck="false" placeholder="const express = require('express');
+const router  = express.Router();
+// Données de test + pagination avec req.query..."></textarea>
+      <div id="out5" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(5)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(5)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(5)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX6 -->
+    <div id="ex6" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX6</span>
+        <h3>Tri et filtrage avec req.query</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une route <code>GET /books</code> qui supporte le filtrage par
+        <code>?genre=</code> et le tri avec <code>?sort=</code> et <code>?order=asc|desc</code>.
+        Lisez tous les paramètres depuis <code>req.query</code>.
+        Utilisez <code>.sort()</code> sur le tableau.
+      </p>
+      <textarea id="ed6" class="editor-area" rows="16" spellcheck="false" placeholder="const express = require('express');
+const router  = express.Router();
+// Filtrage par genre + tri sort/order..."></textarea>
+      <div id="out6" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(6)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(6)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(6)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX7 -->
+    <div id="ex7" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX7</span>
+        <h3>Gestion 404 — Ressource introuvable</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez des routes <code>GET /:id</code> et <code>PUT /:id</code> qui retournent
+        <code>res.status(404).json(...)</code> quand la ressource n'existe pas.
+        Utilisez <code>array.find()</code> ou <code>array.findIndex()</code> pour vérifier l'existence.
+      </p>
+      <textarea id="ed7" class="editor-area" rows="14" spellcheck="false" placeholder="const express = require('express');
+const router  = express.Router();
+// GET /:id et PUT /:id avec gestion 404..."></textarea>
+      <div id="out7" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(7)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(7)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(7)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX8 -->
+    <div id="ex8" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX8</span>
+        <h3>Status 422 — Unprocessable Entity</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une route <code>POST /api/products</code> qui distingue
+        <strong>400</strong> (champ requis manquant) et
+        <strong>422</strong> (valeur sémantiquement invalide — ex: prix négatif, stock décimal).
+        Utilisez <code>res.status(422).json(...)</code> pour les erreurs logiques.
+      </p>
+      <textarea id="ed8" class="editor-area" rows="14" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+app.use(express.json());
+// 400 = champs manquants, 422 = valeurs invalides..."></textarea>
+      <div id="out8" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(8)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(8)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(8)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX9 -->
+    <div id="ex9" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX9</span>
+        <h3>Middleware de validation réutilisable</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une fonction <code>validate(schema)</code> qui retourne un middleware
+        <code>(req, res, next)</code>. Si la validation échoue, retournez <code>400</code>.
+        Sinon appelez <code>next()</code>. Exportez la fonction avec <code>module.exports</code>.
+      </p>
+      <textarea id="ed9" class="editor-area" rows="16" spellcheck="false" placeholder="// validate.js — middleware réutilisable
+function validate(schema) {
+  return (req, res, next) => {
+    // Validation + 400 ou next()...
+  };
+}
+module.exports = validate;"></textarea>
+      <div id="out9" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(9)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(9)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(9)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX10 -->
+    <div id="ex10" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX10</span>
+        <h3>API CRUD complète et standardisée</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez une API CRUD complète avec 5 routes (GET liste, GET :id, POST, PUT :id, DELETE :id).
+        Respectez les standards : <code>{ success, data }</code>, status 201 pour POST,
+        204 pour DELETE, 404 si introuvable, pagination sur la liste (<code>?page=&amp;?limit=</code>).
+        Code &gt; 300 caractères.
+      </p>
+      <textarea id="ed10" class="editor-area" rows="24" spellcheck="false" placeholder="const express = require('express');
+const app     = express();
+app.use(express.json());
+// API CRUD standardisée avec pagination, 201, 404, 204..."></textarea>
+      <div id="out10" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(10)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(10)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(10)">Télécharger</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="cours.html" class="btn btn-ghost">← Cours</a>
+      <a href="mini-projet/index.html" class="btn btn-node">Mini-projet →</a>
+    </div>
+
+  </main>
+</div>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

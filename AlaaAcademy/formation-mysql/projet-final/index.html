@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projet Final — Boutique en Ligne | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .hero-final {
+      background: linear-gradient(135deg, rgba(0,117,143,0.18) 0%, rgba(0,180,216,0.10) 100%);
+      border: 1px solid rgba(0,117,143,0.3);
+      border-radius: 14px;
+      padding: 2rem 2.2rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero-final h1 { font-size: 1.9rem; font-weight: 900; color: var(--mysql); margin-bottom: 0.5rem; }
+    .hero-final p  { font-size: 0.93rem; line-height: 1.7; color: var(--text-secondary); max-width: 680px; }
+    h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.8rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    p, li { font-size: 0.90rem; line-height: 1.65; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; } li { margin-bottom: 0.3rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    @media(max-width:640px){ .grid-2 { grid-template-columns: 1fr; } }
+    .card-livrable {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+    .card-livrable h3 { font-size: 0.93rem; font-weight: 700; color: var(--mysql); margin-bottom: 0.5rem; }
+    .card-livrable ul { margin: 0; padding-left: 1.1rem; }
+    .card-livrable li { font-size: 0.85rem; margin-bottom: 0.2rem; }
+    .schema-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.2rem 1.4rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin-bottom: 1.2rem;
+    }
+    .schema-box .tbl { color: #79c0ff; font-weight: 700; }
+    .schema-box .col { color: #e6edf3; }
+    .schema-box .fk  { color: #f0c419; }
+    .schema-box .pk  { color: #3fb950; }
+    .phase {
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+      margin-bottom: 0.8rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .phase-num {
+      min-width: 2rem; height: 2rem;
+      border-radius: 50%;
+      background: var(--mysql);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .phase-body h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .phase-body p  { font-size: 0.83rem; color: var(--text-secondary); margin: 0; }
+    .endpoint-tag { display:inline-block; font-size:0.70rem; font-family:'Consolas',monospace;
+      padding:0.12rem 0.45rem; border-radius:4px; font-weight:700; margin-right:0.3rem; }
+    .ep-get    { background:rgba(63,185,80,0.15); color:#3fb950; border:1px solid rgba(63,185,80,0.3); }
+    .ep-post   { background:rgba(121,192,255,0.15); color:#79c0ff; border:1px solid rgba(121,192,255,0.3); }
+    .ep-put    { background:rgba(240,196,25,0.15); color:#f0c419; border:1px solid rgba(240,196,25,0.3); }
+    .ep-delete { background:rgba(248,81,73,0.15); color:#f85149; border:1px solid rgba(248,81,73,0.3); }
+    table { width:100%; border-collapse:collapse; font-size:0.83rem; margin:0.5rem 0 1.2rem; }
+    th { background:rgba(0,117,143,0.15); color:var(--mysql); text-align:left; padding:0.45rem 0.7rem; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; }
+    td { padding:0.4rem 0.7rem; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+    tr:last-child td { border-bottom:none; }
+    .btn-group { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 2rem; }
+    .badge-phase { display:inline-block; font-size:0.68rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:4px; margin-left:0.4rem; }
+    .bp-sql  { background:rgba(0,117,143,0.2); color:var(--mysql); }
+    .bp-php  { background:rgba(119,123,180,0.2); color:#777bb4; }
+    .bp-node { background:rgba(104,160,99,0.2); color:#68a063; }
+    .completion-banner {
+      background: linear-gradient(135deg, rgba(63,185,80,0.12), rgba(0,117,143,0.08));
+      border: 1px solid rgba(63,185,80,0.25);
+      border-radius: 10px;
+      padding: 1.2rem 1.5rem;
+      margin-top: 2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+    .completion-banner .icon { font-size: 2rem; }
+    .completion-banner h3 { font-size: 0.95rem; font-weight: 700; color: #3fb950; margin-bottom: 0.3rem; }
+    .completion-banner p  { font-size: 0.83rem; color: var(--text-secondary); margin: 0; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Projet Final</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main>
+
+  <div class="hero-final">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.7rem;">
+      <span style="font-size:2.2rem;">🏪</span>
+      <h1>Boutique en Ligne</h1>
+    </div>
+    <p>
+      Projet intégrateur qui consolide les 8 modules de la formation.
+      Vous allez concevoir le schéma complet, écrire des requêtes analytiques avancées,
+      puis exposer les données via une <strong>API REST CRUD</strong> en PHP (PDO) et Node.js (mysql2).
+    </p>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem;">
+      <span class="badge badge-mysql">Schema Design</span>
+      <span class="badge badge-mysql">Jointures complexes</span>
+      <span class="badge badge-mysql">Transactions</span>
+      <span class="badge badge-mysql">Views &amp; CTE</span>
+      <span class="badge badge-mysql">PDO</span>
+      <span class="badge badge-mysql">mysql2</span>
+      <span class="badge badge-tip">Projet Final</span>
+    </div>
+  </div>
+
+  <!-- SCHÉMA -->
+  <h2>🗄️ Schéma de la base</h2>
+  <div class="schema-box">
+<span class="tbl">categories</span>  (<span class="pk">id</span>, nom, description, created_at)<br>
+    ↑ FK<br>
+<span class="tbl">produits</span>    (<span class="pk">id</span>, nom, description, prix, stock, <span class="fk">categorie_id</span>, actif, created_at, updated_at)<br>
+    ↑ FK<br>
+<span class="tbl">commande_produits</span> (<span class="fk">commande_id</span>, <span class="fk">produit_id</span>, quantite, prix_unitaire)<br>
+    ↑ FK                    ↑ FK<br>
+<span class="tbl">commandes</span>   (<span class="pk">id</span>, <span class="fk">client_id</span>, statut, total, created_at)<br>
+    ↑ FK<br>
+<span class="tbl">clients</span>     (<span class="pk">id</span>, nom, prenom, email UNIQUE, telephone, ville, created_at)
+  </div>
+
+  <!-- LIVRABLES -->
+  <h2>📦 Livrables attendus</h2>
+  <div class="grid-2">
+    <div class="card-livrable">
+      <h3>📄 schema.sql <span class="badge-phase bp-sql">SQL</span></h3>
+      <ul>
+        <li>DROP / CREATE DATABASE</li>
+        <li>Création des 5 tables avec FK</li>
+        <li>Index de performance</li>
+        <li>Données de test (jeu complet)</li>
+        <li>Vues <code>v_catalogue</code> et <code>v_stats_clients</code></li>
+        <li>Procédure <code>recalculer_totaux()</code></li>
+      </ul>
+    </div>
+    <div class="card-livrable">
+      <h3>🐘 app.php <span class="badge-phase bp-php">PHP</span></h3>
+      <ul>
+        <li>Connexion PDO avec gestion d'erreurs</li>
+        <li>Routage manuel via <code>$_SERVER['REQUEST_URI']</code></li>
+        <li>CRUD produits avec prepared statements</li>
+        <li>CRUD catégories</li>
+        <li>Endpoint <code>GET /api/stats</code></li>
+        <li>Réponses JSON + codes HTTP corrects</li>
+      </ul>
+    </div>
+    <div class="card-livrable">
+      <h3>🟢 app.js <span class="badge-phase bp-node">Node.js</span></h3>
+      <ul>
+        <li>Pool mysql2/promise</li>
+        <li>Serveur HTTP natif (pas de framework)</li>
+        <li>CRUD produits async/await</li>
+        <li>CRUD catégories</li>
+        <li>Endpoint <code>GET /api/stats</code></li>
+        <li>Gestion des erreurs SQL</li>
+      </ul>
+    </div>
+    <div class="card-livrable">
+      <h3>📊 Requêtes analytiques</h3>
+      <ul>
+        <li>Top 5 produits les plus vendus</li>
+        <li>CA mensuel sur 12 mois</li>
+        <li>Segmentation clients (VIP/Régulier)</li>
+        <li>Produits en rupture de stock</li>
+        <li>Taux de conversion par catégorie</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ENDPOINTS -->
+  <h2>🔌 API REST — Endpoints</h2>
+  <table>
+    <thead><tr><th>Méthode</th><th>URL</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="endpoint-tag ep-get">GET</span></td><td><code>/api/produits</code></td><td>Liste paginée (<code>?page=1&amp;limit=10&amp;cat=1</code>)</td></tr>
+      <tr><td><span class="endpoint-tag ep-get">GET</span></td><td><code>/api/produits/:id</code></td><td>Détail d'un produit avec sa catégorie</td></tr>
+      <tr><td><span class="endpoint-tag ep-post">POST</span></td><td><code>/api/produits</code></td><td>Créer un produit (JSON body)</td></tr>
+      <tr><td><span class="endpoint-tag ep-put">PUT</span></td><td><code>/api/produits/:id</code></td><td>Mettre à jour un produit</td></tr>
+      <tr><td><span class="endpoint-tag ep-delete">DELETE</span></td><td><code>/api/produits/:id</code></td><td>Soft delete (<code>actif = 0</code>)</td></tr>
+      <tr><td><span class="endpoint-tag ep-get">GET</span></td><td><code>/api/categories</code></td><td>Liste des catégories</td></tr>
+      <tr><td><span class="endpoint-tag ep-post">POST</span></td><td><code>/api/categories</code></td><td>Créer une catégorie</td></tr>
+      <tr><td><span class="endpoint-tag ep-get">GET</span></td><td><code>/api/stats</code></td><td>KPIs globaux (CA, commandes, clients)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- PHASES -->
+  <h2>🚀 Phases de développement</h2>
+  <div class="phase">
+    <div class="phase-num">1</div>
+    <div class="phase-body">
+      <h4>Conception du schéma <span class="badge-phase bp-sql">SQL</span></h4>
+      <p>Créer <code>schema.sql</code> — tables, FK, index, données de test, vues, procédure stockée</p>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-num">2</div>
+    <div class="phase-body">
+      <h4>Requêtes analytiques <span class="badge-phase bp-sql">SQL</span></h4>
+      <p>Top produits, CA mensuel, segmentation clients, stock critique — tester dans MySQL Workbench</p>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-num">3</div>
+    <div class="phase-body">
+      <h4>API PHP (PDO) <span class="badge-phase bp-php">PHP</span></h4>
+      <p>Implémenter <code>app.php</code> — routage, CRUD avec prepared statements, réponses JSON</p>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-num">4</div>
+    <div class="phase-body">
+      <h4>API Node.js (mysql2) <span class="badge-phase bp-node">Node.js</span></h4>
+      <p>Porter <code>app.php</code> en JavaScript — <code>app.js</code> avec pool mysql2, serveur HTTP natif</p>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-num">5</div>
+    <div class="phase-body">
+      <h4>Tests &amp; validation</h4>
+      <p>Tester tous les endpoints avec curl ou Postman — vérifier codes HTTP, JSON, gestion des erreurs</p>
+    </div>
+  </div>
+
+  <!-- LANCER -->
+  <h2>▶ Lancer la solution</h2>
+  <pre><code class="language-bash"># 1. Importer le schéma
+mysql -u root -p &lt; solution/schema.sql
+
+# 2. API PHP (XAMPP ou built-in server)
+cd solution
+php -S localhost:8080
+
+# 3. Tester PHP
+curl http://localhost:8080/app.php/api/produits
+curl http://localhost:8080/app.php/api/stats
+
+# 4. API Node.js
+npm install   # mysql2 requis
+node app.js   # http://localhost:3000
+
+# 5. Tester Node.js
+curl http://localhost:3000/api/produits
+curl -X POST http://localhost:3000/api/produits \
+  -H "Content-Type: application/json" \
+  -d '{"nom":"Nouveau","prix":29.99,"stock":50,"categorie_id":1}'</code></pre>
+
+  <!-- CRITÈRES -->
+  <h2>✅ Critères de validation</h2>
+  <ul>
+    <li>Toutes les FK sont respectées (pas d'orphelins)</li>
+    <li>Les prepared statements sont utilisés partout (pas d'interpolation SQL)</li>
+    <li>Les transactions ACID protègent les opérations multi-tables</li>
+    <li><code>GET /api/produits</code> retourne <code>{ data: [...], total, page, pages }</code></li>
+    <li>Les erreurs retournent le bon code HTTP (400/404/500) et un JSON <code>{ error: "..." }</code></li>
+    <li>La vue <code>v_catalogue</code> affiche le prix TTC (TVA 20%) et la disponibilité</li>
+    <li>La procédure <code>recalculer_totaux()</code> s'exécute sans erreur</li>
+  </ul>
+
+  <div class="completion-banner">
+    <div class="icon">🏆</div>
+    <div>
+      <h3>Félicitations — Formation MySQL terminée !</h3>
+      <p>Vous maîtrisez maintenant la conception de schémas, les requêtes avancées (CTE, fenêtrage, sous-requêtes), les transactions et la construction d'une API REST complète avec PHP et Node.js.</p>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <a href="solution/schema.sql" class="btn btn-mysql" download>⬇ schema.sql</a>
+    <a href="solution/app.php" class="btn btn-mysql" download>⬇ app.php</a>
+    <a href="solution/app.js" class="btn btn-mysql" download>⬇ app.js</a>
+    <a href="../quiz/quiz.html?module=SQLFINAL" class="btn btn-yellow">🧠 QCM Final</a>
+    <a href="../index.html" class="btn">🏠 Accueil Formation</a>
+  </div>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

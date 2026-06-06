@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D07 — Registres &amp; Hub | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D07 — Registres &amp; Hub</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D07 — Registres</div>
+    <a href="#registres" class="nav-link">1. Docker Hub &amp; registres</a>
+    <a href="#push-pull" class="nav-link">2. Push &amp; Pull</a>
+    <a href="#tags" class="nav-link">3. Tags &amp; versionnage</a>
+    <a href="#private" class="nav-link">4. Registre privé</a>
+    <a href="#buildx" class="nav-link">5. Multi-arch &amp; buildx</a>
+    <a href="#ghcr" class="nav-link">6. GHCR &amp; alternatives</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D07" class="nav-link" style="color:#79c0ff">→ QCM D07</a>
+  </nav>
+  <main class="content">
+
+    <section id="registres" class="section reveal">
+      <h2>1. Docker Hub &amp; Registres</h2>
+      <p>Un <strong>registre Docker</strong> (registry) est un service de stockage et distribution d'images. <strong>Docker Hub</strong> est le registre public par défaut — il héberge des millions d'images officielles et communautaires.</p>
+      <pre><code><span class="cm"># Images officielles (Docker Inc.)</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">nginx</span>            <span class="cm"># = docker.io/library/nginx:latest</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">node:18-alpine</span>   <span class="cm"># = docker.io/library/node:18-alpine</span>
+
+<span class="cm"># Images verified publishers</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">bitnami/postgresql:15</span>
+
+<span class="cm"># Images utilisateur</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">monuser/monapp:v1.0</span>
+
+<span class="cm"># Registre alternatif (GitHub Container Registry)</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">ghcr.io/owner/repo:tag</span></code></pre>
+    </section>
+
+    <section id="push-pull" class="section reveal">
+      <h2>2. Push &amp; Pull</h2>
+      <pre><code><span class="cm"># 1. Se connecter à Docker Hub</span>
+<span class="docker-cmd">docker login</span>                    <span class="cm"># Demande user/password</span>
+<span class="docker-cmd">docker login</span> <span class="docker-flag">-u</span> <span class="docker-arg">monuser</span>        <span class="cm"># Avec username</span>
+
+<span class="cm"># 2. Tagger l'image avec le chemin complet</span>
+<span class="docker-cmd">docker tag</span> <span class="docker-arg">monapp:latest</span> <span class="docker-arg">monuser/monapp:latest</span>
+<span class="docker-cmd">docker tag</span> <span class="docker-arg">monapp:latest</span> <span class="docker-arg">monuser/monapp:1.0.0</span>
+
+<span class="cm"># 3. Pousser vers Docker Hub</span>
+<span class="docker-cmd">docker push</span> <span class="docker-arg">monuser/monapp:latest</span>
+<span class="docker-cmd">docker push</span> <span class="docker-arg">monuser/monapp:1.0.0</span>
+
+<span class="cm"># 4. Tirer l'image depuis Docker Hub</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">monuser/monapp:1.0.0</span>
+
+<span class="cm"># Se déconnecter</span>
+<span class="docker-cmd">docker logout</span></code></pre>
+    </section>
+
+    <section id="tags" class="section reveal">
+      <h2>3. Tags &amp; Stratégie de versionnage</h2>
+      <pre><code><span class="cm"># Convention de tags</span>
+<span class="docker-arg">monapp:latest</span>      <span class="cm"># Dernière version (mise à jour automatiquement)</span>
+<span class="docker-arg">monapp:1.0.0</span>       <span class="cm"># SemVer exact — immuable</span>
+<span class="docker-arg">monapp:1.0</span>         <span class="cm"># Version mineure</span>
+<span class="docker-arg">monapp:1</span>           <span class="cm"># Version majeure</span>
+<span class="docker-arg">monapp:stable</span>      <span class="cm"># Alias sémantique</span>
+<span class="docker-arg">monapp:dev</span>         <span class="cm"># Branche de développement</span>
+<span class="docker-arg">monapp:sha-a1b2c3d</span> <span class="cm"># Hash de commit Git</span>
+
+<span class="cm"># Workflow CI/CD type</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">-t</span> <span class="docker-arg">monuser/monapp:${GIT_SHA}</span> <span class="docker-flag">-t</span> <span class="docker-arg">monuser/monapp:latest .</span>
+<span class="docker-cmd">docker push</span> <span class="docker-flag">--all-tags</span> <span class="docker-arg">monuser/monapp</span></code></pre>
+    </section>
+
+    <section id="private" class="section reveal">
+      <h2>4. Registre privé</h2>
+      <pre><code><span class="cm"># Lancer un registre local (pour tests)</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> \
+  <span class="docker-flag">-p</span> <span class="docker-arg">5000:5000</span> \
+  <span class="docker-flag">--name</span> <span class="docker-arg">registry</span> \
+  <span class="docker-flag">--restart</span> <span class="docker-arg">always</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">registry-data:/var/lib/registry</span> \
+  <span class="docker-arg">registry:2</span>
+
+<span class="cm"># Pousser vers le registre local</span>
+<span class="docker-cmd">docker tag</span>  <span class="docker-arg">monapp:latest localhost:5000/monapp:latest</span>
+<span class="docker-cmd">docker push</span> <span class="docker-arg">localhost:5000/monapp:latest</span>
+
+<span class="cm"># Lister les images dans le registre local</span>
+curl http://localhost:5000/v2/_catalog
+
+<span class="cm"># Tirer depuis le registre local</span>
+<span class="docker-cmd">docker pull</span> <span class="docker-arg">localhost:5000/monapp:latest</span></code></pre>
+    </section>
+
+    <section id="buildx" class="section reveal">
+      <h2>5. Multi-architecture avec buildx</h2>
+      <pre><code><span class="cm"># Créer un builder multi-arch</span>
+<span class="docker-cmd">docker buildx create</span> <span class="docker-flag">--name</span> <span class="docker-arg">multiarch</span> <span class="docker-flag">--use</span>
+
+<span class="cm"># Builder pour linux/amd64 et linux/arm64 (Apple Silicon)</span>
+<span class="docker-cmd">docker buildx build</span> \
+  <span class="docker-flag">--platform</span> <span class="docker-arg">linux/amd64,linux/arm64</span> \
+  <span class="docker-flag">-t</span> <span class="docker-arg">monuser/monapp:latest</span> \
+  <span class="docker-flag">--push</span> \
+  <span class="docker-arg">.</span>
+
+<span class="cm"># Inspecter les architectures supportées</span>
+<span class="docker-cmd">docker buildx imagetools inspect</span> <span class="docker-arg">monuser/monapp:latest</span></code></pre>
+    </section>
+
+    <section id="ghcr" class="section reveal">
+      <h2>6. GHCR &amp; Alternatives</h2>
+      <pre><code><span class="cm"># GitHub Container Registry (ghcr.io)</span>
+<span class="docker-cmd">docker login</span> <span class="docker-arg">ghcr.io</span> <span class="docker-flag">-u</span> <span class="docker-arg">USERNAME</span> <span class="docker-flag">-p</span> <span class="docker-arg">$GITHUB_TOKEN</span>
+<span class="docker-cmd">docker tag</span>   <span class="docker-arg">monapp ghcr.io/myorg/monapp:latest</span>
+<span class="docker-cmd">docker push</span>  <span class="docker-arg">ghcr.io/myorg/monapp:latest</span>
+
+<span class="cm"># Amazon ECR</span>
+aws ecr get-login-password | docker login \
+  --username AWS --password-stdin 123456789.dkr.ecr.eu-west-1.amazonaws.com
+<span class="docker-cmd">docker push</span> <span class="docker-arg">123456789.dkr.ecr.eu-west-1.amazonaws.com/monapp:latest</span>
+
+<span class="cm"># Google Artifact Registry</span>
+gcloud auth configure-docker europe-docker.pkg.dev
+<span class="docker-cmd">docker push</span> <span class="docker-arg">europe-docker.pkg.dev/project/repo/monapp:latest</span></code></pre>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">D07 — Registres &amp; Hub &nbsp;·&nbsp;<a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;<a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;<a href="../quiz/quiz.html?module=D07">QCM →</a></footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD01 — PostgreSQL Fondamentaux</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(51,103,145,.2); color: var(--pg); }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid var(--pg); padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .88rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(51,103,145,.15); }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: var(--pg); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD01</h3>
+    <a href="#intro" class="nav-link">Introduction</a>
+    <a href="#types" class="nav-link">Types de données</a>
+    <a href="#ddl" class="nav-link">DDL — CREATE/ALTER</a>
+    <a href="#dml" class="nav-link">DML — CRUD</a>
+    <a href="#jointures" class="nav-link">Jointures</a>
+    <a href="#contraintes" class="nav-link">Contraintes</a>
+    <a href="#index" class="nav-link">Index</a>
+    <a href="#pratique" class="nav-link">Mise en pratique</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:var(--pg);text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🐘 BD01 — PostgreSQL Fondamentaux</h1>
+    <div class="module-meta">
+      <span class="badge badge-pg">PostgreSQL 16</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Niveau : débutant</span>
+    </div>
+
+    <section id="intro" class="reveal">
+      <h2>1. Introduction à PostgreSQL</h2>
+      <p>PostgreSQL est un SGBD relationnel objet open-source, reconnu pour sa conformité aux standards SQL, sa robustesse et ses fonctionnalités avancées (JSONB, full-text search, extensions).</p>
+      <h3>Pourquoi PostgreSQL ?</h3>
+      <ul>
+        <li>Conformité ACID complète (Atomicité, Cohérence, Isolation, Durabilité)</li>
+        <li>Support JSON natif avec indexation</li>
+        <li>Extensible : PostGIS, pg_trgm, uuid-ossp, etc.</li>
+        <li>Réplication native, partitionnement, logical decoding</li>
+        <li>Licence open-source permissive (PostgreSQL License)</li>
+      </ul>
+      <h3>Installation et connexion</h3>
+      <pre><code class="language-bash"># Ubuntu / Debian
+sudo apt install postgresql postgresql-contrib
+
+# Démarrer le service
+sudo systemctl start postgresql
+
+# Connexion via psql
+psql -U postgres -d mydb
+
+# Créer une base et un utilisateur
+CREATE DATABASE myapp;
+CREATE USER myuser WITH ENCRYPTED PASSWORD 'secret';
+GRANT ALL PRIVILEGES ON DATABASE myapp TO myuser;</code></pre>
+    </section>
+
+    <section id="types" class="reveal">
+      <h2>2. Types de données essentiels</h2>
+      <table>
+        <thead><tr><th>Catégorie</th><th>Types</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td>Entiers</td><td>SMALLINT, INTEGER, BIGINT, SERIAL, BIGSERIAL</td><td>IDs, compteurs</td></tr>
+          <tr><td>Décimaux</td><td>NUMERIC(p,s), REAL, DOUBLE PRECISION</td><td>Prix, coordonnées</td></tr>
+          <tr><td>Texte</td><td>VARCHAR(n), TEXT, CHAR(n)</td><td>Noms, descriptions</td></tr>
+          <tr><td>Booléen</td><td>BOOLEAN</td><td>Flags actif/inactif</td></tr>
+          <tr><td>Date/Heure</td><td>DATE, TIME, TIMESTAMP, TIMESTAMPTZ, INTERVAL</td><td>Événements, logs</td></tr>
+          <tr><td>UUID</td><td>UUID</td><td>Identifiants distribués</td></tr>
+          <tr><td>JSON</td><td>JSON, JSONB</td><td>Données semi-structurées</td></tr>
+          <tr><td>Tableaux</td><td>INTEGER[], TEXT[], etc.</td><td>Tags, listes</td></tr>
+          <tr><td>Réseau</td><td>INET, CIDR, MACADDR</td><td>Adresses IP</td></tr>
+          <tr><td>Enum</td><td>CREATE TYPE ... AS ENUM</td><td>Statuts, rôles</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-sql">-- Exemple : types courants
+CREATE TABLE users (
+  id         BIGSERIAL PRIMARY KEY,
+  uuid       UUID DEFAULT gen_random_uuid(),
+  email      VARCHAR(255) NOT NULL UNIQUE,
+  role       TEXT DEFAULT 'user' CHECK (role IN ('admin','user','moderator')),
+  metadata   JSONB DEFAULT '{}',
+  tags       TEXT[],
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);</code></pre>
+    </section>
+
+    <section id="ddl" class="reveal">
+      <h2>3. DDL — Définition des structures</h2>
+      <h3>CREATE TABLE</h3>
+      <pre><code class="language-sql">CREATE TABLE products (
+  id          SERIAL PRIMARY KEY,
+  name        VARCHAR(100) NOT NULL,
+  price       NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+  stock       INTEGER DEFAULT 0,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+  id   SERIAL PRIMARY KEY,
+  name VARCHAR(50) UNIQUE NOT NULL
+);</code></pre>
+      <h3>ALTER TABLE</h3>
+      <pre><code class="language-sql">-- Ajouter une colonne
+ALTER TABLE products ADD COLUMN description TEXT;
+
+-- Modifier un type
+ALTER TABLE products ALTER COLUMN name TYPE TEXT;
+
+-- Ajouter une contrainte
+ALTER TABLE products ADD CONSTRAINT chk_stock CHECK (stock >= 0);
+
+-- Supprimer une colonne
+ALTER TABLE products DROP COLUMN description;
+
+-- Renommer
+ALTER TABLE products RENAME TO items;</code></pre>
+      <h3>Schémas</h3>
+      <pre><code class="language-sql">CREATE SCHEMA app;
+CREATE TABLE app.users (id SERIAL PRIMARY KEY, email TEXT);
+SET search_path TO app, public;</code></pre>
+    </section>
+
+    <section id="dml" class="reveal">
+      <h2>4. DML — Manipulation des données</h2>
+      <pre><code class="language-sql">-- INSERT
+INSERT INTO products (name, price, stock, category_id)
+VALUES ('Laptop', 999.99, 10, 1),
+       ('Mouse',   19.99, 50, 2);
+
+-- INSERT ... RETURNING
+INSERT INTO users (email) VALUES ('alice@example.com')
+RETURNING id, created_at;
+
+-- SELECT avec filtres
+SELECT p.name, p.price, c.name AS category
+FROM products p
+JOIN categories c ON p.category_id = c.id
+WHERE p.price BETWEEN 10 AND 1000
+ORDER BY p.price DESC
+LIMIT 10 OFFSET 0;
+
+-- UPDATE
+UPDATE products SET price = price * 1.1 WHERE category_id = 1;
+
+-- DELETE
+DELETE FROM products WHERE stock = 0 RETURNING name;
+
+-- UPSERT (INSERT ... ON CONFLICT)
+INSERT INTO products (name, price)
+VALUES ('Laptop', 1099.99)
+ON CONFLICT (name) DO UPDATE SET price = EXCLUDED.price;
+
+-- TRUNCATE (plus rapide que DELETE)
+TRUNCATE TABLE products RESTART IDENTITY;</code></pre>
+    </section>
+
+    <section id="jointures" class="reveal">
+      <h2>5. Jointures</h2>
+      <pre><code class="language-sql">-- INNER JOIN
+SELECT o.id, u.email, p.name, oi.quantity
+FROM orders o
+INNER JOIN users u     ON o.user_id = u.id
+INNER JOIN order_items oi ON oi.order_id = o.id
+INNER JOIN products p  ON oi.product_id = p.id;
+
+-- LEFT JOIN (tous les utilisateurs, même sans commandes)
+SELECT u.email, COUNT(o.id) AS nb_orders
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id
+GROUP BY u.id, u.email
+ORDER BY nb_orders DESC;
+
+-- Self-join (hiérarchie)
+SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.id;
+
+-- CROSS JOIN (produit cartésien)
+SELECT a.color, b.size FROM colors a CROSS JOIN sizes b;</code></pre>
+    </section>
+
+    <section id="contraintes" class="reveal">
+      <h2>6. Contraintes d'intégrité</h2>
+      <table>
+        <thead><tr><th>Contrainte</th><th>Description</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td>PRIMARY KEY</td><td>Identifiant unique non nul</td><td><code>id SERIAL PRIMARY KEY</code></td></tr>
+          <tr><td>UNIQUE</td><td>Valeur unique par colonne/tuple</td><td><code>UNIQUE(email)</code></td></tr>
+          <tr><td>NOT NULL</td><td>Valeur obligatoire</td><td><code>name TEXT NOT NULL</code></td></tr>
+          <tr><td>CHECK</td><td>Expression booléenne</td><td><code>CHECK(price > 0)</code></td></tr>
+          <tr><td>FOREIGN KEY</td><td>Référence vers une autre table</td><td><code>REFERENCES users(id)</code></td></tr>
+          <tr><td>DEFAULT</td><td>Valeur par défaut</td><td><code>DEFAULT NOW()</code></td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-sql">-- Contrainte composite unique
+ALTER TABLE order_items
+  ADD CONSTRAINT uq_order_product UNIQUE (order_id, product_id);
+
+-- FK avec comportement ON DELETE
+ALTER TABLE orders
+  ADD CONSTRAINT fk_user FOREIGN KEY (user_id)
+  REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE;</code></pre>
+    </section>
+
+    <section id="index" class="reveal">
+      <h2>7. Index</h2>
+      <p>Les index accélèrent les lectures au prix d'un coût en écriture et en espace.</p>
+      <pre><code class="language-sql">-- Index B-Tree (défaut, opérateurs =, <, >, BETWEEN, LIKE 'abc%')
+CREATE INDEX idx_products_category ON products(category_id);
+CREATE INDEX idx_users_email ON users(email);
+
+-- Index partiel (sous-ensemble de lignes)
+CREATE INDEX idx_active_users ON users(email) WHERE active = true;
+
+-- Index composé
+CREATE INDEX idx_orders_user_date ON orders(user_id, created_at DESC);
+
+-- Index unique
+CREATE UNIQUE INDEX uq_users_email ON users(lower(email));
+
+-- Supprimer un index
+DROP INDEX idx_products_category;
+
+-- Vérifier l'utilisation
+SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read
+FROM pg_stat_user_indexes
+ORDER BY idx_scan DESC;</code></pre>
+    </section>
+
+    <section id="pratique" class="reveal">
+      <h2>8. Mise en pratique</h2>
+      <div class="info-box">
+        <strong>Exercice rapide</strong> : Créer un schéma e-commerce minimal avec les tables <code>users</code>, <code>categories</code>, <code>products</code>, <code>orders</code>, <code>order_items</code> et 3 requêtes d'analyse.
+      </div>
+      <pre><code class="language-sql">-- Top 5 produits les plus vendus
+SELECT p.name, SUM(oi.quantity) AS total_sold
+FROM order_items oi
+JOIN products p ON oi.product_id = p.id
+GROUP BY p.id, p.name
+ORDER BY total_sold DESC
+LIMIT 5;
+
+-- Chiffre d'affaires par mois
+SELECT DATE_TRUNC('month', o.created_at) AS mois,
+       SUM(oi.quantity * oi.unit_price) AS ca
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.id
+WHERE o.status = 'completed'
+GROUP BY mois
+ORDER BY mois;</code></pre>
+
+      <div class="nav-footer">
+        <a href="../../index.html" class="btn-nav-page">← Accueil formation</a>
+        <a href="../../quiz/quiz.html?module=BD01" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD01</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD01 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

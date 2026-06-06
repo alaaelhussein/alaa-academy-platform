@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T05 — Advanced Types Playground</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --orange: #fb923c; --purple: #c084fc; --red: #f87171;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav a {
+      color: var(--ts-lite); text-decoration: none; font-size: 0.85rem;
+      padding: 5px 12px; border-radius: 6px; background: rgba(49,120,198,0.12);
+      border: 1px solid rgba(49,120,198,0.25); transition: all 0.2s;
+    }
+    nav a:hover { background: rgba(49,120,198,0.25); }
+    nav .sep { color: var(--text2); font-size: 0.8rem; }
+    nav .title { margin-left: auto; font-weight: 700; color: var(--ts-lite); font-size: 0.9rem; }
+
+    /* LAYOUT */
+    .page-header {
+      text-align: center; padding: 40px 24px 20px;
+    }
+    .page-header h1 { font-size: 1.9rem; margin: 0 0 8px; color: var(--text); }
+    .page-header h1 span { color: var(--ts-lite); }
+    .page-header p { color: var(--text2); margin: 0; font-size: 0.95rem; }
+
+    .badge {
+      display: inline-block; background: rgba(49,120,198,0.15); border: 1px solid rgba(49,120,198,0.4);
+      color: var(--ts-lite); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em;
+      padding: 3px 10px; border-radius: 20px; text-transform: uppercase;
+    }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 0 24px 60px; display: flex; flex-direction: column; gap: 32px; }
+
+    /* GLASS CARD */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header .num {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--ts); color: #fff; font-weight: 700; font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .card-header h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .card-header p { margin: 2px 0 0; font-size: 0.8rem; color: var(--text2); }
+    .card-body { padding: 20px; }
+
+    /* CODE BLOCKS */
+    .code-block {
+      background: #0a0e18; border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px;
+      font-family: 'Consolas', 'Courier New', monospace; font-size: 0.82rem;
+      line-height: 1.6; overflow-x: auto; white-space: pre;
+    }
+    .code-block .k { color: #c792ea; } /* keyword */
+    .code-block .t { color: var(--ts-lite); } /* type */
+    .code-block .s { color: var(--green); } /* string */
+    .code-block .c { color: var(--text2); font-style: italic; } /* comment */
+    .code-block .op { color: #89ddff; } /* operator */
+    .code-block .n { color: var(--text); } /* normal */
+    .code-block .num { color: var(--orange); } /* number */
+
+    /* CONTROLS */
+    label { font-size: 0.85rem; color: var(--text2); display: block; margin-bottom: 5px; }
+    select, input[type="text"], textarea {
+      background: var(--bg3); border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); border-radius: 7px; padding: 8px 12px;
+      font-size: 0.85rem; font-family: inherit; width: 100%;
+      transition: border-color 0.2s; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--ts); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--ts); color: #fff; border: none; border-radius: 7px;
+      padding: 8px 18px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:hover { background: #4a90d9; }
+    .btn:active { transform: scale(0.97); }
+    .btn.ghost {
+      background: transparent; border: 1px solid var(--ts);
+      color: var(--ts-lite);
+    }
+    .btn.ghost:hover { background: rgba(49,120,198,0.15); }
+
+    /* MAPPED TYPES */
+    .mapped-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .mapped-grid { grid-template-columns: 1fr; } }
+    .mapped-label {
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text2); margin-bottom: 8px;
+    }
+    .arrow-center {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: var(--ts); padding: 8px;
+    }
+    .mapped-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip {
+      padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg3);
+      cursor: pointer; transition: all 0.2s; color: var(--text2);
+    }
+    .chip.active { background: var(--ts); border-color: var(--ts); color: #fff; }
+    .chip:hover:not(.active) { border-color: var(--ts); color: var(--ts-lite); }
+
+    /* CONDITIONAL TYPES */
+    .cond-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 16px; }
+    @media (max-width: 640px) { .cond-grid { grid-template-columns: 1fr; } }
+    .result-box {
+      background: var(--bg3); border: 2px solid var(--border);
+      border-radius: 10px; padding: 20px; text-align: center;
+      transition: border-color 0.3s;
+    }
+    .result-box.true { border-color: var(--green); }
+    .result-box.false { border-color: var(--red); }
+    .result-box .res-label { font-size: 0.75rem; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .result-box .res-val { font-size: 1.4rem; font-weight: 800; font-family: monospace; }
+    .result-box.true .res-val { color: var(--green); }
+    .result-box.false .res-val { color: var(--red); }
+    .formula-display {
+      background: #0a0e18; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; font-family: monospace; font-size: 0.9rem;
+      margin-bottom: 16px; text-align: center;
+    }
+
+    /* TYPE GUARDS */
+    .guard-item {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .guard-item:last-child { margin-bottom: 0; }
+    .guard-top { display: flex; align-items: flex-start; gap: 12px; }
+    .guard-badge {
+      flex-shrink: 0; padding: 3px 10px; border-radius: 4px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .gb-typeof { background: rgba(192,132,252,0.2); color: var(--purple); border: 1px solid rgba(192,132,252,0.35); }
+    .gb-instanceof { background: rgba(96,165,250,0.2); color: var(--ts-lite); border: 1px solid rgba(96,165,250,0.35); }
+    .gb-is { background: rgba(74,222,128,0.2); color: var(--green); border: 1px solid rgba(74,222,128,0.35); }
+    .guard-code { flex: 1; }
+    .narrowing-display {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 640px) { .narrowing-display { grid-template-columns: 1fr; } }
+    .narrow-box {
+      background: #0a0e18; border-radius: 7px; padding: 10px 14px;
+      font-family: monospace; font-size: 0.8rem;
+    }
+    .narrow-box .nb-label { color: var(--text2); font-size: 0.7rem; text-transform: uppercase; margin-bottom: 4px; }
+    .narrow-after { border: 1px solid var(--green); }
+    .narrow-before { border: 1px solid var(--border); }
+    .narrow-arrow { color: var(--ts); font-size: 1.2rem; text-align: center; }
+
+    /* TEMPLATE LITERALS */
+    .tl-input-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .tl-input-row .field { flex: 1; }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tag {
+      padding: 4px 12px; border-radius: 20px;
+      background: rgba(49,120,198,0.12); border: 1px solid rgba(49,120,198,0.3);
+      color: var(--ts-lite); font-size: 0.8rem; font-family: monospace;
+    }
+    .tl-preview {
+      background: #0a0e18; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; font-family: monospace; font-size: 0.85rem; line-height: 1.8;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .anim { animation: fadeIn 0.25s ease; }
+
+    /* TOOLTIP */
+    .info-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(49,120,198,0.1); border: 1px solid rgba(49,120,198,0.25);
+      border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; color: var(--text2);
+      margin-top: 10px;
+    }
+    .info-pill .icon { color: var(--ts-lite); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../cours.html">← Cours T05</a>
+  <span class="sep">/</span>
+  <a href="../exercices.html">Exercices →</a>
+  <span class="title">T05 · Advanced Types Playground</span>
+</nav>
+
+<div class="page-header">
+  <div class="badge">Module T05</div>
+  <h1>Advanced Types <span>Playground</span></h1>
+  <p>Explorez les types avancés TypeScript de façon interactive</p>
+</div>
+
+<main>
+
+  <!-- SECTION 1: MAPPED TYPES -->
+  <div class="card">
+    <div class="card-header">
+      <div class="num">1</div>
+      <div>
+        <h2>Mapped Types Visualizer</h2>
+        <p>Visualisez la transformation <code>[K in keyof T]</code> en temps réel</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="mapped-controls">
+        <button class="chip active" data-map="partial" onclick="selectMap('partial',this)">Partial&lt;T&gt;</button>
+        <button class="chip" data-map="readonly" onclick="selectMap('readonly',this)">Readonly&lt;T&gt;</button>
+        <button class="chip" data-map="record" onclick="selectMap('record',this)">Record&lt;K,V&gt;</button>
+        <button class="chip" data-map="required" onclick="selectMap('required',this)">Required&lt;T&gt;</button>
+        <button class="chip" data-map="pick" onclick="selectMap('pick',this)">Pick&lt;T,K&gt;</button>
+      </div>
+
+      <div class="mapped-grid">
+        <div>
+          <div class="mapped-label">Type d'entrée</div>
+          <div class="code-block" id="map-input"></div>
+        </div>
+        <div class="arrow-center">→</div>
+        <div>
+          <div class="mapped-label">Type de sortie (résultat)</div>
+          <div class="code-block" id="map-output"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="mapped-label">Définition interne du mapped type</div>
+        <div class="code-block" id="map-definition"></div>
+      </div>
+
+      <div class="info-pill" id="map-info">
+        <span class="icon">ℹ</span>
+        <span id="map-info-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: CONDITIONAL TYPES -->
+  <div class="card">
+    <div class="card-header">
+      <div class="num">2</div>
+      <div>
+        <h2>Conditional Types Tester</h2>
+        <p>Évaluez <code>T extends U ? TrueType : FalseType</code> avec différents types</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+        <div>
+          <label>Type T (à tester)</label>
+          <select id="cond-t" onchange="evalConditional()">
+            <option value="string">string</option>
+            <option value="number">number</option>
+            <option value="boolean">boolean</option>
+            <option value="null">null</option>
+            <option value="undefined">undefined</option>
+            <option value="string[]">string[]</option>
+            <option value="object">object</option>
+            <option value="never">never</option>
+          </select>
+        </div>
+        <div>
+          <label>Extends (contrainte U)</label>
+          <select id="cond-u" onchange="evalConditional()">
+            <option value="string">string</option>
+            <option value="number">number</option>
+            <option value="boolean">boolean</option>
+            <option value="object">object</option>
+            <option value="any[]">any[]</option>
+            <option value="null">null</option>
+            <option value="undefined">undefined</option>
+            <option value="null|undefined">null | undefined</option>
+          </select>
+        </div>
+        <div>
+          <label>Scénario</label>
+          <select id="cond-scenario" onchange="evalConditional()">
+            <option value="simple">'oui' : 'non'</option>
+            <option value="nonNull">NonNullable</option>
+            <option value="isArray">IsArray</option>
+            <option value="extract">Extract</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="formula-display" id="cond-formula"></div>
+
+      <div class="cond-grid">
+        <div class="result-box" id="cond-true-box">
+          <div class="res-label">Si T extends U → branche TRUE</div>
+          <div class="res-val" id="cond-true-val"></div>
+        </div>
+        <div class="arrow-center" id="cond-arrow">?</div>
+        <div class="result-box" id="cond-result-box">
+          <div class="res-label">Résultat évalué</div>
+          <div class="res-val" id="cond-result"></div>
+        </div>
+      </div>
+
+      <div class="info-pill" style="margin-top: 14px;">
+        <span class="icon">ℹ</span>
+        <span id="cond-explain"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: TYPE GUARDS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="num">3</div>
+      <div>
+        <h2>Type Guards Demo</h2>
+        <p>Voyez comment TypeScript rétrécit les types avec différentes gardes</p>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- typeof guard -->
+      <div class="guard-item">
+        <div class="guard-top">
+          <span class="guard-badge gb-typeof">typeof</span>
+          <div class="guard-code">
+            <div class="code-block"><span class="k">function</span> <span class="n">process</span>(<span class="n">val</span>: <span class="t">string</span> <span class="op">|</span> <span class="t">number</span>) {
+  <span class="k">if</span> (<span class="k">typeof</span> <span class="n">val</span> <span class="op">===</span> <span class="s">'string'</span>) {
+    <span class="c">// val est string ici</span>
+    <span class="k">return</span> <span class="n">val</span>.<span class="n">toUpperCase</span>();
+  }
+  <span class="c">// val est number ici</span>
+  <span class="k">return</span> <span class="n">val</span>.<span class="n">toFixed</span>(<span class="num">2</span>);
+}</span></div>
+          </div>
+        </div>
+        <div class="narrowing-display" id="tg-typeof-display" style="display:none;">
+          <div class="narrow-box narrow-before">
+            <div class="nb-label">Avant la garde</div>
+            <div id="tg-typeof-before"></div>
+          </div>
+          <div class="narrow-arrow">⟶</div>
+          <div class="narrow-box narrow-after">
+            <div class="nb-label">Après typeof === 'string'</div>
+            <div id="tg-typeof-after"></div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <select id="tg-typeof-val" style="width: auto; display: inline-block; margin-right: 8px;">
+            <option value="string">"hello" (string)</option>
+            <option value="number">42 (number)</option>
+          </select>
+          <button class="btn ghost" onclick="testTypeofGuard()">Tester</button>
+        </div>
+      </div>
+
+      <!-- instanceof guard -->
+      <div class="guard-item">
+        <div class="guard-top">
+          <span class="guard-badge gb-instanceof">instanceof</span>
+          <div class="guard-code">
+            <div class="code-block"><span class="k">class</span> <span class="t">Dog</span> { <span class="n">bark</span>() { <span class="k">return</span> <span class="s">"Woof!"</span>; } }
+<span class="k">class</span> <span class="t">Cat</span> { <span class="n">meow</span>() { <span class="k">return</span> <span class="s">"Meow!"</span>; } }
+
+<span class="k">function</span> <span class="n">speak</span>(<span class="n">animal</span>: <span class="t">Dog</span> <span class="op">|</span> <span class="t">Cat</span>) {
+  <span class="k">if</span> (<span class="n">animal</span> <span class="k">instanceof</span> <span class="t">Dog</span>) {
+    <span class="k">return</span> <span class="n">animal</span>.<span class="n">bark</span>(); <span class="c">// Dog</span>
+  }
+  <span class="k">return</span> <span class="n">animal</span>.<span class="n">meow</span>(); <span class="c">// Cat</span>
+}</span></div>
+          </div>
+        </div>
+        <div class="narrowing-display" id="tg-instanceof-display" style="display:none;">
+          <div class="narrow-box narrow-before">
+            <div class="nb-label">Avant la garde</div>
+            <div id="tg-instanceof-before"></div>
+          </div>
+          <div class="narrow-arrow">⟶</div>
+          <div class="narrow-box narrow-after">
+            <div class="nb-label">Après instanceof Dog</div>
+            <div id="tg-instanceof-after"></div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <select id="tg-instanceof-val" style="width: auto; display: inline-block; margin-right: 8px;">
+            <option value="Dog">new Dog()</option>
+            <option value="Cat">new Cat()</option>
+          </select>
+          <button class="btn ghost" onclick="testInstanceofGuard()">Tester</button>
+        </div>
+      </div>
+
+      <!-- custom is guard -->
+      <div class="guard-item">
+        <div class="guard-top">
+          <span class="guard-badge gb-is">custom is</span>
+          <div class="guard-code">
+            <div class="code-block"><span class="k">interface</span> <span class="t">Fish</span> { <span class="n">swim</span>: () <span class="op">=></span> <span class="k">void</span> }
+<span class="k">interface</span> <span class="t">Bird</span> { <span class="n">fly</span>: () <span class="op">=></span> <span class="k">void</span> }
+
+<span class="k">function</span> <span class="n">isFish</span>(<span class="n">animal</span>: <span class="t">Fish</span> <span class="op">|</span> <span class="t">Bird</span>): <span class="n">animal</span> <span class="k">is</span> <span class="t">Fish</span> {
+  <span class="k">return</span> (<span class="n">animal</span> <span class="k">as</span> <span class="t">Fish</span>).<span class="n">swim</span> <span class="op">!==</span> <span class="k">undefined</span>;
+}
+
+<span class="k">function</span> <span class="n">move</span>(<span class="n">animal</span>: <span class="t">Fish</span> <span class="op">|</span> <span class="t">Bird</span>) {
+  <span class="k">if</span> (<span class="n">isFish</span>(<span class="n">animal</span>)) {
+    <span class="n">animal</span>.<span class="n">swim</span>(); <span class="c">// Fish</span>
+  } <span class="k">else</span> {
+    <span class="n">animal</span>.<span class="n">fly</span>(); <span class="c">// Bird</span>
+  }
+}</span></div>
+          </div>
+        </div>
+        <div class="narrowing-display" id="tg-is-display" style="display:none;">
+          <div class="narrow-box narrow-before">
+            <div class="nb-label">Avant la garde</div>
+            <div id="tg-is-before"></div>
+          </div>
+          <div class="narrow-arrow">⟶</div>
+          <div class="narrow-box narrow-after">
+            <div class="nb-label">Après isFish(animal)</div>
+            <div id="tg-is-after"></div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <select id="tg-is-val" style="width: auto; display: inline-block; margin-right: 8px;">
+            <option value="Fish">{ swim: () => {} } (Fish)</option>
+            <option value="Bird">{ fly: () => {} } (Bird)</option>
+          </select>
+          <button class="btn ghost" onclick="testIsGuard()">Tester</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: TEMPLATE LITERAL TYPES -->
+  <div class="card">
+    <div class="card-header">
+      <div class="num">4</div>
+      <div>
+        <h2>Template Literal Types</h2>
+        <p>Générez des types union à partir de littéraux de chaîne</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tl-input-row">
+        <div class="field">
+          <label>Valeurs du type Action (séparées par |)</label>
+          <input type="text" id="tl-actions" value="get | set | delete" oninput="updateTemplateLiteral()" placeholder="get | set | delete" />
+        </div>
+        <div class="field">
+          <label>Suffixe (nom de ressource)</label>
+          <input type="text" id="tl-suffix" value="User" oninput="updateTemplateLiteral()" placeholder="User" />
+        </div>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <div class="mapped-label">Suggestions rapides</div>
+        <div class="mapped-controls">
+          <button class="chip" onclick="setTlPreset('get | set | delete', 'User')">CRUD User</button>
+          <button class="chip" onclick="setTlPreset('on | off', 'Feature')">Feature Flags</button>
+          <button class="chip" onclick="setTlPreset('is | has | can', 'Admin')">Prédicats</button>
+          <button class="chip" onclick="setTlPreset('fetch | create | update | remove', 'Product')">API Product</button>
+        </div>
+      </div>
+
+      <div class="code-block tl-preview" id="tl-output"></div>
+
+      <div class="info-pill" style="margin-top: 12px;">
+        <span class="icon">ℹ</span>
+        Les Template Literal Types combinent les types union automatiquement — chaque valeur gauche × chaque valeur droite.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ============================================================
+// SECTION 1 — MAPPED TYPES
+// ============================================================
+const mapData = {
+  partial: {
+    input: `interface User {
+  id: number;
+  name: string;
+  email: string;
+  active: boolean;
+}`,
+    output: `// Partial<User>
+interface User_Partial {
+  id?: number;
+  name?: string;
+  email?: string;
+  active?: boolean;
+}`,
+    definition: `// Définition interne de Partial<T>
+type Partial<T> = {
+  [K in keyof T]?: T[K];
+};`,
+    info: 'Partial<T> rend toutes les propriétés optionnelles en ajoutant ? à chaque clé via [K in keyof T]?'
+  },
+  readonly: {
+    input: `interface Config {
+  host: string;
+  port: number;
+  debug: boolean;
+}`,
+    output: `// Readonly<Config>
+interface Config_Readonly {
+  readonly host: string;
+  readonly port: number;
+  readonly debug: boolean;
+}`,
+    definition: `// Définition interne de Readonly<T>
+type Readonly<T> = {
+  readonly [K in keyof T]: T[K];
+};`,
+    info: 'Readonly<T> ajoute le modificateur readonly devant chaque propriété — impossible de réassigner après création.'
+  },
+  record: {
+    input: `// Clés : "admin" | "user" | "guest"
+// Valeurs : Permissions
+interface Permissions {
+  read: boolean;
+  write: boolean;
+}`,
+    output: `// Record<"admin"|"user"|"guest", Permissions>
+interface RolePermissions {
+  admin: Permissions;
+  user: Permissions;
+  guest: Permissions;
+}`,
+    definition: `// Définition interne de Record<K, V>
+type Record<K extends string, V> = {
+  [P in K]: V;
+};`,
+    info: 'Record<K,V> crée un objet dont toutes les clés K sont mappées vers le type de valeur V.'
+  },
+  required: {
+    input: `interface PartialUser {
+  id?: number;
+  name?: string;
+  email?: string;
+}`,
+    output: `// Required<PartialUser>
+interface User_Required {
+  id: number;
+  name: string;
+  email: string;
+}`,
+    definition: `// Définition interne de Required<T>
+type Required<T> = {
+  [K in keyof T]-?: T[K];
+};`,
+    info: 'Required<T> supprime le ? de chaque propriété avec -? — inverse de Partial<T>.'
+  },
+  pick: {
+    input: `interface User {
+  id: number;
+  name: string;
+  email: string;
+  password: string;
+  createdAt: Date;
+}`,
+    output: `// Pick<User, "id" | "name" | "email">
+interface UserPublic {
+  id: number;
+  name: string;
+  email: string;
+}`,
+    definition: `// Définition interne de Pick<T, K>
+type Pick<T, K extends keyof T> = {
+  [P in K]: T[P];
+};`,
+    info: 'Pick<T,K> crée un nouveau type en ne gardant que les propriétés K de T — utile pour les DTOs publics.'
+  }
+};
+
+let currentMap = 'partial';
+
+function selectMap(key, btn) {
+  currentMap = key;
+  document.querySelectorAll('.chip[data-map]').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderMap();
+}
+
+function renderMap() {
+  const d = mapData[currentMap];
+  document.getElementById('map-input').textContent = d.input;
+  document.getElementById('map-output').textContent = d.output;
+  document.getElementById('map-definition').textContent = d.definition;
+  document.getElementById('map-info-text').textContent = d.info;
+}
+
+// ============================================================
+// SECTION 2 — CONDITIONAL TYPES
+// ============================================================
+const extendsMap = {
+  'string': ['string'],
+  'number': ['number'],
+  'boolean': ['boolean', 'string'],
+  'null': ['null', 'null|undefined'],
+  'undefined': ['undefined', 'null|undefined'],
+  'string[]': ['any[]'],
+  'object': ['object'],
+  'never': []
+};
+
+function typeExtends(T, U) {
+  if (U === 'null|undefined') return T === 'null' || T === 'undefined';
+  if (T === 'never') return false;
+  if (T === U) return true;
+  if (U === 'any[]' && T.endsWith('[]')) return true;
+  if (U === 'object' && ['object', 'string[]'].includes(T)) return true;
+  return false;
+}
+
+function evalConditional() {
+  const T = document.getElementById('cond-t').value;
+  const U = document.getElementById('cond-u').value;
+  const scenario = document.getElementById('cond-scenario').value;
+
+  let trueType, falseType, explain;
+  switch (scenario) {
+    case 'simple':
+      trueType = "'oui'"; falseType = "'non'";
+      explain = `Type conditionnel simple : si ${T} est assignable à ${U}, le résultat est le type 'oui', sinon 'non'.`;
+      break;
+    case 'nonNull':
+      trueType = 'never'; falseType = T;
+      explain = `NonNullable<T> : si T extends null|undefined, retourne never. Sinon retourne T tel quel.`;
+      document.getElementById('cond-u').value = 'null|undefined';
+      U === 'null|undefined' || (document.getElementById('cond-u').value = 'null|undefined');
+      break;
+    case 'isArray':
+      trueType = "'array'"; falseType = "'scalar'";
+      explain = `IsArray<T> : si T est un tableau (extends any[]), retourne 'array', sinon 'scalar'.`;
+      document.getElementById('cond-u').value = 'any[]';
+      break;
+    case 'extract':
+      trueType = T; falseType = 'never';
+      explain = `Extract<T,U> : si T extends U, retourne T. Sinon retourne never. Permet de filtrer les unions.`;
+      break;
+  }
+
+  const Uval = document.getElementById('cond-u').value;
+  const result = typeExtends(T, Uval);
+  const resultVal = result ? trueType : falseType;
+
+  document.getElementById('cond-formula').innerHTML =
+    `<span style="color:var(--ts-lite)">${T}</span> <span style="color:var(--text2)">extends</span> <span style="color:var(--purple)">${Uval}</span> <span style="color:var(--text2)">?</span> <span style="color:var(--green)">${trueType}</span> <span style="color:var(--text2)">:</span> <span style="color:var(--red)">${falseType}</span>`;
+
+  const trueBox = document.getElementById('cond-true-box');
+  const resultBox = document.getElementById('cond-result-box');
+  const trueValEl = document.getElementById('cond-true-val');
+  const resultEl = document.getElementById('cond-result');
+
+  trueValEl.textContent = trueType;
+  resultEl.textContent = resultVal;
+  trueBox.className = 'result-box';
+  resultBox.className = result ? 'result-box true' : 'result-box false';
+  document.getElementById('cond-arrow').textContent = result ? '✓ vrai →' : '✗ faux →';
+  document.getElementById('cond-arrow').style.color = result ? 'var(--green)' : 'var(--red)';
+  document.getElementById('cond-explain').textContent = explain;
+}
+
+// ============================================================
+// SECTION 3 — TYPE GUARDS
+// ============================================================
+function testTypeofGuard() {
+  const val = document.getElementById('tg-typeof-val').value;
+  const display = document.getElementById('tg-typeof-display');
+  document.getElementById('tg-typeof-before').innerHTML =
+    `<span style="color:var(--ts-lite)">string</span> <span style="color:var(--text2)">|</span> <span style="color:var(--orange)">number</span>`;
+  const after = val === 'string'
+    ? `<span style="color:var(--ts-lite)">string</span> <span style="color:var(--green)">✓ narrowed</span>`
+    : `<span style="color:var(--orange)">number</span> <span style="color:var(--green)">✓ narrowed</span>`;
+  document.getElementById('tg-typeof-after').innerHTML = after;
+  display.style.display = 'grid';
+  display.classList.add('anim');
+}
+
+function testInstanceofGuard() {
+  const val = document.getElementById('tg-instanceof-val').value;
+  const display = document.getElementById('tg-instanceof-display');
+  document.getElementById('tg-instanceof-before').innerHTML =
+    `<span style="color:var(--ts-lite)">Dog</span> <span style="color:var(--text2)">|</span> <span style="color:var(--purple)">Cat</span>`;
+  const after = val === 'Dog'
+    ? `<span style="color:var(--ts-lite)">Dog</span> <span style="color:var(--green)">✓ bark() disponible</span>`
+    : `<span style="color:var(--purple)">Cat</span> <span style="color:var(--green)">✓ meow() disponible</span>`;
+  document.getElementById('tg-instanceof-after').innerHTML = after;
+  display.style.display = 'grid';
+  display.classList.add('anim');
+}
+
+function testIsGuard() {
+  const val = document.getElementById('tg-is-val').value;
+  const display = document.getElementById('tg-is-display');
+  document.getElementById('tg-is-before').innerHTML =
+    `<span style="color:var(--ts-lite)">Fish</span> <span style="color:var(--text2)">|</span> <span style="color:var(--purple)">Bird</span>`;
+  const after = val === 'Fish'
+    ? `<span style="color:var(--ts-lite)">Fish</span> <span style="color:var(--green)">✓ swim() disponible</span>`
+    : `<span style="color:var(--purple)">Bird</span> <span style="color:var(--green)">✓ fly() disponible</span>`;
+  document.getElementById('tg-is-after').innerHTML = after;
+  display.style.display = 'grid';
+  display.classList.add('anim');
+}
+
+// ============================================================
+// SECTION 4 — TEMPLATE LITERAL TYPES
+// ============================================================
+function updateTemplateLiteral() {
+  const raw = document.getElementById('tl-actions').value;
+  const suffix = document.getElementById('tl-suffix').value.trim() || 'Resource';
+  const actions = raw.split('|').map(s => s.trim()).filter(Boolean);
+
+  const actionUnion = actions.map(a => `'${a}'`).join(' | ');
+  const combined = actions.map(a => `'${a}${suffix}'`);
+  const resultUnion = combined.join(' | ');
+
+  const out = `// Types de base
+type Action = ${actionUnion};
+type Resource = '${suffix}';
+
+// Template Literal Type
+type ActionResource = \`\${Action}\${Resource}\`;
+
+// Résultat développé :
+type ActionResource =
+  | ${combined.map(c => c).join('\n  | ')};
+
+// Exemple d'utilisation :
+function callAPI(endpoint: ActionResource): void {
+  console.log(\`Calling: \${endpoint}\`);
+}
+
+callAPI('${actions[0] || 'get'}${suffix}'); // OK
+// callAPI('invalid${suffix}'); // Erreur TS !`;
+
+  document.getElementById('tl-output').textContent = out;
+}
+
+function setTlPreset(actions, suffix) {
+  document.getElementById('tl-actions').value = actions;
+  document.getElementById('tl-suffix').value = suffix;
+  updateTemplateLiteral();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderMap();
+evalConditional();
+updateTemplateLiteral();
+</script>
+</body>
+</html>

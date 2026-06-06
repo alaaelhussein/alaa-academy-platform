@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B02 — Rate Limiting · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;} .cls{color:#ffa657;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-info{background:rgba(251,146,60,0.07);border:1px solid rgba(251,146,60,0.20);color:#fb923c;}
+    .strategy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.8rem;margin:0.8rem 0;}
+    .strategy-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;}
+    .strategy-card h4{font-size:0.82rem;font-weight:700;color:#fb923c;margin-bottom:0.4rem;}
+    .strategy-card p{font-size:0.76rem;margin:0;color:#8b949e;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B02 — Rate Limiting</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B02">📝 QCM B02</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B02</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">Rate Limiting <span style="color:#fb923c">&amp; DDoS</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">Protégez vos API contre le brute force, le scraping et les attaques volumétriques.</p>
+
+    <!-- Section 1 -->
+    <div class="section">
+      <h2><span class="num">01</span> Pourquoi rate limiter ?</h2>
+      <p>Une API sans rate limiting est exposée à plusieurs classes d'attaques :</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Attaque</th><th>Description</th><th>Impact</th></tr>
+          <tr><td><strong>Brute force</strong></td><td>Des milliers de tentatives de mot de passe sur <code>/login</code></td><td>Compromission de comptes</td></tr>
+          <tr><td><strong>Credential stuffing</strong></td><td>Rejouer des paires email/mdp issues de fuites</td><td>Account takeover massif</td></tr>
+          <tr><td><strong>Scraping</strong></td><td>Récupération automatique de tout le catalogue</td><td>Vol de données, coûts serveur</td></tr>
+          <tr><td><strong>DDoS applicatif</strong></td><td>Saturer les endpoints lourds (recherche, rapports)</td><td>Indisponibilité du service</td></tr>
+          <tr><td><strong>API abuse</strong></td><td>Dépasser les quotas d'usage prévu (coûts cloud)</td><td>Surcoûts imprévisibles</td></tr>
+        </table>
+      </div>
+      <div class="alert alert-info">💡 Le rate limiting n'empêche pas toutes ces attaques seul — il les rend économiquement non viables pour l'attaquant.</div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section">
+      <h2><span class="num">02</span> Stratégies de rate limiting</h2>
+      <div class="strategy-grid">
+        <div class="strategy-card">
+          <h4>🪟 Fixed Window</h4>
+          <p>Compte les requêtes sur une fenêtre fixe (ex: 100 req/minute). Simple mais vulnérable aux bursts en fin/début de fenêtre.</p>
+        </div>
+        <div class="strategy-card">
+          <h4>🌊 Sliding Window</h4>
+          <p>Fenêtre glissante — compte les N dernières secondes en temps réel. Lisse les pics, plus précis que Fixed.</p>
+        </div>
+        <div class="strategy-card">
+          <h4>🪣 Token Bucket</h4>
+          <p>Chaque client a un "seau" de tokens. Chaque requête consomme 1 token. Le seau se remplit progressivement. Autorise les bursts contrôlés.</p>
+        </div>
+        <div class="strategy-card">
+          <h4>💧 Leaky Bucket</h4>
+          <p>Les requêtes entrent dans une file FIFO à débit constant. Lisse parfaitement le trafic. Idéal pour les APIs à débit garanti.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Stratégie</th><th>Burst autorisé</th><th>Complexité</th><th>Usage typique</th></tr>
+          <tr><td>Fixed Window</td><td>Oui (en transition)</td><td>Simple</td><td>APIs simples, MVP</td></tr>
+          <tr><td>Sliding Window</td><td>Non</td><td>Modérée</td><td>Auth, APIs sensibles</td></tr>
+          <tr><td>Token Bucket</td><td>Oui (contrôlé)</td><td>Modérée</td><td>APIs publiques, SDK</td></tr>
+          <tr><td>Leaky Bucket</td><td>Non</td><td>Élevée</td><td>Intégrations, webhooks</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section">
+      <h2><span class="num">03</span> express-rate-limit — configuration</h2>
+      <div class="code-block"><pre><span class="kw">const</span> rateLimit = <span class="fn">require</span>(<span class="str">'express-rate-limit'</span>);
+
+<span class="cm">// Limiter global : 100 req / 15 min par IP</span>
+<span class="kw">const</span> globalLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">15</span> * <span class="num-c">60</span> * <span class="num-c">1000</span>, <span class="cm">// 15 minutes</span>
+  max: <span class="num-c">100</span>,
+  message: { error: <span class="str">'Trop de requêtes, réessayez dans 15 min.'</span> },
+  standardHeaders: <span class="kw">true</span>,  <span class="cm">// Renvoie RateLimit-* headers (RFC 6585)</span>
+  legacyHeaders: <span class="kw">false</span>,  <span class="cm">// Désactive X-RateLimit-* legacy</span>
+});
+
+<span class="cm">// Limiter auth : 5 req / 15 min par IP (brute force)</span>
+<span class="kw">const</span> authLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">15</span> * <span class="num-c">60</span> * <span class="num-c">1000</span>,
+  max: <span class="num-c">5</span>,
+  message: { error: <span class="str">'Trop de tentatives de connexion.'</span> },
+  skipSuccessfulRequests: <span class="kw">true</span>, <span class="cm">// Ne compte pas les connexions réussies</span>
+});
+
+app.<span class="fn">use</span>(globalLimiter);
+app.<span class="fn">use</span>(<span class="str">'/api/auth'</span>, authLimiter);</pre></div>
+      <h3>Options importantes</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Option</th><th>Type</th><th>Description</th></tr>
+          <tr><td><code>windowMs</code></td><td>number</td><td>Durée de la fenêtre en millisecondes</td></tr>
+          <tr><td><code>max</code></td><td>number | fn</td><td>Nombre max de requêtes par fenêtre</td></tr>
+          <tr><td><code>keyGenerator</code></td><td>function</td><td>Clé d'identification du client (défaut: IP)</td></tr>
+          <tr><td><code>skip</code></td><td>function</td><td>Retourner true pour ignorer cette requête</td></tr>
+          <tr><td><code>skipSuccessfulRequests</code></td><td>boolean</td><td>Ne compte pas les réponses 2xx</td></tr>
+          <tr><td><code>handler</code></td><td>function</td><td>Handler personnalisé quand la limite est atteinte</td></tr>
+          <tr><td><code>store</code></td><td>Store</td><td>Backend de stockage (mémoire, Redis…)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section">
+      <h2><span class="num">04</span> Rate limiting différencié par route</h2>
+      <p>Toutes les routes n'ont pas le même profil de risque. Une bonne stratégie différencie :</p>
+      <div class="code-block"><pre><span class="cm">// Routes d'authentification — très restrictif (brute force)</span>
+<span class="kw">const</span> authLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">15</span> * <span class="num-c">60</span> * <span class="num-c">1000</span>, <span class="cm">// 15 min</span>
+  max: <span class="num-c">5</span>,
+  keyGenerator: (<span class="cls">req</span>) => <span class="cls">req</span>.body?.email || <span class="cls">req</span>.ip, <span class="cm">// Par email + IP</span>
+});
+
+<span class="cm">// API données — modéré</span>
+<span class="kw">const</span> dataLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">60</span> * <span class="num-c">1000</span>, <span class="cm">// 1 min</span>
+  max: <span class="num-c">100</span>,
+});
+
+<span class="cm">// Endpoints publics (documentation, statut)</span>
+<span class="kw">const</span> publicLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">60</span> * <span class="num-c">1000</span>,
+  max: <span class="num-c">500</span>,
+});
+
+app.<span class="fn">use</span>(<span class="str">'/auth/login'</span>, authLimiter);
+app.<span class="fn">use</span>(<span class="str">'/auth/register'</span>, authLimiter);
+app.<span class="fn">use</span>(<span class="str">'/api/data'</span>, dataLimiter);
+app.<span class="fn">use</span>(<span class="str">'/docs'</span>, publicLimiter);
+
+<span class="cm">// keyGenerator par utilisateur authentifié</span>
+<span class="kw">const</span> perUserLimiter = <span class="fn">rateLimit</span>({
+  keyGenerator: (<span class="cls">req</span>) => <span class="cls">req</span>.user?.id || <span class="cls">req</span>.ip,
+  max: <span class="num-c">1000</span>,
+  windowMs: <span class="num-c">60</span> * <span class="num-c">60</span> * <span class="num-c">1000</span>, <span class="cm">// 1h</span>
+});</pre></div>
+      <div class="alert alert-warn">⚠️ Le rate limiting par IP seul est insuffisant si l'attaquant utilise un botnet ou des proxies rotatifs. Combinez IP + user ID + fingerprint.</div>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section">
+      <h2><span class="num">05</span> Redis pour le rate limiting distribué</h2>
+      <p>Par défaut, <code>express-rate-limit</code> stocke les compteurs en mémoire — chaque instance de votre serveur a son propre état. Avec 3 instances derrière un load balancer, un client peut envoyer 3× la limite autorisée.</p>
+      <div class="code-block"><pre><span class="kw">const</span> { RedisStore } = <span class="fn">require</span>(<span class="str">'rate-limit-redis'</span>);
+<span class="kw">const</span> { createClient } = <span class="fn">require</span>(<span class="str">'redis'</span>);
+
+<span class="kw">const</span> redisClient = <span class="fn">createClient</span>({ url: process.env.REDIS_URL });
+<span class="kw">await</span> redisClient.<span class="fn">connect</span>();
+
+<span class="kw">const</span> limiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num-c">15</span> * <span class="num-c">60</span> * <span class="num-c">1000</span>,
+  max: <span class="num-c">100</span>,
+  store: <span class="kw">new</span> <span class="fn">RedisStore</span>({
+    sendCommand: (...args) => redisClient.<span class="fn">sendCommand</span>(args),
+  }),
+});</pre></div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Stockage</th><th>Multi-instance</th><th>Performance</th><th>Usage</th></tr>
+          <tr><td>Mémoire (défaut)</td><td>Non</td><td>Très rapide</td><td>Développement, instance unique</td></tr>
+          <tr><td>Redis</td><td>Oui</td><td>Rapide (sub-ms)</td><td>Production, clusters</td></tr>
+          <tr><td>MongoDB/SQL</td><td>Oui</td><td>Modérée</td><td>Si Redis non disponible</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B02 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">🚦 Rate Simulator</a>
+      <a href="../quiz/quiz.html?module=B02" class="btn btn-sec">📝 QCM B02</a>
+      <a href="../03-validation/cours.html" class="btn btn-sec">B03 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B02 — Rate Limiting & DDoS</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N02 — Mini-projet | Formation Node.js</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N02 — Mini-projet : CLI Utilitaire Système</span>
+  <a class="back-link" href="../cours.html">← N02 Cours</a>
+</header>
+
+<div style="max-width:860px;margin:2rem auto;padding:0 1.2rem">
+
+  <!-- En-tête projet -->
+  <div style="margin-bottom:2rem">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem">
+      <span class="module-num">N02</span>
+      <h1 style="font-size:1.5rem;color:var(--node)">CLI Utilitaire Système</h1>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;line-height:1.7">
+      Un outil en ligne de commande qui exploite les modules natifs <code>os</code>, <code>crypto</code> et <code>path</code>
+      de Node.js. Aucune dépendance npm — tout est inclus dans Node.js par défaut.
+    </p>
+  </div>
+
+  <!-- Boutons téléchargement -->
+  <div style="display:flex;gap:0.8rem;margin-bottom:2rem;flex-wrap:wrap">
+    <button class="btn btn-node" onclick="telechargerApp()">⬇ Télécharger app.js</button>
+    <button class="btn btn-ghost" onclick="telechargerPackage()">⬇ package.json</button>
+  </div>
+
+  <!-- Prérequis -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:1.5rem">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.8rem;color:var(--text)">Prérequis</h2>
+    <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:0.4rem">
+      <li style="font-size:0.88rem;color:var(--muted);display:flex;align-items:center;gap:0.5rem">
+        <span style="color:var(--green)">✓</span> Node.js version 14.17 ou supérieure (pour <code>crypto.randomUUID</code>)
+      </li>
+      <li style="font-size:0.88rem;color:var(--muted);display:flex;align-items:center;gap:0.5rem">
+        <span style="color:var(--green)">✓</span> Aucune installation npm requise — modules natifs uniquement
+      </li>
+    </ul>
+    <pre style="margin-top:0.8rem"><code class="language-bash">node --version   # Doit être >= 14.17.0</code></pre>
+  </div>
+
+  <!-- Commandes disponibles -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:1.5rem">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.8rem;color:var(--text)">Commandes disponibles</h2>
+    <pre><code class="language-bash"># Afficher l'aide
+node app.js help
+
+# Informations système complètes (os module)
+node app.js info
+
+# Hacher un texte en SHA-256 et MD5 (crypto module)
+node app.js hash "mon texte secret"
+node app.js hash monmotdepasse123
+
+# Générer un UUID aléatoire (crypto module)
+node app.js uuid
+
+# Joindre des segments de chemin (path module)
+node app.js path home user documents fichier.txt</code></pre>
+
+    <div style="overflow-x:auto;margin-top:1rem">
+      <table>
+        <thead>
+          <tr><th>Commande</th><th>Module utilisé</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>info</code></td><td><code>os</code></td><td>OS, CPU, RAM, hostname, Node.js version</td></tr>
+          <tr><td><code>hash &lt;texte&gt;</code></td><td><code>crypto</code></td><td>Hash SHA-256 et MD5 du texte</td></tr>
+          <tr><td><code>uuid</code></td><td><code>crypto</code></td><td>UUID v4 aléatoire</td></tr>
+          <tr><td><code>path &lt;seg...&gt;</code></td><td><code>path</code></td><td>Joindre et résoudre des chemins</td></tr>
+          <tr><td><code>help</code></td><td>—</td><td>Afficher l'aide</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Code source -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem">
+      <h2 style="font-size:1rem;font-weight:700;color:var(--text)">Code source — app.js</h2>
+      <span style="color:var(--muted);font-size:0.78rem">Chargé dynamiquement</span>
+    </div>
+    <pre style="margin:0"><code class="language-javascript" id="code-display">// Ouvrir avec Live Server pour charger le code automatiquement</code></pre>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;justify-content:space-between;padding-top:1.5rem;border-top:1px solid var(--border)">
+    <a href="../exercices.html" class="btn btn-ghost">← Exercices N02</a>
+    <a href="../../03-filesystem/cours.html" class="btn btn-node">N03 — Filesystem →</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>
+  fetch('app.js')
+    .then(r => r.text())
+    .then(code => {
+      const el = document.getElementById('code-display');
+      el.textContent = code;
+      hljs.highlightElement(el);
+    })
+    .catch(() => {
+      document.getElementById('code-display').textContent =
+        '// Ouvrir avec Live Server pour charger le code\n// Ou téléchargez app.js via le bouton ci-dessus';
+    });
+
+  function telechargerApp() {
+    fetch('app.js')
+      .then(r => r.text())
+      .then(code => {
+        const blob = new Blob([code], { type: 'text/javascript' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'app.js';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch(() => alert('Ouvrez cette page avec Live Server pour télécharger les fichiers.'));
+  }
+
+  function telechargerPackage() {
+    fetch('package.json')
+      .then(r => r.text())
+      .then(code => {
+        const blob = new Blob([code], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'package.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch(() => alert('Ouvrez cette page avec Live Server pour télécharger les fichiers.'));
+  }
+</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R01 — Introduction & JSX | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R01 — Introduction &amp; JSX</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R01 — Intro &amp; JSX</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que React ?</a>
+    <a href="#jsx" class="nav-link">2. JSX — Syntaxe</a>
+    <a href="#composant" class="nav-link">3. Premier composant</a>
+    <a href="#expressions" class="nav-link">4. Expressions &amp; props</a>
+    <a href="#rendu" class="nav-link">5. Montage dans le DOM</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R01" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="intro" class="section">
+      <h2>⚛️ Qu'est-ce que React ?</h2>
+      <p>React est une <strong>bibliothèque JavaScript</strong> développée par Facebook (Meta) pour construire des interfaces utilisateur. React ne gère que la vue — il est souvent combiné avec React Router (navigation) et des state managers (Redux, Zustand) pour former une application complète.</p>
+      <h3>Concepts fondamentaux</h3>
+      <ul>
+        <li><strong>Composants</strong> — l'UI est décomposée en blocs réutilisables, chacun responsable d'une partie de l'interface</li>
+        <li><strong>Virtual DOM</strong> — React maintient une représentation légère du DOM en mémoire. Après chaque mise à jour, il compare l'ancien et le nouveau Virtual DOM (diffing) et ne met à jour que ce qui a changé</li>
+        <li><strong>Flux unidirectionnel</strong> — les données descendent des parents vers les enfants via props ; les enfants remontent des événements via callbacks</li>
+        <li><strong>Déclaratif</strong> — on décrit <em>quoi</em> afficher (pas <em>comment</em> mettre à jour le DOM)</li>
+      </ul>
+      <div class="info">⚛️ React n'est pas un framework complet comme Angular — c'est une bibliothèque de vue. Sa légèreté et son écosystème en font le choix dominant pour les SPA modernes.</div>
+    </section>
+
+    <section id="jsx" class="section">
+      <h2>📝 JSX — La syntaxe React</h2>
+      <p>JSX (JavaScript XML) est une extension de syntaxe qui permet d'écrire du HTML-like directement dans JavaScript. Babel le compile en appels <code>React.createElement()</code>.</p>
+      <pre><code class="language-jsx">// JSX (ce qu'on écrit)
+const element = &lt;h1 className="titre"&gt;Bonjour React !&lt;/h1&gt;;
+
+// Ce que Babel compile
+const element = React.createElement('h1', { className: 'titre' }, 'Bonjour React !');
+</code></pre>
+      <h3>Règles JSX importantes</h3>
+      <ul>
+        <li>Attribut <code>class</code> → <code>className</code> (class est un mot réservé JS)</li>
+        <li>Attribut <code>for</code> → <code>htmlFor</code></li>
+        <li>Les balises vides doivent être auto-fermantes : <code>&lt;img /&gt;</code>, <code>&lt;br /&gt;</code></li>
+        <li>Un composant ne peut retourner qu'<strong>un seul élément racine</strong></li>
+        <li>Les commentaires dans JSX : <code>{/* mon commentaire */}</code></li>
+      </ul>
+      <pre><code class="language-jsx">// ❌ Plusieurs racines — ERREUR
+function Bad() {
+  return (
+    &lt;h1&gt;Titre&lt;/h1&gt;
+    &lt;p&gt;Paragraphe&lt;/p&gt;
+  );
+}
+
+// ✅ Fragment — pas de div inutile
+function Good() {
+  return (
+    &lt;&gt;
+      &lt;h1&gt;Titre&lt;/h1&gt;
+      &lt;p&gt;Paragraphe&lt;/p&gt;
+    &lt;/&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ <strong>Fragment</strong> <code>&lt;&gt;&lt;/&gt;</code> est l'abréviation de <code>&lt;React.Fragment&gt;&lt;/React.Fragment&gt;</code>. Il n'ajoute aucun nœud dans le DOM réel.</div>
+    </section>
+
+    <section id="composant" class="section">
+      <h2>🧩 Premier composant</h2>
+      <p>En React moderne, les composants sont des <strong>fonctions JavaScript</strong> qui retournent du JSX. La convention veut que leurs noms commencent par une <strong>majuscule</strong>.</p>
+      <pre><code class="language-jsx">// Déclaration d'un composant
+function Salutation() {
+  return (
+    &lt;div className="card"&gt;
+      &lt;h2&gt;Bienvenue !&lt;/h2&gt;
+      &lt;p&gt;Ceci est mon premier composant React.&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Avec arrow function
+const Salutation = () => (
+  &lt;div className="card"&gt;
+    &lt;h2&gt;Bienvenue !&lt;/h2&gt;
+  &lt;/div&gt;
+);
+
+// Utilisation (comme une balise HTML)
+function App() {
+  return &lt;Salutation /&gt;;
+}
+</code></pre>
+      <div class="warn">⚠️ Si le nom commence par une minuscule (<code>&lt;salutation /&gt;</code>), React l'interprète comme une balise HTML inconnue, pas comme un composant.</div>
+    </section>
+
+    <section id="expressions" class="section">
+      <h2>🔀 Expressions JavaScript dans JSX</h2>
+      <p>Les accolades <code>{}</code> permettent d'insérer n'importe quelle expression JavaScript valide dans le JSX.</p>
+      <pre><code class="language-jsx">function Profil() {
+  const nom = "Alice";
+  const age = 25;
+  const isAdmin = true;
+
+  return (
+    &lt;div&gt;
+      {/* Variables */}
+      &lt;h2&gt;{nom}&lt;/h2&gt;
+
+      {/* Expressions */}
+      &lt;p&gt;Âge : {age}&lt;/p&gt;
+      &lt;p&gt;Née en {new Date().getFullYear() - age}&lt;/p&gt;
+
+      {/* Conditionnel ternaire */}
+      &lt;span&gt;{isAdmin ? "👑 Admin" : "Utilisateur"}&lt;/span&gt;
+
+      {/* Conditionnel &&  */}
+      {isAdmin && &lt;button&gt;Gérer les utilisateurs&lt;/button&gt;}
+
+      {/* Style inline : double accolades */}
+      &lt;p style={{ color: 'cyan', fontSize: '1rem' }}&gt;
+        Stylisé inline
+      &lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ Les accolades acceptent des expressions (retournent une valeur) mais pas des instructions (<code>if</code>, <code>for</code>). Pour les conditions complexes, sortir la logique du JSX.</div>
+    </section>
+
+    <section id="rendu" class="section">
+      <h2>🚀 Monter l'application dans le DOM</h2>
+      <p>Pour attacher React à une page HTML existante, on utilise <code>ReactDOM.createRoot()</code> (React 18+).</p>
+      <pre><code class="language-html">&lt;!-- index.html --&gt;
+&lt;div id="root"&gt;&lt;/div&gt;
+&lt;script type="module" src="main.jsx"&gt;&lt;/script&gt;
+</code></pre>
+      <pre><code class="language-jsx">// main.jsx (avec Vite/bundler)
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(&lt;App /&gt;);
+</code></pre>
+      <pre><code class="language-html">&lt;!-- Sans bundler — via CDN UMD (mini-projets) --&gt;
+&lt;script src="https://unpkg.com/react@18/umd/react.development.js"&gt;&lt;/script&gt;
+&lt;script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"&gt;&lt;/script&gt;
+&lt;script src="https://unpkg.com/@babel/standalone/babel.min.js"&gt;&lt;/script&gt;
+
+&lt;script type="text/babel"&gt;
+  function App() { return &lt;h1&gt;Bonjour !&lt;/h1&gt;; }
+  ReactDOM.createRoot(document.getElementById('root')).render(&lt;App /&gt;);
+&lt;/script&gt;
+</code></pre>
+      <div class="info">💡 Dans les mini-projets de cette formation, on utilise React via CDN + Babel Standalone pour éviter tout outil de build.</div>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R01</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Counter</a>
+        <a href="../quiz/quiz.html?module=R01" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R01</a>
+        <a href="../02-composants/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Composants →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — R01 Introduction &amp; JSX</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

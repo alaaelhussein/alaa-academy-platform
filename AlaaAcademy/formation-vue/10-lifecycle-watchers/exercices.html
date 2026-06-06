@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V10 Exercices — Lifecycle &amp; Watchers | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V10 — Exercices Lifecycle &amp; Watchers</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V10 — Exercices</div>
+    <a href="#v10-01" class="nav-link">Ex 01 — onMounted fetch</a>
+    <a href="#v10-02" class="nav-link">Ex 02 — onUnmounted cleanup</a>
+    <a href="#v10-03" class="nav-link">Ex 03 — watch deep</a>
+    <a href="#v10-04" class="nav-link">Ex 04 — watch immediate</a>
+    <a href="#v10-05" class="nav-link">Ex 05 — watchEffect</a>
+    <a href="#v10-06" class="nav-link">Ex 06 — nextTick focus</a>
+    <a href="#v10-07" class="nav-link">Ex 07 — watch sources</a>
+    <a href="#v10-08" class="nav-link">Ex 08 — KeepAlive</a>
+    <a href="#v10-09" class="nav-link">Ex 09 — Teleport modal</a>
+    <a href="#v10-10" class="nav-link">Ex 10 — Lifecycle complet</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">← Cours</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+    <div class="section-title">
+      <span class="module-num">V10</span>
+      Exercices — Lifecycle &amp; Watchers
+    </div>
+
+    <div class="info" style="margin-bottom:2rem">
+      <strong>Mode d'emploi :</strong> Lis l'énoncé, écris ton code dans la zone éditeur, puis clique sur
+      <strong>Valider</strong> pour vérifier. Clique sur <strong>Solution</strong> si tu es bloqué.
+    </div>
+
+    <div id="exos-container"></div>
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V10 Exercices</footer>
+
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+<script>
+(function () {
+  const container = document.getElementById('exos-container');
+  const STORAGE_KEY = 'vue-exo-v10';
+  let savedCodes = {};
+  try { savedCodes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+
+  (window.EXO_V10 || []).forEach((exo, idx) => {
+    const saved = savedCodes[exo.id] || '';
+
+    const card = document.createElement('div');
+    card.className = 'exo-card reveal';
+    card.id = exo.id;
+    card.innerHTML = `
+      <div class="exo-header">
+        <span class="exo-num">EX ${String(idx + 1).padStart(2, '0')}</span>
+        <h3>${exo.title}</h3>
+      </div>
+      <p style="font-size:0.87rem;color:var(--muted);margin-bottom:0.8rem">${exo.description}</p>
+      <textarea class="editor-area" rows="14" spellcheck="false">${window.htmlEscape ? window.htmlEscape(saved || exo.starter) : (saved || exo.starter)}</textarea>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm btn-validate">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm btn-solution">◎ Solution</button>
+        <button class="btn btn-ghost btn-sm btn-reset">↺ Réinitialiser</button>
+        ${exo.hint ? `<button class="btn btn-yellow btn-sm btn-hint">💡 Indice</button>` : ''}
+      </div>
+      <div class="output-area"></div>
+    `;
+
+    const textarea = card.querySelector('.editor-area');
+    const output   = card.querySelector('.output-area');
+
+    textarea.addEventListener('input', () => {
+      savedCodes[exo.id] = textarea.value;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCodes)); } catch {}
+    });
+
+    card.querySelector('.btn-validate').addEventListener('click', () => {
+      const code = textarea.value;
+      output.className = 'output-area show';
+      try {
+        if (exo.validate(code)) {
+          output.classList.remove('error');
+          output.textContent = '✅ Bravo ! La solution est correcte.';
+          card.style.borderColor = 'rgba(63,185,80,0.45)';
+        } else {
+          output.classList.add('error');
+          output.textContent = '❌ Pas tout à fait. Relis l\'énoncé et l\'indice.';
+          card.style.borderColor = 'rgba(248,81,73,0.35)';
+        }
+      } catch (e) {
+        output.classList.add('error');
+        output.textContent = '⚠ Erreur : ' + e.message;
+      }
+    });
+
+    card.querySelector('.btn-solution').addEventListener('click', () => {
+      textarea.value = exo.solution;
+      output.className = 'output-area show';
+      output.classList.remove('error');
+      output.textContent = '📖 Solution affichée. Essaie de la comprendre avant de passer à la suite.';
+      savedCodes[exo.id] = exo.solution;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCodes)); } catch {}
+    });
+
+    card.querySelector('.btn-reset').addEventListener('click', () => {
+      textarea.value = exo.starter;
+      output.className = 'output-area';
+      card.style.borderColor = '';
+      delete savedCodes[exo.id];
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCodes)); } catch {}
+    });
+
+    const hintBtn = card.querySelector('.btn-hint');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', () => {
+        output.className = 'output-area show';
+        output.classList.remove('error');
+        output.textContent = '💡 Indice : ' + exo.hint;
+      });
+    }
+
+    container.appendChild(card);
+  });
+})();
+</script>
+</body>
+</html>

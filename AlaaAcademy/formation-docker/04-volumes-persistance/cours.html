@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D04 — Volumes &amp; Persistance | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D04 — Volumes &amp; Persistance</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D04 — Volumes</div>
+    <a href="#pourquoi" class="nav-link">1. Pourquoi persister ?</a>
+    <a href="#types" class="nav-link">2. Types de montage</a>
+    <a href="#volumes" class="nav-link">3. Volumes nommés</a>
+    <a href="#bind" class="nav-link">4. Bind mounts</a>
+    <a href="#tmpfs" class="nav-link">5. tmpfs</a>
+    <a href="#backup" class="nav-link">6. Sauvegarde</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D04" class="nav-link" style="color:#79c0ff">→ QCM D04</a>
+  </nav>
+  <main class="content">
+
+    <section id="pourquoi" class="section reveal">
+      <h2>1. Pourquoi persister les données ?</h2>
+      <p>Par défaut, le système de fichiers d'un conteneur est <strong>éphémère</strong> — toutes les données sont perdues à la suppression du conteneur. Les volumes permettent de persister les données au-delà du cycle de vie du conteneur.</p>
+      <pre><code><span class="cm"># Problème : données perdues à la suppression</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--rm</span> <span class="docker-arg">postgres echo "data created"</span>
+<span class="cm"># → Données PostgreSQL supprimées avec le conteneur !</span>
+
+<span class="cm"># Solution : volume nommé</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-v</span> <span class="docker-arg">pgdata:/var/lib/postgresql/data postgres</span>
+<span class="cm"># → Données survivent à la recréation du conteneur</span></code></pre>
+    </section>
+
+    <section id="types" class="section reveal">
+      <h2>2. Types de montage</h2>
+      <pre><code><span class="cm">╔══════════════╦═══════════════════════════════════╗</span>
+<span class="cm">║ Type         ║ Description                       ║</span>
+<span class="cm">╠══════════════╬═══════════════════════════════════╣</span>
+<span class="cm">║ Volume       ║ Géré par Docker dans /var/lib/docker</span>
+<span class="cm">║ Bind mount   ║ Dossier hôte monté dans le conteneur</span>
+<span class="cm">║ tmpfs        ║ RAM — éphémère, non persistant    ║</span>
+<span class="cm">╚══════════════╩═══════════════════════════════════╝</span></code></pre>
+
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Critère</th><th>Volume</th><th>Bind mount</th><th>tmpfs</th></tr></thead>
+          <tbody>
+            <tr><td>Géré par Docker</td><td>Oui</td><td>Non</td><td>N/A</td></tr>
+            <tr><td>Performance</td><td>Bonne</td><td>Bonne (dev)</td><td>Excellente</td></tr>
+            <tr><td>Persistance</td><td>Oui</td><td>Oui</td><td>Non</td></tr>
+            <tr><td>Partage inter-conteneurs</td><td>Oui</td><td>Oui</td><td>Non</td></tr>
+            <tr><td>Cas d'usage</td><td>Bases de données, prod</td><td>Dev live reload</td><td>Secrets, cache</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="volumes" class="section reveal">
+      <h2>3. Volumes nommés</h2>
+      <pre><code><span class="cm"># Créer un volume</span>
+<span class="docker-cmd">docker volume create</span> <span class="docker-arg">pgdata</span>
+
+<span class="cm"># Lister les volumes</span>
+<span class="docker-cmd">docker volume ls</span>
+
+<span class="cm"># Inspecter un volume</span>
+<span class="docker-cmd">docker volume inspect</span> <span class="docker-arg">pgdata</span>
+
+<span class="cm"># Utiliser un volume</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> \
+  <span class="docker-flag">--name</span> <span class="docker-arg">postgres</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">pgdata:/var/lib/postgresql/data</span> \
+  <span class="docker-flag">-e</span> <span class="docker-arg">POSTGRES_PASSWORD=secret</span> \
+  <span class="docker-arg">postgres:15</span>
+
+<span class="cm"># Syntaxe --mount (plus explicite)</span>
+<span class="docker-cmd">docker run</span> \
+  <span class="docker-flag">--mount</span> <span class="docker-arg">type=volume,source=pgdata,target=/var/lib/postgresql/data</span> \
+  <span class="docker-arg">postgres:15</span>
+
+<span class="cm"># Supprimer un volume</span>
+<span class="docker-cmd">docker volume rm</span>    <span class="docker-arg">pgdata</span>
+<span class="docker-cmd">docker volume prune</span>          <span class="cm"># Tous les volumes inutilisés</span></code></pre>
+    </section>
+
+    <section id="bind" class="section reveal">
+      <h2>4. Bind Mounts</h2>
+      <p>Un bind mount monte un <strong>dossier ou fichier de l'hôte</strong> dans le conteneur. Idéal pour le développement (live reload).</p>
+      <pre><code><span class="cm"># Monter le dossier courant dans /app</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-v</span> <span class="docker-arg">$(pwd):/app</span> <span class="docker-arg">node:18-alpine npm start</span>
+
+<span class="cm"># Windows PowerShell</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-v</span> <span class="docker-arg">${PWD}:/app</span> <span class="docker-arg">node:18-alpine npm start</span>
+
+<span class="cm"># Read-only mount</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-v</span> <span class="docker-arg">$(pwd)/config:/app/config:ro</span> <span class="docker-arg">monapp</span>
+
+<span class="cm"># Syntaxe --mount</span>
+<span class="docker-cmd">docker run</span> \
+  <span class="docker-flag">--mount</span> <span class="docker-arg">type=bind,source=$(pwd),target=/app,readonly</span> \
+  <span class="docker-arg">monapp</span></code></pre>
+
+      <div class="tip">
+        <strong>Dev workflow :</strong> Pour une app Node.js, montez le code source mais excluez node_modules avec un volume anonyme :
+        <code>docker run -v $(pwd):/app -v /app/node_modules node:18-alpine</code>
+      </div>
+    </section>
+
+    <section id="tmpfs" class="section reveal">
+      <h2>5. tmpfs (RAM)</h2>
+      <pre><code><span class="cm"># Monter en RAM — données non persistées, rapide</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--tmpfs</span> <span class="docker-arg">/tmp</span> <span class="docker-arg">monapp</span>
+
+<span class="cm"># Avec taille et options</span>
+<span class="docker-cmd">docker run</span> \
+  <span class="docker-flag">--mount</span> <span class="docker-arg">type=tmpfs,target=/tmp,tmpfs-size=100m</span> \
+  <span class="docker-arg">monapp</span>
+
+<span class="cm"># Cas d'usage : secrets temporaires, cache, sessions</span></code></pre>
+    </section>
+
+    <section id="backup" class="section reveal">
+      <h2>6. Sauvegarde &amp; Restauration</h2>
+      <pre><code><span class="cm"># Sauvegarder un volume dans une archive tar</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--rm</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">pgdata:/data</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">$(pwd):/backup</span> \
+  <span class="docker-arg">alpine tar czf /backup/pgdata-backup.tar.gz -C /data .</span>
+
+<span class="cm"># Restaurer depuis l'archive</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--rm</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">pgdata:/data</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">$(pwd):/backup</span> \
+  <span class="docker-arg">alpine tar xzf /backup/pgdata-backup.tar.gz -C /data</span>
+
+<span class="cm"># Copier des données entre volumes</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--rm</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">source-vol:/from</span> \
+  <span class="docker-flag">-v</span> <span class="docker-arg">dest-vol:/to</span> \
+  <span class="docker-arg">alpine cp -a /from/. /to</span></code></pre>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">D04 — Volumes &amp; Persistance &nbsp;·&nbsp;<a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;<a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;<a href="../quiz/quiz.html?module=D04">QCM →</a></footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

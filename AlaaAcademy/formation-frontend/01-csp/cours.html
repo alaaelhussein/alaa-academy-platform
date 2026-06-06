@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>F01 — Content Security Policy · Sécurité Frontend</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F01 — Content Security Policy</span>
+  <a class="back-link" href="../index.html">← Formation</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">F01 — CSP</div>
+    <a class="nav-link" href="#intro">Introduction</a>
+    <a class="nav-link" href="#directives">Directives principales</a>
+    <a class="nav-link" href="#sources">Valeurs source</a>
+    <a class="nav-link" href="#nonce">Nonce & Hash</a>
+    <a class="nav-link" href="#report">Reporting</a>
+    <a class="nav-link" href="#csp3">CSP Level 3</a>
+    <a class="nav-link" href="#exemples">Exemples complets</a>
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 CSP Builder</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=F01">📝 QCM F01</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="intro">
+      <h1>🔒 Content Security Policy (CSP)</h1>
+      <p>La <strong>Content Security Policy</strong> est un mécanisme de sécurité HTTP qui permet de contrôler précisément les ressources que le navigateur est autorisé à charger pour une page web. Elle constitue la première ligne de défense contre les attaques XSS (Cross-Site Scripting).</p>
+
+      <h2>Pourquoi CSP ?</h2>
+      <p>Sans CSP, un navigateur exécute tout JavaScript présent dans la page — qu'il soit légitime ou injecté par un attaquant. CSP permet de restreindre :</p>
+      <ul>
+        <li>Quels scripts peuvent s'exécuter (et depuis quelle origine)</li>
+        <li>Quels styles peuvent être appliqués</li>
+        <li>Quelles images, polices, iframes peuvent être chargées</li>
+        <li>Quelles connexions réseau sont autorisées</li>
+      </ul>
+
+      <h2>Déploiement</h2>
+      <p>CSP s'active via deux méthodes :</p>
+      <pre><code><span class="cm"># En-tête HTTP (recommandé)</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">default-src 'self'; script-src 'self'</span>
+
+<span class="cm"># Balise meta HTML (limité — pas de report-uri)</span>
+<span class="kw">&lt;meta</span> <span class="fn">http-equiv</span>=<span class="str">"Content-Security-Policy"</span>
+      <span class="fn">content</span>=<span class="str">"default-src 'self'; script-src 'self'"</span><span class="kw">&gt;</span></code></pre>
+
+      <div class="tip">La méthode en-tête HTTP est préférable — elle s'applique avant que le navigateur parse le HTML, et elle supporte <code>report-uri</code>.</div>
+    </div>
+
+    <div class="section" id="directives">
+      <h2>Directives principales</h2>
+      <p>Une politique CSP est constituée de directives séparées par des points-virgules. Chaque directive contrôle un type de ressource.</p>
+
+      <table>
+        <thead><tr><th>Directive</th><th>Contrôle</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>default-src</code></td><td>Fallback pour toutes les directives non définies</td><td><code>default-src 'self'</code></td></tr>
+          <tr><td><code>script-src</code></td><td>Scripts JavaScript</td><td><code>script-src 'self' https://cdn.example.com</code></td></tr>
+          <tr><td><code>style-src</code></td><td>Feuilles CSS</td><td><code>style-src 'self' 'unsafe-inline'</code></td></tr>
+          <tr><td><code>img-src</code></td><td>Images</td><td><code>img-src 'self' data: https:</code></td></tr>
+          <tr><td><code>font-src</code></td><td>Polices de caractères</td><td><code>font-src 'self' https://fonts.gstatic.com</code></td></tr>
+          <tr><td><code>connect-src</code></td><td>XHR, Fetch, WebSocket</td><td><code>connect-src 'self' https://api.example.com</code></td></tr>
+          <tr><td><code>frame-src</code></td><td>Iframes chargées</td><td><code>frame-src 'none'</code></td></tr>
+          <tr><td><code>object-src</code></td><td>Plugins (Flash, PDF…)</td><td><code>object-src 'none'</code></td></tr>
+          <tr><td><code>base-uri</code></td><td>Valeur autorisée pour &lt;base href&gt;</td><td><code>base-uri 'self'</code></td></tr>
+          <tr><td><code>form-action</code></td><td>Cibles de soumission de formulaires</td><td><code>form-action 'self'</code></td></tr>
+          <tr><td><code>frame-ancestors</code></td><td>Qui peut embarquer cette page</td><td><code>frame-ancestors 'none'</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="warn">Toujours définir <code>object-src 'none'</code> et <code>base-uri 'self'</code> — ces deux directives comblent des vecteurs d'attaque souvent oubliés.</div>
+    </div>
+
+    <div class="section" id="sources">
+      <h2>Valeurs source</h2>
+      <p>Chaque directive accepte une liste de sources autorisées :</p>
+
+      <table>
+        <thead><tr><th>Source</th><th>Signification</th><th>Sécurité</th></tr></thead>
+        <tbody>
+          <tr><td><code>'self'</code></td><td>Même origine (schéma + hôte + port)</td><td><span class="csp-safe">✓ Sûr</span></td></tr>
+          <tr><td><code>'none'</code></td><td>Aucune ressource autorisée</td><td><span class="csp-safe">✓ Très sûr</span></td></tr>
+          <tr><td><code>https://cdn.example.com</code></td><td>Domaine spécifique en HTTPS</td><td><span class="csp-safe">✓ Sûr</span></td></tr>
+          <tr><td><code>https:</code></td><td>Tout domaine en HTTPS</td><td><span class="csp-val">⚠ Permissif</span></td></tr>
+          <tr><td><code>*</code></td><td>N'importe quelle source</td><td><span class="csp-danger">✗ Dangereux</span></td></tr>
+          <tr><td><code>'unsafe-inline'</code></td><td>Scripts/styles inline autorisés</td><td><span class="csp-danger">✗ Dangereux</span></td></tr>
+          <tr><td><code>'unsafe-eval'</code></td><td>eval(), Function() autorisés</td><td><span class="csp-danger">✗ Dangereux</span></td></tr>
+          <tr><td><code>'nonce-{valeur}'</code></td><td>Script/style avec ce nonce uniquement</td><td><span class="csp-safe">✓ Sûr si unique</span></td></tr>
+          <tr><td><code>'sha256-{hash}'</code></td><td>Script correspondant à ce hash uniquement</td><td><span class="csp-safe">✓ Sûr</span></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Hiérarchie des sources</h3>
+      <p>Si une directive spécifique n'est pas définie, le navigateur remonte vers <code>default-src</code>. Exemple : si <code>script-src</code> est absent, <code>default-src</code> s'applique aux scripts.</p>
+    </div>
+
+    <div class="section" id="nonce">
+      <h2>Nonce & Hash — Scripts inline sécurisés</h2>
+      <p>Pour autoriser des scripts inline sans <code>'unsafe-inline'</code>, CSP propose deux mécanismes :</p>
+
+      <h3>Nonce (Number used once)</h3>
+      <p>Un nonce est une valeur aléatoire générée côté serveur à chaque requête. Elle est incluse dans la politique CSP ET dans l'attribut des balises script autorisées.</p>
+
+      <pre><code><span class="cm"># En-tête HTTP généré par le serveur</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">script-src 'nonce-rAnd0m9xK2P8'</span>
+
+<span class="cm"># Script HTML avec le même nonce</span>
+<span class="kw">&lt;script</span> <span class="fn">nonce</span>=<span class="str">"rAnd0m9xK2P8"</span><span class="kw">&gt;</span>
+  console.log(<span class="str">'Ce script est autorisé'</span>);
+<span class="kw">&lt;/script&gt;</span>
+
+<span class="cm"># Script sans nonce → bloqué par le navigateur</span>
+<span class="kw">&lt;script&gt;</span>alert(<span class="str">'XSS bloqué !'</span>)<span class="kw">&lt;/script&gt;</span></code></pre>
+
+      <div class="warn">Le nonce doit être cryptographiquement aléatoire, d'au moins 128 bits, et <strong>différent à chaque requête</strong>. Un nonce réutilisable est aussi mauvais que <code>'unsafe-inline'</code>.</div>
+
+      <h3>Hash</h3>
+      <p>Le hash permet d'autoriser un script inline spécifique en incluant son empreinte dans la politique CSP.</p>
+
+      <pre><code><span class="cm"># Calculer le hash du contenu du script</span>
+<span class="cm"># echo -n "console.log('hello')" | openssl dgst -sha256 -binary | base64</span>
+<span class="cm"># → lWBtMqCpGsq3mGxh3BUPv0+JmVlU1i/eWUGekCFYs4o=</span>
+
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">script-src 'sha256-lWBtMqCpGsq3mGxh3BUPv0+JmVlU1i/eWUGekCFYs4o='</span>
+
+<span class="cm"># Ce script EXACT (identique byte-for-byte) sera autorisé</span>
+<span class="kw">&lt;script&gt;</span>console.log(<span class="str">'hello'</span>)<span class="kw">&lt;/script&gt;</span></code></pre>
+
+      <div class="info">Le hash convient aux scripts statiques qui ne changent pas. Le nonce convient aux scripts générés dynamiquement.</div>
+    </div>
+
+    <div class="section" id="report">
+      <h2>Reporting — Mode rapport</h2>
+      <p>Avant de déployer une CSP stricte, utilisez le <strong>mode rapport</strong> pour observer les violations sans bloquer les ressources.</p>
+
+      <pre><code><span class="cm"># Mode rapport uniquement (aucun blocage)</span>
+<span class="header-name">Content-Security-Policy-Report-Only</span>: <span class="csp-val">default-src 'self';</span>
+  <span class="csp-val">report-uri /csp-violations</span>
+
+<span class="cm"># Mode actif avec rapport</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">default-src 'self';</span>
+  <span class="csp-val">report-to csp-endpoint</span></code></pre>
+
+      <h3>Format du rapport de violation</h3>
+      <pre><code>{
+  <span class="str">"csp-report"</span>: {
+    <span class="str">"document-uri"</span>: <span class="str">"https://example.com/page"</span>,
+    <span class="str">"violated-directive"</span>: <span class="str">"script-src-elem"</span>,
+    <span class="str">"blocked-uri"</span>: <span class="str">"https://evil.com/malicious.js"</span>,
+    <span class="str">"status-code"</span>: <span class="num">200</span>
+  }
+}</code></pre>
+
+      <div class="tip">Stratégie recommandée : déployer en <code>Report-Only</code> pendant 1-2 semaines, analyser les violations, affiner la politique, puis passer en mode actif.</div>
+    </div>
+
+    <div class="section" id="csp3">
+      <h2>CSP Level 3 — Évolutions</h2>
+      <p>CSP Level 3 apporte des mécanismes plus fins et stricts :</p>
+
+      <h3>strict-dynamic</h3>
+      <p><code>'strict-dynamic'</code> permet à un script approuvé (par nonce ou hash) de charger d'autres scripts, même depuis des sources non listées. Cela simplifie la gestion des frameworks et chargeurs de modules.</p>
+
+      <pre><code><span class="header-name">Content-Security-Policy</span>:
+  <span class="csp-val">script-src 'nonce-abc123' 'strict-dynamic'</span></code></pre>
+
+      <h3>unsafe-hashes</h3>
+      <p>Permet d'utiliser des hashes pour des gestionnaires d'événements inline (<code>onclick</code>, etc.) — utile pour la migration de code legacy.</p>
+
+      <h3>Report-To API (Reporting API v1)</h3>
+      <pre><code><span class="header-name">Reporting-Endpoints</span>: <span class="csp-val">csp="https://example.com/csp-reports"</span>
+<span class="header-name">Content-Security-Policy</span>: <span class="csp-val">...; report-to csp</span></code></pre>
+    </div>
+
+    <div class="section" id="exemples">
+      <h2>Exemples de politiques complètes</h2>
+
+      <h3>Application web moderne (React/Vue/Angular)</h3>
+      <pre><code><span class="header-name">Content-Security-Policy</span>:
+  <span class="csp-val">default-src 'self';</span>
+  <span class="csp-val">script-src 'self' 'nonce-{NONCE}';</span>
+  <span class="csp-val">style-src 'self' 'unsafe-inline';</span>
+  <span class="csp-val">img-src 'self' data: https://cdn.example.com;</span>
+  <span class="csp-val">font-src 'self' https://fonts.gstatic.com;</span>
+  <span class="csp-val">connect-src 'self' https://api.example.com;</span>
+  <span class="csp-val">frame-src 'none';</span>
+  <span class="csp-val">object-src 'none';</span>
+  <span class="csp-val">base-uri 'self';</span>
+  <span class="csp-val">form-action 'self';</span>
+  <span class="csp-val">upgrade-insecure-requests;</span>
+  <span class="csp-val">report-uri /csp-violations</span></code></pre>
+
+      <h3>Site statique (très strict)</h3>
+      <pre><code><span class="header-name">Content-Security-Policy</span>:
+  <span class="csp-val">default-src 'none';</span>
+  <span class="csp-val">script-src 'self';</span>
+  <span class="csp-val">style-src 'self';</span>
+  <span class="csp-val">img-src 'self';</span>
+  <span class="csp-val">font-src 'self' https://fonts.gstatic.com;</span>
+  <span class="csp-val">base-uri 'self';</span>
+  <span class="csp-val">form-action 'self'</span></code></pre>
+
+      <h3>Erreurs fréquentes à éviter</h3>
+      <table>
+        <thead><tr><th>Erreur</th><th>Risque</th><th>Correction</th></tr></thead>
+        <tbody>
+          <tr><td><code>script-src *</code></td><td>CSP inutile — tout est autorisé</td><td>Lister les domaines explicitement</td></tr>
+          <tr><td><code>'unsafe-inline'</code></td><td>Neutralise la protection XSS</td><td>Utiliser nonce ou hash</td></tr>
+          <tr><td>Oublier <code>object-src</code></td><td>Flash/PDF peuvent exécuter du code</td><td>Toujours <code>object-src 'none'</code></td></tr>
+          <tr><td>Nonce statique/prévisible</td><td>Attaquant peut deviner le nonce</td><td>Générer cryptographiquement à chaque requête</td></tr>
+          <tr><td>Pas de <code>frame-ancestors</code></td><td>Clickjacking possible</td><td><code>frame-ancestors 'none'</code></td></tr>
+        </tbody>
+      </table>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-sec">✏️ Exercices F01</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔨 CSP Builder</a>
+        <a href="../quiz/quiz.html?module=F01" class="btn">📝 QCM F01</a>
+        <a href="../02-sri-trusted/cours.html" class="btn">→ F02 SRI</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">F01 — Content Security Policy · Sécurité Frontend S05</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

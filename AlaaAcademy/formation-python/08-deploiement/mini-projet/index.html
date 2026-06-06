@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 08 — Dockeriser l'API | Formation Python Backend</title>
+  <link rel="stylesheet" href="../../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub">Mini-projet 08 — Dockeriser l'API FastAPI</span>
+  <a class="back-link" href="../cours.html">← Cours 08</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet 08</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#prerequis">Prérequis</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#etapes">Étapes</a>
+    <a class="nav-link" href="#commandes">Commandes</a>
+    <a class="nav-link" href="#validation">Validation</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="solution/Dockerfile">Dockerfile</a>
+    <a class="nav-link" href="solution/docker-compose.yml">docker-compose.yml</a>
+    <a class="nav-link" href="solution/.env.example">.env.example</a>
+  </nav>
+
+  <main class="content">
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Conteneuriser l'API FastAPI du module 05 avec un <strong>Dockerfile multi-stage</strong> et <strong>docker-compose</strong> incluant PostgreSQL. L'API doit être prête pour la production.</p>
+      <div class="tip">
+        <strong>Critères de réussite :</strong> Image &lt; 200MB, user non-root, healthcheck fonctionnel, logs JSON, endpoint /health avec check DB.
+      </div>
+    </div>
+
+    <div class="section" id="prerequis">
+      <h2>Prérequis</h2>
+      <ul>
+        <li>Docker Desktop installé et démarré</li>
+        <li>Récupérez le code du module 05 (mini-projet/solution/)</li>
+        <li>Compréhension de base des conteneurs Docker</li>
+      </ul>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure</h2>
+      <pre><code class="language-bash">08-deploiement/mini-projet/solution/
+├── Dockerfile          # Multi-stage, non-root user
+├── docker-compose.yml  # app + db postgres + healthchecks
+├── .env.example        # Template des variables d'env
+├── .dockerignore       # Exclut venv, __pycache__, .env
+└── main.py             # App FastAPI avec /health endpoint</code></pre>
+    </div>
+
+    <div class="section" id="etapes">
+      <h2>Étapes</h2>
+      <ol>
+        <li>Copiez le code du module 05 dans ce dossier</li>
+        <li>Créez le <code>Dockerfile</code> multi-stage (voir solution)</li>
+        <li>Créez le <code>.env</code> à partir de <code>.env.example</code></li>
+        <li>Créez le <code>docker-compose.yml</code> (app + postgres)</li>
+        <li>Créez le <code>.dockerignore</code></li>
+        <li>Buildez et lancez : <code>docker compose up --build</code></li>
+        <li>Testez le health check et l'API</li>
+      </ol>
+    </div>
+
+    <div class="section" id="commandes">
+      <h2>Commandes Docker</h2>
+      <pre><code class="language-bash"># Build seul
+docker build --target runtime -t taskapi:1.0 .
+
+# Vérifier la taille de l'image
+docker images taskapi
+
+# Lancer avec docker-compose
+docker compose up --build
+
+# En arrière-plan
+docker compose up -d
+
+# Voir les logs en temps réel
+docker compose logs -f app
+
+# Arrêter et supprimer les volumes
+docker compose down -v
+
+# Inspecter le healthcheck
+docker inspect taskapi_app --format='{{.State.Health}}'
+
+# Se connecter à la DB
+docker compose exec db psql -U taskuser -d taskapi</code></pre>
+    </div>
+
+    <div class="section" id="validation">
+      <h2>Validation</h2>
+      <pre><code class="language-bash"># 1. Health check
+curl http://localhost:8000/health
+# → {"status":"ok","uptime_seconds":12.3,"checks":{"database":{"status":"ok"}}}
+
+# 2. Register
+curl -X POST http://localhost:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com","username":"test","password":"TestPass123"}'
+
+# 3. Login
+curl -X POST http://localhost:8000/auth/login \
+  -d "username=test@test.com&password=TestPass123"
+
+# 4. Docs
+open http://localhost:8000/docs</code></pre>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+      <a href="../cours.html" class="btn">← Retour au cours</a>
+      <a href="../../quiz/quiz.html?module=PY08" class="btn btn-yellow">🧠 QCM Module 08</a>
+      <a href="../../index.html" class="btn btn-python">🏠 Accueil Formation</a>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

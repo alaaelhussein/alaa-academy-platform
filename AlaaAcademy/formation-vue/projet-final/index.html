@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Trello Clone — Projet Final Vue 3 | Formation Vue 3</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --vue-green: #42b883;
+      --vue-dark: #35495e;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --transition: 0.2s ease;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== THEMES ===== */
+    .app.dark {
+      --bg: #0d1117;
+      --bg2: #161b22;
+      --bg3: #21262d;
+      --bg4: #30363d;
+      --glass: rgba(255,255,255,0.05);
+      --glass-border: rgba(255,255,255,0.1);
+      --glass-hover: rgba(255,255,255,0.08);
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --card-bg: rgba(22,27,34,0.85);
+      --card-border: rgba(48,54,61,0.8);
+      --shadow: 0 4px 24px rgba(0,0,0,0.5);
+      --input-bg: #0d1117;
+      --input-border: #30363d;
+      --scrollbar: #30363d;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app.light {
+      --bg: #f0f2f5;
+      --bg2: #ffffff;
+      --bg3: #f6f8fa;
+      --bg4: #e1e4e8;
+      --glass: rgba(255,255,255,0.7);
+      --glass-border: rgba(0,0,0,0.08);
+      --glass-hover: rgba(255,255,255,0.9);
+      --text: #1c2128;
+      --text-muted: #57606a;
+      --card-bg: rgba(255,255,255,0.9);
+      --card-border: rgba(0,0,0,0.08);
+      --shadow: 0 4px 24px rgba(0,0,0,0.1);
+      --input-bg: #ffffff;
+      --input-border: #d0d7de;
+      --scrollbar: #d0d7de;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* ===== APP WRAPPER ===== */
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      padding: 0 20px;
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 60px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--vue-green);
+      white-space: nowrap;
+    }
+
+    .logo span { font-size: 1.4rem; }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .stat-badge strong { color: var(--vue-green); }
+
+    .btn-theme {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 1rem;
+      transition: background var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-theme:hover { background: var(--glass-hover); }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar-wrap {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 8px 20px;
+    }
+
+    .progress-bar-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--bg4);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--vue-green), #79c0ff);
+      border-radius: 4px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .progress-pct {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--vue-green);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* ===== FILTERS ===== */
+    .filters-bar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 8px 20px;
+    }
+
+    .filters-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .filter-btn {
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--vue-green);
+      border-color: var(--vue-green);
+      color: #fff;
+    }
+
+    .filter-btn.prio-haute.active  { background: #f85149; border-color: #f85149; }
+    .filter-btn.prio-normale.active { background: #e3b341; border-color: #e3b341; color: #1c2128; }
+    .filter-btn.prio-basse.active  { background: var(--vue-green); border-color: var(--vue-green); }
+
+    /* ===== BOARD ===== */
+    .board {
+      flex: 1;
+      padding: 20px;
+      overflow-x: auto;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ===== COLUMN ===== */
+    .column {
+      flex: 0 0 280px;
+      width: 280px;
+      background: var(--bg2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 200px);
+      overflow: hidden;
+    }
+
+    .col-header {
+      padding: 12px 14px;
+      border-radius: var(--radius) var(--radius) 0 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .col-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .col-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex: 1;
+      color: var(--text);
+    }
+
+    .col-count {
+      background: var(--bg4);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ===== CARDS LIST ===== */
+    .cards-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar) transparent;
+    }
+
+    .cards-list::-webkit-scrollbar { width: 4px; }
+    .cards-list::-webkit-scrollbar-track { background: transparent; }
+    .cards-list::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 2px; }
+
+    .empty-col {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 16px 8px;
+      opacity: 0.6;
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      line-height: 1.3;
+    }
+
+    .btn-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 4px;
+      transition: color var(--transition), background var(--transition);
+      flex-shrink: 0;
+    }
+
+    .btn-delete:hover { color: #f85149; background: rgba(248,81,73,0.15); }
+
+    .card-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-priority {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-haute    { background: rgba(248,81,73,0.2);  color: #f85149; border: 1px solid rgba(248,81,73,0.4); }
+    .badge-normale  { background: rgba(227,179,65,0.2); color: #e3b341; border: 1px solid rgba(227,179,65,0.4); }
+    .badge-basse    { background: rgba(66,184,131,0.2); color: #42b883; border: 1px solid rgba(66,184,131,0.4); }
+
+    .card-assignee {
+      font-size: 1rem;
+      margin-left: auto;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 4px;
+      margin-left: 4px;
+    }
+
+    .btn-move {
+      background: var(--bg3);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      transition: all var(--transition);
+      line-height: 1.4;
+    }
+
+    .btn-move:hover {
+      background: var(--vue-green);
+      border-color: var(--vue-green);
+      color: #fff;
+    }
+
+    /* ===== ADD CARD BUTTON ===== */
+    .col-footer {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .btn-add-card {
+      width: 100%;
+      background: transparent;
+      border: 1px dashed var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-add-card:hover {
+      background: var(--glass);
+      border-color: var(--vue-green);
+      color: var(--vue-green);
+    }
+
+    /* ===== ADD CARD FORM ===== */
+    .add-form {
+      background: var(--bg3);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-input, .form-textarea, .form-select {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      width: 100%;
+      transition: border-color var(--transition);
+      outline: none;
+      resize: none;
+    }
+
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: var(--vue-green);
+    }
+
+    .form-textarea { min-height: 52px; }
+
+    .form-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .form-select { flex: 1; }
+
+    .form-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-submit {
+      flex: 1;
+      background: var(--vue-green);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: opacity var(--transition);
+    }
+
+    .btn-submit:hover { opacity: 0.85; }
+
+    .btn-cancel {
+      background: var(--bg4);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .btn-cancel:hover { background: var(--bg3); color: var(--text); }
+
+    /* ===== FOOTER ===== */
+    .app-footer {
+      text-align: center;
+      padding: 14px 20px;
+      border-top: 1px solid var(--glass-border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg2);
+    }
+
+    .app-footer a {
+      color: var(--vue-green);
+      text-decoration: none;
+    }
+
+    .btn-dl {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 5px 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      margin-left: 12px;
+      transition: all var(--transition);
+    }
+
+    .btn-dl:hover {
+      background: var(--vue-green);
+      border-color: var(--vue-green);
+      color: #fff;
+    }
+
+    /* ===== SCROLLBAR (board) ===== */
+    .board::-webkit-scrollbar { height: 6px; }
+    .board::-webkit-scrollbar-track { background: transparent; }
+    .board::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; }
+      .header-stats { margin-left: 0; }
+      .board { padding: 12px; gap: 12px; }
+      .column { flex: 0 0 250px; width: 250px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/pinia/dist/pinia.iife.js"></script>
+
+<script>
+const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+const { createPinia, defineStore, storeToRefs } = Pinia;
+
+// ============================================================
+//  DEFAULT DATA
+// ============================================================
+const DEFAULT_CARDS = {
+  backlog: [
+    { id: 1, title: 'Analyser les besoins',  description: 'Recueillir les requirements', priority: 'haute',   assignee: '🧑' },
+    { id: 2, title: 'Design maquettes',       description: 'Wireframes Figma',           priority: 'normale', assignee: '👩' },
+  ],
+  todo: [
+    { id: 3, title: 'Setup projet Vue 3', description: 'Vite + Pinia + Router', priority: 'haute', assignee: '🧑' },
+  ],
+  doing: [
+    { id: 4, title: 'Composants de base', description: 'Button, Card, Modal', priority: 'normale', assignee: '👨' },
+  ],
+  review: [
+    { id: 5, title: 'Tests unitaires', description: 'Vitest + Vue Test Utils', priority: 'basse', assignee: '👩' },
+  ],
+  done: [
+    { id: 6, title: 'Formation Vue 3 V01', description: 'Introduction terminée', priority: 'normale', assignee: '👤' },
+  ],
+};
+
+let _nextId = 100;
+
+// ============================================================
+//  STORE PINIA
+// ============================================================
+const useKanbanStore = defineStore('kanban', () => {
+
+  const columns = ref([
+    { id: 'backlog', title: 'Backlog',  color: '#6e7681', cards: [] },
+    { id: 'todo',    title: 'À faire',  color: '#79c0ff', cards: [] },
+    { id: 'doing',   title: 'En cours', color: '#f0c419', cards: [] },
+    { id: 'review',  title: 'Révision', color: '#d2a8ff', cards: [] },
+    { id: 'done',    title: 'Terminé',  color: '#42b883', cards: [] },
+  ]);
+
+  const filterPriority = ref('all');
+  const filterAssignee = ref('all');
+  const theme = ref('dark');
+
+  // ---- Getters ----
+  const totalCards = computed(() =>
+    columns.value.reduce((sum, c) => sum + c.cards.length, 0)
+  );
+
+  const doneCards = computed(() =>
+    columns.value.find(c => c.id === 'done')?.cards.length ?? 0
+  );
+
+  const progress = computed(() =>
+    totalCards.value ? Math.round((doneCards.value / totalCards.value) * 100) : 0
+  );
+
+  const assignees = computed(() => {
+    const set = new Set();
+    columns.value.forEach(col => col.cards.forEach(card => set.add(card.assignee)));
+    return [...set].filter(Boolean);
+  });
+
+  // ---- Actions ----
+  function addCard(colId, { title, description, priority, assignee }) {
+    const col = columns.value.find(c => c.id === colId);
+    if (!col) return;
+    col.cards.push({
+      id: ++_nextId,
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      assignee,
+    });
+  }
+
+  function removeCard(colId, cardId) {
+    const col = columns.value.find(c => c.id === colId);
+    if (!col) return;
+    col.cards = col.cards.filter(c => c.id !== cardId);
+  }
+
+  function moveCard(fromColId, cardId, direction) {
+    const fromIdx = columns.value.findIndex(c => c.id === fromColId);
+    if (fromIdx === -1) return;
+    const toIdx = direction === 'right' ? fromIdx + 1 : fromIdx - 1;
+    if (toIdx < 0 || toIdx >= columns.value.length) return;
+
+    const fromCol = columns.value[fromIdx];
+    const toCol   = columns.value[toIdx];
+    const cardIdx = fromCol.cards.findIndex(c => c.id === cardId);
+    if (cardIdx === -1) return;
+
+    const [card] = fromCol.cards.splice(cardIdx, 1);
+    toCol.cards.push(card);
+  }
+
+  function toggleTheme() {
+    theme.value = theme.value === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('vue-kanban-theme', theme.value);
+  }
+
+  function saveToStorage() {
+    try {
+      const data = {
+        columns: columns.value.map(col => ({
+          id: col.id,
+          cards: col.cards.map(c => ({ ...c })),
+        })),
+      };
+      localStorage.setItem('vue-kanban-state', JSON.stringify(data));
+    } catch (e) { console.warn('Save failed', e); }
+  }
+
+  function loadFromStorage() {
+    // Theme
+    const savedTheme = localStorage.getItem('vue-kanban-theme');
+    if (savedTheme) theme.value = savedTheme;
+
+    // Cards
+    try {
+      const raw = localStorage.getItem('vue-kanban-state');
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && data.columns) {
+          data.columns.forEach(saved => {
+            const col = columns.value.find(c => c.id === saved.id);
+            if (col && Array.isArray(saved.cards)) {
+              col.cards = saved.cards;
+              saved.cards.forEach(card => {
+                if (card.id >= _nextId) _nextId = card.id + 1;
+              });
+            }
+          });
+          return;
+        }
+      }
+    } catch (e) { console.warn('Load failed', e); }
+
+    // Defaults
+    columns.value.forEach(col => {
+      col.cards = (DEFAULT_CARDS[col.id] || []).map(c => ({ ...c }));
+    });
+    _nextId = 200;
+  }
+
+  // Persist on change
+  watch(columns, saveToStorage, { deep: true });
+  onMounted(loadFromStorage);
+
+  return {
+    columns, filterPriority, filterAssignee, theme,
+    totalCards, doneCards, progress, assignees,
+    addCard, removeCard, moveCard, toggleTheme,
+  };
+});
+
+// ============================================================
+//  COMPOSANT CARD
+// ============================================================
+const KanbanCard = {
+  name: 'KanbanCard',
+  props: {
+    card: { type: Object, required: true },
+    colId: { type: String, required: true },
+    isFirst: Boolean,
+    isLast: Boolean,
+  },
+  emits: ['remove', 'move'],
+  template: `
+    <div class="card">
+      <div class="card-top">
+        <div class="card-title">{{ card.title }}</div>
+        <button class="btn-delete" @click="$emit('remove', card.id)" title="Supprimer">×</button>
+      </div>
+      <div v-if="card.description" class="card-desc">{{ card.description }}</div>
+      <div class="card-footer">
+        <span :class="['badge-priority', 'badge-' + card.priority]">{{ card.priority }}</span>
+        <div class="card-actions">
+          <button
+            v-if="!isFirst"
+            class="btn-move"
+            @click="$emit('move', card.id, 'left')"
+            title="Déplacer à gauche"
+          >←</button>
+          <button
+            v-if="!isLast"
+            class="btn-move"
+            @click="$emit('move', card.id, 'right')"
+            title="Déplacer à droite"
+          >→</button>
+        </div>
+        <span class="card-assignee" :title="'Assigné : ' + card.assignee">{{ card.assignee }}</span>
+      </div>
+    </div>
+  `,
+};
+
+// ============================================================
+//  COMPOSANT COLUMN
+// ============================================================
+const KanbanColumn = {
+  name: 'KanbanColumn',
+  components: { KanbanCard },
+  props: {
+    col: { type: Object, required: true },
+    filteredCards: { type: Array, required: true },
+    colIndex: Number,
+    colsCount: Number,
+  },
+  emits: ['remove-card', 'move-card', 'add-card'],
+  setup(props, { emit }) {
+    const adding = ref(false);
+    const newCard = reactive({ title: '', description: '', priority: 'normale', assignee: '👤' });
+
+    const ASSIGNEES = ['👤','🧑','👩','👨','🧑‍💻','👩‍💻','👨‍💻'];
+
+    function submit() {
+      if (!newCard.title.trim()) return;
+      emit('add-card', props.col.id, { ...newCard });
+      Object.assign(newCard, { title: '', description: '', priority: 'normale', assignee: '👤' });
+      adding.value = false;
+    }
+
+    function cancel() {
+      Object.assign(newCard, { title: '', description: '', priority: 'normale', assignee: '👤' });
+      adding.value = false;
+    }
+
+    return { adding, newCard, ASSIGNEES, submit, cancel };
+  },
+  template: `
+    <div class="column">
+      <!-- Header -->
+      <div class="col-header">
+        <span class="col-dot" :style="{ background: col.color }"></span>
+        <span class="col-title">{{ col.title }}</span>
+        <span class="col-count">{{ filteredCards.length }}</span>
+      </div>
+
+      <!-- Cards -->
+      <div class="cards-list">
+        <template v-if="filteredCards.length > 0">
+          <kanban-card
+            v-for="(card, ci) in filteredCards"
+            :key="card.id"
+            :card="card"
+            :col-id="col.id"
+            :is-first="colIndex === 0"
+            :is-last="colIndex === colsCount - 1"
+            @remove="id => $emit('remove-card', col.id, id)"
+            @move="(id, dir) => $emit('move-card', col.id, id, dir)"
+          />
+        </template>
+        <div v-else class="empty-col">Aucune carte</div>
+      </div>
+
+      <!-- Footer: Add button or form -->
+      <div class="col-footer">
+        <template v-if="!adding">
+          <button class="btn-add-card" @click="adding = true">
+            <span>＋</span> Ajouter une carte
+          </button>
+        </template>
+        <template v-else>
+          <div class="add-form">
+            <input
+              class="form-input"
+              v-model="newCard.title"
+              placeholder="Titre de la carte *"
+              @keyup.enter="submit"
+              @keyup.esc="cancel"
+              autofocus
+            />
+            <textarea
+              class="form-textarea"
+              v-model="newCard.description"
+              placeholder="Description (optionnel)"
+              rows="2"
+            ></textarea>
+            <div class="form-row">
+              <select class="form-select" v-model="newCard.priority">
+                <option value="haute">🔴 Haute</option>
+                <option value="normale">🟡 Normale</option>
+                <option value="basse">🟢 Basse</option>
+              </select>
+              <select class="form-select" v-model="newCard.assignee">
+                <option v-for="a in ASSIGNEES" :key="a" :value="a">{{ a }}</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button class="btn-submit" @click="submit">Ajouter</button>
+              <button class="btn-cancel" @click="cancel">Annuler</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  `,
+};
+
+// ============================================================
+//  APP ROOT
+// ============================================================
+const App = {
+  components: { KanbanColumn },
+  setup() {
+    const store = useKanbanStore();
+    const {
+      columns, filterPriority, filterAssignee, theme,
+      progress, totalCards, doneCards, assignees,
+    } = storeToRefs(store);
+
+    function filteredCards(col) {
+      return col.cards.filter(card => {
+        const pOk = filterPriority.value === 'all' || card.priority === filterPriority.value;
+        const aOk = filterAssignee.value === 'all' || card.assignee === filterAssignee.value;
+        return pOk && aOk;
+      });
+    }
+
+    return {
+      columns, filterPriority, filterAssignee, theme,
+      progress, totalCards, doneCards, assignees,
+      filteredCards,
+      addCard: store.addCard,
+      removeCard: store.removeCard,
+      moveCard: store.moveCard,
+      toggleTheme: store.toggleTheme,
+    };
+  },
+  template: `
+    <div :class="['app', theme]">
+
+      <!-- ===== HEADER ===== -->
+      <header class="header">
+        <div class="header-inner">
+          <div class="logo">
+            <span>💚</span> Trello Clone
+          </div>
+          <div class="header-stats">
+            <span class="stat-badge">Total : <strong>{{ totalCards }}</strong></span>
+            <span class="stat-badge">Terminé : <strong>{{ doneCards }}</strong></span>
+            <span class="stat-badge">Progression : <strong>{{ progress }}%</strong></span>
+            <button class="btn-theme" @click="toggleTheme" :title="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'">
+              {{ theme === 'dark' ? '☀️' : '🌙' }}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===== PROGRESS BAR ===== -->
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-inner">
+          <span class="progress-label">Avancement global</span>
+          <div class="progress-track">
+            <div class="progress-fill" :style="{ width: progress + '%' }"></div>
+          </div>
+          <span class="progress-pct">{{ progress }}%</span>
+        </div>
+      </div>
+
+      <!-- ===== FILTERS ===== -->
+      <div class="filters-bar">
+        <div class="filters-inner">
+          <div class="filter-group">
+            <span class="filter-label">Priorité :</span>
+            <button :class="['filter-btn', filterPriority === 'all' ? 'active' : '']" @click="filterPriority = 'all'">Tout</button>
+            <button :class="['filter-btn', 'prio-haute',   filterPriority === 'haute'   ? 'active' : '']" @click="filterPriority = 'haute'">🔴 Haute</button>
+            <button :class="['filter-btn', 'prio-normale', filterPriority === 'normale' ? 'active' : '']" @click="filterPriority = 'normale'">🟡 Normale</button>
+            <button :class="['filter-btn', 'prio-basse',   filterPriority === 'basse'   ? 'active' : '']" @click="filterPriority = 'basse'">🟢 Basse</button>
+          </div>
+          <div class="filter-group" v-if="assignees.length > 0">
+            <span class="filter-label">Assigné :</span>
+            <button :class="['filter-btn', filterAssignee === 'all' ? 'active' : '']" @click="filterAssignee = 'all'">Tout</button>
+            <button
+              v-for="a in assignees" :key="a"
+              :class="['filter-btn', filterAssignee === a ? 'active' : '']"
+              @click="filterAssignee = a"
+            >{{ a }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== BOARD ===== -->
+      <main class="board">
+        <kanban-column
+          v-for="(col, idx) in columns"
+          :key="col.id"
+          :col="col"
+          :filtered-cards="filteredCards(col)"
+          :col-index="idx"
+          :cols-count="columns.length"
+          @remove-card="removeCard"
+          @move-card="moveCard"
+          @add-card="addCard"
+        />
+      </main>
+
+      <!-- ===== FOOTER ===== -->
+      <footer class="app-footer">
+        Projet Final — Formation Vue 3 &nbsp;|&nbsp; Vue 3 Composition API + Pinia CDN
+        <button class="btn-dl" onclick="telechargerProjet()">⬇ Télécharger</button>
+      </footer>
+
+    </div>
+  `,
+};
+
+// ============================================================
+//  MOUNT
+// ============================================================
+const pinia = createPinia();
+const app = createApp(App);
+app.use(pinia);
+app.mount('#app');
+</script>
+
+<script>
+function telechargerProjet() {
+  fetch(window.location.href)
+    .then(r => r.text())
+    .then(html => {
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vue-trello-clone.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => {
+      // Fallback: serialize current page source
+      const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vue-trello-clone.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+}
+</script>
+
+</body>
+</html>

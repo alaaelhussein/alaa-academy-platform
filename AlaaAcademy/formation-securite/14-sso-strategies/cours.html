@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A06 — SSO & Stratégies d'authentification | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;} .kw{color:#f0c419;} .str{color:#a5d6ff;} .cm{color:#484f58;} .ok{color:#3fb950;} .danger{color:#f85149;} .val{color:#d2a8ff;} .fn{color:#f97316;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A06 — SSO & Stratégies d'authentification</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A06 — SSO & Stratégies</div>
+    <a href="#s1" class="nav-link">1. SSO — principe</a>
+    <a href="#s2" class="nav-link">2. SAML vs OIDC</a>
+    <a href="#s3" class="nav-link">3. Passport.js</a>
+    <a href="#s4" class="nav-link">4. Passkeys / FIDO2</a>
+    <a href="#s5" class="nav-link">5. Choisir sa stratégie</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Strategy Picker</a>
+    <a href="../quiz-auth/quiz.html?module=A06" class="nav-link" style="color:var(--purple)">→ QCM A06</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A06</div>
+      <h1>SSO & Stratégies d'authentification</h1>
+      <p>Le Single Sign-On (SSO) permet à un utilisateur de s'authentifier une seule fois et d'accéder à plusieurs applications sans se reconnecter. C'est le standard dans les entreprises et les plateformes SaaS.</p>
+
+      <h2>1. SSO — Comment ça marche</h2>
+
+      <pre><code><span class="cm">// SSO Flow — l'utilisateur ne s'authentifie qu'une fois</span>
+
+Alice visite App1 (non connectée)
+  → App1 redirige vers Identity Provider (IdP) : Okta, Auth0, Azure AD
+  → IdP vérifie la session SSO d'Alice
+
+<span class="cm">// Si Alice n'est pas connectée</span>
+IdP : formulaire de connexion
+Alice s'authentifie → session SSO créée
+IdP redirige vers App1 avec assertion/token
+
+<span class="cm">// Alice visite App2 (même session SSO)</span>
+App2 → redirige vers IdP
+IdP : <span class="ok">session SSO active</span> → redirige immédiatement vers App2 avec token
+<span class="ok">// → Alice est connectée sur App2 SANS se reconnecter</span>
+
+<span class="cm">// Logout SSO — Single Logout (SLO)</span>
+Alice se déconnecte d'App1
+  → App1 notifie l'IdP
+  → IdP notifie toutes les apps (App2, App3...)
+  → Toutes les sessions sont détruites simultanément</code></pre>
+
+      <div class="info">
+        <strong>💡 Avantages du SSO :</strong> Une seule authentification forte (avec MFA) pour toutes les apps. Moins de fatigue mot de passe. Révocation centralisée (départ d'un employé → désactivation IdP = plus d'accès à toutes les apps).
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. SAML vs OpenID Connect — protocoles SSO</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Critère</th><th>SAML 2.0</th><th>OpenID Connect</th></tr></thead>
+          <tbody>
+            <tr><td>Format tokens</td><td>XML (assertions)</td><td>JWT (ID Token)</td></tr>
+            <tr><td>Usage principal</td><td>Enterprise SSO (intranet)</td><td>Web/mobile moderne</td></tr>
+            <tr><td>Binding</td><td>HTTP Redirect + POST</td><td>HTTP redirect + bearer</td></tr>
+            <tr><td>Complexité</td><td>Élevée (XML, XSD, signatures)</td><td>Faible (JSON, JWT)</td></tr>
+            <tr><td>Mobile/SPA</td><td>❌ Difficile</td><td>✅ Natif</td></tr>
+            <tr><td>Fournisseurs</td><td>Okta, Azure AD, ADFS</td><td>Google, GitHub, Auth0, Keycloak</td></tr>
+            <tr><td>Standard</td><td>OASIS (2005)</td><td>OpenID Foundation (2014)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// SAML — assertion XML (simplifiée)</span>
+&lt;saml:Assertion>
+  &lt;saml:Subject>
+    &lt;saml:NameID><span class="str">alice@company.com</span>&lt;/saml:NameID>
+  &lt;/saml:Subject>
+  &lt;saml:AttributeStatement>
+    &lt;saml:Attribute Name="<span class="val">role</span>">
+      &lt;saml:AttributeValue><span class="ok">admin</span>&lt;/saml:AttributeValue>
+    &lt;/saml:Attribute>
+  &lt;/saml:AttributeStatement>
+  &lt;saml:Conditions NotBefore="<span class="str">2024-01-01T10:00:00Z</span>"
+                   NotOnOrAfter="<span class="str">2024-01-01T10:05:00Z</span>"/>
+  <span class="cm">&lt;!-- Signature XML → validée via certificat X.509 de l'IdP --></span>
+&lt;/saml:Assertion>
+
+<span class="cm">// OIDC — même info en JWT (bien plus simple)</span>
+{
+  "iss": <span class="str">"https://company.okta.com"</span>,
+  "sub": <span class="str">"alice@company.com"</span>,
+  "role": <span class="ok">"admin"</span>,
+  "exp": 1704106500,
+  "iat": 1704106200
+}</code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Passport.js — Stratégies d'authentification</h2>
+      <p>Passport.js est le middleware d'authentification standard pour Node.js. Il supporte 500+ stratégies (Google, GitHub, JWT, Local...).</p>
+
+      <pre><code><span class="cm">// Installation</span>
+npm install passport passport-local passport-google-oauth20 passport-jwt
+
+<span class="cm">// ✅ Stratégie Local (username/password)</span>
+<span class="kw">const</span> LocalStrategy = require(<span class="str">'passport-local'</span>).Strategy;
+passport.use(<span class="kw">new</span> LocalStrategy({ usernameField: <span class="str">'email'</span> },
+  <span class="kw">async</span> (email, password, done) => {
+    <span class="kw">const</span> user = <span class="kw">await</span> User.findOne({ email });
+    <span class="kw">if</span> (!user) <span class="kw">return</span> done(<span class="val">null</span>, <span class="val">false</span>, { message: <span class="str">'Email inconnu'</span> });
+    <span class="kw">const</span> ok = <span class="kw">await</span> bcrypt.compare(password, user.passwordHash);
+    <span class="kw">if</span> (!ok) <span class="kw">return</span> done(<span class="val">null</span>, <span class="val">false</span>, { message: <span class="str">'Mot de passe incorrect'</span> });
+    <span class="kw">return</span> done(<span class="val">null</span>, user);
+  }
+));</code></pre>
+
+      <pre><code><span class="cm">// ✅ Stratégie Google OAuth2/OIDC</span>
+<span class="kw">const</span> GoogleStrategy = require(<span class="str">'passport-google-oauth20'</span>).Strategy;
+passport.use(<span class="kw">new</span> GoogleStrategy({
+    clientID:     process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL:  <span class="str">'/auth/google/callback'</span>,
+    scope:        [<span class="str">'openid'</span>, <span class="str">'email'</span>, <span class="str">'profile'</span>],
+  },
+  <span class="kw">async</span> (accessToken, refreshToken, profile, done) => {
+    <span class="cm">// Upsert l'utilisateur en base</span>
+    <span class="kw">const</span> user = <span class="kw">await</span> User.findOrCreate({
+      googleId: profile.id,
+      email:    profile.emails[0].value,
+      name:     profile.displayName,
+    });
+    <span class="kw">return</span> done(<span class="val">null</span>, user);
+  }
+));
+
+<span class="cm">// Routes</span>
+app.get(<span class="str">'/auth/google'</span>,          passport.authenticate(<span class="str">'google'</span>));
+app.get(<span class="str">'/auth/google/callback'</span>, passport.authenticate(<span class="str">'google'</span>, {
+  successRedirect: <span class="str">'/'</span>,
+  failureRedirect: <span class="str">'/login'</span>,
+}));</code></pre>
+
+      <pre><code><span class="cm">// ✅ Stratégie JWT (API stateless)</span>
+<span class="kw">const</span> { Strategy: JwtStrategy, ExtractJwt } = require(<span class="str">'passport-jwt'</span>);
+passport.use(<span class="kw">new</span> JwtStrategy({
+    jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+    secretOrKey:    process.env.JWT_SECRET,
+    algorithms:     [<span class="str">'HS256'</span>],
+  },
+  <span class="kw">async</span> (payload, done) => {
+    <span class="kw">const</span> user = <span class="kw">await</span> User.findById(payload.sub);
+    <span class="kw">if</span> (!user) <span class="kw">return</span> done(<span class="val">null</span>, <span class="val">false</span>);
+    <span class="kw">return</span> done(<span class="val">null</span>, user);
+  }
+));
+
+<span class="cm">// Protection d'une route API</span>
+app.get(<span class="str">'/api/me'</span>, passport.authenticate(<span class="str">'jwt'</span>, { session: <span class="val">false</span> }), (req, res) => {
+  res.json(req.user);
+});</code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. Passkeys — FIDO2/WebAuthn sans mot de passe</h2>
+      <p>Les Passkeys remplacent complètement les mots de passe par de la cryptographie asymétrique. Supportés nativement par Chrome, Safari, Windows Hello.</p>
+
+      <pre><code><span class="cm">// WebAuthn — Enrollment (création d'une clé)</span>
+<span class="kw">const</span> credential = <span class="kw">await</span> navigator.credentials.create({
+  publicKey: {
+    challenge:   serverChallenge,  <span class="cm">// bytes aléatoires côté serveur</span>
+    rp:          { name: <span class="str">'MonApp'</span>, id: <span class="str">'monapp.com'</span> },  <span class="cm">// RP = Relying Party</span>
+    user:        { id: userId, name: <span class="str">'alice'</span>, displayName: <span class="str">'Alice'</span> },
+    pubKeyCredParams: [{ alg: -7, type: <span class="str">'public-key'</span> }],  <span class="cm">// ES256</span>
+    authenticatorSelection: {
+      <span class="ok">residentKey: 'required'</span>,    <span class="cm">// → Passkey (stockée sur le device)</span>
+      userVerification: <span class="str">'required'</span>,  <span class="cm">// biométrie ou PIN obligatoire</span>
+    },
+  }
+});
+<span class="cm">// → envoyer credential.response au serveur pour stocker la clé publique</span>
+
+<span class="cm">// WebAuthn — Authentification</span>
+<span class="kw">const</span> assertion = <span class="kw">await</span> navigator.credentials.get({
+  publicKey: {
+    challenge: serverChallenge,
+    rpId: <span class="str">'monapp.com'</span>,
+    userVerification: <span class="str">'required'</span>,
+  }
+});
+<span class="cm">// → le navigateur signe le challenge avec la clé privée du device</span>
+<span class="cm">// → le serveur vérifie la signature avec la clé publique stockée</span>
+<span class="cm">// ✅ Résistant au phishing : lié à monapp.com uniquement</span>
+<span class="cm">// ✅ Pas de mot de passe → pas de leak de base de données exploitable</span></code></pre>
+
+      <div class="info">
+        <strong>🔑 Passkeys vs TOTP :</strong> Les Passkeys utilisent une clé privée stockée dans le TPM (Trusted Platform Module) ou Secure Enclave du device — jamais exportable. Contrairement à TOTP, elles ne sont pas vulnérables au phishing en temps réel car la signature inclut l'origine exacte.
+      </div>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Choisir sa stratégie d'authentification</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Contexte</th><th>Stratégie recommandée</th><th>Raison</th></tr></thead>
+          <tbody>
+            <tr><td>App grand public B2C</td><td>Social login (Google/GitHub) + Email OTP</td><td>Friction minimale, pas de gestion de MDP</td></tr>
+            <tr><td>App B2B enterprise</td><td>SAML SSO ou OIDC via Okta/Azure AD</td><td>Intégration Active Directory, MFA corporate</td></tr>
+            <tr><td>API REST/GraphQL</td><td>JWT Bearer (Access + Refresh tokens)</td><td>Stateless, scalable, microservices</td></tr>
+            <tr><td>App haute sécurité</td><td>Passkeys / FIDO2 + MFA obligatoire</td><td>Résistant phishing, sans mot de passe</td></tr>
+            <tr><td>SPA sans backend</td><td>Auth Code + PKCE + BFF pattern</td><td>Pas de client_secret, tokens HttpOnly</td></tr>
+            <tr><td>Microservices M2M</td><td>OAuth2 Client Credentials</td><td>Authentification service-to-service</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// ✅ Checklist stratégie auth sécurisée</span>
+
+<span class="cm">// 1. Mots de passe</span>
+<span class="ok">□</span> Bcrypt cost≥12 ou Argon2id
+<span class="ok">□</span> Validation HIBP à l'inscription
+<span class="ok">□</span> Rate limiting login (5 tentatives → lockout)
+<span class="ok">□</span> Pas de règles arbitraires (max 8 chars, pas de @)
+
+<span class="cm">// 2. Sessions / Tokens</span>
+<span class="ok">□</span> JWT : exp court (15 min), refresh token (7-30j)
+<span class="ok">□</span> Cookies HttpOnly + Secure + SameSite=Strict
+<span class="ok">□</span> CSRF token pour les endpoints sensibles
+<span class="ok">□</span> Session regeneration après login
+
+<span class="cm">// 3. 2FA</span>
+<span class="ok">□</span> TOTP obligatoire pour les comptes à privilèges
+<span class="ok">□</span> Backup codes hachés en base
+<span class="ok">□</span> Anti-replay via Redis
+
+<span class="cm">// 4. OAuth2/SSO</span>
+<span class="ok">□</span> PKCE pour toutes les apps sans backend
+<span class="ok">□</span> state param anti-CSRF
+<span class="ok">□</span> redirect_uri en whitelist exacte
+<span class="ok">□</span> Vérifier aud de l'ID Token</code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🎯 Strategy Picker</a>
+        <a href="../quiz-auth/quiz.html?module=A06" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A06</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A06 — SSO & Stratégies d'authentification</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

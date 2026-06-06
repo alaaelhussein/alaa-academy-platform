@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B04 — Exercices Secrets</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    .ex-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;margin-bottom:1.2rem;}
+    .ex-header{display:flex;align-items:center;gap:0.7rem;margin-bottom:0.8rem;}
+    .ex-num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:5px;}
+    .ex-title{font-weight:700;font-size:0.92rem;}
+    .ex-desc{color:#8b949e;font-size:0.83rem;line-height:1.6;margin-bottom:1rem;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1rem 1.2rem;overflow-x:auto;margin:0.6rem 0;}
+    .code-block pre{margin:0;font-size:0.8rem;line-height:1.65;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;}
+    .options{display:flex;flex-direction:column;gap:0.45rem;margin:0.8rem 0;}
+    .opt-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.65rem 1rem;color:#c9d1d9;font-size:0.84rem;cursor:pointer;text-align:left;transition:all 0.15s;}
+    .opt-btn:hover:not(:disabled){background:rgba(251,146,60,0.08);border-color:rgba(251,146,60,0.3);}
+    .opt-btn.correct{background:rgba(63,185,80,0.12);border-color:#3fb950;color:#3fb950;font-weight:600;}
+    .opt-btn.incorrect{background:rgba(248,81,73,0.12);border-color:#f85149;color:#f85149;}
+    .opt-btn.neutral{opacity:0.4;}
+    .feedback{border-radius:8px;padding:0.7rem 1rem;font-size:0.82rem;margin-top:0.6rem;display:none;}
+    .feedback.visible{display:block;}
+    .feedback.ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);color:#3fb950;}
+    .feedback.ko{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);color:#f85149;}
+    .score-bar{background:rgba(22,27,34,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;text-align:center;margin-bottom:1.5rem;}
+    .score-val{font-size:2rem;font-weight:700;color:#fb923c;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B04 — Exercices</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">B04 — Secrets</div>
+    <a class="sidebar-link" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link active" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B04">📝 QCM B04</a>
+  </div>
+  <main class="main-content">
+    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.3rem;">Exercices <span style="color:#fb923c">B04</span></h1>
+    <p style="color:#8b949e;margin-bottom:1.5rem;">Secrets & Variables d'env — 10 exercices pratiques</p>
+    <div class="score-bar">Score : <span class="score-val" id="score">0</span> / <span id="total">10</span></div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX1</span><span class="ex-title">Accès correct à un secret</span></div>
+      <div class="ex-desc">Parmi ces façons d'accéder à un secret JWT, laquelle est correcte ?</div>
+      <div class="options" id="ex1-opts">
+        <button class="opt-btn" onclick="check(1,0,'ex1')">A. <code>const SECRET = 'mon-secret-jwt-123'</code></button>
+        <button class="opt-btn" onclick="check(1,1,'ex1')">B. <code>const SECRET = require('./secrets.json').jwt</code></button>
+        <button class="opt-btn" onclick="check(1,2,'ex1')">C. <code>const SECRET = process.env.JWT_SECRET</code></button>
+        <button class="opt-btn" onclick="check(1,3,'ex1')">D. <code>const SECRET = Buffer.from('jwt').toString('base64')</code></button>
+      </div>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX2</span><span class="ex-title">Secret exposé dans git</span></div>
+      <div class="ex-desc">Un développeur a commité un fichier .env avec une clé Stripe. Il l'a ensuite supprimé et recommité. Que doit-il faire ?</div>
+      <div class="options" id="ex2-opts">
+        <button class="opt-btn" onclick="check(2,0,'ex2')">A. Ne rien faire — la suppression dans le dernier commit suffit</button>
+        <button class="opt-btn" onclick="check(2,1,'ex2')">B. Révoquer immédiatement la clé Stripe et en générer une nouvelle</button>
+        <button class="opt-btn" onclick="check(2,2,'ex2')">C. Ajouter .env dans .gitignore — le problème est résolu</button>
+        <button class="opt-btn" onclick="check(2,3,'ex2')">D. Rendre le repo privé pour protéger l'accès</button>
+      </div>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX3</span><span class="ex-title">.env.example</span></div>
+      <div class="ex-desc">Lequel de ces fichiers doit être commité dans git ?</div>
+      <div class="options" id="ex3-opts">
+        <button class="opt-btn" onclick="check(3,0,'ex3')">A. <code>.env</code> avec les vraies valeurs</button>
+        <button class="opt-btn" onclick="check(3,1,'ex3')">B. Ni l'un ni l'autre — git ne doit jamais voir de fichiers .env</button>
+        <button class="opt-btn" onclick="check(3,2,'ex3')">C. <code>.env.example</code> sans valeurs réelles</button>
+        <button class="opt-btn" onclick="check(3,3,'ex3')">D. <code>.env.prod</code> pour la production seulement</button>
+      </div>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX4</span><span class="ex-title">Secret dans les logs</span></div>
+      <div class="ex-desc">Quel problème pose ce code de logging ?</div>
+      <div class="code-block"><pre>app.<span class="fn">use</span>((<span class="cls">req</span>, <span class="cls">res</span>, <span class="cls">next</span>) => {
+  console.<span class="fn">log</span>(`[${req.method}] ${req.url}`, <span class="cls">req</span>.headers);
+  <span class="fn">next</span>();
+});</pre></div>
+      <div class="options" id="ex4-opts">
+        <button class="opt-btn" onclick="check(4,0,'ex4')">A. console.log est synchrone et bloque la boucle événementielle</button>
+        <button class="opt-btn" onclick="check(4,1,'ex4')">B. La syntaxe template literal n'est pas supportée en Node.js</button>
+        <button class="opt-btn" onclick="check(4,2,'ex4')">C. Les headers peuvent contenir Authorization (Bearer token), Cookie — ils seront loggés en clair</button>
+        <button class="opt-btn" onclick="check(4,3,'ex4')">D. req.method n'est pas disponible dans ce contexte</button>
+      </div>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX5</span><span class="ex-title">Production — secrets</span></div>
+      <div class="ex-desc">Sur Vercel/Railway, comment les secrets sont-ils injectés en production ?</div>
+      <div class="options" id="ex5-opts">
+        <button class="opt-btn" onclick="check(5,0,'ex5')">A. Via un fichier .env uploadé dans le repo</button>
+        <button class="opt-btn" onclick="check(5,1,'ex5')">B. Via les variables d'environnement configurées dans le dashboard de la plateforme</button>
+        <button class="opt-btn" onclick="check(5,2,'ex5')">C. Via un fichier secrets.json dans le dossier root</button>
+        <button class="opt-btn" onclick="check(5,3,'ex5')">D. Via des commentaires dans le Dockerfile</button>
+      </div>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX6</span><span class="ex-title">Incident — clé exposée</span></div>
+      <div class="ex-desc">GitHub a détecté et notifié une clé AWS dans votre repo public. Quelle est la première action à prendre ?</div>
+      <div class="options" id="ex6-opts">
+        <button class="opt-btn" onclick="check(6,0,'ex6')">A. Révoquer immédiatement la clé AWS dans la console IAM</button>
+        <button class="opt-btn" onclick="check(6,1,'ex6')">B. Rendre le repo privé</button>
+        <button class="opt-btn" onclick="check(6,2,'ex6')">C. Supprimer le commit avec git rebase</button>
+        <button class="opt-btn" onclick="check(6,3,'ex6')">D. Changer la région AWS</button>
+      </div>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX7</span><span class="ex-title">dotenv — ordre de chargement</span></div>
+      <div class="ex-desc">Pourquoi faut-il appeler <code>require('dotenv').config()</code> en PREMIER dans index.js ?</div>
+      <div class="options" id="ex7-opts">
+        <button class="opt-btn" onclick="check(7,0,'ex7')">A. Pour que dotenv s'initialise avant le garbage collector</button>
+        <button class="opt-btn" onclick="check(7,1,'ex7')">B. Pour que les modules chargés après aient accès aux variables d'env définies dans .env</button>
+        <button class="opt-btn" onclick="check(7,2,'ex7')">C. C'est une convention stylistique, pas une obligation</button>
+        <button class="opt-btn" onclick="check(7,3,'ex7')">D. Pour éviter les conflits avec express-validator</button>
+      </div>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX8</span><span class="ex-title">Vérification de présence</span></div>
+      <div class="ex-desc">Quelle est la vérification correcte pour s'assurer qu'une variable d'env obligatoire est définie ?</div>
+      <div class="options" id="ex8-opts">
+        <button class="opt-btn" onclick="check(8,0,'ex8')">A. <code>if (!process.env.SECRET) throw new Error(...)</code></button>
+        <button class="opt-btn" onclick="check(8,1,'ex8')">B. <code>if (process.env.SECRET === undefined) throw new Error(...)</code></button>
+        <button class="opt-btn" onclick="check(8,2,'ex8')">C. <code>if (process.env.SECRET == null) throw new Error(...)</code></button>
+        <button class="opt-btn" onclick="check(8,3,'ex8')">D. <code>process.env.SECRET || throw new Error(...)</code></code></button>
+      </div>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX9</span><span class="ex-title">Secrets par environnement</span></div>
+      <div class="ex-desc">Pourquoi utiliser des secrets différents entre dev, staging et production ?</div>
+      <div class="options" id="ex9-opts">
+        <button class="opt-btn" onclick="check(9,0,'ex9')">A. Pour des raisons de performance — les secrets plus courts sont plus rapides</button>
+        <button class="opt-btn" onclick="check(9,1,'ex9')">B. C'est une préférence stylistique des équipes</button>
+        <button class="opt-btn" onclick="check(9,2,'ex9')">C. Pour éviter d'avoir trop de variables dans le .env</button>
+        <button class="opt-btn" onclick="check(9,3,'ex9')">D. Pour isoler le rayon d'explosion — une compromission de staging n'affecte pas la prod</button>
+      </div>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX10</span><span class="ex-title">Audit de secrets</span></div>
+      <div class="ex-desc">Quel outil permet de détecter des secrets exposés dans l'historique git ?</div>
+      <div class="options" id="ex10-opts">
+        <button class="opt-btn" onclick="check(10,0,'ex10')">A. git-secrets, truffleHog ou gitleaks</button>
+        <button class="opt-btn" onclick="check(10,1,'ex10')">B. helmet.js avec option secrets:true</button>
+        <button class="opt-btn" onclick="check(10,2,'ex10')">C. npm audit</button>
+        <button class="opt-btn" onclick="check(10,3,'ex10')">D. dotenv --check</button>
+      </div>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;margin-top:1.5rem;flex-wrap:wrap;">
+      <a href="cours.html" class="btn btn-sec">← Cours B04</a>
+      <a href="mini-projet/index.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">🔒 Secret Scanner</a>
+      <a href="../05-https-tls/cours.html" class="btn btn-sec">B05 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B04 — Exercices</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

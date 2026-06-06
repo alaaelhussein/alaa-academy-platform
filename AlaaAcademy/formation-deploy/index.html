@@ -1,0 +1,311 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>🚀 Formation Déploiement Web</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, rgba(109,40,217,0.18) 0%, rgba(10,14,26,0) 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 1.6rem 2.8rem;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: rgba(139,92,246,0.10); color: var(--deploy);
+      border: 1px solid rgba(139,92,246,0.25);
+      border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+      padding: 0.28rem 0.85rem; letter-spacing: 0.5px;
+      text-transform: uppercase; margin-bottom: 1rem;
+    }
+    .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; line-height: 1.15; margin-bottom: 0.9rem; }
+    .hero h1 span { color: var(--deploy); }
+    .hero-sub { font-size: 1rem; color: var(--muted); max-width: 560px; margin: 0 auto 1.6rem; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; }
+    .hero-stats { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem; }
+    .hero-stat { text-align: center; }
+    .hero-stat-num { font-size: 1.5rem; font-weight: 800; color: var(--deploy); }
+    .hero-stat-lbl { font-size: 0.74rem; color: var(--muted); }
+
+    /* ── Tech strip ── */
+    .tech-strip {
+      background: rgba(139,92,246,0.04);
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.6rem;
+      display: flex; align-items: center; gap: 0.5rem;
+      overflow-x: auto; white-space: nowrap;
+      font-size: 0.8rem; color: var(--muted);
+      justify-content: center; flex-wrap: wrap;
+    }
+    .tech-strip span { color: var(--deploy); font-weight: 600; }
+
+    /* ── Progress summary ── */
+    .progress-summary {
+      max-width: 860px; margin: 2rem auto 0; padding: 0 1.6rem;
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .progress-summary .prog-label { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+    .progress-summary .progress-bar-outer { flex: 1; min-width: 120px; }
+    .progress-summary .prog-count { font-size: 0.82rem; color: var(--deploy); font-weight: 700; white-space: nowrap; }
+
+    /* ── Main layout ── */
+    .main { max-width: 1060px; margin: 0 auto; padding: 2.5rem 1.6rem 4rem; }
+
+    /* ── Section modules ── */
+    .modules-section { margin-bottom: 3rem; }
+    .modules-section-title {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--faint);
+      margin-bottom: 1.2rem; padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── Module card ── */
+    .mod-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.3rem 1.4rem;
+      text-decoration: none; color: inherit;
+      display: flex; flex-direction: column; gap: 0.7rem;
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .mod-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--deploy-dark), var(--deploy));
+      opacity: 0; transition: opacity 0.25s;
+    }
+    .mod-card:hover { border-color: rgba(139,92,246,0.38); transform: translateY(-3px); box-shadow: 0 16px 44px rgba(0,0,0,0.35), var(--glow-deploy); }
+    .mod-card:hover::before { opacity: 1; }
+    .mod-card.done { border-color: rgba(63,185,80,0.35); }
+    .mod-card.done:hover { box-shadow: 0 16px 44px rgba(0,0,0,0.35), var(--glow-g); }
+    .mod-card.done::before { background: linear-gradient(90deg, #238636, var(--green)); opacity: 1; }
+
+    .mod-top { display: flex; align-items: center; gap: 0.7rem; }
+    .mod-icon { font-size: 1.5rem; line-height: 1; }
+    .mod-id { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--deploy); font-family: 'Consolas', monospace; }
+    .mod-title { font-size: 0.98rem; font-weight: 700; }
+    .mod-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.55; flex: 1; }
+    .mod-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; }
+    .mod-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .mod-status { font-size: 0.72rem; color: var(--green); font-weight: 700; }
+
+    /* ── Special cards ── */
+    .special-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 2rem; }
+    .special-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      text-decoration: none; color: inherit;
+      display: flex; align-items: center; gap: 0.8rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .special-card:hover { border-color: rgba(139,92,246,0.35); transform: translateY(-2px); }
+    .special-icon { font-size: 1.6rem; }
+    .special-title { font-size: 0.9rem; font-weight: 700; }
+    .special-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ── Prerequis ── */
+    /* ── Animation d'apparition des cartes ── */
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .mod-card {
+      animation: cardIn 0.45s ease both;
+    }
+
+    .prereq-box {
+      background: rgba(139,92,246,0.05);
+      border: 1px solid rgba(139,92,246,0.20);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 2rem;
+      display: flex; align-items: flex-start; gap: 0.8rem;
+    }
+    .prereq-box .prereq-icon { font-size: 1.3rem; line-height: 1; margin-top: 0.1rem; }
+    .prereq-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .prereq-list { font-size: 0.83rem; color: var(--muted); display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .prereq-list a { color: var(--deploy); text-decoration: none; }
+    .prereq-list a:hover { text-decoration: underline; }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation Déploiement Web — AlaaAcademy">
+  <meta property="og:description" content="Du code à la production — Vercel, Netlify, VPS, Nginx, PM2, HTTPS, CI/CD automatisé. 8 modules pratiques.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-deploy/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation Déploiement Web — AlaaAcademy">
+  <meta name="twitter:description" content="Du code à la production — Vercel, Netlify, VPS, Nginx, PM2, HTTPS, CI/CD automatisé. 8 modules pratiques.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation déploiement web, vps nginx, vercel netlify, ci cd github actions">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-deploy/">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">Du code au serveur — Vercel, Netlify, GitHub Pages, Hostinger</span>
+  <a class="back-link" href="../formation-web/index.html">← Accueil</a>
+</header>
+
+<div class="hero">
+  <div class="hero-badge">Module O03 · Formation Web</div>
+  <h1>Déployer du <span>Dev</span> à la <span>Production</span></h1>
+  <p class="hero-sub">Maîtrisez Vercel, Netlify, GitHub Pages et Hostinger. Configurez DNS, HTTPS et automatisez vos déploiements avec CI/CD.</p>
+  <div class="hero-actions">
+    <a href="01-fondamentaux/cours.html" class="btn btn-primary">Commencer →</a>
+    <a href="quiz/index.html" class="btn btn-deploy">🧠 QCM</a>
+    <a href="ressources/index.html" class="btn btn-ghost">📋 Cheatsheet</a>
+    <a href="projet-final/index.html" class="btn btn-ghost">🖥 Projet Final</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="hero-stat-num">8</div><div class="hero-stat-lbl">Modules</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">8h</div><div class="hero-stat-lbl">Contenu</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">80</div><div class="hero-stat-lbl">Exercices</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">90</div><div class="hero-stat-lbl">QCM</div></div>
+    <div class="hero-stat"><div class="hero-stat-num" id="stat-done">0</div><div class="hero-stat-lbl">Complétés</div></div>
+  </div>
+</div>
+
+<div class="tech-strip">
+  <span>🚀 Vercel</span> · <span>🌿 Netlify</span> · <span>🐙 GitHub Pages</span> · <span>🏠 Hostinger</span> · <span>🔐 HTTPS</span> · <span>⚡ CI/CD</span> · <span>🌐 DNS</span> · <span>⚙️ PM2</span>
+</div>
+
+<div class="progress-summary">
+  <span class="prog-label">Progression globale</span>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="prog-bar" style="width:0%"></div></div>
+  <span class="prog-count" id="prog-txt">0 / 8</span>
+</div>
+
+<main class="main">
+  <div class="prereq-box">
+    <span class="prereq-icon">📌</span>
+    <div>
+      <div class="prereq-title">Prérequis recommandés</div>
+      <div class="prereq-list">
+        <span>Terminal / ligne de commande basique</span>·
+        <a href="../formation-git/index.html">Formation Git &amp; GitHub (O01)</a>·
+        <span>npm &amp; package.json</span>·
+        <span>Un projet React ou Vite fonctionnel</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="modules-section">
+    <div class="modules-section-title">Du développement à la production — W01 à W08</div>
+    <div class="modules-grid" id="modules-grid">
+      <!-- Généré par JS -->
+    </div>
+  </div>
+
+  <div class="modules-section">
+    <div class="modules-section-title">Ressources complémentaires</div>
+    <div class="special-grid">
+      <a href="quiz/index.html" class="special-card reveal">
+        <span class="special-icon">🧠</span>
+        <div>
+          <div class="special-title">QCM — Tous les modules</div>
+          <div class="special-sub">90 questions · W01–W08 + Final</div>
+        </div>
+      </a>
+      <a href="ressources/index.html" class="special-card reveal">
+        <span class="special-icon">📋</span>
+        <div>
+          <div class="special-title">Cheatsheet Déploiement</div>
+          <div class="special-sub">CLI Vercel · Netlify · GitHub Pages · SSH</div>
+        </div>
+      </a>
+      <a href="projet-final/index.html" class="special-card reveal">
+        <span class="special-icon">🖥</span>
+        <div>
+          <div class="special-title">Projet Final</div>
+          <div class="special-sub">Deploy Comparator &amp; Config Generator</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  Formation Déploiement Web · Module O03 &nbsp;·&nbsp;
+  <a href="../formation-web/index.html">← Retour à la formation web</a>
+</footer>
+
+<script src="shared.js"></script>
+<script>
+const MODULES = [
+  { id: 'W01', icon: '🚀', titre: 'Fondamentaux du déploiement', desc: 'Types d\'hébergement, processus de build, CLI Vercel / Netlify / gh-pages.', tags: ['CLI','Build','npm'], path: '01-fondamentaux/cours.html' },
+  { id: 'W02', icon: '🐙', titre: 'GitHub Pages', desc: 'Déploiement statique gratuit, GitHub Actions, domaine personnalisé CNAME.', tags: ['Actions','Pages','YAML'], path: '02-github-pages/cours.html' },
+  { id: 'W03', icon: '🌿', titre: 'Netlify', desc: 'CD depuis Git, netlify.toml, redirects SPA, functions serverless, previews.', tags: ['TOML','Functions','CD'], path: '03-netlify/cours.html' },
+  { id: 'W04', icon: '▲', titre: 'Vercel', desc: 'Framework-first, vercel.json, preview deployments, serverless & edge functions.', tags: ['JSON','Edge','Preview'], path: '04-vercel/cours.html' },
+  { id: 'W05', icon: '🔑', titre: 'Variables & Configuration', desc: '.env, VITE_, secrets plateformes, .env.example, dotenv, process.env.', tags: ['.env','Secrets','Vite'], path: '05-variables-config/cours.html' },
+  { id: 'W06', icon: '🌐', titre: 'Domaines, DNS & HTTPS', desc: 'Enregistrements A/CNAME/TXT, Let\'s Encrypt, HSTS, sous-domaines, TTL.', tags: ['DNS','SSL','HTTPS'], path: '06-domaines-dns-https/cours.html' },
+  { id: 'W07', icon: '🏠', titre: 'Hostinger & VPS', desc: 'SSH, Nginx reverse proxy, PM2, Certbot SSL, déploiement serveur Ubuntu.', tags: ['SSH','Nginx','PM2'], path: '07-hostinger-vps/cours.html' },
+  { id: 'W08', icon: '⚡', titre: 'CI/CD & Automatisation', desc: 'GitHub Actions, lint→test→build→deploy, conditions, matrix, cache npm.', tags: ['Actions','CI/CD','Matrix'], path: '08-cicd-automatisation/cours.html' },
+];
+
+let prog = {};
+try { prog = JSON.parse(localStorage.getItem('formation-deploy-progress') || '{}'); } catch {}
+
+function renderModules() {
+  const grid = document.getElementById('modules-grid');
+  let done = 0;
+  grid.innerHTML = MODULES.map((m, i) => {
+    const isDone = !!prog[m.id];
+    if (isDone) done++;
+    return `<a href="${m.path}" class="mod-card ${isDone ? 'done' : ''}" style="animation-delay:${i*0.06}s">
+      <div class="mod-top">
+        <span class="mod-icon">${m.icon}</span>
+        <div>
+          <div class="mod-id">${m.id}</div>
+          <div class="mod-title">${m.titre}</div>
+        </div>
+      </div>
+      <div class="mod-desc">${m.desc}</div>
+      <div class="mod-footer">
+        <div class="mod-tags">${m.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        ${isDone ? '<span class="mod-status">✓ Complété</span>' : ''}
+      </div>
+    </a>`;
+  }).join('');
+  document.getElementById('prog-bar').style.width = Math.round(done / MODULES.length * 100) + '%';
+  document.getElementById('prog-txt').textContent = done + ' / ' + MODULES.length;
+  document.getElementById('stat-done').textContent = done;
+}
+
+renderModules();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation Déploiement Web",
+  "description": "Du code à la production — Vercel, Netlify, VPS, Nginx, PM2, HTTPS, CI/CD automatisé. 8 modules pratiques.",
+  "url": "https://academy.alaaelhussein.fr/formation-deploy/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 8
+}
+</script>
+</body>
+</html>

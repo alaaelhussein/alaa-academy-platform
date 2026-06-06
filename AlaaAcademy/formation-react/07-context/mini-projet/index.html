@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R07 — Mini-projet : Theme Switcher | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    header { max-width: 800px; margin: 0 auto 2rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    #root { max-width: 800px; margin: 0 auto; }
+    footer { max-width: 800px; margin: 2rem auto 0; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../cours.html" class="back-link">← R07 Cours</a>
+  <h1>⚛️ Mini-projet — Theme Switcher + Auth</h1>
+</header>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger (.html)</button></div>
+<footer>Formation React — R07 Context API — Mini-projet</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { createContext, useState, useContext } = React;
+
+// Theme Context
+const ThemeContext = createContext(null);
+function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState('dark');
+  function toggleTheme() { setTheme(t => t === 'dark' ? 'light' : 'dark'); }
+  const colors = {
+    dark:  { bg: '#0a0e1a', card: 'rgba(22,27,34,0.9)', text: '#e6edf3', muted: '#8b949e', border: 'rgba(255,255,255,0.08)' },
+    light: { bg: '#f0f6fc', card: '#ffffff', text: '#1c1c1c', muted: '#6e7781', border: 'rgba(0,0,0,0.1)' },
+  };
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme, colors: colors[theme] }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+function useTheme() { return useContext(ThemeContext); }
+
+// Auth Context
+const AuthContext = createContext(null);
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  function login(email, pass) {
+    if (email && pass.length >= 4) { setUser({ email, name: email.split('@')[0] }); return true; }
+    return false;
+  }
+  function logout() { setUser(null); }
+  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+}
+function useAuth() { return useContext(AuthContext); }
+
+// Lang Context
+const LangContext = createContext(null);
+const T = {
+  fr: { welcome: 'Bienvenue', login: 'Se connecter', logout: 'Déconnexion', email: 'Email', pass: 'Mot de passe', dashboard: 'Tableau de bord', settings: 'Paramètres', toggle: 'Basculer le thème' },
+  en: { welcome: 'Welcome', login: 'Login', logout: 'Logout', email: 'Email', pass: 'Password', dashboard: 'Dashboard', settings: 'Settings', toggle: 'Toggle theme' },
+};
+function LangProvider({ children }) {
+  const [lang, setLang] = useState('fr');
+  return <LangContext.Provider value={{ lang, setLang, t: T[lang] }}>{children}</LangContext.Provider>;
+}
+function useLang() { return useContext(LangContext); }
+
+// App Shell
+function Navbar() {
+  const { theme, toggleTheme, colors } = useTheme();
+  const { user, logout } = useAuth();
+  const { lang, setLang, t } = useLang();
+  return (
+    <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', borderBottom: '1px solid ' + colors.border, marginBottom: '2rem' }}>
+      <span style={{ fontWeight: '700', color: '#61dafb' }}>⚛️ React App</span>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <button onClick={() => setLang(l => l === 'fr' ? 'en' : 'fr')} style={{ background: 'none', border: '1px solid ' + colors.border, borderRadius: '6px', padding: '0.3rem 0.6rem', color: colors.muted, cursor: 'pointer', fontSize: '0.78rem' }}>
+          {lang === 'fr' ? '🇬🇧 EN' : '🇫🇷 FR'}
+        </button>
+        <button onClick={toggleTheme} style={{ background: 'none', border: '1px solid ' + colors.border, borderRadius: '6px', padding: '0.3rem 0.6rem', color: colors.muted, cursor: 'pointer' }}>
+          {theme === 'dark' ? '☀️' : '🌙'}
+        </button>
+        {user && <button onClick={logout} style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.2)', borderRadius: '6px', padding: '0.3rem 0.75rem', color: '#f85149', cursor: 'pointer', fontSize: '0.78rem' }}>{t.logout}</button>}
+      </div>
+    </nav>
+  );
+}
+
+function LoginForm() {
+  const { colors } = useTheme();
+  const { login } = useAuth();
+  const { t } = useLang();
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!login(email, pass)) setErr('Email ou mot de passe invalide (min 4 car.)');
+  }
+
+  const inp = { background: colors.card, border: '1px solid ' + colors.border, borderRadius: '8px', color: colors.text, padding: '0.6rem 0.9rem', width: '100%', fontSize: '0.9rem', outline: 'none' };
+
+  return (
+    <div style={{ maxWidth: '380px', margin: '0 auto', background: colors.card, border: '1px solid ' + colors.border, borderRadius: '16px', padding: '2rem' }}>
+      <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', color: colors.text }}>{t.welcome}</h2>
+      <form onSubmit={handleSubmit}>
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={{ fontSize: '0.8rem', color: colors.muted }}>{t.email}</label>
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} style={inp} placeholder="alice@example.com" />
+        </div>
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={{ fontSize: '0.8rem', color: colors.muted }}>{t.pass}</label>
+          <input type="password" value={pass} onChange={e => setPass(e.target.value)} style={inp} placeholder="••••" />
+        </div>
+        {err && <p style={{ color: '#f85149', fontSize: '0.8rem', marginBottom: '0.75rem' }}>{err}</p>}
+        <button type="submit" style={{ width: '100%', padding: '0.65rem', background: 'rgba(97,218,251,0.15)', color: '#61dafb', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', cursor: 'pointer', fontWeight: '700' }}>{t.login}</button>
+      </form>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  const { t } = useLang();
+  return (
+    <div>
+      <h2 style={{ color: colors.text, marginBottom: '1.5rem' }}>{t.dashboard} — {user.name}</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '1rem' }}>
+        {['⚛️ React', '🎨 Composants', '⚡ Hooks', '🔗 Context'].map(item => (
+          <div key={item} style={{ background: colors.card, border: '1px solid ' + colors.border, borderRadius: '12px', padding: '1.5rem', textAlign: 'center', color: colors.text }}>
+            <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{item.split(' ')[0]}</div>
+            <div style={{ fontWeight: '600', fontSize: '0.9rem' }}>{item.split(' ').slice(1).join(' ')}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Main() {
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  return (
+    <div style={{ minHeight: '100vh', background: colors.bg, transition: 'all 0.3s' }}>
+      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 1rem' }}>
+        <Navbar />
+        {user ? <Dashboard /> : <LoginForm />}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <LangProvider>
+          <Main />
+        </LangProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r07-theme-switcher.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

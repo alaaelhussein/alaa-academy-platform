@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Cookie Inspector | A02</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+    .inspector-wrap{max-width:700px;margin:0 auto;}
+    .attrs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.6rem;margin-bottom:1.2rem;}
+    .attr-toggle{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.75rem 0.9rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:0.6rem;}
+    .attr-toggle:hover{background:rgba(249,115,22,0.06);}
+    .attr-toggle.active{background:rgba(249,115,22,0.12);border-color:rgba(249,115,22,0.40);}
+    .attr-toggle input{accent-color:var(--auth);width:15px;height:15px;flex-shrink:0;}
+    .attr-label{font-size:0.83rem;font-weight:600;}
+    .attr-select{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:6px;padding:0.4rem 0.6rem;color:#e6edf3;font-size:0.8rem;margin-top:0.3rem;}
+    .attr-select option{background:#161b22;}
+    .cookie-output{background:rgba(13,17,23,0.80);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:1rem 1.2rem;font-family:'Cascadia Code','Consolas',monospace;font-size:0.82rem;color:#c9d1d9;word-break:break-all;line-height:1.8;margin-bottom:1.2rem;}
+    .cookie-key{color:#f0c419;}
+    .cookie-val{color:#a5d6ff;}
+    .cookie-attr{color:#3fb950;}
+    .cookie-miss{color:#f85149;}
+    .stars{display:flex;gap:0.3rem;font-size:1.5rem;margin-bottom:0.5rem;}
+    .analysis-list{display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem;}
+    .analysis-item{display:flex;align-items:flex-start;gap:0.7rem;background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.65rem 0.9rem;font-size:0.81rem;}
+    .a-icon{font-size:0.9rem;flex-shrink:0;margin-top:0.05rem;}
+    .a-name{font-weight:700;margin-bottom:0.1rem;}
+    .a-desc{color:#8b949e;font-size:0.77rem;}
+    .score-badge{display:inline-block;padding:0.2rem 0.7rem;border-radius:6px;font-weight:700;font-size:0.82rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Mini-projet A02 — Cookie Inspector</span>
+  <a class="back-link" href="../cours.html">← Cours A02</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Cookie Inspector</div>
+    <div style="font-size:0.77rem;color:var(--muted);line-height:1.6;padding:0 0.2rem;margin-top:0.5rem">
+      Configure un cookie de session via les checkboxes et visualise :<br><br>
+      • En-tête Set-Cookie généré<br>
+      • Score de sécurité (0-5 ★)<br>
+      • Analyse attribut par attribut<br>
+      • Vecteurs d'attaque exposés
+    </div>
+    <a href="../cours.html" class="nav-link" style="margin-top:1.5rem;color:var(--auth)">← Cours A02</a>
+    <a href="../exercices.html" class="nav-link" style="color:var(--muted)">→ Exercices</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.3rem">🍪 Cookie Inspector</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.2rem">Configure ton cookie de session et vois l'impact de chaque attribut sur la sécurité.</p>
+
+      <div class="inspector-wrap">
+        <!-- Nom et valeur -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;margin-bottom:1rem">
+          <div>
+            <label style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:0.3rem">Nom du cookie</label>
+            <input type="text" id="cookie-name" value="sessionId" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.55rem 0.8rem;color:#e6edf3;font-size:0.88rem;font-family:'Consolas',monospace;outline:none;" oninput="update()">
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:0.3rem">Valeur (simulée)</label>
+            <input type="text" id="cookie-val" value="abc123xyz789" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.55rem 0.8rem;color:#e6edf3;font-size:0.88rem;font-family:'Consolas',monospace;outline:none;" oninput="update()">
+          </div>
+        </div>
+
+        <!-- Attributs -->
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.6rem">Attributs de sécurité</div>
+        <div class="attrs-grid">
+          <label class="attr-toggle" id="t-httponly" onclick="toggleAttr('httponly')">
+            <input type="checkbox" id="cb-httponly" onchange="update()"> <span class="attr-label">HttpOnly</span>
+          </label>
+          <label class="attr-toggle" id="t-secure" onclick="toggleAttr('secure')">
+            <input type="checkbox" id="cb-secure" onchange="update()"> <span class="attr-label">Secure</span>
+          </label>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.75rem 0.9rem;">
+            <div class="attr-label" style="font-size:0.83rem;font-weight:600;margin-bottom:0.3rem">SameSite</div>
+            <select class="attr-select" id="sel-samesite" onchange="update()">
+              <option value="">— non défini —</option>
+              <option value="Strict">Strict</option>
+              <option value="Lax">Lax</option>
+              <option value="None">None</option>
+            </select>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.75rem 0.9rem;">
+            <div class="attr-label" style="font-size:0.83rem;font-weight:600;margin-bottom:0.3rem">Max-Age</div>
+            <select class="attr-select" id="sel-maxage" onchange="update()">
+              <option value="">— non défini —</option>
+              <option value="3600">1 heure</option>
+              <option value="86400">24 heures</option>
+              <option value="604800">7 jours</option>
+            </select>
+          </div>
+          <label class="attr-toggle" id="t-path" onclick="toggleAttr('path')">
+            <input type="checkbox" id="cb-path" onchange="update()"> <span class="attr-label">Path=/</span>
+          </label>
+          <label class="attr-toggle" id="t-prefix" onclick="toggleAttr('prefix')">
+            <input type="checkbox" id="cb-prefix" onchange="update()"> <span class="attr-label">__Host- préfixe</span>
+          </label>
+        </div>
+
+        <!-- Résultat Set-Cookie -->
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">En-tête Set-Cookie généré</div>
+        <div class="cookie-output" id="cookie-output"></div>
+
+        <!-- Score -->
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
+          <div>
+            <div style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.2rem">Score de sécurité</div>
+            <div class="stars" id="stars"></div>
+          </div>
+          <div id="score-badge-wrap"></div>
+        </div>
+
+        <!-- Analyse attribut par attribut -->
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.6rem">Analyse des attributs</div>
+        <div class="analysis-list" id="analysis-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Mini-projet A02 — Cookie Inspector</footer>
+<script src="../../shared.js" defer></script>
+<script>
+  function toggleAttr(id) {
+    const cb = document.getElementById('cb-' + id);
+    cb.checked = !cb.checked;
+    document.getElementById('t-' + id).classList.toggle('active', cb.checked);
+    update();
+  }
+
+  function update() {
+    const name      = document.getElementById('cookie-name').value || 'sessionId';
+    const val       = document.getElementById('cookie-val').value  || 'abc123';
+    const httponly  = document.getElementById('cb-httponly').checked;
+    const secure    = document.getElementById('cb-secure').checked;
+    const samesite  = document.getElementById('sel-samesite').value;
+    const maxage    = document.getElementById('sel-maxage').value;
+    const path      = document.getElementById('cb-path').checked;
+    const prefix    = document.getElementById('cb-prefix').checked;
+    const usePrefix = prefix ? '__Host-' : '';
+
+    // Sync toggle states
+    ['httponly','secure','path','prefix'].forEach(id => {
+      const cb = document.getElementById('cb-' + id);
+      document.getElementById('t-' + id).classList.toggle('active', cb.checked);
+    });
+
+    // Build header
+    let parts = [`<span class="cookie-key">${usePrefix}${esc(name)}</span>=<span class="cookie-val">${esc(val)}</span>`];
+    if (httponly) parts.push(`<span class="cookie-attr">HttpOnly</span>`);
+    if (secure)   parts.push(`<span class="cookie-attr">Secure</span>`);
+    if (samesite) {
+      const col = samesite === 'None' ? '#f85149' : '#3fb950';
+      parts.push(`<span style="color:${col}">SameSite=${samesite}</span>`);
+    } else {
+      parts.push(`<span class="cookie-miss">SameSite manquant</span>`);
+    }
+    if (path || prefix) parts.push(`<span class="cookie-attr">Path=/</span>`);
+    if (maxage) {
+      const labels = {'3600':'3600 (1h)','86400':'86400 (24h)','604800':'604800 (7j)'};
+      parts.push(`<span class="cookie-attr">Max-Age=${labels[maxage]||maxage}</span>`);
+    }
+
+    document.getElementById('cookie-output').innerHTML = 'Set-Cookie: ' + parts.join('; ');
+
+    // Score (0–5)
+    let score = 0;
+    if (httponly) score++;
+    if (secure)   score++;
+    if (samesite === 'Strict' || samesite === 'Lax') score++;
+    if (maxage)   score++;
+    if (path || prefix) score++;
+
+    const stars = document.getElementById('stars');
+    stars.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const span = document.createElement('span');
+      span.textContent = i < score ? '★' : '☆';
+      span.style.color = i < score ? (score <= 2 ? '#f85149' : score <= 3 ? '#f0c419' : '#3fb950') : '#484f58';
+      stars.appendChild(span);
+    }
+
+    const labels = ['Critique','Faible','Insuffisant','Moyen','Bon','Excellent !'];
+    const colors = ['#f85149','#f85149','#f0c419','#f97316','#79c0ff','#3fb950'];
+    document.getElementById('score-badge-wrap').innerHTML =
+      `<span class="score-badge" style="background:${colors[score]}22;color:${colors[score]};border:1px solid ${colors[score]}44">${score}/5 — ${labels[score]}</span>`;
+
+    // Analysis
+    const items = [
+      {
+        present: httponly,
+        name: 'HttpOnly',
+        ok: 'JavaScript ne peut pas lire ce cookie — protection XSS activée.',
+        fail: 'Sans HttpOnly, document.cookie expose le session ID — vol possible via XSS.',
+        icon_ok: '✅', icon_fail: '❌'
+      },
+      {
+        present: secure,
+        name: 'Secure',
+        ok: 'Cookie transmis uniquement sur HTTPS — interception réseau impossible.',
+        fail: 'Sans Secure, le cookie peut être transmis sur HTTP — susceptible d\'être intercepté en clair.',
+        icon_ok: '✅', icon_fail: '❌'
+      },
+      {
+        present: samesite === 'Strict' || samesite === 'Lax',
+        name: 'SameSite' + (samesite ? '=' + samesite : ''),
+        ok: samesite === 'Strict' ? 'Protection CSRF maximale — jamais envoyé en cross-site.' : 'Protège contre les CSRF POST tout en maintenant une UX correcte.',
+        fail: samesite === 'None' ? 'SameSite=None envoie le cookie dans toutes les requêtes cross-site — risque CSRF.' : 'Sans SameSite, le navigateur peut envoyer le cookie en cross-site — vulnérable au CSRF.',
+        icon_ok: '✅', icon_fail: samesite === 'None' ? '⚠️' : '❌'
+      },
+      {
+        present: !!maxage,
+        name: 'Max-Age',
+        ok: 'Le cookie expire automatiquement — limite la durée de validité d\'un token volé.',
+        fail: 'Sans Max-Age, le cookie est un "session cookie" supprimé à la fermeture du navigateur — mais certains navigateurs le conservent.',
+        icon_ok: '✅', icon_fail: '⚠️'
+      },
+      {
+        present: path || prefix,
+        name: prefix ? '__Host- (Path=/ inclus)' : 'Path=/',
+        ok: prefix ? '__Host- garantit Secure+Path=/ et empêche le partage cross-subdomain.' : 'Cookie limité à la racine du site.',
+        fail: 'Scope du cookie non défini explicitement — peut être partagé involontairement.',
+        icon_ok: '✅', icon_fail: '⚠️'
+      },
+    ];
+
+    document.getElementById('analysis-list').innerHTML = items.map(item => `
+      <div class="analysis-item">
+        <span class="a-icon">${item.present ? item.icon_ok : item.icon_fail}</span>
+        <div>
+          <div class="a-name" style="color:${item.present ? '#c9d1d9' : '#f85149'}">${item.name}</div>
+          <div class="a-desc">${item.present ? item.ok : item.fail}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  update();
+</script>
+</body>
+</html>

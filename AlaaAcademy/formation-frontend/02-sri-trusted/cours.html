@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>F02 — SRI & Trusted Types · Sécurité Frontend</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F02 — SRI & Trusted Types</span>
+  <a class="back-link" href="../index.html">← Formation</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">F02 — SRI & Trusted Types</div>
+    <a class="nav-link" href="#sri-intro">SRI — Introduction</a>
+    <a class="nav-link" href="#sri-syntax">Syntaxe & algorithmes</a>
+    <a class="nav-link" href="#sri-npm">SRI & npm CDN</a>
+    <a class="nav-link" href="#trusted-intro">Trusted Types</a>
+    <a class="nav-link" href="#trusted-policy">Créer une politique</a>
+    <a class="nav-link" href="#dom-xss">DOM XSS Prevention</a>
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 SRI Generator</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=F02">📝 QCM F02</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="sri-intro">
+      <h1>🔗 Subresource Integrity (SRI)</h1>
+      <p>La <strong>Subresource Integrity</strong> est un mécanisme de sécurité qui permet de vérifier que les ressources chargées depuis des CDN tiers (scripts, stylesheets) n'ont pas été altérées. Le navigateur calcule l'empreinte cryptographique de la ressource et la compare avec la valeur attendue.</p>
+
+      <h2>Le problème sans SRI</h2>
+      <p>Charger un script depuis un CDN tiers expose à un risque :</p>
+      <pre><code><span class="cm">&lt;!-- Sans SRI — le navigateur fait confiance aveuglément --&gt;</span>
+<span class="kw">&lt;script</span> <span class="fn">src</span>=<span class="str">"https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"</span><span class="kw">&gt;&lt;/script&gt;</span>
+
+<span class="cm">&lt;!-- Si le CDN est compromis ou si le fichier est modifié → code malveillant exécuté --&gt;</span></code></pre>
+
+      <div class="warn">En 2018, l'attaque sur le CDN de British Airways a compromis le script de paiement, exposant 500 000 données de carte bancaire. SRI aurait bloqué l'exécution du script modifié.</div>
+    </div>
+
+    <div class="section" id="sri-syntax">
+      <h2>Syntaxe & Algorithmes de hachage</h2>
+      <p>L'attribut <code>integrity</code> contient l'algorithme suivi du hash en base64 :</p>
+
+      <pre><code><span class="cm">&lt;!-- SRI sur un script --&gt;</span>
+<span class="kw">&lt;script</span>
+  <span class="fn">src</span>=<span class="str">"https://cdn.example.com/lib.js"</span>
+  <span class="fn">integrity</span>=<span class="str">"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC"</span>
+  <span class="fn">crossorigin</span>=<span class="str">"anonymous"</span>
+<span class="kw">&gt;&lt;/script&gt;</span>
+
+<span class="cm">&lt;!-- SRI sur une feuille de style --&gt;</span>
+<span class="kw">&lt;link</span>
+  <span class="fn">rel</span>=<span class="str">"stylesheet"</span>
+  <span class="fn">href</span>=<span class="str">"https://cdn.example.com/style.css"</span>
+  <span class="fn">integrity</span>=<span class="str">"sha256-abc123def456..."</span>
+  <span class="fn">crossorigin</span>=<span class="str">"anonymous"</span>
+<span class="kw">/&gt;</span></code></pre>
+
+      <h3>Algorithmes supportés</h3>
+      <table>
+        <thead><tr><th>Algorithme</th><th>Sécurité</th><th>Longueur hash</th><th>Recommandation</th></tr></thead>
+        <tbody>
+          <tr><td><code>sha256</code></td><td>Bonne</td><td>256 bits</td><td>Acceptable</td></tr>
+          <tr><td><code>sha384</code></td><td>Très bonne</td><td>384 bits</td><td>✓ Recommandé</td></tr>
+          <tr><td><code>sha512</code></td><td>Excellente</td><td>512 bits</td><td>Pour haute sécurité</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Calculer un hash SRI</h3>
+      <pre><code><span class="cm"># Avec OpenSSL (Linux/Mac)</span>
+curl -s https://cdn.example.com/lib.js | openssl dgst -sha384 -binary | openssl enc -base64 -A
+
+<span class="cm"># Avec shasum</span>
+curl -s https://cdn.example.com/lib.js | shasum -b -a 384 | xxd -r -p | base64
+
+<span class="cm"># Résultat à préfixer avec "sha384-"</span>
+<span class="str">sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K...</span></code></pre>
+
+      <h3>Attribut crossorigin obligatoire</h3>
+      <div class="info">L'attribut <code>crossorigin="anonymous"</code> est nécessaire pour que le navigateur puisse accéder au contenu de la ressource et vérifier l'intégrité. Sans lui, la vérification SRI échoue silencieusement.</div>
+
+      <h3>Hash multiples</h3>
+      <p>Il est possible de spécifier plusieurs hashes (fallback si un CDN change de fichier) :</p>
+      <pre><code><span class="fn">integrity</span>=<span class="str">"sha256-abc123 sha384-def456"</span></code></pre>
+    </div>
+
+    <div class="section" id="sri-npm">
+      <h2>SRI & npm / CDN workflows</h2>
+      <p>Pour les projets npm, les CDN comme <strong>jsDelivr</strong> et <strong>cdnjs</strong> fournissent automatiquement les hashes SRI.</p>
+
+      <pre><code><span class="cm">&lt;!-- jsDelivr génère le hash automatiquement --&gt;</span>
+<span class="cm">&lt;!-- https://www.jsdelivr.com/package/npm/jquery --&gt;</span>
+<span class="kw">&lt;script</span>
+  <span class="fn">src</span>=<span class="str">"https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"</span>
+  <span class="fn">integrity</span>=<span class="str">"sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="</span>
+  <span class="fn">crossorigin</span>=<span class="str">"anonymous"</span>
+<span class="kw">&gt;&lt;/script&gt;</span></code></pre>
+
+      <h3>SRI avec Webpack / Vite</h3>
+      <p>Le plugin <code>webpack-subresource-integrity</code> (ou <code>vite-plugin-sri</code>) génère automatiquement les attributs SRI lors du build.</p>
+    </div>
+
+    <div class="section" id="trusted-intro">
+      <h2>Trusted Types API</h2>
+      <p><strong>Trusted Types</strong> est une API Web moderne qui bloque les <strong>DOM XSS</strong> à la source — les injections JavaScript passant par des APIs comme <code>innerHTML</code>, <code>document.write</code>, <code>eval()</code>.</p>
+
+      <h3>Le problème DOM XSS</h3>
+      <pre><code><span class="cm">// Vulnérable : l'utilisateur contrôle innerHTML</span>
+<span class="kw">const</span> name = <span class="fn">new URLSearchParams</span>(location.search).<span class="fn">get</span>(<span class="str">'name'</span>);
+document.getElementById(<span class="str">'greeting'</span>).innerHTML = <span class="str">`Bonjour ${name}`</span>;
+<span class="cm">// ?name=&lt;img src=x onerror=alert(1)&gt; → XSS !</span></code></pre>
+
+      <h3>Activation via CSP</h3>
+      <pre><code><span class="header-name">Content-Security-Policy</span>:
+  <span class="csp-val">require-trusted-types-for 'script';</span>
+  <span class="csp-val">trusted-types myPolicy default</span></code></pre>
+
+      <p>Une fois activé, toute affectation à <code>innerHTML</code>, <code>outerHTML</code>, <code>document.write</code>, et des APIs similaires lève une <code>TypeError</code> si la valeur n'est pas un objet Trusted.</p>
+    </div>
+
+    <div class="section" id="trusted-policy">
+      <h2>Créer une politique Trusted Types</h2>
+      <pre><code><span class="cm">// Créer une politique nommée</span>
+<span class="kw">const</span> policy = trustedTypes.<span class="fn">createPolicy</span>(<span class="str">'myPolicy'</span>, {
+  <span class="fn">createHTML</span>: (input) => {
+    <span class="cm">// Sanitizer — utiliser DOMPurify ou similaire</span>
+    <span class="kw">return</span> DOMPurify.<span class="fn">sanitize</span>(input);
+  },
+  <span class="fn">createScript</span>: (input) => {
+    <span class="cm">// Valider que le script est connu</span>
+    <span class="kw">if</span> (!ALLOWED_SCRIPTS.<span class="fn">includes</span>(input)) {
+      <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'Script non autorisé'</span>);
+    }
+    <span class="kw">return</span> input;
+  }
+});
+
+<span class="cm">// Utiliser la politique</span>
+element.innerHTML = policy.<span class="fn">createHTML</span>(userInput);
+<span class="cm">// → TrustedHTML object, accepté par le navigateur</span></code></pre>
+
+      <h3>Politique default</h3>
+      <p>La politique nommée <code>'default'</code> intercepte toutes les affectations non wrappées — utile pour la migration de code legacy :</p>
+      <pre><code>trustedTypes.<span class="fn">createPolicy</span>(<span class="str">'default'</span>, {
+  <span class="fn">createHTML</span>: (s) => s.<span class="fn">replace</span>(<span class="str">/&lt;script/gi</span>, <span class="str">''</span>) <span class="cm">// minimal sanitizer</span>
+});</code></pre>
+    </div>
+
+    <div class="section" id="dom-xss">
+      <h2>Prévention DOM XSS — Règles pratiques</h2>
+
+      <table>
+        <thead><tr><th>Sink dangereux</th><th>Alternative sûre</th></tr></thead>
+        <tbody>
+          <tr><td><code>element.innerHTML = userInput</code></td><td><code>element.textContent = userInput</code></td></tr>
+          <tr><td><code>document.write(userInput)</code></td><td>DOM manipulation ou <code>textContent</code></td></tr>
+          <tr><td><code>eval(userInput)</code></td><td>JSON.parse pour données, refactoring pour logique</td></tr>
+          <tr><td><code>new Function(userInput)</code></td><td>Refactoring obligatoire</td></tr>
+          <tr><td><code>setTimeout(userInput, 0)</code></td><td><code>setTimeout(() => fn(), 0)</code></td></tr>
+          <tr><td><code>element.setAttribute('href', userInput)</code></td><td>Valider l'URL avec URL API</td></tr>
+        </tbody>
+      </table>
+
+      <div class="tip">Utilisez <strong>DOMPurify</strong> quand vous avez besoin de rendre du HTML fourni par l'utilisateur. C'est la bibliothèque de sanitisation la plus éprouvée pour le frontend.</div>
+
+      <pre><code><span class="cm">// DOMPurify — usage minimal</span>
+<span class="kw">import</span> DOMPurify <span class="kw">from</span> <span class="str">'dompurify'</span>;
+
+<span class="kw">const</span> clean = DOMPurify.<span class="fn">sanitize</span>(dirtyHTML);
+element.innerHTML = clean; <span class="cm">// sûr</span></code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-sec">✏️ Exercices F02</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔨 SRI Generator</a>
+        <a href="../quiz/quiz.html?module=F02" class="btn">📝 QCM F02</a>
+        <a href="../03-security-headers/cours.html" class="btn">→ F03 Headers</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">F02 — SRI & Trusted Types · Sécurité Frontend S05</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

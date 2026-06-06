@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-projet BD09 — API Prisma réseau social</title>
+  <link rel="stylesheet" href="../../../shared.css" />
+  <style>
+    body { background:var(--bg); color:var(--text); font-family:var(--font); margin:0; padding:2rem; max-width:900px; margin:0 auto; }
+    h1 { font-size:1.8rem; }
+    .goal-card { background:var(--surface); border-radius:12px; padding:1.5rem; margin:1.5rem 0; border-left:4px solid var(--prisma); }
+    .goal-card h2 { margin:0 0 .8rem; font-size:1.1rem; }
+    .step { background:rgba(90,103,216,.08); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
+    .step-num { font-weight:800; color:var(--prisma); }
+    .nav-footer { display:flex; justify-content:space-between; margin-top:3rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,.08); }
+    .btn { padding:.55rem 1.2rem; border-radius:8px; background:var(--prisma); color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../exercices.html" style="color:var(--prisma);text-decoration:none;font-size:.85rem">← Exercices BD09</a>
+  <h1 style="margin-top:1rem">🔷 Mini-projet BD09</h1>
+  <h2 style="margin:0 0 1.5rem;opacity:.7">API réseau social avec Prisma — follows, feed, soft delete</h2>
+
+  <div class="goal-card">
+    <h2>🎯 Objectif</h2>
+    <p>Créer une API REST de réseau social avec Prisma 5 et PostgreSQL : système de follows, feed personnalisé, soft delete, et middleware d'audit.</p>
+    <p><strong>Durée estimée :</strong> 4–5 heures</p>
+  </div>
+
+  <div class="goal-card">
+    <h2>📋 Endpoints</h2>
+    <pre style="background:rgba(0,0,0,.3);padding:1rem;border-radius:8px;font-size:.83rem">POST /users/:id/follow        — suivre un utilisateur
+DELETE /users/:id/follow      — ne plus suivre
+GET  /feed                    — posts des follows (paginé)
+POST /posts                   — créer un post ($transaction)
+PUT  /posts/:id               — modifier (ownership check)
+DELETE /posts/:id             — soft delete (deletedAt)
+POST /posts/:id/like          — toggle like
+GET  /posts/search?q=         — full-text ($queryRaw)
+GET  /admin/audit             — journal des modifications</pre>
+  </div>
+
+  <div class="goal-card">
+    <h2>🗺️ Étapes</h2>
+    <div class="step"><span class="step-num">1.</span> Schema Prisma (User self-ref, Post soft-delete, Like unique)</div>
+    <div class="step"><span class="step-num">2.</span> Middleware soft delete + audit log</div>
+    <div class="step"><span class="step-num">3.</span> Routes follow/unfollow avec $transaction</div>
+    <div class="step"><span class="step-num">4.</span> Feed paginé avec cursor-based pagination</div>
+    <div class="step"><span class="step-num">5.</span> Search full-text avec $queryRaw</div>
+    <div class="step"><span class="step-num">6.</span> Tests avec Jest + mock PrismaClient</div>
+  </div>
+
+  <div class="goal-card">
+    <h2>✅ Critères de validation</h2>
+    <ul>
+      <li>☐ Soft delete : DELETE /posts ne supprime pas vraiment en DB</li>
+      <li>☐ Feed retourne uniquement les posts des follows (non supprimés)</li>
+      <li>☐ Like toggle atomique (upsert + $transaction count)</li>
+      <li>☐ Audit log enregistre toutes les mutations User/Post</li>
+      <li>☐ Cursor-based pagination (cursor > offset) pour le feed</li>
+    </ul>
+  </div>
+
+  <div class="nav-footer">
+    <a href="../exercices.html" class="btn">← Exercices BD09</a>
+    <a href="../../BD10/cours.html" class="btn">Module BD10 →</a>
+  </div>
+</body>
+</html>

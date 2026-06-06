@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 12 — Sécurité des Bases de Données</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #EF4444; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #EF444440; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #EF4444; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #EF4444; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #EF444418; color: #EF4444; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #EF4444, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">12</span></div>
+    <div><h1>🛡️ Sécurité des BDD</h1><p>Injections SQL et bonnes pratiques</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="injection-sql">
+      <h2><span class="num">01</span> Injection SQL — l'attaque la plus dangereuse</h2>
+      <p>L'injection SQL est la vulnérabilité #1 des applications web. Un attaquant peut lire, modifier ou supprimer toute ta BDD en exploitant une requête mal construite.</p>
+      <pre><code class="language-javascript">// ❌ CODE VULNÉRABLE — Ne jamais faire ça
+const email = req.body.email;  // valeur contrôlée par l'utilisateur
+const query = `SELECT * FROM users WHERE email = '${email}'`;
+// Si email = "admin@site.com' OR '1'='1"
+// Requête générée : SELECT * FROM users WHERE email = 'admin@site.com' OR '1'='1'
+// → Retourne TOUS les utilisateurs !
+
+// Si email = "'; DROP TABLE users; --"
+// Requête générée : SELECT * FROM users WHERE email = ''; DROP TABLE users; --'
+// → Supprime toute la table users !</code></pre>
+      <div class="warn">⚠️ <span>L'injection SQL est dans le <strong>Top 3 OWASP</strong> depuis 20 ans. C'est la première chose que vérifie un audit de sécurité. Un seul point de vulnérabilité peut compromettre toute ta BDD.</span></div>
+    </section>
+
+    <section id="parametres">
+      <h2><span class="num">02</span> La protection — requêtes paramétrées</h2>
+      <p>La solution est simple et absolue : toujours utiliser des <strong>requêtes paramétrées</strong> (prepared statements). Le moteur SQL traite les paramètres comme des données, jamais comme du code.</p>
+      <pre><code class="language-javascript">// ✅ SÉCURISÉ — mysql2 (paramètre ?)
+const [rows] = await pool.query(
+  'SELECT * FROM users WHERE email = ?',
+  [email]  // jamais interpolé dans la chaîne
+);
+
+// ✅ SÉCURISÉ — PostgreSQL pg ($1, $2...)
+const { rows } = await pool.query(
+  'SELECT * FROM users WHERE email = $1 AND age > $2',
+  [email, minAge]
+);
+
+// ✅ SÉCURISÉ — postgres.js (template literals)
+const users = await sql`SELECT * FROM users WHERE email = ${email}`;
+
+// ✅ SÉCURISÉ — PHP PDO
+$stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email');
+$stmt->execute(['email' => $email]);
+
+// Peu importe ce que contient $email, il sera traité comme une chaîne,
+// jamais comme du SQL exécutable.</code></pre>
+      <div class="tip">💡 <span>Même si tu valides et sanitizes les entrées côté client, utilise toujours les requêtes paramétrées côté serveur. La validation client peut être contournée, les requêtes paramétrées ne peuvent pas l'être.</span></div>
+    </section>
+
+    <section id="orm-protection">
+      <h2><span class="num">03</span> ORM comme protection naturelle</h2>
+      <p>Les ORM comme Prisma, Sequelize ou TypeORM protègent automatiquement contre les injections SQL car ils génèrent des requêtes paramétrées par construction.</p>
+      <pre><code class="language-javascript">// ✅ Prisma — toujours sécurisé
+const user = await prisma.user.findUnique({
+  where: { email }  // Prisma génère : SELECT ... WHERE email = $1
+});
+
+// ✅ Même avec des valeurs dynamiques complexes
+const users = await prisma.user.findMany({
+  where: {
+    OR: [
+      { email: { contains: searchTerm } },
+      { nom: { contains: searchTerm, mode: 'insensitive' } }
+    ]
+  }
+});
+
+// ⚠️ Attention au raw SQL même avec Prisma
+// ❌ Vulnérable
+await prisma.$queryRawUnsafe(`SELECT * FROM users WHERE email = '${email}'`);
+
+// ✅ Sécurisé avec template literal (Prisma le paramétrise)
+await prisma.$queryRaw`SELECT * FROM users WHERE email = ${email}`;</code></pre>
+    </section>
+
+    <section id="privileges">
+      <h2><span class="num">04</span> Principe du moindre privilège</h2>
+      <p>Ton application ne doit pas se connecter à la BDD avec l'utilisateur <code>root</code>. Crée un utilisateur dédié avec seulement les droits nécessaires.</p>
+      <pre><code class="language-sql">-- MySQL : créer un utilisateur d'application
+CREATE USER 'appuser'@'%' IDENTIFIED BY 'StrongPassword123!';
+
+-- Donner seulement les droits nécessaires
+GRANT SELECT, INSERT, UPDATE, DELETE ON myapp.* TO 'appuser'@'%';
+
+-- Pas de DROP, CREATE, TRUNCATE pour l'app en production
+-- Les migrations s'exécutent avec un utilisateur séparé avec plus de droits
+
+FLUSH PRIVILEGES;
+
+-- PostgreSQL : même principe
+CREATE USER appuser WITH PASSWORD 'StrongPassword123!';
+GRANT CONNECT ON DATABASE myapp TO appuser;
+GRANT USAGE ON SCHEMA public TO appuser;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO appuser;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO appuser;</code></pre>
+      <div class="tip">💡 <span>En production, utilise 2 utilisateurs BDD : un pour les migrations (droits complets) et un pour l'application (SELECT/INSERT/UPDATE/DELETE uniquement). Même si l'app est compromise, l'attaquant ne peut pas supprimer les tables.</span></div>
+    </section>
+
+    <section id="hashage">
+      <h2><span class="num">05</span> Données sensibles — hashage bcrypt</h2>
+      <p>Ne jamais stocker les mots de passe en clair dans la BDD. Utilise <strong>bcrypt</strong> pour hasher les mots de passe avec un sel aléatoire.</p>
+      <pre><code class="language-javascript">import bcrypt from 'bcrypt';
+
+// ❌ NE JAMAIS FAIRE
+await db.query('INSERT INTO users (password) VALUES (?)', [password]);
+
+// ✅ Hasher avant de stocker
+const SALT_ROUNDS = 12;  // plus c'est élevé, plus c'est lent mais sécurisé
+
+// Inscription
+const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+await db.query('INSERT INTO users (password_hash) VALUES (?)', [hashedPassword]);
+
+// Connexion
+const user = await db.query('SELECT * FROM users WHERE email = ?', [email]);
+const isValid = await bcrypt.compare(password, user.password_hash);
+if (!isValid) throw new Error('Mot de passe incorrect');</code></pre>
+      <table>
+        <thead>
+          <tr><th>Donnée</th><th>Bonne pratique</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Mot de passe</td><td>Hasher avec bcrypt (cost 12+), jamais stocker en clair</td></tr>
+          <tr><td>Token de reset</td><td>Hash SHA-256 en BDD, envoyer le token brut par email</td></tr>
+          <tr><td>Numéro de carte</td><td>Ne pas stocker — déléguer à Stripe/PayPal</td></tr>
+          <tr><td>Données personnelles</td><td>Chiffrement AES-256 pour les données RGPD sensibles</td></tr>
+          <tr><td>API keys</td><td>Stocker le hash, afficher une seule fois à la création</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li><strong>Toujours</strong> utiliser des requêtes paramétrées — jamais de concaténation de chaînes SQL</li>
+        <li>Les ORM (Prisma, Sequelize) protègent automatiquement — attention à <code>$queryRawUnsafe</code></li>
+        <li>Principe du moindre privilège : l'app utilise un compte BDD limité (pas root)</li>
+        <li>Mots de passe : <strong>bcrypt avec salt rounds 12+</strong>, jamais en clair ou MD5/SHA1</li>
+        <li>Ne jamais stocker des numéros de carte — déléguer à un prestataire de paiement</li>
+        <li>Audite régulièrement avec <code>EXPLAIN</code> les requêtes et avec des outils SAST les vulnérabilités</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=12" class="btn-quiz">🧠 Passer le QCM du module 12</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

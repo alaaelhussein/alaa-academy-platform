@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N11 — Exercices Sécurité &amp; Production | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N11 — Sécurité &amp; Production</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N11 — Exercices</div>
+    <a href="#ex1"  class="nav-link">EX1 · helmet()</a>
+    <a href="#ex2"  class="nav-link">EX2 · cors() whitelist</a>
+    <a href="#ex3"  class="nav-link">EX3 · Rate limiting</a>
+    <a href="#ex4"  class="nav-link">EX4 · dotenv + process.env</a>
+    <a href="#ex5"  class="nav-link">EX5 · asyncHandler</a>
+    <a href="#ex6"  class="nav-link">EX6 · Error handler prod</a>
+    <a href="#ex7"  class="nav-link">EX7 · .env.example</a>
+    <a href="#ex8"  class="nav-link">EX8 · Validation env vars</a>
+    <a href="#ex9"  class="nav-link">EX9 · Headers manuels</a>
+    <a href="#ex10" class="nav-link">EX10 · morgan conditionnel</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--node)">← Cours</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+
+    <div style="margin-bottom:2rem">
+      <h1 style="font-size:1.5rem;font-weight:700;color:var(--node);margin-bottom:0.5rem">Exercices — N11 Sécurité &amp; Production</h1>
+      <p style="color:var(--muted);font-size:0.9rem">10 exercices pour construire un serveur Express production-ready : sécurité, variables d'environnement, gestion des erreurs.</p>
+    </div>
+
+    <!-- EX1 -->
+    <div id="ex1" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX1</span>
+        <h3>helmet() — En-têtes de sécurité HTTP</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Ajoutez <code>helmet()</code> à une app Express. <code>helmet</code> configure automatiquement
+        une quinzaine d'en-têtes HTTP de sécurité (CSP, X-Frame-Options, etc.).
+        Installez avec <code>npm install helmet</code> puis appelez <code>app.use(helmet())</code>.
+      </p>
+      <textarea id="ed1" class="editor-area" rows="10" spellcheck="false" placeholder="const express = require('express');
+const helmet  = require('helmet');
+const app     = express();
+// app.use(helmet())..."></textarea>
+      <div id="out1" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(1)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(1)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(1)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX2 -->
+    <div id="ex2" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX2</span>
+        <h3>cors() — Whitelist d'origines autorisées</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Configurez <code>cors()</code> avec une whitelist d'origines autorisées.
+        Passez un objet de configuration avec <code>origin: [...]</code> contenant
+        les URLs autorisées (ex: <code>'http://localhost:3000'</code>).
+        Utilisez <code>app.use(cors({ origin: [...] }))</code>.
+      </p>
+      <textarea id="ed2" class="editor-area" rows="12" spellcheck="false" placeholder="const express = require('express');
+const cors    = require('cors');
+const app     = express();
+// cors() avec whitelist..."></textarea>
+      <div id="out2" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(2)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(2)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(2)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX3 -->
+    <div id="ex3" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX3</span>
+        <h3>express-rate-limit — Protection DDoS</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Configurez <code>express-rate-limit</code> sur toutes les routes :
+        fenêtre de <strong>15 minutes</strong> (<code>windowMs: 15 * 60 * 1000</code>),
+        maximum <strong>100 requêtes</strong> par IP (<code>max: 100</code>).
+        Appliquez avec <code>app.use(limiter)</code>.
+      </p>
+      <textarea id="ed3" class="editor-area" rows="14" spellcheck="false" placeholder="const rateLimit = require('express-rate-limit');
+const limiter   = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  // message: ...
+});
+// app.use(limiter)..."></textarea>
+      <div id="out3" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(3)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(3)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(3)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX4 -->
+    <div id="ex4" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX4</span>
+        <h3>dotenv — Variables d'environnement</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Chargez les variables d'environnement depuis un fichier <code>.env</code> avec
+        <code>require('dotenv').config()</code> (en première ligne),
+        puis utilisez <code>process.env.PORT</code> comme port du serveur.
+        Créez aussi un fichier <code>.env</code> avec <code>PORT=3011</code>.
+      </p>
+      <textarea id="ed4" class="editor-area" rows="12" spellcheck="false" placeholder="require('dotenv').config(); // En PREMIÈRE ligne !
+const express = require('express');
+const app     = express();
+// const PORT = process.env.PORT || 3000
+// app.listen(PORT)..."></textarea>
+      <div id="out4" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(4)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(4)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(4)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX5 -->
+    <div id="ex5" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX5</span>
+        <h3>asyncHandler — Wrapper pour routes async</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez la fonction <code>asyncHandler</code> qui prend une fonction <code>fn</code>
+        et retourne un middleware <code>(req, res, next)</code>.
+        Le middleware appelle <code>Promise.resolve(fn(req, res, next)).catch(next)</code>
+        pour propager automatiquement les erreurs async vers Express.
+      </p>
+      <textarea id="ed5" class="editor-area" rows="12" spellcheck="false" placeholder="const asyncHandler = fn => (req, res, next) =>
+  // Promise.resolve(...).catch(next)
+
+// Utilisation :
+// app.get('/users', asyncHandler(async (req, res) => {
+//   const users = await User.find();
+//   res.json(users);
+// }));"></textarea>
+      <div id="out5" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(5)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(5)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(5)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX6 -->
+    <div id="ex6" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX6</span>
+        <h3>Error handler production-ready</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Écrivez un middleware d'erreur avec <strong>4 paramètres</strong>
+        <code>(err, req, res, next)</code> qui :
+        retourne le status 500 par défaut,
+        affiche <code>err.message</code> en développement mais un message générique en production.
+        Vérifiez <code>process.env.NODE_ENV</code> ou une variable <code>isDev</code>.
+      </p>
+      <textarea id="ed6" class="editor-area" rows="14" spellcheck="false" placeholder="// 4 paramètres OBLIGATOIRES pour un error handler Express
+app.use((err, req, res, next) => {
+  const isDev = process.env.NODE_ENV !== 'production';
+  // Status 500 par défaut
+  // Masquer stack en production
+});"></textarea>
+      <div id="out6" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(6)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(6)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(6)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX7 -->
+    <div id="ex7" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX7</span>
+        <h3>.env.example — Template des variables</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez le contenu d'un fichier <code>.env.example</code> avec au minimum :
+        <code>PORT</code>, <code>JWT_SECRET</code> et <code>NODE_ENV</code>.
+        Le fichier <code>.env.example</code> est commité dans git, pas <code>.env</code>.
+        Ajoutez aussi des variables optionnelles utiles.
+      </p>
+      <textarea id="ed7" class="editor-area" rows="10" spellcheck="false" placeholder="# .env.example
+PORT=3011
+NODE_ENV=development
+JWT_SECRET=..."></textarea>
+      <div id="out7" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(7)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(7)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(7)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX8 -->
+    <div id="ex8" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX8</span>
+        <h3>Validation des variables d'environnement au démarrage</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Vérifiez que toutes les variables requises existent dans <code>process.env</code>
+        au démarrage. Si une variable est manquante, loggez une erreur et appelez
+        <code>process.exit(1)</code> pour arrêter immédiatement le processus.
+        Itérez avec <code>forEach()</code> sur un tableau de noms de variables.
+      </p>
+      <textarea id="ed8" class="editor-area" rows="12" spellcheck="false" placeholder="const required = ['PORT', 'NODE_ENV', 'JWT_SECRET'];
+required.forEach(key => {
+  if (!process.env[key]) {
+    console.error('Variable manquante :', key);
+    // process.exit(1)
+  }
+});"></textarea>
+      <div id="out8" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(8)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(8)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(8)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX9 -->
+    <div id="ex9" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX9</span>
+        <h3>En-têtes de sécurité sans helmet</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Créez un middleware qui ajoute manuellement deux en-têtes de sécurité :
+        <code>X-Content-Type-Options: nosniff</code> (empêche le MIME sniffing)
+        et <code>X-Frame-Options: DENY</code> (empêche le clickjacking).
+        Utilisez <code>res.setHeader('Nom', 'Valeur')</code> puis appelez <code>next()</code>.
+      </p>
+      <textarea id="ed9" class="editor-area" rows="12" spellcheck="false" placeholder="app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  // next()
+});"></textarea>
+      <div id="out9" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(9)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(9)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(9)">Télécharger</button>
+      </div>
+    </div>
+
+    <!-- EX10 -->
+    <div id="ex10" class="exo-card reveal">
+      <div class="exo-header">
+        <span class="exo-num">EX10</span>
+        <h3>morgan — Logger uniquement en développement</h3>
+      </div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.8rem">
+        Configurez <code>morgan('dev')</code> pour logger les requêtes HTTP,
+        mais <strong>uniquement en développement</strong>.
+        Utilisez une condition <code>if (process.env.NODE_ENV !== 'production')</code>
+        avant <code>app.use(morgan('dev'))</code>.
+      </p>
+      <textarea id="ed10" class="editor-area" rows="12" spellcheck="false" placeholder="const morgan = require('morgan');
+// Activer morgan uniquement en développement
+if (process.env.NODE_ENV !== 'production') {
+  // app.use(morgan('dev'))
+}"></textarea>
+      <div id="out10" class="output-area"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap">
+        <button class="btn btn-node" onclick="valider(10)">Valider</button>
+        <button class="btn btn-ghost" onclick="solution(10)">Solution</button>
+        <button class="btn btn-ghost" onclick="telecharger(10)">Télécharger</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="cours.html" class="btn btn-ghost">← Cours</a>
+      <a href="mini-projet/index.html" class="btn btn-node">Mini-projet →</a>
+    </div>
+
+  </main>
+</div>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

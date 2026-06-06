@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 07 — Interceptors &amp; Filters | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 07 — Interceptors &amp; Filters</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 07</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Interceptors, Filters &amp; Middleware · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Interceptor de réponse uniforme</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un interceptor global qui enveloppe toutes les réponses dans le format : <code>{ data, statusCode, message, timestamp, path }</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class ResponseInterceptor&lt;T&gt; implements NestInterceptor&lt;T, any&gt; {
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    const request = context.switchToHttp().getRequest();
+    const response = context.switchToHttp().getResponse();
+
+    return next.handle().pipe(
+      map(data => ({
+        statusCode: response.statusCode,
+        message: 'OK',
+        timestamp: new Date().toISOString(),
+        path: request.url,
+        data,
+      })),
+    );
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Exception Filter global</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>AllExceptionsFilter</code> qui formate uniformément toutes les erreurs et les log avec le Logger NestJS. Le format : <code>{ statusCode, message, error, timestamp, path }</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const res = ctx.getResponse&lt;Response&gt;();
+    const req = ctx.getRequest&lt;Request&gt;();
+
+    const status = exception instanceof HttpException
+      ? exception.getStatus()
+      : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    const exceptionRes = exception instanceof HttpException
+      ? exception.getResponse()
+      : null;
+
+    const message = exceptionRes
+      ? (typeof exceptionRes === 'string' ? exceptionRes : (exceptionRes as any).message)
+      : 'Internal server error';
+
+    const body = {
+      statusCode: status,
+      message: Array.isArray(message) ? message : [message],
+      error: exception instanceof HttpException ? exception.name : 'InternalServerError',
+      timestamp: new Date().toISOString(),
+      path: req.url,
+    };
+
+    this.logger.error(`${req.method} ${req.url} — ${status}: ${JSON.stringify(message)}`);
+
+    if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    }
+
+    res.status(status).json(body);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Middleware de rate limiting</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un middleware de rate limiting simple (sans bibliothèque) qui limite les requêtes à 100/minute par IP. Retournez 429 Too Many Requests si la limite est dépassée.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class RateLimitMiddleware implements NestMiddleware {
+  private readonly store = new Map&lt;string, { count: number; resetAt: number }&gt;();
+  private readonly limit = 100;
+  private readonly windowMs = 60 * 1000;
+
+  use(req: Request, res: Response, next: NextFunction) {
+    const ip = req.ip || req.headers['x-forwarded-for'] as string || '0.0.0.0';
+    const now = Date.now();
+
+    const entry = this.store.get(ip);
+
+    if (!entry || entry.resetAt &lt; now) {
+      this.store.set(ip, { count: 1, resetAt: now + this.windowMs });
+      res.setHeader('X-RateLimit-Limit', this.limit);
+      res.setHeader('X-RateLimit-Remaining', this.limit - 1);
+      return next();
+    }
+
+    if (entry.count >= this.limit) {
+      const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
+      res.setHeader('Retry-After', retryAfter);
+      res.setHeader('X-RateLimit-Remaining', 0);
+      return res.status(429).json({
+        statusCode: 429,
+        message: `Rate limit exceeded. Try again in ${retryAfter}s`,
+      });
+    }
+
+    entry.count++;
+    res.setHeader('X-RateLimit-Remaining', this.limit - entry.count);
+    next();
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Interceptor de déduplication</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un interceptor qui détecte les requêtes POST dupliquées (même idempotency key en header) et retourne la réponse mise en cache plutôt que de retraiter.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class IdempotencyInterceptor implements NestInterceptor {
+  private readonly cache = new Map&lt;string, any&gt;();
+  private readonly TTL = 24 * 60 * 60 * 1000; // 24h
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    const req = context.switchToHttp().getRequest();
+    if (req.method !== 'POST') return next.handle();
+
+    const key = req.headers['idempotency-key'];
+    if (!key) return next.handle();
+
+    const cached = this.cache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return of(cached.response);
+    }
+
+    return next.handle().pipe(
+      tap(response => {
+        this.cache.set(key, {
+          response,
+          expiresAt: Date.now() + this.TTL,
+        });
+      }),
+    );
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Audit log interceptor</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un interceptor d'audit qui enregistre en base de données toutes les mutations (POST, PUT, PATCH, DELETE) avec : userId, method, path, body, statusCode, duration, timestamp.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class AuditInterceptor implements NestInterceptor {
+  constructor(private auditService: AuditService) {}
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable&lt;any&gt; {
+    const req = context.switchToHttp().getRequest();
+    const res = context.switchToHttp().getResponse();
+    const MUTATING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+    if (!MUTATING_METHODS.includes(req.method)) return next.handle();
+
+    const start = Date.now();
+    const userId = req.user?.id;
+
+    return next.handle().pipe(
+      tap(() => {
+        this.auditService.log({
+          userId,
+          method: req.method,
+          path: req.path,
+          body: this.sanitizeBody(req.body),
+          statusCode: res.statusCode,
+          duration: Date.now() - start,
+          ip: req.ip,
+        }).catch(err => console.error('Audit log failed:', err));
+      }),
+    );
+  }
+
+  private sanitizeBody(body: any): any {
+    if (!body) return null;
+    const { password, token, refreshToken, ...safe } = body;
+    return safe;
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../08-websockets-events-queues/exercices.html" class="btn">Module 08 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

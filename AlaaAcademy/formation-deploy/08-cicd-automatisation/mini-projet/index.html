@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W08 Mini-projet — Constructeur Pipeline CI/CD</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:1060px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:1.2rem;}
+    @media(max-width:750px){.layout{grid-template-columns:1fr;}}
+
+    .panel{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8b5cf6;margin-bottom:1rem;}
+
+    /* Blocks palette */
+    .block-list{display:flex;flex-direction:column;gap:0.5rem;}
+    .block-item{background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.2);border-radius:9px;padding:0.5rem 0.8rem;cursor:pointer;display:flex;align-items:center;gap:0.6rem;font-size:0.83rem;font-weight:600;transition:all 0.2s;user-select:none;}
+    .block-item:hover{background:rgba(139,92,246,0.15);border-color:rgba(139,92,246,0.4);transform:translateX(3px);}
+    .block-icon{font-size:1rem;width:22px;text-align:center;}
+
+    /* Pipeline canvas */
+    .pipeline-canvas{min-height:400px;display:flex;flex-direction:column;gap:0.5rem;padding:0.5rem;border:2px dashed rgba(139,92,246,0.15);border-radius:12px;margin-bottom:1rem;transition:border-color 0.2s;}
+    .pipeline-canvas.dragover{border-color:rgba(139,92,246,0.5);background:rgba(139,92,246,0.03);}
+    .pipeline-empty{color:#484f58;font-size:0.85rem;text-align:center;padding:3rem 1rem;}
+    .pipeline-block{background:rgba(22,27,34,0.9);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:0.6rem 0.9rem;display:flex;align-items:center;gap:0.7rem;cursor:grab;animation:slideIn 0.15s ease;}
+    .pipeline-block:active{cursor:grabbing;}
+    .pipeline-block.dragging{opacity:0.4;}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+    .pb-icon{font-size:1rem;width:22px;text-align:center;}
+    .pb-label{flex:1;font-size:0.83rem;font-weight:600;}
+    .pb-tag{font-size:0.69rem;padding:0.12rem 0.4rem;border-radius:4px;font-weight:700;}
+    .tag-ci{background:rgba(121,192,255,0.12);color:#79c0ff;}
+    .tag-cd{background:rgba(63,185,80,0.12);color:#3fb950;}
+    .tag-quality{background:rgba(240,196,25,0.12);color:#f0c419;}
+    .tag-setup{background:rgba(139,92,246,0.12);color:#a78bfa;}
+    .pb-del{background:none;border:none;color:#484f58;cursor:pointer;font-size:0.9rem;padding:0;}
+    .pb-del:hover{color:#f85149;}
+    .arrow{text-align:center;color:#484f58;font-size:0.8rem;line-height:1;}
+
+    /* Config */
+    .config-row{display:flex;gap:0.6rem;margin-bottom:0.8rem;align-items:flex-end;flex-wrap:wrap;}
+    .config-group{display:flex;flex-direction:column;gap:0.25rem;flex:1;min-width:120px;}
+    .config-group label{font-size:0.72rem;color:#8b949e;font-weight:600;text-transform:uppercase;}
+    .config-group select,.config-group input{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.4rem 0.7rem;color:#e6edf3;font-size:0.82rem;font-family:'Consolas',monospace;outline:none;}
+    .config-group select:focus,.config-group input:focus{border-color:rgba(139,92,246,0.4);}
+
+    .btn-generate{background:linear-gradient(90deg,#6d28d9,#8b5cf6);color:#fff;border:none;border-radius:9px;padding:0.5rem 1.2rem;font-size:0.85rem;font-weight:700;cursor:pointer;}
+    .btn-copy{background:rgba(139,92,246,0.12);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:7px;padding:0.3rem 0.7rem;font-size:0.78rem;cursor:pointer;}
+    .btn-dl{background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.3rem 0.7rem;font-size:0.78rem;cursor:pointer;}
+
+    .warn-banner{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.6rem 0.9rem;font-size:0.82rem;color:#f85149;margin-bottom:0.8rem;display:none;}
+    .warn-banner.show{display:block;}
+
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem 1.2rem;font-family:'Consolas',monospace;font-size:0.81rem;line-height:1.8;white-space:pre;overflow-x:auto;max-height:500px;overflow-y:auto;}
+    .yaml-key{color:#79c0ff;}.yaml-str{color:#a5d6ff;}.yaml-val{color:#3fb950;}.yaml-comment{color:#8b949e;font-style:italic;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W08 Mini-projet — Pipeline CI/CD</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W08</a>
+</header>
+<div class="main">
+  <h1>⚡ Constructeur Visuel de Pipeline CI/CD</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Glissez des blocs dans le pipeline pour générer votre workflow GitHub Actions <code style="color:#a78bfa">.github/workflows/deploy.yml</code>.</p>
+  <div class="layout">
+    <!-- Left: palette + config -->
+    <div>
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-title">🧩 Blocs disponibles</div>
+        <div class="block-list" id="palette"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">⚙️ Configuration</div>
+        <div class="config-row">
+          <div class="config-group">
+            <label>Branche trigger</label>
+            <input type="text" id="cfg-branch" value="main">
+          </div>
+          <div class="config-group">
+            <label>Node version</label>
+            <select id="cfg-node">
+              <option value="20">20 (LTS)</option>
+              <option value="22">22</option>
+              <option value="18">18</option>
+            </select>
+          </div>
+        </div>
+        <div class="config-row">
+          <div class="config-group">
+            <label>Cible de déploiement</label>
+            <select id="cfg-deploy">
+              <option value="vercel">Vercel</option>
+              <option value="netlify">Netlify</option>
+              <option value="pages">GitHub Pages</option>
+              <option value="vps">VPS (SSH)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-generate" onclick="genererYaml()">⚡ Générer YAML</button>
+      </div>
+    </div>
+
+    <!-- Right: canvas + output -->
+    <div>
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-title">🔄 Pipeline</div>
+        <div class="pipeline-canvas" id="pipeline-canvas"
+          ondragover="onCanvasDragOver(event)"
+          ondragleave="onCanvasDragLeave(event)"
+          ondrop="onCanvasDrop(event)">
+          <div class="pipeline-empty" id="pipeline-empty">Glissez des blocs ici pour construire votre pipeline →</div>
+        </div>
+        <div style="display:flex;gap:0.6rem;">
+          <button style="background:rgba(248,81,73,0.1);color:#f85149;border:1px solid rgba(248,81,73,0.3);border-radius:8px;padding:0.38rem 0.9rem;font-size:0.8rem;cursor:pointer;" onclick="viderPipeline()">✕ Vider</button>
+          <button style="background:rgba(139,92,246,0.1);color:#a78bfa;border:1px solid rgba(139,92,246,0.3);border-radius:8px;padding:0.38rem 0.9rem;font-size:0.8rem;cursor:pointer;" onclick="chargerExemple()">▶ Exemple complet</button>
+        </div>
+      </div>
+      <div class="warn-banner" id="warn-banner"></div>
+      <div class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem;">
+          <span style="font-size:0.78rem;color:#8b949e;">📄 .github/workflows/deploy.yml</span>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn-copy" onclick="copier()">⎘ Copier</button>
+            <button class="btn-dl" onclick="telecharger()">↓ Télécharger</button>
+          </div>
+        </div>
+        <div class="code-block" id="yaml-output"><span style="color:#484f58;">← Configurez le pipeline et cliquez sur "Générer YAML"</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BLOCKS = [
+  { id:'checkout', label:'Checkout', icon:'📥', tag:'setup', tagLabel:'Setup', desc:'actions/checkout@v4' },
+  { id:'setup-node', label:'Setup Node.js', icon:'🟢', tag:'setup', tagLabel:'Setup', desc:'actions/setup-node@v4' },
+  { id:'install', label:'npm install', icon:'📦', tag:'ci', tagLabel:'CI', desc:'npm ci' },
+  { id:'lint', label:'Lint', icon:'🔍', tag:'quality', tagLabel:'Quality', desc:'npm run lint' },
+  { id:'test', label:'Tests', icon:'🧪', tag:'quality', tagLabel:'Quality', desc:'npm test' },
+  { id:'build', label:'Build', icon:'🏗️', tag:'ci', tagLabel:'CI', desc:'npm run build' },
+  { id:'deploy', label:'Deploy', icon:'🚀', tag:'cd', tagLabel:'CD', desc:'Déploiement cible' },
+];
+
+let pipeline = [];
+let dragSrcId = null;
+let dragPipelineIdx = null;
+
+function renderPalette() {
+  document.getElementById('palette').innerHTML = BLOCKS.map(b => `
+    <div class="block-item" draggable="true"
+      ondragstart="onPaletteDragStart(event,'${b.id}')"
+      onclick="ajouterBloc('${b.id}')">
+      <span class="block-icon">${b.icon}</span>
+      <span style="flex:1;">${b.label}</span>
+      <span class="pb-tag tag-${b.tag}">${b.tagLabel}</span>
+    </div>`).join('');
+}
+
+function renderPipeline() {
+  const canvas = document.getElementById('pipeline-canvas');
+  const empty = document.getElementById('pipeline-empty');
+  if (pipeline.length === 0) {
+    empty.style.display = 'block';
+    canvas.innerHTML = '';
+    canvas.appendChild(empty);
+    return;
+  }
+  empty.style.display = 'none';
+  canvas.innerHTML = pipeline.map((bid, i) => {
+    const b = BLOCKS.find(x => x.id === bid);
+    if (!b) return '';
+    return `${i > 0 ? '<div class="arrow">↓</div>' : ''}
+    <div class="pipeline-block" draggable="true"
+      ondragstart="onPipelineDragStart(event,${i})"
+      ondragover="onPipelineBlockDragOver(event,${i})"
+      ondrop="onPipelineBlockDrop(event,${i})">
+      <span class="pb-icon">${b.icon}</span>
+      <span class="pb-label">${b.label}</span>
+      <span class="pb-tag tag-${b.tag}">${b.tagLabel}</span>
+      <button class="pb-del" onclick="supprimerBloc(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function ajouterBloc(id) {
+  pipeline.push(id);
+  renderPipeline();
+}
+
+function supprimerBloc(i) {
+  pipeline.splice(i, 1);
+  renderPipeline();
+}
+
+function viderPipeline() {
+  pipeline = [];
+  renderPipeline();
+  document.getElementById('warn-banner').classList.remove('show');
+}
+
+function chargerExemple() {
+  pipeline = ['checkout','setup-node','install','test','build','deploy'];
+  renderPipeline();
+  genererYaml();
+}
+
+// Drag from palette
+function onPaletteDragStart(e, id) { dragSrcId = id; dragPipelineIdx = null; e.dataTransfer.effectAllowed = 'copy'; }
+function onPipelineDragStart(e, i) { dragPipelineIdx = i; dragSrcId = null; e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('dragging'); }
+function onCanvasDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = dragSrcId ? 'copy' : 'move'; document.getElementById('pipeline-canvas').classList.add('dragover'); }
+function onCanvasDragLeave(e) { document.getElementById('pipeline-canvas').classList.remove('dragover'); }
+function onCanvasDrop(e) {
+  e.preventDefault();
+  document.getElementById('pipeline-canvas').classList.remove('dragover');
+  if (dragSrcId) { pipeline.push(dragSrcId); dragSrcId = null; renderPipeline(); }
+}
+function onPipelineBlockDragOver(e, i) { e.preventDefault(); e.stopPropagation(); }
+function onPipelineBlockDrop(e, i) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('pipeline-canvas').classList.remove('dragover');
+  if (dragPipelineIdx !== null && dragPipelineIdx !== i) {
+    const moved = pipeline.splice(dragPipelineIdx, 1)[0];
+    pipeline.splice(i, 0, moved);
+    dragPipelineIdx = null;
+    renderPipeline();
+  } else if (dragSrcId) {
+    pipeline.splice(i, 0, dragSrcId);
+    dragSrcId = null;
+    renderPipeline();
+  }
+}
+
+function checkWarnings() {
+  const warns = [];
+  const deployIdx = pipeline.indexOf('deploy');
+  const testIdx = pipeline.indexOf('test');
+  const buildIdx = pipeline.indexOf('build');
+  if (deployIdx !== -1 && testIdx !== -1 && deployIdx < testIdx) warns.push('⚠ Deploy placé avant Tests — les tests ne protègent pas ce déploiement !');
+  if (deployIdx !== -1 && buildIdx !== -1 && deployIdx < buildIdx) warns.push('⚠ Deploy placé avant Build — l\'artefact de build n\'existe pas encore !');
+  if (!pipeline.includes('checkout')) warns.push('⚠ Bloc "Checkout" manquant — le code source ne sera pas récupéré.');
+  if (!pipeline.includes('install') && pipeline.length > 1) warns.push('💡 Pensez à ajouter "npm install" avant Build ou Test.');
+  const banner = document.getElementById('warn-banner');
+  if (warns.length) { banner.innerHTML = warns.join('<br>'); banner.classList.add('show'); }
+  else banner.classList.remove('show');
+}
+
+function genererYaml() {
+  checkWarnings();
+  const branch = document.getElementById('cfg-branch').value.trim() || 'main';
+  const node = document.getElementById('cfg-node').value;
+  const deployTarget = document.getElementById('cfg-deploy').value;
+
+  const deploySnippets = {
+    vercel: `      - name: Deploy to Vercel
+        run: npx vercel --prod --token=\${{ secrets.VERCEL_TOKEN }}`,
+    netlify: `      - name: Deploy to Netlify
+        run: npx netlify-cli deploy --dir=dist --prod
+        env:
+          NETLIFY_AUTH_TOKEN: \${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: \${{ secrets.NETLIFY_SITE_ID }}`,
+    pages: `      - name: Upload to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment`,
+    vps: `      - name: Deploy via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: \${{ secrets.SERVER_IP }}
+          username: \${{ secrets.SERVER_USER }}
+          key: \${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/monsite
+            git pull origin ${branch}
+            npm ci --production
+            pm2 restart monsite`,
+  };
+
+  const stepSnippets = {
+    checkout: `      - name: Checkout
+        uses: actions/checkout@v4`,
+    'setup-node': `      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '${node}'
+          cache: 'npm'`,
+    install: `      - name: Install dependencies
+        run: npm ci`,
+    lint: `      - name: Lint
+        run: npm run lint`,
+    test: `      - name: Run tests
+        run: npm test`,
+    build: `      - name: Build
+        run: npm run build`,
+    deploy: deploySnippets[deployTarget],
+  };
+
+  const permBlock = deployTarget === 'pages' ? `
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+` : '';
+
+  const steps = pipeline.map(id => stepSnippets[id] || `      - name: ${id}\n        run: echo "${id}"`).join('\n\n');
+
+  const yaml = `name: CI/CD Pipeline — Deploy to ${deployTarget.charAt(0).toUpperCase()+deployTarget.slice(1)}
+
+on:
+  push:
+    branches: [${branch}]
+  pull_request:
+    branches: [${branch}]
+${permBlock}
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+${steps}`;
+
+  const html = yaml
+    .replace(/^(name:|on:|permissions:|jobs:|  ci:|  deploy:|    runs-on:|    needs:|    environment:|    steps:|    strategy:)/gm, '<span class="yaml-key">$1</span>')
+    .replace(/(#.+)/g, '<span class="yaml-comment">$1</span>')
+    .replace(/(\$\{\{[^}]+\}\})/g, '<span class="yaml-str">$1</span>');
+
+  document.getElementById('yaml-output').innerHTML = html;
+}
+
+function copier() {
+  const text = document.getElementById('yaml-output').innerText;
+  navigator.clipboard?.writeText(text).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copié !';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+function telecharger() {
+  const text = document.getElementById('yaml-output').innerText;
+  const blob = new Blob([text], {type:'text/yaml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'deploy.yml';
+  a.click();
+}
+
+renderPalette();
+</script>
+</body>
+</html>

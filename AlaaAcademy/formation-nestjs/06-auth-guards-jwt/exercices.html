@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 06 — Auth &amp; JWT | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 06 — Auth &amp; JWT</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 06</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Authentication, Guards &amp; JWT · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Guard JWT avec routes publiques</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>JwtAuthGuard</code> global qui protège toutes les routes par défaut. Les routes annotées avec <code>@Public()</code> doivent être accessibles sans token.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  constructor(private reflector: Reflector) { super(); }
+
+  canActivate(context: ExecutionContext) {
+    const isPublic = this.reflector.getAllAndOverride&lt;boolean&gt;(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    return super.canActivate(context);
+  }
+
+  handleRequest(err: any, user: any) {
+    if (err || !user) throw err || new UnauthorizedException();
+    return user;
+  }
+}
+
+// Enregistrement global
+app.useGlobalGuards(new JwtAuthGuard(reflector));
+// ou via providers :
+{ provide: APP_GUARD, useClass: JwtAuthGuard }</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">RBAC avec RolesGuard</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez un système RBAC complet avec les rôles USER, MODERATOR, ADMIN. Créez le décorateur <code>@Roles()</code> et le <code>RolesGuard</code>. Testez avec un controller admin.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">export enum Role { USER = 'user', MODERATOR = 'moderator', ADMIN = 'admin' }
+
+export const Roles = (...roles: Role[]) => SetMetadata('roles', roles);
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const roles = this.reflector.getAllAndOverride&lt;Role[]&gt;('roles', [
+      context.getHandler(), context.getClass()
+    ]);
+    if (!roles?.length) return true;
+    const { user } = context.switchToHttp().getRequest();
+
+    // Hiérarchie : admin > moderator > user
+    const hierarchy = { admin: 3, moderator: 2, user: 1 };
+    const userLevel = hierarchy[user?.role] || 0;
+    return roles.some(r => hierarchy[r] &lt;= userLevel);
+  }
+}
+
+@Controller('admin')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+export class AdminController {
+  @Get('users') getAllUsers() { ... }
+
+  @Delete('users/:id')
+  @Roles(Role.ADMIN) // Redondant ici, juste pour illustrer
+  deleteUser(@Param('id') id: string) { ... }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">AuthController complet</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>AuthController</code> avec les routes : POST /auth/register, POST /auth/login, POST /auth/refresh, POST /auth/logout, GET /auth/me (protégée).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Controller('auth')
+export class AuthController {
+  constructor(private authService: AuthService) {}
+
+  @Post('register')
+  @Public()
+  @HttpCode(HttpStatus.CREATED)
+  register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @Post('login')
+  @Public()
+  @UseGuards(LocalAuthGuard)
+  login(@CurrentUser() user: User) {
+    return this.authService.login(user);
+  }
+
+  @Post('refresh')
+  @Public()
+  @UseGuards(RefreshTokenGuard)
+  refresh(@CurrentUser() user: any) {
+    return this.authService.refreshTokens(user.id, user.refreshToken);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  logout(@CurrentUser('id') userId: number) {
+    return this.authService.logout(userId);
+  }
+
+  @Get('me')
+  getMe(@CurrentUser() user: User) {
+    return user;
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Guard de ressource (ownership)</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un guard <code>ResourceOwnerGuard</code> qui vérifie que l'utilisateur connecté est bien le propriétaire de la ressource (ex: un post). Les admins peuvent bypasser cette vérification.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class PostOwnerGuard implements CanActivate {
+  constructor(private postsService: PostsService) {}
+
+  async canActivate(context: ExecutionContext): Promise&lt;boolean&gt; {
+    const request = context.switchToHttp().getRequest();
+    const user = request.user;
+    const postId = +request.params.id;
+
+    // Les admins ont tous les droits
+    if (user.role === 'admin') return true;
+
+    const post = await this.postsService.findOne(postId);
+    return post.authorId === user.id;
+  }
+}
+
+// Usage
+@Put(':id')
+@UseGuards(JwtAuthGuard, PostOwnerGuard)
+update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePostDto) {
+  return this.postsService.update(id, dto);
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Rotation des refresh tokens</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez la rotation des refresh tokens : à chaque refresh, l'ancien token est invalidé et un nouveau couple access/refresh est émis. Stockez le hash du refresh token en base de données.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// user.entity.ts — ajouter la colonne
+@Column({ nullable: true, select: false })
+refreshTokenHash: string;
+
+// auth.service.ts
+async refreshTokens(userId: number, oldRefreshToken: string) {
+  const user = await this.usersService.findOneWithRefreshToken(userId);
+  if (!user?.refreshTokenHash) {
+    throw new ForbiddenException('Access denied');
+  }
+
+  // Vérifier que l'ancien token correspond
+  const matches = await bcrypt.compare(oldRefreshToken, user.refreshTokenHash);
+  if (!matches) {
+    // Possible réutilisation de token → révoquer tous les tokens
+    await this.usersService.revokeRefreshToken(userId);
+    throw new ForbiddenException('Token reuse detected — all sessions invalidated');
+  }
+
+  // Générer et stocker les nouveaux tokens
+  const tokens = await this.generateTokens(user);
+  await this.usersService.updateRefreshToken(userId, tokens.refreshToken);
+  return tokens;
+}
+
+async updateRefreshToken(userId: number, token: string | null) {
+  const hash = token ? await bcrypt.hash(token, 10) : null;
+  await this.usersRepo.update(userId, { refreshTokenHash: hash });
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../07-interceptors-filters-middleware/exercices.html" class="btn">Module 07 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

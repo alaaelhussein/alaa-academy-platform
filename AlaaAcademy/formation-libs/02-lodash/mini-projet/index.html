@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Analyseur de DonnÃ©es â€” Mini-projet Lodash</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh}
+    header{background:rgba(22,27,34,0.9);border-bottom:1px solid rgba(255,255,255,0.08);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+    .logo{font-weight:700;font-size:1rem;color:#f59e0b}
+    .back-link{color:#8b949e;font-size:0.82rem;text-decoration:none;padding:0.4rem 0.8rem;border:1px solid rgba(255,255,255,0.08);border-radius:6px}
+    .back-link:hover{color:#e6edf3}
+    .main{max-width:1200px;margin:0 auto;padding:1.5rem}
+    .page-title{font-size:1.5rem;font-weight:700;margin-bottom:0.3rem}
+    .subtitle{color:#8b949e;font-size:0.88rem;margin-bottom:1.5rem}
+    .stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0.8rem;margin-bottom:1.5rem}
+    .stat-box{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;text-align:center}
+    .stat-val{font-size:1.6rem;font-weight:700;color:#f59e0b;display:block}
+    .stat-lbl{font-size:0.72rem;color:#8b949e}
+    .controls{display:flex;gap:0.8rem;margin-bottom:1.2rem;flex-wrap:wrap;align-items:flex-end}
+    .ctrl-group{display:flex;flex-direction:column;gap:0.3rem}
+    .ctrl-label{font-size:0.72rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+    select,input[type=number],input[type=text]{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:0.5rem 0.8rem;color:#e6edf3;font-size:0.82rem;outline:none;min-width:120px}
+    select:focus,input:focus{border-color:rgba(245,158,11,0.5)}
+    .btn{padding:0.5rem 1rem;border:none;border-radius:8px;font-weight:600;font-size:0.82rem;cursor:pointer;transition:opacity 0.2s;align-self:flex-end}
+    .btn-amber{background:#f59e0b;color:#0d1117}
+    .btn-ghost{background:rgba(255,255,255,0.06);color:#e6edf3;border:1px solid rgba(255,255,255,0.1)}
+    .btn:hover{opacity:0.85}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .prod-card{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.1rem;transition:transform 0.2s,border-color 0.2s}
+    .prod-card:hover{transform:translateY(-2px);border-color:rgba(245,158,11,0.2)}
+    .cat-badge{font-size:0.68rem;padding:0.15rem 0.5rem;border-radius:20px;font-weight:600;margin-bottom:0.6rem;display:inline-block}
+    .prod-name{font-weight:600;font-size:0.9rem;margin-bottom:0.5rem}
+    .prod-price{font-size:1.2rem;font-weight:700;color:#f59e0b}
+    .prod-meta{display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem;font-size:0.75rem;color:#8b949e}
+    .stars{color:#f59e0b}
+    .stock-low{color:#f85149}
+    .stock-ok{color:#3fb950}
+    .pagination{display:flex;align-items:center;gap:0.8rem;justify-content:center;margin-top:1.5rem;flex-wrap:wrap}
+    .page-info{font-size:0.82rem;color:#8b949e}
+    .empty{text-align:center;padding:3rem;color:#8b949e}
+    .dl-btn{position:fixed;bottom:1.5rem;right:1.5rem;background:#f59e0b;color:#0d1117;border:none;padding:0.7rem 1.2rem;border-radius:10px;font-weight:700;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 16px rgba(245,158,11,0.3)}
+    .dl-btn:hover{opacity:0.85}
+    .cat-colors{Ã‰lectronique:'rgba(121,192,255,0.15)',Mode:'rgba(210,168,255,0.15)',Maison:'rgba(63,185,80,0.15)',Sport:'rgba(248,81,73,0.15)',Livres:'rgba(240,196,25,0.15)'}
+  </style>
+</head>
+<body>
+<header>
+  <span class="logo">ðŸ”§ Analyseur de DonnÃ©es â€” Mini-projet Lodash</span>
+  <a href="../cours.html" class="back-link">â† L02 Lodash</a>
+</header>
+
+<div class="main">
+  <div class="page-title">Analyseur de DonnÃ©es Produits</div>
+  <p class="subtitle">Dataset de 30 produits Â· Filtrage Lodash Â· Tri Â· Pagination Â· Export CSV</p>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-box"><span class="stat-val" id="st-total">0</span><span class="stat-lbl">Produits affichÃ©s</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-avg">â€”</span><span class="stat-lbl">Prix moyen</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-min">â€”</span><span class="stat-lbl">Prix min</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-max">â€”</span><span class="stat-lbl">Prix max</span></div>
+    <div class="stat-box"><span class="stat-val" id="st-cats">â€”</span><span class="stat-lbl">CatÃ©gories</span></div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">CatÃ©gorie</span>
+      <select id="filtre-cat" onchange="appliquer()">
+        <option value="">Toutes</option>
+        <option>Ã‰lectronique</option>
+        <option>Mode</option>
+        <option>Maison</option>
+        <option>Sport</option>
+        <option>Livres</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Prix min (â‚¬)</span>
+      <input type="number" id="filtre-pmin" placeholder="0" min="0" onchange="appliquer()" style="width:90px">
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Prix max (â‚¬)</span>
+      <input type="number" id="filtre-pmax" placeholder="9999" min="0" onchange="appliquer()" style="width:90px">
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Note min</span>
+      <select id="filtre-note" onchange="appliquer()">
+        <option value="0">Toutes</option>
+        <option value="3">3+</option>
+        <option value="4">4+</option>
+        <option value="4.5">4.5+</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Trier par</span>
+      <select id="tri" onchange="appliquer()">
+        <option value="prix-asc">Prix â†‘</option>
+        <option value="prix-desc">Prix â†“</option>
+        <option value="note-desc">Note â†“</option>
+        <option value="stock-asc">Stock â†‘</option>
+        <option value="nom-asc">Nom Aâ†’Z</option>
+      </select>
+    </div>
+    <button class="btn btn-ghost" onclick="reinitialiser()">âœ• RÃ©initialiser</button>
+    <button class="btn btn-amber" onclick="exporterCSV()">â¬‡ CSV</button>
+  </div>
+
+  <div id="grid-zone"><div class="empty">Chargementâ€¦</div></div>
+
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<button class="dl-btn" onclick="telecharger()">â¬‡ TÃ©lÃ©charger l'app</button>
+
+<script src="https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js"></script>
+<script>
+const PRODUITS = [
+  {id:1,nom:'Laptop Pro',categorie:'Ã‰lectronique',prix:1299,stock:15,note:4.7,date:'2024-01-10'},
+  {id:2,nom:'Casque Bluetooth',categorie:'Ã‰lectronique',prix:89,stock:42,note:4.3,date:'2024-02-05'},
+  {id:3,nom:'Smartphone X',categorie:'Ã‰lectronique',prix:799,stock:8,note:4.6,date:'2024-03-01'},
+  {id:4,nom:'Clavier MÃ©canique',categorie:'Ã‰lectronique',prix:129,stock:23,note:4.5,date:'2024-01-20'},
+  {id:5,nom:'Montre Connect.',categorie:'Ã‰lectronique',prix:249,stock:31,note:4.1,date:'2024-02-14'},
+  {id:6,nom:'Tablette 10"',categorie:'Ã‰lectronique',prix:349,stock:19,note:4.4,date:'2024-03-10'},
+  {id:7,nom:'Jeans Slim',categorie:'Mode',prix:59,stock:67,note:4.0,date:'2024-01-05'},
+  {id:8,nom:'T-shirt Bio',categorie:'Mode',prix:25,stock:120,note:3.8,date:'2024-01-15'},
+  {id:9,nom:'Veste Cuir',categorie:'Mode',prix:189,stock:12,note:4.5,date:'2024-02-20'},
+  {id:10,nom:'Sneakers Air',categorie:'Mode',prix:95,stock:44,note:4.2,date:'2024-03-05'},
+  {id:11,nom:'Robe Ã‰tÃ©',categorie:'Mode',prix:45,stock:88,note:3.9,date:'2024-02-01'},
+  {id:12,nom:'Manteau Hiver',categorie:'Mode',prix:149,stock:22,note:4.6,date:'2024-01-25'},
+  {id:13,nom:'CanapÃ© 3 places',categorie:'Maison',prix:699,stock:5,note:4.3,date:'2024-02-10'},
+  {id:14,nom:'Lampe Design',categorie:'Maison',prix:79,stock:38,note:4.1,date:'2024-03-15'},
+  {id:15,nom:'Table Basse',categorie:'Maison',prix:199,stock:14,note:4.4,date:'2024-01-30'},
+  {id:16,nom:'Miroir Rond',categorie:'Maison',prix:55,stock:29,note:3.7,date:'2024-02-25'},
+  {id:17,nom:'Couette 400g',categorie:'Maison',prix:89,stock:51,note:4.5,date:'2024-03-20'},
+  {id:18,nom:'Plante DÃ©co',categorie:'Maison',prix:25,stock:73,note:4.0,date:'2024-01-08'},
+  {id:19,nom:'VÃ©lo de Route',categorie:'Sport',prix:599,stock:7,note:4.8,date:'2024-02-28'},
+  {id:20,nom:'Tapis Yoga',categorie:'Sport',prix:35,stock:95,note:4.2,date:'2024-03-08'},
+  {id:21,nom:'HaltÃ¨res 10kg',categorie:'Sport',prix:49,stock:60,note:4.0,date:'2024-01-12'},
+  {id:22,nom:'Running Shoes',categorie:'Sport',prix:119,stock:34,note:4.6,date:'2024-02-18'},
+  {id:23,nom:'Gourde Inox',categorie:'Sport',prix:22,stock:148,note:4.4,date:'2024-03-25'},
+  {id:24,nom:'Sac de Sport',categorie:'Sport',prix:65,stock:42,note:3.9,date:'2024-01-22'},
+  {id:25,nom:'JS: La Bible',categorie:'Livres',prix:39,stock:80,note:4.7,date:'2024-02-08'},
+  {id:26,nom:'Python AvancÃ©',categorie:'Livres',prix:35,stock:65,note:4.5,date:'2024-03-12'},
+  {id:27,nom:'Design Patterns',categorie:'Livres',prix:42,stock:47,note:4.6,date:'2024-01-18'},
+  {id:28,nom:'Clean Code',categorie:'Livres',prix:38,stock:92,note:4.8,date:'2024-02-22'},
+  {id:29,nom:'Node.js en pratique',categorie:'Livres',prix:34,stock:58,note:4.3,date:'2024-03-02'},
+  {id:30,nom:'CSS Grid & Flex',categorie:'Livres',prix:29,stock:71,note:4.1,date:'2024-01-28'},
+];
+
+const PAGE_SIZE = 9;
+let pageCourante = 1;
+let donneesFiltrees = [];
+
+const catColors = {
+  'Ã‰lectronique': {bg:'rgba(121,192,255,0.12)',color:'#79c0ff'},
+  'Mode':         {bg:'rgba(210,168,255,0.12)',color:'#d2a8ff'},
+  'Maison':       {bg:'rgba(63,185,80,0.12)',color:'#3fb950'},
+  'Sport':        {bg:'rgba(248,81,73,0.12)',color:'#f85149'},
+  'Livres':       {bg:'rgba(240,196,25,0.12)',color:'#f0c419'},
+};
+
+function appliquer() {
+  pageCourante = 1;
+  filtrerEtAfficher();
+}
+
+function filtrerEtAfficher() {
+  const cat   = document.getElementById('filtre-cat').value;
+  const pmin  = parseFloat(document.getElementById('filtre-pmin').value) || 0;
+  const pmax  = parseFloat(document.getElementById('filtre-pmax').value) || Infinity;
+  const note  = parseFloat(document.getElementById('filtre-note').value) || 0;
+  const tri   = document.getElementById('tri').value;
+
+  // Filtrage avec Lodash
+  let resultats = _.chain(PRODUITS)
+    .filter(p => !cat || p.categorie === cat)
+    .filter(p => p.prix >= pmin && p.prix <= pmax)
+    .filter(p => p.note >= note)
+    .value();
+
+  // Tri avec Lodash
+  const [champ, dir] = tri.split('-');
+  resultats = champ === 'nom'
+    ? _.sortBy(resultats, p => p.nom.toLowerCase())
+    : _.orderBy(resultats, [champ], [dir]);
+
+  donneesFiltrees = resultats;
+  mettreAJourStats(resultats);
+  afficherPage();
+}
+
+function mettreAJourStats(data) {
+  document.getElementById('st-total').textContent = data.length;
+  document.getElementById('st-avg').textContent  = data.length ? _.round(_.meanBy(data, 'prix'), 0) + 'â‚¬' : 'â€”';
+  document.getElementById('st-min').textContent  = data.length ? _.minBy(data, 'prix').prix + 'â‚¬' : 'â€”';
+  document.getElementById('st-max').textContent  = data.length ? _.maxBy(data, 'prix').prix + 'â‚¬' : 'â€”';
+  const cats = Object.keys(_.groupBy(data, 'categorie')).length;
+  document.getElementById('st-cats').textContent = cats || 'â€”';
+}
+
+function afficherPage() {
+  const pages  = _.chunk(donneesFiltrees, PAGE_SIZE);
+  const total  = pages.length;
+  const page   = pages[pageCourante - 1] || [];
+  const zone   = document.getElementById('grid-zone');
+  const pagEl  = document.getElementById('pagination');
+
+  if (!page.length) {
+    zone.innerHTML = '<div class="empty">Aucun produit trouvÃ© avec ces filtres.</div>';
+    pagEl.innerHTML = '';
+    return;
+  }
+
+  zone.innerHTML = '<div class="grid">' + page.map(carteHtml).join('') + '</div>';
+
+  pagEl.innerHTML = total > 1 ? `
+    <button class="btn btn-ghost" onclick="changerPage(${pageCourante - 1})" ${pageCourante<=1?'disabled':''}>â† PrÃ©c.</button>
+    <span class="page-info">Page ${pageCourante} / ${total}</span>
+    <button class="btn btn-ghost" onclick="changerPage(${pageCourante + 1})" ${pageCourante>=total?'disabled':''}>Suiv. â†’</button>
+  ` : '';
+}
+
+function changerPage(n) {
+  const pages = _.chunk(donneesFiltrees, PAGE_SIZE);
+  if (n < 1 || n > pages.length) return;
+  pageCourante = n;
+  afficherPage();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function carteHtml(p) {
+  const c = catColors[p.categorie] || {bg:'rgba(245,158,11,0.1)',color:'#f59e0b'};
+  const etoiles = 'â˜…'.repeat(Math.round(p.note)) + 'â˜†'.repeat(5-Math.round(p.note));
+  return `
+    <div class="prod-card">
+      <span class="cat-badge" style="background:${c.bg};color:${c.color}">${esc(p.categorie)}</span>
+      <div class="prod-name">${esc(p.nom)}</div>
+      <div class="prod-price">${p.prix}â‚¬</div>
+      <div class="prod-meta">
+        <span class="stars" title="${p.note}/5">${etoiles} ${p.note}</span>
+        <span class="${p.stock < 10 ? 'stock-low' : 'stock-ok'}">Stock: ${p.stock}</span>
+      </div>
+    </div>`;
+}
+
+function reinitialiser() {
+  document.getElementById('filtre-cat').value  = '';
+  document.getElementById('filtre-pmin').value = '';
+  document.getElementById('filtre-pmax').value = '';
+  document.getElementById('filtre-note').value = '0';
+  document.getElementById('tri').value         = 'prix-asc';
+  appliquer();
+}
+
+function exporterCSV() {
+  const entetes = ['id','nom','categorie','prix','stock','note'];
+  const lignes  = donneesFiltrees.map(p => _.map(entetes, k => p[k]).join(','));
+  const csv     = [entetes.join(','), ...lignes].join('\n');
+  const blob    = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a       = document.createElement('a');
+  a.href        = URL.createObjectURL(blob);
+  a.download    = 'produits.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function telecharger() {
+  const a      = document.createElement('a');
+  a.href       = window.location.href;
+  a.download   = 'analyseur-donnees.html';
+  a.click();
+}
+
+function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+filtrerEtAfficher();
+</script>
+</body>
+</html>

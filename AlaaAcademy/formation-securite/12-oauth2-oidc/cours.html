@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A04 — OAuth2 & OpenID Connect | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;} .kw{color:#f0c419;} .str{color:#a5d6ff;} .cm{color:#484f58;} .ok{color:#3fb950;} .danger{color:#f85149;} .val{color:#d2a8ff;} .fn{color:#f97316;} .url{color:#79c0ff;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A04 — OAuth2 & OpenID Connect</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A04 — OAuth2/OIDC</div>
+    <a href="#s1" class="nav-link">1. Rôles OAuth2</a>
+    <a href="#s2" class="nav-link">2. Flows OAuth2</a>
+    <a href="#s3" class="nav-link">3. PKCE</a>
+    <a href="#s4" class="nav-link">4. OpenID Connect</a>
+    <a href="#s5" class="nav-link">5. Erreurs classiques</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Flow Visualizer</a>
+    <a href="../quiz-auth/quiz.html?module=A04" class="nav-link" style="color:var(--purple)">→ QCM A04</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A04</div>
+      <h1>OAuth2 & OpenID Connect</h1>
+      <p>OAuth2 est un framework d'<strong>autorisation</strong> — il délègue l'accès à des ressources sans partager les identifiants. OIDC ajoute une couche d'<strong>authentification</strong> (identité) par-dessus OAuth2.</p>
+
+      <h2>1. Les 4 rôles OAuth2</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Rôle</th><th>Description</th><th>Exemple</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Resource Owner</strong></td><td>L'utilisateur qui possède les données</td><td>Alice (utilisatrice)</td></tr>
+            <tr><td><strong>Client</strong></td><td>L'application qui veut accéder aux données</td><td>Mon App (SPA, mobile)</td></tr>
+            <tr><td><strong>Authorization Server</strong></td><td>Émet les tokens après consentement</td><td>Google, Auth0, Keycloak</td></tr>
+            <tr><td><strong>Resource Server</strong></td><td>API protégée qui vérifie les tokens</td><td>Google Calendar API</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// Flow simplifié OAuth2 — délégation d'accès</span>
+Alice → Mon App : "Je veux me connecter avec Google"
+Mon App → Google (AuthZ Server) : redirect vers /authorize
+                                   ?client_id=abc
+                                   &response_type=code
+                                   &scope=email+profile
+                                   &redirect_uri=https://monapp.com/callback
+                                   &state=RANDOM_CSRF_TOKEN
+
+Google → Alice : "Autorises-tu Mon App à accéder à ton email ?"
+Alice → Google : <span class="ok">[Accepter]</span>
+
+Google → Mon App : redirect vers /callback?code=AUTH_CODE&state=RANDOM_CSRF_TOKEN
+Mon App → Google : POST /token { code, client_secret }
+Google → Mon App : { access_token, id_token, refresh_token }
+
+Mon App → Google Calendar API : GET /events
+                                  Authorization: Bearer access_token</code></pre>
+
+      <div class="info">
+        <strong>🔑 Principe fondamental :</strong> OAuth2 ne partage jamais le mot de passe d'Alice avec Mon App. L'Authorization Server émet un token limité en scope et en durée.
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Les 4 flows OAuth2</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Flow</th><th>Usage</th><th>Statut</th><th>Retourne</th></tr></thead>
+          <tbody>
+            <tr><td><code>Authorization Code</code></td><td>Web apps avec backend</td><td style="color:#3fb950">✅ Recommandé</td><td>code → token exchange</td></tr>
+            <tr><td><code>Authorization Code + PKCE</code></td><td>SPAs, apps mobiles</td><td style="color:#3fb950">✅ Recommandé</td><td>code + code_verifier</td></tr>
+            <tr><td><code>Client Credentials</code></td><td>Machine-to-machine</td><td style="color:#3fb950">✅ OK (M2M)</td><td>access_token direct</td></tr>
+            <tr><td><code>Implicit</code></td><td>SPAs (ancien)</td><td style="color:#f85149">❌ Déprécié RFC 9700</td><td>token dans fragment URL</td></tr>
+            <tr><td><code>Resource Owner Password</code></td><td>Apps de confiance</td><td style="color:#f0c419">⚠️ Déconseillé</td><td>token direct (partage mdp)</td></tr>
+            <tr><td><code>Device Code</code></td><td>TV, CLI, IoT</td><td style="color:#3fb950">✅ Recommandé</td><td>polling + user code</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Authorization Code Flow (avec backend)</h3>
+      <pre><code><span class="cm">// Step 1 — Redirect vers Authorization Server</span>
+GET https://auth.example.com/authorize
+  ?client_id=<span class="str">my-app-id</span>
+  &response_type=<span class="str">code</span>
+  &scope=<span class="str">openid email profile</span>
+  &redirect_uri=<span class="str">https://app.com/callback</span>
+  &state=<span class="val">csrf_random_32bytes</span>   <span class="cm">// ← INDISPENSABLE anti-CSRF</span>
+
+<span class="cm">// Step 2 — Exchange code contre token (backend uniquement !)</span>
+POST https://auth.example.com/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code=<span class="val">AUTH_CODE_FROM_CALLBACK</span>
+&redirect_uri=<span class="str">https://app.com/callback</span>
+&client_id=<span class="str">my-app-id</span>
+&client_secret=<span class="danger">MY_SECRET</span>   <span class="cm">// ← côté serveur uniquement, jamais dans le front</span>
+
+<span class="cm">// Réponse</span>
+{
+  "access_token":  "eyJ...",
+  "token_type":    "Bearer",
+  "expires_in":    3600,
+  "refresh_token": "def50200...",
+  "id_token":      "eyJ..."     <span class="cm">// OIDC uniquement</span>
+}</code></pre>
+
+      <h3>Client Credentials (M2M)</h3>
+      <pre><code><span class="cm">// Service-to-service — pas d'utilisateur impliqué</span>
+POST https://auth.example.com/token
+
+grant_type=client_credentials
+&client_id=<span class="str">service-worker-id</span>
+&client_secret=<span class="danger">SERVICE_SECRET</span>
+&scope=<span class="str">read:orders write:shipments</span>
+
+<span class="cm">// Réponse — pas de refresh_token (ni d'id_token)</span>
+{ "access_token": "eyJ...", "expires_in": 3600 }</code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. PKCE — Proof Key for Code Exchange</h2>
+      <p>Les SPAs et apps mobiles ne peuvent pas garder de <code>client_secret</code> (le code source est lisible). PKCE remplace le secret par un défi cryptographique éphémère.</p>
+
+      <pre><code><span class="cm">// PKCE — RFC 7636 — indispensable pour SPA/mobile</span>
+
+<span class="cm">// 1. Générer un code_verifier (256 bits aléatoires)</span>
+<span class="kw">const</span> verifier = crypto.randomUUID().replace(/-/g,<span class="str">''</span>) + crypto.randomUUID().replace(/-/g,<span class="str">''</span>);
+<span class="cm">// ou mieux : </span>
+<span class="kw">const</span> arr = crypto.getRandomValues(<span class="kw">new</span> Uint8Array(32));
+<span class="kw">const</span> verifier = btoa(String.fromCharCode(...arr)).replace(/\+/g,<span class="str">'-'</span>).replace(/\//g,<span class="str">'_'</span>).replace(/=/g,<span class="str">''</span>);
+
+<span class="cm">// 2. Générer le code_challenge = BASE64URL(SHA256(verifier))</span>
+<span class="kw">const</span> buf = <span class="kw">await</span> crypto.subtle.digest(<span class="str">'SHA-256'</span>, <span class="kw">new</span> TextEncoder().encode(verifier));
+<span class="kw">const</span> challenge = btoa(String.fromCharCode(...<span class="kw">new</span> Uint8Array(buf)))
+  .replace(/\+/g,<span class="str">'-'</span>).replace(/\//g,<span class="str">'_'</span>).replace(/=/g,<span class="str">''</span>);
+
+<span class="cm">// 3. Inclure le challenge dans la requête d'autorisation</span>
+GET /authorize?...
+  &code_challenge=<span class="val">BASE64URL_SHA256_VERIFIER</span>
+  &code_challenge_method=<span class="str">S256</span>
+
+<span class="cm">// 4. Exchange du code avec le verifier (pas de secret !)</span>
+POST /token
+  grant_type=authorization_code
+  &code=AUTH_CODE
+  &code_verifier=<span class="val">ORIGINAL_VERIFIER</span>   <span class="cm">// le serveur vérifie SHA256(verifier) == challenge</span>
+  &redirect_uri=https://app.com/callback
+  &client_id=my-spa-id                    <span class="cm">// pas de client_secret !</span></code></pre>
+
+      <div class="info">
+        <strong>🔒 Pourquoi PKCE protège :</strong> Même si un attaquant intercepte le <code>code</code> dans l'URL (via referrer, log), il ne peut pas l'échanger sans le <code>code_verifier</code> original qui n'a jamais quitté l'app légitime.
+      </div>
+
+      <pre><code><span class="cm">// ❌ Implicit Flow (déprécié) — pourquoi c'est dangereux</span>
+GET /authorize?response_type=<span class="danger">token</span>  <span class="cm">// retourne directement le token dans le fragment URL</span>
+
+<span class="cm">// → https://app.com/callback#access_token=eyJ...&token_type=Bearer</span>
+<span class="cm">// Problème : le token apparaît dans les logs du serveur, referrer headers, historique</span>
+<span class="cm">// Solution : Authorization Code + PKCE pour TOUTES les apps sans backend</span></code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. OpenID Connect (OIDC)</h2>
+      <p>OIDC est une couche d'identité standardisée construite sur OAuth2. Il ajoute un <strong>ID Token</strong> (JWT signé) contenant des claims sur l'identité de l'utilisateur.</p>
+
+      <pre><code><span class="cm">// OIDC — scopes supplémentaires pour l'identité</span>
+scope=<span class="ok">openid</span> email profile phone address  <span class="cm">// "openid" est obligatoire pour OIDC</span>
+
+<span class="cm">// ID Token — JWT signé par l'Authorization Server</span>
+{
+  <span class="cm">// Claims standards OIDC</span>
+  "iss": <span class="str">"https://auth.example.com"</span>,    <span class="cm">// Issuer</span>
+  "sub": <span class="str">"auth0|123456"</span>,               <span class="cm">// Subject (user ID stable)</span>
+  "aud": <span class="str">"my-app-client-id"</span>,           <span class="cm">// Audience — VALIDER côté app !</span>
+  "exp": 1716003600,                     <span class="cm">// Expiration</span>
+  "iat": 1716000000,                     <span class="cm">// Issued At</span>
+  "nonce": <span class="str">"random_replay_protection"</span>,  <span class="cm">// Anti-replay</span>
+
+  <span class="cm">// Claims profil (si scope=profile)</span>
+  "name":    <span class="str">"Alice Martin"</span>,
+  "email":   <span class="str">"alice@example.com"</span>,
+  "picture": <span class="str">"https://..."</span>
+}</code></pre>
+
+      <pre><code><span class="cm">// Différence clé : OAuth2 vs OIDC</span>
+
+<span class="cm">// OAuth2 seul — "Est-ce que ce token donne accès à /api/profile ?"</span>
+GET /api/profile
+Authorization: Bearer <span class="val">access_token</span>
+<span class="cm">// → accès OUI/NON selon les scopes, mais QUI est l'utilisateur ? Pas standardisé.</span>
+
+<span class="cm">// OIDC — "Qui est l'utilisateur ?"</span>
+<span class="cm">// Le ID Token JWT répond à la question d'identité de façon standardisée et vérifiable.</span>
+
+<span class="cm">// Vérification ID Token côté client (JavaScript)</span>
+<span class="kw">const</span> [headerB64, payloadB64] = idToken.split(<span class="str">'.'</span>);
+<span class="kw">const</span> payload = JSON.parse(atob(payloadB64.replace(/-/g,<span class="str">'+'</span>).replace(/_/g,<span class="str">'/'</span>)));
+
+<span class="cm">// Vérifications OBLIGATOIRES</span>
+<span class="kw">if</span> (payload.iss !== <span class="str">'https://auth.example.com'</span>) <span class="kw">throw</span> <span class="str">'Invalid issuer'</span>;
+<span class="kw">if</span> (payload.aud !== <span class="str">'my-app-client-id'</span>)         <span class="kw">throw</span> <span class="str">'Invalid audience'</span>;
+<span class="kw">if</span> (payload.exp < Date.now() / 1000)              <span class="kw">throw</span> <span class="str">'Token expired'</span>;
+<span class="kw">if</span> (payload.nonce !== storedNonce)                <span class="kw">throw</span> <span class="str">'Invalid nonce'</span>;
+<span class="cm">// + vérifier la signature avec la clé publique JWKS (côté serveur)</span></code></pre>
+
+      <h3>UserInfo Endpoint</h3>
+      <pre><code><span class="cm">// Récupérer les claims profil à jour via l'access token</span>
+GET https://auth.example.com/userinfo
+Authorization: Bearer <span class="val">access_token</span>
+
+<span class="cm">// → { sub, name, email, picture, ... }</span>
+<span class="cm">// Le sub dans /userinfo DOIT correspondre au sub dans l'ID Token</span></code></pre>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Erreurs classiques OAuth2</h2>
+
+      <pre><code><span class="cm">// ❌ Erreur 1 — redirect_uri non validée (Open Redirect)</span>
+GET /authorize?...&redirect_uri=<span class="danger">https://evil.com/steal</span>
+<span class="cm">// → le code d'auth est envoyé à l'attaquant</span>
+<span class="cm">// ✅ Fix : whitelist exacte des redirect_uri enregistrées — pas de wildcard !</span>
+<span class="ok">allowed: ['https://app.com/callback']  // exact match uniquement</span>
+
+<span class="cm">// ❌ Erreur 2 — state manquant (CSRF sur le callback)</span>
+GET /authorize?client_id=abc&response_type=code  <span class="cm">// sans &state=...</span>
+<span class="cm">// → attaquant peut forcer Alice à utiliser son propre code (login CSRF)</span>
+<span class="cm">// ✅ Fix : state = crypto.randomUUID(), vérifier à la réception du callback</span>
+
+<span class="cm">// ❌ Erreur 3 — nonce manquant (replay d'ID Token)</span>
+<span class="cm">// Sans nonce, un attaquant peut réutiliser un ancien ID Token intercepté</span>
+<span class="cm">// ✅ Fix : générer un nonce aléatoire, l'inclure dans /authorize et vérifier dans l'ID Token</span>
+
+<span class="cm">// ❌ Erreur 4 — aud non vérifié (ID Token injection)</span>
+<span class="cm">// Un ID Token valide pour app-A pourrait être accepté par app-B</span>
+<span class="cm">// ✅ Fix : TOUJOURS vérifier que aud === client_id de mon app</span>
+
+<span class="cm">// ❌ Erreur 5 — client_secret dans le front (SPA/mobile)</span>
+<span class="str">const CLIENT_SECRET = "abc123"</span>;  <span class="cm">// visible dans le source JS — vol garanti</span>
+<span class="cm">// ✅ Fix : utiliser Authorization Code + PKCE (pas de client_secret)</span>
+
+<span class="cm">// ❌ Erreur 6 — token stocké dans localStorage (cf. A03)</span>
+localStorage.setItem(<span class="str">'access_token'</span>, token);  <span class="cm">// lisible via XSS</span>
+<span class="cm">// ✅ Fix : cookie HttpOnly + Secure + SameSite=Strict via BFF pattern</span></code></pre>
+
+      <div class="warn">
+        <strong>⚠️ BFF Pattern (Backend For Frontend) :</strong> Pour les SPAs, déléguer la gestion des tokens à un proxy backend léger. Le frontend ne voit jamais les tokens — ils sont stockés dans des cookies HttpOnly côté BFF.
+      </div>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔄 Flow Visualizer</a>
+        <a href="../quiz-auth/quiz.html?module=A04" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A04</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A04 — OAuth2 & OpenID Connect</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

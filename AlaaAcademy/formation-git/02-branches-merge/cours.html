@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O02 — Branches &amp; Merge | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O02 — Branches &amp; Merge</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">O02 — Branches &amp; Merge</div>
+    <a href="#concept" class="nav-link">1. Concept de branche</a>
+    <a href="#creer" class="nav-link">2. Créer et naviguer</a>
+    <a href="#merge" class="nav-link">3. Merge</a>
+    <a href="#conflits" class="nav-link">4. Résolution de conflits</a>
+    <a href="#supprimer" class="nav-link">5. Supprimer et renommer</a>
+    <a href="#distantes" class="nav-link">6. Branches distantes</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — Concept de branche -->
+    <section id="concept" class="section reveal">
+      <h2>1. Concept de branche</h2>
+      <p>
+        Une branche Git n'est rien d'autre qu'un <strong>pointeur léger vers un commit</strong>.
+        Contrairement à SVN où une branche est une copie complète du projet, une branche Git
+        ne coûte que 41 octets (un fichier contenant le hash SHA-1 du commit cible).
+      </p>
+
+      <h3>HEAD — où vous vous trouvez</h3>
+      <p>
+        <code>HEAD</code> est un pointeur spécial qui indique le commit (ou la branche) sur lequel
+        vous vous trouvez actuellement. Quand vous commitez, la branche active avance automatiquement.
+      </p>
+
+      <pre><code><span class="cm">┌──────────────────────────────────────────────────────────┐</span>
+<span class="cm">│                                                          │</span>
+<span class="cm">│   Commit A ──→ Commit B ──→ Commit C                     │</span>
+<span class="cm">│                                 ↑                        │</span>
+<span class="cm">│                               main ← HEAD                │</span>
+<span class="cm">│                                                          │</span>
+<span class="cm">│  (HEAD pointe sur main, qui pointe sur commit C)         │</span>
+<span class="cm">└──────────────────────────────────────────────────────────┘</span></code></pre>
+
+      <h3>Pourquoi utiliser des branches ?</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Cas d'usage</th><th>Branche recommandée</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Développer une nouvelle fonctionnalité</td><td><code>feature/nom-fonctionnalite</code></td></tr>
+            <tr><td>Corriger un bug en production</td><td><code>hotfix/description-bug</code></td></tr>
+            <tr><td>Préparer une release</td><td><code>release/1.2.0</code></td></tr>
+            <tr><td>Expérimenter une idée</td><td><code>experiment/mon-idee</code></td></tr>
+            <tr><td>Code principal stable</td><td><code>main</code> ou <code>master</code></td></tr>
+            <tr><td>Intégration continue</td><td><code>develop</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Diagramme : branches parallèles</h3>
+      <pre><code><span class="cm">  A ──→ B ──→ C ──→ D ──→ G  (main)</span>
+               <span class="cm">↘            ↗</span>
+                <span class="cm">E ──→ F       (feature/login)</span>
+
+<span class="cm">  Chaque lettre = un commit</span>
+<span class="cm">  G = commit de merge (deux parents : D et F)</span></code></pre>
+
+      <h3>Git branch — lister les branches</h3>
+      <pre><code><span class="cm"># Lister les branches locales</span>
+<span class="git-c">git</span> branch
+
+<span class="cm"># Lister avec le hash du dernier commit</span>
+<span class="git-c">git</span> branch -v
+
+<span class="cm"># Lister les branches déjà mergées dans main</span>
+<span class="git-c">git</span> branch --merged main
+
+<span class="cm"># Lister les branches NON mergées</span>
+<span class="git-c">git</span> branch --no-merged</code></pre>
+
+      <div class="tip">
+        <strong>Les branches Git sont gratuites :</strong> Créez-en autant que vous voulez.
+        En équipe, la convention <strong>Git Flow</strong> ou <strong>GitHub Flow</strong>
+        définit comment nommer et utiliser les branches pour collaborer efficacement.
+      </div>
+    </section>
+
+    <!-- S2 — Créer et naviguer -->
+    <section id="creer" class="section reveal">
+      <h2>2. Créer et naviguer</h2>
+
+      <h3>Créer une branche</h3>
+      <pre><code><span class="cm"># Créer une branche (reste sur la branche courante)</span>
+<span class="git-c">git</span> branch feature/login
+
+<span class="cm"># Créer une branche et basculer dessus (syntaxe moderne - Git 2.23+)</span>
+<span class="git-c">git</span> switch -c feature/dashboard
+
+<span class="cm"># Ancienne syntaxe (toujours valide)</span>
+<span class="git-c">git</span> checkout -b feature/dashboard
+
+<span class="cm"># Créer une branche à partir d'un commit spécifique</span>
+<span class="git-c">git</span> branch hotfix/crash a3f8c1d</code></pre>
+
+      <h3>Naviguer entre les branches</h3>
+      <pre><code><span class="cm"># Basculer sur une branche existante (moderne)</span>
+<span class="git-c">git</span> switch main
+
+<span class="cm"># Ancienne syntaxe</span>
+<span class="git-c">git</span> checkout main
+
+<span class="cm"># Revenir à la branche précédente (comme cd - en bash)</span>
+<span class="git-c">git</span> switch -
+
+<span class="cm"># Basculer vers un commit détaché (detached HEAD)</span>
+<span class="git-c">git</span> switch --detach a3f8c1d</code></pre>
+
+      <h3>Lister toutes les branches (locales + distantes)</h3>
+      <pre><code><span class="cm"># Toutes les branches locales et distantes</span>
+<span class="git-c">git</span> branch -a
+
+<span class="cm"># Exemple de sortie :</span>
+<span class="str">* feature/login           ← branche courante (étoile)</span>
+<span class="str">  main</span>
+<span class="str">  remotes/origin/main</span>
+<span class="str">  remotes/origin/develop</span></code></pre>
+
+      <h3>Comparaison switch vs checkout</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Action</th><th>git switch (moderne)</th><th>git checkout (classique)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Changer de branche</td><td><code>git switch nom</code></td><td><code>git checkout nom</code></td></tr>
+            <tr><td>Créer + basculer</td><td><code>git switch -c nom</code></td><td><code>git checkout -b nom</code></td></tr>
+            <tr><td>Revenir en arrière</td><td><code>git switch -</code></td><td><code>git checkout -</code></td></tr>
+            <tr><td>Detached HEAD</td><td><code>git switch --detach hash</code></td><td><code>git checkout hash</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        <strong>git switch</strong> a été introduit en Git 2.23 pour séparer les responsabilités :
+        <code>switch</code> pour les branches, <code>restore</code> pour les fichiers.
+        <code>git checkout</code> faisait les deux, ce qui créait de la confusion.
+      </div>
+    </section>
+
+    <!-- S3 — Merge -->
+    <section id="merge" class="section reveal">
+      <h2>3. Merge</h2>
+      <p>
+        Le merge intègre les changements d'une branche dans une autre.
+        Git choisit automatiquement la stratégie de merge selon la situation.
+      </p>
+
+      <h3>Fast-Forward Merge</h3>
+      <p>
+        Quand la branche cible n'a pas divergé depuis la création de la feature branch,
+        Git avance simplement le pointeur — pas de commit de merge créé.
+      </p>
+      <pre><code><span class="cm"># Situation initiale (pas de divergence) :</span>
+<span class="cm">  A ──→ B ──→ C  (main)</span>
+               <span class="cm">↓</span>
+               <span class="cm">D ──→ E  (feature/login)</span>
+
+<span class="cm"># Après : git switch main && git merge feature/login</span>
+<span class="cm">  A ──→ B ──→ C ──→ D ──→ E  (main, feature/login)</span>
+<span class="cm">  (simple avancée du pointeur — fast-forward)</span></code></pre>
+
+      <pre><code><span class="cm"># Commande de merge fast-forward</span>
+<span class="git-c">git</span> switch main
+<span class="git-c">git</span> merge feature/login
+<span class="cm"># → Fast-forward</span></code></pre>
+
+      <h3>3-Way Merge (merge commit)</h3>
+      <p>
+        Quand les deux branches ont divergé (main a avancé depuis la création de la feature branch),
+        Git crée un <strong>commit de merge</strong> avec deux parents.
+      </p>
+      <pre><code><span class="cm"># Situation avec divergence :</span>
+<span class="cm">  A ──→ B ──→ C ──→ D  (main)</span>
+               <span class="cm">↓</span>
+               <span class="cm">E ──→ F  (feature/navbar)</span>
+
+<span class="cm"># Après : git merge feature/navbar</span>
+<span class="cm">  A ──→ B ──→ C ──→ D ──→ G  (main)</span>
+               <span class="cm">         ↗</span>
+               <span class="cm">E ──→ F  (feature/navbar)</span>
+<span class="cm">  (G = commit de merge avec 2 parents : D et F)</span></code></pre>
+
+      <pre><code><span class="cm"># Forcer un merge commit même si fast-forward possible</span>
+<span class="git-c">git</span> merge --no-ff feature/navbar
+
+<span class="cm"># Message personnalisé pour le commit de merge</span>
+<span class="git-c">git</span> merge --no-ff -m <span class="str">"merge: intégrer feature/navbar"</span> feature/navbar</code></pre>
+
+      <h3>Fast-Forward vs No-FF — comparaison</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Aspect</th><th>Fast-Forward</th><th>--no-ff (Merge commit)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Historique</td><td>Linéaire (propre)</td><td>Avec branches visibles</td></tr>
+            <tr><td>Commit de merge</td><td>Non créé</td><td>Créé systématiquement</td></tr>
+            <tr><td>Traçabilité</td><td>Plus difficile</td><td>Claire (on voit les features)</td></tr>
+            <tr><td>git revert d'une feature</td><td>Difficile (commits éparpillés)</td><td>Facile (revert du merge commit)</td></tr>
+            <tr><td>Recommandé pour</td><td>Branches courtes, solo</td><td>Équipes, features complètes</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <strong>Bonne pratique :</strong> En équipe, utilisez <code>git merge --no-ff</code> ou
+        les Pull Requests (GitHub/GitLab) qui créent automatiquement un merge commit.
+        Cela garde une trace claire de chaque feature intégrée.
+      </div>
+    </section>
+
+    <!-- S4 — Résolution de conflits -->
+    <section id="conflits" class="section reveal">
+      <h2>4. Résolution de conflits</h2>
+      <p>
+        Un conflit survient quand deux branches ont modifié <strong>les mêmes lignes</strong>
+        d'un même fichier. Git ne peut pas décider automatiquement quelle version garder.
+      </p>
+
+      <h3>Exemple de conflit</h3>
+      <pre><code><span class="cm"># Situation : les deux branches ont modifié navbar.js</span>
+<span class="git-c">git</span> switch main
+<span class="git-c">git</span> merge feature/navbar
+
+<span class="cm"># Auto-merging navbar.js</span>
+<span class="str">CONFLICT (content): Merge conflict in navbar.js</span>
+<span class="str">Automatic merge failed; fix conflicts and then commit the result.</span></code></pre>
+
+      <h3>Marqueurs de conflit dans le fichier</h3>
+      <pre><code><span class="cm">// navbar.js après conflit :</span>
+
+<span class="kw">function</span> <span class="fn">initNavbar</span>() {
+<span class="str"><<<<<<< HEAD</span>
+  <span class="cm">// Version de main</span>
+  <span class="fn">setTheme</span>(<span class="str">'dark'</span>);
+  <span class="fn">addMenuItems</span>([<span class="str">'Accueil'</span>, <span class="str">'Contact'</span>]);
+<span class="str">=======</span>
+  <span class="cm">// Version de feature/navbar</span>
+  <span class="fn">setTheme</span>(<span class="str">'light'</span>);
+  <span class="fn">addMenuItems</span>([<span class="str">'Accueil'</span>, <span class="str">'Blog'</span>, <span class="str">'Contact'</span>]);
+<span class="str">>>>>>>> feature/navbar</span>
+}</code></pre>
+
+      <h3>Comprendre les marqueurs</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Marqueur</th><th>Signification</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code></td><td>Début de la version de votre branche courante (HEAD)</td></tr>
+            <tr><td><code>=======</code></td><td>Séparateur entre les deux versions</td></tr>
+            <tr><td><code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/navbar</code></td><td>Fin de la version de la branche mergée</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Étapes de résolution</h3>
+      <pre><code><span class="cm">// ① Ouvrir le fichier en conflit dans votre éditeur</span>
+<span class="cm">// ② Choisir la version correcte (ou combiner les deux) :</span>
+
+<span class="kw">function</span> <span class="fn">initNavbar</span>() {
+  <span class="fn">setTheme</span>(<span class="str">'dark'</span>);                              <span class="cm">// ← gardé de HEAD</span>
+  <span class="fn">addMenuItems</span>([<span class="str">'Accueil'</span>, <span class="str">'Blog'</span>, <span class="str">'Contact'</span>]);  <span class="cm">// ← gardé de feature</span>
+}
+<span class="cm">// ③ Supprimer TOUS les marqueurs (&lt;&lt;&lt;, ===, &gt;&gt;&gt;)</span></code></pre>
+
+      <pre><code><span class="cm"># ③ Marquer le conflit comme résolu</span>
+<span class="git-c">git</span> add navbar.js
+
+<span class="cm"># ④ Vérifier qu'il ne reste pas de conflits</span>
+<span class="git-c">git</span> status
+
+<span class="cm"># ⑤ Créer le commit de merge</span>
+<span class="git-c">git</span> commit -m <span class="str">"merge: résoudre conflit navbar.js — combiner thème et menu"</span></code></pre>
+
+      <h3>Abandonner un merge</h3>
+      <pre><code><span class="cm"># Annuler le merge en cours (revenir à l'état avant merge)</span>
+<span class="git-c">git</span> merge --abort</code></pre>
+
+      <h3>Outils visuels de merge</h3>
+      <pre><code><span class="cm"># Ouvrir l'outil de merge configuré</span>
+<span class="git-c">git</span> mergetool
+
+<span class="cm"># Configurer VS Code comme outil de merge</span>
+<span class="git-c">git</span> config --global merge.tool vscode
+<span class="git-c">git</span> config --global mergetool.vscode.cmd <span class="str">'code --wait $MERGED'</span></code></pre>
+
+      <div class="warn">
+        <strong>Ne jamais committer avec des marqueurs de conflit !</strong>
+        Votre application planterait immédiatement. Utilisez <code>git diff --check</code>
+        pour vérifier qu'il ne reste aucun marqueur avant de committer.
+      </div>
+    </section>
+
+    <!-- S5 — Supprimer et renommer -->
+    <section id="supprimer" class="section reveal">
+      <h2>5. Supprimer et renommer</h2>
+
+      <h3>Supprimer une branche mergée</h3>
+      <pre><code><span class="cm"># Supprimer une branche locale (déjà mergée = safe)</span>
+<span class="git-c">git</span> branch -d feature/login
+
+<span class="cm"># Vérifier quelles branches sont mergées dans main</span>
+<span class="git-c">git</span> branch --merged main</code></pre>
+
+      <h3>Forcer la suppression</h3>
+      <pre><code><span class="cm"># Supprimer une branche NON mergée (perte de commits potentielle !)</span>
+<span class="git-c">git</span> branch -D feature/abandon
+
+<span class="cm"># ⚠️ -D est équivalent à --delete --force</span>
+<span class="cm"># Les commits "perdus" restent dans git reflog pendant 30 jours</span></code></pre>
+
+      <h3>Renommer une branche</h3>
+      <pre><code><span class="cm"># Renommer la branche courante</span>
+<span class="git-c">git</span> branch -m nouveau-nom
+
+<span class="cm"># Renommer une branche spécifique</span>
+<span class="git-c">git</span> branch -m ancien-nom nouveau-nom
+
+<span class="cm"># Cas pratique : renommer master en main</span>
+<span class="git-c">git</span> branch -m master main</code></pre>
+
+      <h3>Supprimer une branche distante</h3>
+      <pre><code><span class="cm"># Supprimer la branche sur origin (distant)</span>
+<span class="git-c">git</span> push origin --delete feature/login
+
+<span class="cm"># Nettoyer les références distantes obsolètes</span>
+<span class="git-c">git</span> fetch --prune</code></pre>
+
+      <h3>Bonnes pratiques de nommage</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Préfixe</th><th>Usage</th><th>Exemple</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>feature/</code></td><td>Nouvelle fonctionnalité</td><td><code>feature/user-auth</code></td></tr>
+            <tr><td><code>fix/</code></td><td>Correction de bug</td><td><code>fix/login-crash</code></td></tr>
+            <tr><td><code>hotfix/</code></td><td>Correctif urgent en prod</td><td><code>hotfix/security-xss</code></td></tr>
+            <tr><td><code>release/</code></td><td>Préparation de version</td><td><code>release/2.1.0</code></td></tr>
+            <tr><td><code>chore/</code></td><td>Maintenance, refactoring</td><td><code>chore/update-deps</code></td></tr>
+            <tr><td><code>docs/</code></td><td>Documentation</td><td><code>docs/api-guide</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <strong>Règle :</strong> Utilisez des minuscules, tirets (pas d'underscores ni espaces),
+        et un préfixe descriptif. Évitez les noms trop génériques comme <code>test</code> ou <code>temp</code>.
+      </div>
+    </section>
+
+    <!-- S6 — Branches distantes -->
+    <section id="distantes" class="section reveal">
+      <h2>6. Branches distantes</h2>
+      <p>
+        Les branches distantes (<em>remote-tracking branches</em>) sont des références locales
+        qui reflètent l'état des branches sur le dépôt distant (<code>origin</code>).
+        Elles ont le format <code>origin/nom-branche</code>.
+      </p>
+
+      <h3>Récupérer les changements distants</h3>
+      <pre><code><span class="cm"># Fetch : télécharger les changements SANS merger</span>
+<span class="git-c">git</span> fetch origin
+
+<span class="cm"># Fetch d'une branche spécifique</span>
+<span class="git-c">git</span> fetch origin feature/login
+
+<span class="cm"># Pull : fetch + merge automatique</span>
+<span class="git-c">git</span> pull origin main
+
+<span class="cm"># Pull en rebase (historique linéaire)</span>
+<span class="git-c">git</span> pull --rebase origin main</code></pre>
+
+      <h3>Pousser une branche</h3>
+      <pre><code><span class="cm"># Pousser et créer le tracking automatique</span>
+<span class="git-c">git</span> push -u origin feature/login
+
+<span class="cm"># Une fois le tracking configuré</span>
+<span class="git-c">git</span> push
+
+<span class="cm"># Pousser sur une branche distante différente</span>
+<span class="git-c">git</span> push origin feature/login:feature/login-v2</code></pre>
+
+      <h3>Différence fetch vs pull</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Commande</th><th>Ce qui se passe</th><th>Modifie votre Working Dir</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>git fetch origin</code></td>
+              <td>Télécharge les commits distants dans <code>origin/main</code>, etc.</td>
+              <td style="color:var(--green)">Non — sûr à tout moment</td>
+            </tr>
+            <tr>
+              <td><code>git pull origin main</code></td>
+              <td>Fetch + merge de <code>origin/main</code> dans la branche courante</td>
+              <td style="color:var(--orange)">Oui — peut créer des conflits</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Branches de tracking</h3>
+      <pre><code><span class="cm"># Voir le tracking de toutes les branches</span>
+<span class="git-c">git</span> branch -vv
+
+<span class="cm"># Exemple de sortie :</span>
+<span class="str">* feature/login   a3f8c1d [origin/feature/login: ahead 2] feat: ajouter form</span>
+<span class="str">  main            7b2e4a9 [origin/main] feat: page accueil</span>
+
+<span class="cm"># "ahead 2" = 2 commits locaux non poussés</span>
+<span class="cm"># "behind 3" = 3 commits distants non récupérés</span></code></pre>
+
+      <h3>Récupérer une branche distante en local</h3>
+      <pre><code><span class="cm"># Créer une branche locale qui track la branche distante</span>
+<span class="git-c">git</span> switch -c feature/login origin/feature/login
+
+<span class="cm"># Raccourci (Git 2.23+)</span>
+<span class="git-c">git</span> switch feature/login
+
+<span class="cm"># Ancienne syntaxe</span>
+<span class="git-c">git</span> checkout --track origin/feature/login</code></pre>
+
+      <h3>Workflow typique avec remote</h3>
+      <pre><code><span class="cm"># 1. Créer et basculer sur une nouvelle branche</span>
+<span class="git-c">git</span> switch -c feature/mon-widget
+
+<span class="cm"># 2. Développer (add + commit)</span>
+<span class="git-c">git</span> add .
+<span class="git-c">git</span> commit -m <span class="str">"feat: ajouter widget météo"</span>
+
+<span class="cm"># 3. Pousser et ouvrir une Pull Request</span>
+<span class="git-c">git</span> push -u origin feature/mon-widget
+
+<span class="cm"># 4. Après merge de la PR, nettoyer</span>
+<span class="git-c">git</span> switch main
+<span class="git-c">git</span> pull origin main
+<span class="git-c">git</span> branch -d feature/mon-widget
+<span class="git-c">git</span> push origin --delete feature/mon-widget</code></pre>
+
+      <div class="info">
+        <strong>GitHub Flow (recommandé) :</strong> 1 branche par feature → Pull Request → Review
+        → Merge dans main → Déploiement. Simple, efficace pour les équipes agiles.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="../shared.js" defer></script>
+</body>
+</html>

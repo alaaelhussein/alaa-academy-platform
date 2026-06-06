@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N10 â€” Authentification JWT | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">ðŸŸ¢ Formation Node.js</span>
+  <span class="header-sub">N10 â€” Authentification JWT</span>
+  <a class="back-link" href="../index.html">â† Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N10 â€” Auth JWT</div>
+    <a href="#s1" class="nav-link">1. Auth vs Autorisation</a>
+    <a href="#s2" class="nav-link">2. JWT â€” JSON Web Token</a>
+    <a href="#s3" class="nav-link">3. bcryptjs â€” Hachage</a>
+    <a href="#s4" class="nav-link">4. Routes register / login</a>
+    <a href="#s5" class="nav-link">5. Middleware verifyToken</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">â†’ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">â†’ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N10" class="nav-link" style="color:var(--purple)">â†’ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. Authentification vs Autorisation</h2>
+      <p>
+        Ces deux concepts sont souvent confondus mais sont fondamentalement diffÃ©rents :
+        <strong style="color:var(--node)">l'authentification</strong> rÃ©pond Ã  la question
+        <em>"Qui Ãªtes-vous ?"</em> tandis que <strong style="color:var(--node)">l'autorisation</strong>
+        rÃ©pond Ã  <em>"Qu'avez-vous le droit de faire ?"</em>.
+      </p>
+
+      <h3>Sessions vs JWT â€” Comparaison</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>CritÃ¨re</th><th>Sessions (cookies)</th><th>JWT (tokens)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Stockage cÃ´tÃ© serveur</td><td style="color:var(--red)">Oui (mÃ©moire / BDD)</td><td style="color:var(--green)">Non (stateless)</td></tr>
+            <tr><td>ScalabilitÃ©</td><td>Complexe (sticky sessions)</td><td style="color:var(--green)">Excellente</td></tr>
+            <tr><td>RÃ©vocation immÃ©diate</td><td style="color:var(--green)">Facile</td><td>NÃ©cessite une blacklist</td></tr>
+            <tr><td>Mobile / API</td><td>Difficile (cookies)</td><td style="color:var(--green)">IdÃ©al (header Authorization)</td></tr>
+            <tr><td>Microservices</td><td>ProblÃ©matique</td><td style="color:var(--green)">Parfait</td></tr>
+            <tr><td>Taille</td><td style="color:var(--green)">Petite (ID session)</td><td>Plus grand (payload)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Flux typique avec JWT</h3>
+      <pre><code class="language-javascript">// Flux complet d'une authentification JWT
+//
+//  Client                    Serveur
+//    |                          |
+//    |-- POST /auth/register --> |  1. Inscription
+//    |<-- { token, user } ------  2. Token crÃ©Ã© et retournÃ©
+//    |                          |
+//    |-- POST /auth/login -----> |  3. Connexion
+//    |<-- { token, user } ------  4. Token valide
+//    |                          |
+//    |-- GET /api/profile -----> |  5. RequÃªte protÃ©gÃ©e
+//    |   Authorization: Bearer <token>
+//    |<-- { user: { ... } } ---- 6. RÃ©ponse si token valide
+//    |<-- 401 Unauthorized ----- 7. RÃ©ponse si token invalide/expirÃ©</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        ðŸ’¡ <strong>Principe de moindre privilÃ¨ge :</strong> n'accordez que les permissions strictement nÃ©cessaires.
+        Un utilisateur standard ne doit pas avoir accÃ¨s aux routes admin.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. JWT â€” JSON Web Token</h2>
+      <p>
+        Un JWT est un token signÃ© en base64 composÃ© de 3 parties sÃ©parÃ©es par des points :
+        <code>header.payload.signature</code>. Sa signature garantit l'intÃ©gritÃ© â€”
+        toute modification invalide le token.
+      </p>
+
+      <h3>Structure d'un JWT</h3>
+      <pre><code class="language-javascript">// Un JWT ressemble Ã  ceci :
+// eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWxpY2VAZXhhbXBsZS5jb20iLCJpYXQiOjE2MzQ1Njc4OTAsImV4cCI6MTYzNTE3MjY5MH0.abc123...
+//
+// DÃ©codÃ© :
+// Header   : { "alg": "HS256", "typ": "JWT" }
+// Payload  : { "userId": 1, "email": "alice@example.com", "iat": 1634567890, "exp": 1635172690 }
+// Signature: HMACSHA256(base64(header) + "." + base64(payload), secret)
+//
+// âš ï¸ Le payload est LISIBLE (base64), pas chiffrÃ© â€” ne pas y mettre de secrets !</code></pre>
+
+      <h3>Installation et import</h3>
+      <pre><code class="language-bash"># Installation
+npm install jsonwebtoken</code></pre>
+
+      <h3>jwt.sign â€” CrÃ©er un token</h3>
+      <pre><code class="language-javascript">const jwt = require('jsonwebtoken');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-prod';
+
+// CrÃ©er un token avec expiration 7 jours
+const token = jwt.sign(
+  {
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role        // donnÃ©es utiles dans chaque requÃªte
+  },
+  JWT_SECRET,
+  {
+    expiresIn: '7d',       // '15m', '1h', '7d', '30d', '1y'
+    issuer: 'mon-api',     // optionnel â€” identifiant de l'Ã©metteur
+  }
+);
+
+console.log('Token crÃ©Ã© :', token.substring(0, 30) + '...');</code></pre>
+
+      <h3>jwt.verify â€” VÃ©rifier et dÃ©coder</h3>
+      <pre><code class="language-javascript">// jwt.verify lÃ¨ve une exception si le token est invalide ou expirÃ©
+try {
+  const decoded = jwt.verify(token, JWT_SECRET);
+  console.log('Payload dÃ©codÃ© :', decoded);
+  // { userId: 1, email: 'alice@example.com', iat: 1634567890, exp: 1635172690 }
+
+  console.log('Expire le :', new Date(decoded.exp * 1000).toLocaleString());
+} catch (err) {
+  if (err.name === 'TokenExpiredError') {
+    console.log('Token expirÃ© le :', err.expiredAt);
+  } else if (err.name === 'JsonWebTokenError') {
+    console.log('Token invalide :', err.message);
+  }
+}
+
+// DÃ©coder SANS vÃ©rification (utile pour debug uniquement)
+const payload = jwt.decode(token);
+console.log('Payload (non vÃ©rifiÃ©) :', payload);</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        âš ï¸ <strong>Jamais de jwt.decode() en production pour l'authentification !</strong>
+        Utilisez toujours jwt.verify() qui valide la signature cryptographique.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. bcryptjs â€” Hacher les mots de passe</h2>
+      <p>
+        <strong>Ne jamais stocker un mot de passe en clair</strong> dans une base de donnÃ©es.
+        Un attaquant qui accÃ¨de Ã  votre BDD ne doit pas pouvoir retrouver les mots de passe originaux.
+        <code>bcrypt</code> est un algorithme de hachage spÃ©cialement conÃ§u pour les mots de passe :
+        il est intentionnellement lent et intÃ¨gre un <em>salt</em> automatique.
+      </p>
+
+      <h3>Pourquoi bcrypt plutÃ´t que MD5 / SHA256 ?</h3>
+      <ul>
+        <li><strong>Salt automatique :</strong> chaque hash est unique mÃªme pour le mÃªme mot de passe</li>
+        <li><strong>Cost factor :</strong> on peut augmenter la difficultÃ© de calcul avec le temps</li>
+        <li><strong>Protection rainbow tables :</strong> le salt rend inutiles les tables prÃ©-calculÃ©es</li>
+        <li>MD5/SHA256 sont trop rapides â€” un GPU peut tester des milliards de combinaisons/seconde</li>
+      </ul>
+
+      <h3>Installation et usage</h3>
+      <pre><code class="language-bash"># bcryptjs est une implÃ©mentation pure JavaScript (pas de binaire natif)
+npm install bcryptjs</code></pre>
+
+      <h3>bcrypt.hash â€” Hacher un mot de passe</h3>
+      <pre><code class="language-javascript">const bcrypt = require('bcryptjs');
+
+// Lors de l'inscription
+async function hashPassword(password) {
+  // saltRounds = 10 â†’ bon compromis sÃ©curitÃ©/performance (prod)
+  // saltRounds = 12 â†’ plus sÃ©curisÃ© mais 4x plus lent
+  // saltRounds = 6  â†’ pour les tests uniquement
+  const hash = await bcrypt.hash(password, 10);
+  return hash;
+  // Ex: '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'
+}
+
+// Exemple d'usage
+const passwordBrut = 'MonMotDePasse123!';
+const hash = await hashPassword(passwordBrut);
+console.log('Hash gÃ©nÃ©rÃ© :', hash);
+// Le hash contient le salt intÃ©grÃ© â€” c'est un format self-contained</code></pre>
+
+      <h3>bcrypt.compare â€” VÃ©rifier un mot de passe</h3>
+      <pre><code class="language-javascript">// Lors de la connexion â€” comparer le mot de passe saisi avec le hash stockÃ©
+async function verifierPassword(motDePasse, hashStocke) {
+  const valide = await bcrypt.compare(motDePasse, hashStocke);
+  return valide; // true si correct, false sinon
+}
+
+// Exemple
+const motDePasseSaisi = 'MonMotDePasse123!';
+const hashEnBase = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+const ok = await verifierPassword(motDePasseSaisi, hashEnBase);
+console.log(ok ? 'âœ… Mot de passe correct' : 'âŒ Mot de passe incorrect');
+
+// âš ï¸ Ne JAMAIS comparer les chaÃ®nes directement : password === hash â†’ FAUX !</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        ðŸ’¡ En cas d'email ou mot de passe incorrect, retournez toujours <strong>le mÃªme message d'erreur</strong>
+        ("Email ou mot de passe incorrect") pour ne pas rÃ©vÃ©ler si l'email existe ou non. C'est une protection contre l'Ã©numÃ©ration.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. Routes register et login</h2>
+      <p>
+        Les routes d'authentification sont les plus sensibles de votre API.
+        Elles doivent valider les entrÃ©es, gÃ©rer les erreurs prÃ©cisÃ©ment et ne jamais
+        retourner le mot de passe hashÃ© dans la rÃ©ponse.
+      </p>
+
+      <h3>POST /auth/register â€” Inscription</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const router = express.Router();
+
+// Stockage en mÃ©moire pour l'exemple (utiliser une BDD en prod)
+let users = [];
+
+// POST /auth/register
+router.post('/register', async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    // 1. Validation des champs
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, error: 'name, email et password requis' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(422).json({ success: false, error: 'Format email invalide' });
+    }
+    if (password.length < 6) {
+      return res.status(422).json({ success: false, error: 'Mot de passe: 6 caractÃ¨res minimum' });
+    }
+
+    // 2. VÃ©rifier si l'email est dÃ©jÃ  utilisÃ©
+    if (users.find(u => u.email === email)) {
+      return res.status(409).json({ success: false, error: 'Email dÃ©jÃ  utilisÃ©' });
+    }
+
+    // 3. Hacher le mot de passe
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // 4. CrÃ©er l'utilisateur (SANS retourner passwordHash)
+    const user = { id: Date.now().toString(), name, email, passwordHash, createdAt: new Date().toISOString() };
+    users.push(user);
+
+    // 5. CrÃ©er et retourner le token
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, name: user.name },
+      process.env.JWT_SECRET || 'dev-secret',
+      { expiresIn: '7d' }
+    );
+
+    res.status(201).json({
+      success: true,
+      token,
+      user: { id: user.id, name: user.name, email: user.email } // pas de passwordHash !
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});</code></pre>
+
+      <h3>POST /auth/login â€” Connexion</h3>
+      <pre><code class="language-javascript">// POST /auth/login
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ success: false, error: 'email et password requis' });
+    }
+
+    // 1. Trouver l'utilisateur par email
+    const user = users.find(u => u.email === email);
+
+    // 2. Message d'erreur IDENTIQUE que l'email n'existe pas ou que le mot de passe soit faux
+    //    (protection contre l'Ã©numÃ©ration d'utilisateurs)
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'Email ou mot de passe incorrect' });
+    }
+
+    // 3. VÃ©rifier le mot de passe contre le hash
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ success: false, error: 'Email ou mot de passe incorrect' });
+    }
+
+    // 4. CrÃ©er et retourner le token
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, name: user.name },
+      process.env.JWT_SECRET || 'dev-secret',
+      { expiresIn: '7d' }
+    );
+
+    res.json({
+      success: true,
+      token,
+      user: { id: user.id, name: user.name, email: user.email }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+module.exports = router;</code></pre>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Middleware verifyToken et routes protÃ©gÃ©es</h2>
+      <p>
+        Le middleware <code>verifyToken</code> est le gardien de vos routes protÃ©gÃ©es.
+        Il extrait le token du header <code>Authorization: Bearer &lt;token&gt;</code>,
+        le vÃ©rifie cryptographiquement et attache l'utilisateur dÃ©codÃ© Ã  <code>req.user</code>.
+      </p>
+
+      <h3>Middleware verifyToken complet</h3>
+      <pre><code class="language-javascript">const jwt = require('jsonwebtoken');
+
+function verifyToken(req, res, next) {
+  // 1. Lire le header Authorization
+  const authHeader = req.headers.authorization;
+
+  // 2. VÃ©rifier le format "Bearer <token>"
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: 'Token manquant. Utilisez: Authorization: Bearer <token>'
+    });
+  }
+
+  // 3. Extraire le token (supprimer "Bearer ")
+  const token = authHeader.slice(7); // ou .split(' ')[1]
+
+  try {
+    // 4. VÃ©rifier et dÃ©coder le token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret');
+
+    // 5. Attacher l'utilisateur Ã  la requÃªte
+    req.user = decoded;
+    // req.user = { userId: '123', email: '...', name: '...', iat: ..., exp: ... }
+
+    next(); // Passer au prochain handler
+  } catch (err) {
+    // 6. GÃ©rer les erreurs spÃ©cifiques JWT
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        error: 'Token expirÃ© â€” veuillez vous reconnecter'
+      });
+    }
+    // JsonWebTokenError, NotBeforeError, etc.
+    return res.status(401).json({
+      success: false,
+      error: 'Token invalide'
+    });
+  }
+}
+
+module.exports = verifyToken;</code></pre>
+
+      <h3>Utiliser verifyToken sur les routes protÃ©gÃ©es</h3>
+      <pre><code class="language-javascript">const express = require('express');
+const verifyToken = require('./middlewares/verifyToken');
+const app = express();
+
+app.use(express.json());
+
+// Route publique â€” pas de middleware
+app.post('/auth/login', loginHandler);
+app.post('/auth/register', registerHandler);
+
+// Route protÃ©gÃ©e â€” verifyToken en 2Ã¨me argument
+app.get('/auth/profile', verifyToken, async (req, res) => {
+  // req.user est disponible ici grÃ¢ce au middleware
+  const { userId, email, name } = req.user;
+  res.json({
+    success: true,
+    user: { userId, email, name }
+  });
+});
+
+// Autre route protÃ©gÃ©e â€” l'utilisateur ne peut modifier QUE ses propres donnÃ©es
+app.put('/users/:id', verifyToken, async (req, res) => {
+  if (req.params.id !== req.user.userId) {
+    return res.status(403).json({ success: false, error: 'AccÃ¨s interdit' });
+  }
+  // ... mise Ã  jour
+});
+
+// Middleware sur un groupe de routes entier
+const adminRouter = express.Router();
+adminRouter.use(verifyToken); // ProtÃ¨ge toutes les routes du router
+adminRouter.get('/stats', (req, res) => res.json({ stats: '...' }));</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        âš ï¸ <strong>JWT_SECRET en production :</strong> utilisez une chaÃ®ne longue et alÃ©atoire
+        (ex: <code>openssl rand -hex 64</code>). Ne la commitez jamais dans git â€”
+        stockez-la dans une variable d'environnement.
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../09-base-de-donnees/cours.html" class="btn btn-ghost">â† N09 Base de donnÃ©es</a>
+        <a href="exercices.html" class="btn btn-node">Exercices â†’</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>H05 — Tailwind CSS | Formation Web</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../index.html" class="logo">Formation Web</a>
+  <nav>
+    <a href="../index.html">Accueil</a>
+    <a href="cours.html" style="color:var(--text)">H05 Cours</a>
+    <a href="exercices.html">Exercices</a>
+    <a href="mini-projet/index.html">Mini-projet</a>
+    <a href="../quiz/quiz.html?module=H05" class="btn btn-blue btn-sm">QCM</a>
+  </nav>
+</header>
+
+<div class="cours-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-title">H05 — Tailwind CSS</div>
+    <a href="#intro" class="sidebar-link">Introduction</a>
+    <a href="#setup" class="sidebar-link">Installation</a>
+    <a href="#utilitaires" class="sidebar-link">Classes utilitaires</a>
+    <a href="#responsive" class="sidebar-link">Responsive</a>
+    <a href="#dark-mode" class="sidebar-link">Dark Mode</a>
+    <a href="#hover-state" class="sidebar-link">Hover &amp; États</a>
+    <a href="#flexbox-grid" class="sidebar-link">Flex &amp; Grid</a>
+    <a href="#composants" class="sidebar-link">Composants custom</a>
+    <a href="#config" class="sidebar-link">tailwind.config.js</a>
+    <a href="#tw-vs-bs" class="sidebar-link">Tailwind vs Bootstrap</a>
+    <div class="sidebar-section-title">Pratique</div>
+    <a href="exercices.html" class="sidebar-link">Exercices</a>
+    <a href="mini-projet/index.html" class="sidebar-link">Page produit</a>
+    <a href="../quiz/quiz.html?module=H05" class="sidebar-link">QCM</a>
+  </aside>
+
+  <main class="cours-content">
+
+    <div class="cours-header reveal">
+      <div class="module-num">MODULE H05</div>
+      <h1>Tailwind CSS</h1>
+      <p class="cours-desc">Un framework CSS utility-first : composez des interfaces directement dans votre HTML avec des classes atomiques.</p>
+      <div class="cours-meta">
+        <span class="meta-item">Durée ~4h</span>
+        <span class="meta-item">10 exercices</span>
+        <span class="meta-item">Page produit</span>
+        <span class="meta-item">QCM 10 questions</span>
+      </div>
+    </div>
+
+    <!-- 1. INTRO -->
+    <section class="cours-section reveal" id="intro">
+      <h2>1. Introduction à Tailwind CSS</h2>
+      <p>Tailwind CSS est un framework <strong>utility-first</strong> : au lieu de classes sémantiques comme <code>.btn</code>, vous composez des styles avec des classes atomiques comme <code>bg-blue-500 px-4 py-2 rounded</code>.</p>
+      <div class="info-box"><strong>Philosophie</strong> Tailwind ne fournit pas de composants prêts à l'emploi. Il donne les briques de base pour construire n'importe quel design sans quitter le HTML.</div>
+      <pre><code class="language-html">&lt;!-- Bootstrap (sémantique) --&gt;
+&lt;button class="btn btn-primary btn-lg"&gt;Cliquer&lt;/button&gt;
+
+&lt;!-- Tailwind (utility-first) --&gt;
+&lt;button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold
+               px-6 py-3 rounded-lg transition-colors"&gt;
+  Cliquer
+&lt;/button&gt;</code></pre>
+      <h3>Avantages</h3>
+      <ul>
+        <li>Pas de CSS à écrire — tout dans le HTML</li>
+        <li>Pas de problèmes de spécificité CSS</li>
+        <li>Tree-shaking automatique — CSS minimal en production</li>
+        <li>Design cohérent grâce au système de design intégré</li>
+        <li>Dark mode, responsive, hover intégrés via préfixes</li>
+      </ul>
+    </section>
+
+    <!-- 2. SETUP -->
+    <section class="cours-section reveal" id="setup">
+      <h2>2. Installation</h2>
+      <pre><code class="language-bash"># Via npm (recommandé pour les projets)
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
+
+# Dans tailwind.config.js
+module.exports = {
+  content: ["./src/**/*.{html,js,jsx,tsx}"],
+  theme: { extend: {} },
+  plugins: [],
+}</code></pre>
+      <pre><code class="language-css">/* Dans votre CSS principal (src/input.css) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;</code></pre>
+      <pre><code class="language-bash"># Compiler
+npx tailwindcss -i ./src/input.css -o ./dist/output.css --watch</code></pre>
+      <pre><code class="language-html">&lt;!-- Via CDN (prototypage uniquement) --&gt;
+&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</code></pre>
+    </section>
+
+    <!-- 3. UTILITAIRES -->
+    <section class="cours-section reveal" id="utilitaires">
+      <h2>3. Classes utilitaires essentielles</h2>
+      <pre><code class="language-html">&lt;!-- ── Espacement ── --&gt;
+&lt;!-- p-{n} = padding | m-{n} = margin | {n}: 0,1,2,3,4,5,6,8,10,12,16,20,24,32... --&gt;
+&lt;!-- 1 = 0.25rem | 2 = 0.5rem | 4 = 1rem | 8 = 2rem | 16 = 4rem --&gt;
+&lt;div class="p-4 m-2 px-6 py-3 mt-8 mx-auto"&gt;&lt;/div&gt;
+&lt;div class="space-y-4"&gt; &lt;!-- gap vertical entre enfants --&gt;&lt;/div&gt;
+
+&lt;!-- ── Tailles ── --&gt;
+&lt;div class="w-full h-screen w-64 h-48 max-w-xl min-h-0"&gt;&lt;/div&gt;
+&lt;div class="w-1/2 w-1/3 w-1/4"&gt;&lt;/div&gt;
+
+&lt;!-- ── Couleurs ── --&gt;
+&lt;!-- text-{color}-{shade} | bg-{color}-{shade} | border-{color}-{shade} --&gt;
+&lt;!-- shades: 50,100,200,300,400,500,600,700,800,900,950 --&gt;
+&lt;div class="bg-blue-500 text-white border border-blue-600"&gt;&lt;/div&gt;
+&lt;div class="bg-gray-900 text-gray-100"&gt;&lt;/div&gt;
+&lt;div class="bg-emerald-500/20 text-emerald-400"&gt;&lt;/div&gt; &lt;!-- /20 = opacity 20% --&gt;
+
+&lt;!-- ── Typographie ── --&gt;
+&lt;h1 class="text-4xl font-bold tracking-tight leading-tight"&gt;&lt;/h1&gt;
+&lt;p  class="text-sm text-gray-500 font-medium"&gt;&lt;/p&gt;
+&lt;span class="uppercase tracking-widest text-xs"&gt;&lt;/span&gt;
+&lt;!-- text-xs sm base lg xl 2xl 3xl 4xl 5xl 6xl --&gt;
+&lt;!-- font-thin light normal medium semibold bold extrabold black --&gt;
+
+&lt;!-- ── Bordures ── --&gt;
+&lt;div class="border border-gray-200 rounded-lg rounded-full rounded-xl"&gt;&lt;/div&gt;
+&lt;div class="ring-2 ring-blue-500 ring-offset-2"&gt;&lt;/div&gt;
+
+&lt;!-- ── Ombres ── --&gt;
+&lt;div class="shadow-sm shadow shadow-md shadow-lg shadow-xl shadow-2xl"&gt;&lt;/div&gt;
+
+&lt;!-- ── Overflow ── --&gt;
+&lt;div class="overflow-hidden overflow-x-auto truncate"&gt;&lt;/div&gt;</code></pre>
+    </section>
+
+    <!-- 4. RESPONSIVE -->
+    <section class="cours-section reveal" id="responsive">
+      <h2>4. Responsive (Mobile First)</h2>
+      <pre><code class="language-html">&lt;!-- Préfixes breakpoint: sm: md: lg: xl: 2xl: --&gt;
+&lt;!-- sm: ≥640px | md: ≥768px | lg: ≥1024px | xl: ≥1280px | 2xl: ≥1536px --&gt;
+
+&lt;!-- Grille responsive --&gt;
+&lt;div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"&gt;
+  &lt;div class="col-span-1"&gt;Card&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Texte responsive --&gt;
+&lt;h1 class="text-2xl md:text-4xl lg:text-5xl font-bold"&gt;Titre&lt;/h1&gt;
+
+&lt;!-- Layout responsive --&gt;
+&lt;div class="flex flex-col md:flex-row gap-4"&gt;
+  &lt;aside class="w-full md:w-64 shrink-0"&gt;Sidebar&lt;/aside&gt;
+  &lt;main class="flex-1"&gt;Contenu&lt;/main&gt;
+&lt;/div&gt;
+
+&lt;!-- Visibilité responsive --&gt;
+&lt;nav class="hidden md:flex gap-6"&gt;Menu desktop&lt;/nav&gt;
+&lt;button class="md:hidden"&gt;Menu mobile&lt;/button&gt;
+
+&lt;!-- Padding responsive --&gt;
+&lt;div class="p-4 md:p-8 lg:p-12"&gt;&lt;/div&gt;
+
+&lt;!-- Container centré --&gt;
+&lt;div class="container mx-auto px-4 md:px-6 lg:px-8"&gt;&lt;/div&gt;</code></pre>
+    </section>
+
+    <!-- 5. DARK MODE -->
+    <section class="cours-section reveal" id="dark-mode">
+      <h2>5. Dark Mode</h2>
+      <pre><code class="language-js">// tailwind.config.js — activer le dark mode
+module.exports = {
+  darkMode: 'class',   // 'class' (toggle manuel) ou 'media' (système)
+  // ...
+}</code></pre>
+      <pre><code class="language-html">&lt;!-- Avec darkMode: 'class' --&gt;
+&lt;html class="dark"&gt;  &lt;!-- Ajouter/retirer cette classe avec JS --&gt;
+
+&lt;div class="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"&gt;
+  &lt;h1 class="text-gray-800 dark:text-white"&gt;Titre&lt;/h1&gt;
+  &lt;p class="text-gray-600 dark:text-gray-400"&gt;Texte secondaire&lt;/p&gt;
+  &lt;div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4
+               bg-gray-50 dark:bg-gray-800"&gt;
+    Carte
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Toggle JS --&gt;
+&lt;button onclick="document.documentElement.classList.toggle('dark')"&gt;
+  🌙 Toggle
+&lt;/button&gt;</code></pre>
+    </section>
+
+    <!-- 6. HOVER & STATES -->
+    <section class="cours-section reveal" id="hover-state">
+      <h2>6. Hover, Focus &amp; États</h2>
+      <pre><code class="language-html">&lt;!-- ── Pseudo-classes ── --&gt;
+&lt;button class="bg-blue-500 hover:bg-blue-600 active:bg-blue-700
+               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
+               disabled:opacity-50 disabled:cursor-not-allowed"&gt;
+  Bouton
+&lt;/button&gt;
+
+&lt;!-- ── Group hover ── --&gt;
+&lt;div class="group cursor-pointer"&gt;
+  &lt;img class="group-hover:scale-105 transition-transform duration-300"&gt;
+  &lt;h3 class="group-hover:text-blue-500 transition-colors"&gt;Titre&lt;/h3&gt;
+  &lt;p class="opacity-0 group-hover:opacity-100 transition-opacity"&gt;Visible au hover&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;!-- ── Peer (frère) ── --&gt;
+&lt;input type="checkbox" class="peer hidden"&gt;
+&lt;label class="peer-checked:bg-blue-500 peer-checked:text-white ..."&gt;
+  Option
+&lt;/label&gt;
+
+&lt;!-- ── Transitions ── --&gt;
+&lt;div class="transition-all duration-300 ease-in-out"&gt;&lt;/div&gt;
+&lt;div class="transition-colors duration-200"&gt;&lt;/div&gt;
+&lt;div class="transition-transform duration-500 ease-out"&gt;&lt;/div&gt;
+
+&lt;!-- ── Transforms ── --&gt;
+&lt;div class="hover:scale-105 hover:-translate-y-1 hover:rotate-3"&gt;&lt;/div&gt;</code></pre>
+    </section>
+
+    <!-- 7. FLEXBOX & GRID -->
+    <section class="cours-section reveal" id="flexbox-grid">
+      <h2>7. Flex &amp; Grid Tailwind</h2>
+      <pre><code class="language-html">&lt;!-- ── Flexbox ── --&gt;
+&lt;div class="flex items-center justify-between gap-4 flex-wrap"&gt;
+  &lt;span&gt;Logo&lt;/span&gt;
+  &lt;nav class="flex gap-6 items-center"&gt;...&lt;/nav&gt;
+&lt;/div&gt;
+
+&lt;!-- Centrage parfait --&gt;
+&lt;div class="flex items-center justify-center min-h-screen"&gt;&lt;/div&gt;
+
+&lt;!-- Colonne flex --&gt;
+&lt;div class="flex flex-col h-full"&gt;
+  &lt;div class="flex-1"&gt;Contenu (prend tout l'espace)&lt;/div&gt;
+  &lt;footer&gt;Pied&lt;/footer&gt;
+&lt;/div&gt;
+
+&lt;!-- ── CSS Grid ── --&gt;
+&lt;!-- Colonnes fixes --&gt;
+&lt;div class="grid grid-cols-3 gap-6"&gt;&lt;/div&gt;
+&lt;div class="grid grid-cols-12 gap-4"&gt;
+  &lt;div class="col-span-8"&gt;Main&lt;/div&gt;
+  &lt;div class="col-span-4"&gt;Sidebar&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Auto responsive --&gt;
+&lt;div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6"&gt;&lt;/div&gt;
+
+&lt;!-- Layout page --&gt;
+&lt;div class="grid grid-rows-[auto_1fr_auto] min-h-screen"&gt;
+  &lt;header&gt;...&lt;/header&gt;
+  &lt;main&gt;...&lt;/main&gt;
+  &lt;footer&gt;...&lt;/footer&gt;
+&lt;/div&gt;</code></pre>
+    </section>
+
+    <!-- 8. COMPOSANTS -->
+    <section class="cours-section reveal" id="composants">
+      <h2>8. Composants custom avec @apply</h2>
+      <pre><code class="language-css">/* Avec @apply dans votre CSS — extrait les classes en composant réutilisable */
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-2 px-4 py-2
+           font-semibold rounded-lg transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  .btn-primary {
+    @apply bg-blue-600 text-white hover:bg-blue-700
+           focus:ring-blue-500;
+  }
+  .btn-secondary {
+    @apply bg-gray-100 text-gray-900 hover:bg-gray-200
+           focus:ring-gray-400;
+  }
+  .card {
+    @apply bg-white dark:bg-gray-800
+           border border-gray-200 dark:border-gray-700
+           rounded-xl p-6 shadow-sm
+           hover:shadow-md transition-shadow;
+  }
+  .input {
+    @apply w-full px-4 py-2 rounded-lg border border-gray-300
+           bg-white focus:outline-none focus:ring-2 focus:ring-blue-500
+           focus:border-transparent placeholder-gray-400
+           dark:bg-gray-800 dark:border-gray-600 dark:text-white;
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5
+           rounded-full text-xs font-semibold;
+  }
+}</code></pre>
+      <pre><code class="language-html">&lt;!-- Utilisation --&gt;
+&lt;button class="btn btn-primary"&gt;Enregistrer&lt;/button&gt;
+&lt;div class="card"&gt;...&lt;/div&gt;
+&lt;input class="input" type="text"&gt;
+&lt;span class="badge bg-green-100 text-green-800"&gt;Actif&lt;/span&gt;</code></pre>
+    </section>
+
+    <!-- 9. CONFIG -->
+    <section class="cours-section reveal" id="config">
+      <h2>9. tailwind.config.js</h2>
+      <pre><code class="language-js">/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./src/**/*.{html,js,jsx,tsx,vue}'],
+  darkMode: 'class',
+
+  theme: {
+    // Remplacer complètement les valeurs par défaut
+    screens: {
+      sm: '640px', md: '768px', lg: '1024px', xl: '1280px',
+    },
+
+    // Étendre sans remplacer
+    extend: {
+      colors: {
+        brand: {
+          50:  '#eff6ff',
+          500: '#3b82f6',
+          900: '#1e3a5f',
+        },
+        // Utiliser des valeurs CSS custom
+        primary: 'var(--color-primary)',
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['Fira Code', 'monospace'],
+      },
+      spacing: {
+        18: '4.5rem',
+        88: '22rem',
+        128: '32rem',
+      },
+      borderRadius: {
+        '4xl': '2rem',
+      },
+      animation: {
+        'fade-in': 'fadeIn 0.5s ease-out',
+        'slide-up': 'slideUp 0.4s ease-out',
+      },
+      keyframes: {
+        fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+        slideUp: { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
+      },
+    },
+  },
+
+  plugins: [
+    require('@tailwindcss/forms'),        // Reset et styles pour les formulaires
+    require('@tailwindcss/typography'),   // Classes prose pour le contenu riche
+    require('@tailwindcss/aspect-ratio'), // Classes aspect-ratio
+  ],
+};</code></pre>
+    </section>
+
+    <!-- 10. TW VS BS -->
+    <section class="cours-section reveal" id="tw-vs-bs">
+      <h2>10. Tailwind vs Bootstrap — Comparaison</h2>
+      <pre><code class="language-html">&lt;!-- MÊME RÉSULTAT — deux approches différentes --&gt;
+
+&lt;!-- Bootstrap 5 --&gt;
+&lt;div class="card shadow-sm"&gt;
+  &lt;div class="card-body"&gt;
+    &lt;h5 class="card-title"&gt;Titre&lt;/h5&gt;
+    &lt;p class="card-text text-muted"&gt;Description&lt;/p&gt;
+    &lt;a href="#" class="btn btn-primary"&gt;Action&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Tailwind CSS --&gt;
+&lt;div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6"&gt;
+  &lt;h5 class="text-lg font-semibold text-gray-900 mb-2"&gt;Titre&lt;/h5&gt;
+  &lt;p class="text-gray-500 text-sm mb-4"&gt;Description&lt;/p&gt;
+  &lt;a href="#" class="inline-flex items-center px-4 py-2 bg-blue-600
+                      hover:bg-blue-700 text-white text-sm font-medium
+                      rounded-lg transition-colors"&gt;
+    Action
+  &lt;/a&gt;
+&lt;/div&gt;</code></pre>
+      <div class="info-box">
+        <strong>Quand choisir ?</strong><br>
+        <strong>Bootstrap</strong> : prototypage rapide, équipes non-CSS, applications internes.<br>
+        <strong>Tailwind</strong> : design sur mesure, composants uniques, contrôle total, projets long terme.
+      </div>
+    </section>
+
+    <!-- QCM BANNER -->
+    <div class="qcm-banner reveal">
+      <div class="qcm-info">
+        <h3>Testez vos connaissances Tailwind CSS</h3>
+        <p>10 questions — utility-first, responsive, dark mode, composants</p>
+      </div>
+      <a href="../quiz/quiz.html?module=H05" class="btn btn-blue">Passer le QCM</a>
+    </div>
+
+    <nav class="modules-nav">
+      <a href="../bootstrap/cours.html" class="nav-btn">
+        <div class="nav-dir">← Précédent</div>
+        <div class="nav-title">H04 Bootstrap 5</div>
+      </a>
+      <a href="../quiz/index.html" class="nav-btn next">
+        <div class="nav-dir">QCM →</div>
+        <div class="nav-title">Tous les QCM HTML/CSS</div>
+      </a>
+    </nav>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Web — Tailwind CSS — © 2026 Alaa El Hussein</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

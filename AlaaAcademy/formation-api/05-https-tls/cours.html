@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B05 — HTTPS & TLS · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.20);color:#3fb950;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B05 — HTTPS & TLS</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B05">📝 QCM B05</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B05</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">HTTPS <span style="color:#fb923c">&amp; TLS</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">TLS 1.3, certificats X.509, Let's Encrypt, cipher suites et configuration sécurisée.</p>
+
+    <div class="section">
+      <h2><span class="num">01</span> TLS vs SSL — historique</h2>
+      <p>SSL (Secure Sockets Layer) est l'ancêtre de TLS. SSL 2.0 (1995) et SSL 3.0 (1996) sont obsolètes et criblés de failles. TLS 1.0 et 1.1 sont également dépréciés depuis 2020. <strong>TLS 1.3</strong> est le standard actuel.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Version</th><th>Statut</th><th>Raison</th></tr>
+          <tr><td>SSL 2.0 / SSL 3.0</td><td>⛔ Mort</td><td>POODLE, DROWN — ne jamais utiliser</td></tr>
+          <tr><td>TLS 1.0 / 1.1</td><td>⛔ Déprécié</td><td>BEAST, CRIME, RC4 faible — désactivés par les navigateurs</td></tr>
+          <tr><td>TLS 1.2</td><td>⚠️ Toléré</td><td>Sécurisé si bien configuré (cipher suites strictes)</td></tr>
+          <tr><td>TLS 1.3</td><td>✅ Recommandé</td><td>Handshake plus rapide (1-RTT), forward secrecy obligatoire, ciphers modernes</td></tr>
+        </table>
+      </div>
+      <h3>Améliorations TLS 1.3</h3>
+      <p>TLS 1.3 supprime les algorithmes faibles (RSA key exchange, RC4, DES, 3DES, MD5, SHA-1), rend la Forward Secrecy obligatoire (ECDHE), réduit la latence de handshake à 1-RTT (contre 2-RTT en TLS 1.2), et supporte le 0-RTT pour les sessions reprises.</p>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">02</span> Certificats X.509 — chaîne de confiance</h2>
+      <p>Un certificat TLS prouve l'identité d'un serveur. Il est signé par une Autorité de Certification (CA) reconnue par les navigateurs.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Type</th><th>Validation</th><th>Délai</th><th>Usage</th></tr>
+          <tr><td><strong>DV</strong> (Domain Validated)</td><td>Contrôle DNS/HTTP du domaine</td><td>Minutes</td><td>Sites web, API — Let's Encrypt</td></tr>
+          <tr><td><strong>OV</strong> (Organization Validated)</td><td>Vérifie l'organisation</td><td>Jours</td><td>Sites d'entreprise</td></tr>
+          <tr><td><strong>EV</strong> (Extended Validation)</td><td>Vérification approfondie de l'entité</td><td>Semaines</td><td>Banques, e-commerce</td></tr>
+        </table>
+      </div>
+      <h3>Chaîne de certificats</h3>
+      <div class="code-block"><pre>Root CA (dans les navigateurs — auto-signé)
+  └─ Intermediate CA (signé par Root CA)
+      └─ Votre certificat (signé par Intermediate CA)
+         ├─ Clé publique du serveur
+         ├─ Nom de domaine (CN / SAN)
+         ├─ Date d'expiration
+         └─ Signature de l'Intermediate CA</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">03</span> Let's Encrypt — certbot</h2>
+      <p>Let's Encrypt est une CA gratuite, automatisée et ouverte. Ses certificats sont valables 90 jours et renouvelables automatiquement.</p>
+      <div class="code-block"><pre><span class="cm"># Installer certbot (Ubuntu)</span>
+sudo apt install certbot python3-certbot-nginx
+
+<span class="cm"># Obtenir un certificat (Nginx)</span>
+sudo certbot --nginx -d example.com -d www.example.com
+
+<span class="cm"># Renouvellement automatique (cron)</span>
+0 12 * * * certbot renew --quiet
+
+<span class="cm"># Vérifier le renouvellement</span>
+certbot renew --dry-run</pre></div>
+      <h3>Node.js avec HTTPS natif</h3>
+      <div class="code-block"><pre><span class="kw">const</span> https = <span class="fn">require</span>(<span class="str">'https'</span>);
+<span class="kw">const</span> fs = <span class="fn">require</span>(<span class="str">'fs'</span>);
+
+<span class="kw">const</span> options = {
+  key: fs.<span class="fn">readFileSync</span>(<span class="str">'/etc/letsencrypt/live/example.com/privkey.pem'</span>),
+  cert: fs.<span class="fn">readFileSync</span>(<span class="str">'/etc/letsencrypt/live/example.com/fullchain.pem'</span>),
+  minVersion: <span class="str">'TLSv1.2'</span>,
+};
+
+https.<span class="fn">createServer</span>(options, app).<span class="fn">listen</span>(<span class="num-c">443</span>);
+
+<span class="cm">// Redirection HTTP → HTTPS</span>
+http.<span class="fn">createServer</span>((<span class="kw">req</span>, <span class="kw">res</span>) => {
+  res.<span class="fn">writeHead</span>(<span class="num-c">301</span>, { Location: <span class="str">`https://${req.headers.host}${req.url}`</span> });
+  res.<span class="fn">end</span>();
+}).<span class="fn">listen</span>(<span class="num-c">80</span>);</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">04</span> Configuration TLS sécurisée</h2>
+      <div class="code-block"><pre><span class="cm"># Configuration Nginx optimale (TLS 1.3 + 1.2)</span>
+server {
+    listen 443 ssl http2;
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+    <span class="cm"># TLS versions</span>
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    <span class="cm"># Cipher suites modernes (TLS 1.2)</span>
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+
+    <span class="cm"># HSTS</span>
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload";
+
+    <span class="cm"># OCSP Stapling</span>
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    ssl_trusted_certificate /etc/letsencrypt/live/example.com/chain.pem;
+}</pre></div>
+      <h3>OCSP Stapling</h3>
+      <p>OCSP (Online Certificate Status Protocol) vérifie si un certificat est révoqué. Le stapling permet au serveur de pré-vérifier son propre certificat et d'inclure la réponse OCSP dans la poignée de main TLS — évitant une requête supplémentaire du navigateur.</p>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">05</span> Mixed content & redirections</h2>
+      <h3>Mixed Content</h3>
+      <p>Une page HTTPS qui charge des ressources HTTP crée du "mixed content". Les navigateurs bloquent les mixed content actifs (scripts, styles) et affichent des avertissements pour le passif (images).</p>
+      <div class="code-block"><pre><span class="cm">&lt;!-- ❌ Mixed content actif — bloqué par navigateurs --&gt;</span>
+&lt;script src="http://example.com/script.js"&gt;&lt;/script&gt;
+
+<span class="cm">&lt;!-- ✅ Ressources relatives ou HTTPS --&gt;</span>
+&lt;script src="/script.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.example.com/script.js"&gt;&lt;/script&gt;</pre></div>
+      <h3>Downgrade Attack — HTTP Strict Transport Security</h3>
+      <p>Sans HSTS, un attaquant MitM peut intercepter la première requête HTTP et maintenir une connexion non chiffrée (SSL stripping). HSTS force le navigateur à ne jamais faire de requête HTTP vers le domaine.</p>
+      <div class="alert alert-warn">⚠️ Le header <code>upgrade-insecure-requests</code> dans CSP force le navigateur à upgrader les requêtes HTTP vers HTTPS mais ne remplace pas HSTS.</div>
+      <div class="alert alert-ok">✓ Pile complète recommandée : TLS 1.3 + HSTS preload + OCSP stapling + certificat Let's Encrypt renouvelé auto.</div>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B05 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">🔐 TLS Analyzer</a>
+      <a href="../06-logging-audit/cours.html" class="btn btn-sec">B06 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B05 — HTTPS & TLS</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

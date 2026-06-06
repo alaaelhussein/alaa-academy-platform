@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B01 — Headers HTTP & Helmet · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;} .cls{color:#ffa657;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    tr:hover td{background:rgba(255,255,255,0.02);}
+    .badge{display:inline-block;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.68rem;font-weight:700;}
+    .badge-red{background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.25);}
+    .badge-green{background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.25);}
+    .badge-yellow{background:rgba(210,168,82,0.15);color:#e3b341;border:1px solid rgba(210,168,82,0.25);}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-info{background:rgba(251,146,60,0.07);border:1px solid rgba(251,146,60,0.20);color:#fb923c;}
+    .alert-ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.20);color:#3fb950;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B01 — Headers HTTP & Helmet</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B01">📝 QCM B01</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B01</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">Headers HTTP <span style="color:#fb923c">&amp; Helmet</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">Sécurisez vos réponses HTTP avec les headers essentiels et automatisez-les avec Helmet.js.</p>
+
+    <!-- Section 1 -->
+    <div class="section">
+      <h2><span class="num">01</span> Les headers de sécurité HTTP essentiels</h2>
+      <p>Les headers HTTP de sécurité sont des directives envoyées par le serveur dans chaque réponse. Ils instruisent le navigateur sur la manière de traiter le contenu, réduisant la surface d'attaque côté client.</p>
+      <div class="alert alert-warn">⚠️ Un serveur sans headers de sécurité expose ses utilisateurs au XSS, clickjacking, sniffing MIME, et fuites d'informations via le Referer.</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Header</th><th>Rôle</th><th>Sans lui</th></tr>
+          <tr><td><code>Content-Security-Policy</code></td><td>Contrôle les sources autorisées (scripts, styles, images…)</td><td><span class="badge badge-red">XSS possible</span></td></tr>
+          <tr><td><code>Strict-Transport-Security</code></td><td>Force HTTPS, mémorise la décision</td><td><span class="badge badge-red">Downgrade HTTP</span></td></tr>
+          <tr><td><code>X-Frame-Options</code></td><td>Empêche l'affichage dans une iframe</td><td><span class="badge badge-red">Clickjacking</span></td></tr>
+          <tr><td><code>X-Content-Type-Options</code></td><td>Empêche le MIME sniffing</td><td><span class="badge badge-yellow">MIME confusion</span></td></tr>
+          <tr><td><code>Referrer-Policy</code></td><td>Contrôle l'URL envoyée dans l'en-tête Referer</td><td><span class="badge badge-yellow">Fuite URL</span></td></tr>
+          <tr><td><code>Permissions-Policy</code></td><td>Restreint l'accès aux API navigateur (caméra, géoloc…)</td><td><span class="badge badge-yellow">Abus API</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section">
+      <h2><span class="num">02</span> Helmet.js — automatisation des headers</h2>
+      <p>Helmet est un middleware Express qui configure automatiquement 11+ headers de sécurité en une seule ligne. C'est la première chose à ajouter sur tout projet Node.js.</p>
+      <div class="code-block"><pre><span class="kw">const</span> express = <span class="fn">require</span>(<span class="str">'express'</span>);
+<span class="kw">const</span> helmet = <span class="fn">require</span>(<span class="str">'helmet'</span>);
+
+<span class="kw">const</span> app = <span class="fn">express</span>();
+
+<span class="cm">// Active tous les middlewares Helmet par défaut</span>
+app.<span class="fn">use</span>(<span class="fn">helmet</span>());
+
+<span class="cm">// Ou personnalisé :</span>
+app.<span class="fn">use</span>(<span class="fn">helmet</span>({
+  contentSecurityPolicy: {
+    directives: {
+      <span class="str">"default-src"</span>: [<span class="str">"'self'"</span>],
+      <span class="str">"script-src"</span>: [<span class="str">"'self'"</span>, <span class="str">"https://cdn.jsdelivr.net"</span>],
+      <span class="str">"img-src"</span>: [<span class="str">"'self'"</span>, <span class="str">"data:"</span>],
+    }
+  },
+  hsts: {
+    maxAge: <span class="num-c">31536000</span>,
+    includeSubDomains: <span class="kw">true</span>,
+    preload: <span class="kw">true</span>
+  }
+}));</pre></div>
+      <h3>Middlewares activés par défaut</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Middleware Helmet</th><th>Header configuré</th><th>Valeur par défaut</th></tr>
+          <tr><td><code>contentSecurityPolicy</code></td><td>Content-Security-Policy</td><td>Politique restrictive</td></tr>
+          <tr><td><code>hsts</code></td><td>Strict-Transport-Security</td><td>max-age=15552000</td></tr>
+          <tr><td><code>frameguard</code></td><td>X-Frame-Options</td><td>SAMEORIGIN</td></tr>
+          <tr><td><code>noSniff</code></td><td>X-Content-Type-Options</td><td>nosniff</td></tr>
+          <tr><td><code>referrerPolicy</code></td><td>Referrer-Policy</td><td>no-referrer</td></tr>
+          <tr><td><code>xssFilter</code></td><td>X-XSS-Protection</td><td>0 (désactivé, CSP suffit)</td></tr>
+          <tr><td><code>dnsPrefetchControl</code></td><td>X-DNS-Prefetch-Control</td><td>off</td></tr>
+          <tr><td><code>permittedCrossDomainPolicies</code></td><td>X-Permitted-Cross-Domain-Policies</td><td>none</td></tr>
+          <tr><td><code>hidePoweredBy</code></td><td>X-Powered-By</td><td>Supprimé</td></tr>
+          <tr><td><code>ieNoOpen</code></td><td>X-Download-Options</td><td>noopen</td></tr>
+          <tr><td><code>originAgentCluster</code></td><td>Origin-Agent-Cluster</td><td>?1</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section">
+      <h2><span class="num">03</span> Content-Security-Policy — directives, nonces, hashes</h2>
+      <p>La CSP est le header le plus puissant pour contrer le XSS. Elle déclare une liste blanche des sources autorisées pour chaque type de ressource.</p>
+      <h3>Directives essentielles</h3>
+      <div class="code-block"><pre><span class="cm">// Politique stricte pour une SPA React</span>
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' 'nonce-<span class="cls">abc123</span>';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: https://images.example.com;
+  font-src 'self' https://fonts.gstatic.com;
+  connect-src 'self' https://api.example.com;
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+  frame-ancestors 'none';</pre></div>
+      <h3>Nonce vs Hash</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Technique</th><th>Usage</th><th>Exemple</th></tr>
+          <tr><td><strong>Nonce</strong></td><td>Script inline dynamique — token unique par requête</td><td><code>script-src 'nonce-{random}'</code></td></tr>
+          <tr><td><strong>Hash</strong></td><td>Script inline statique — hash SHA256 du contenu</td><td><code>script-src 'sha256-abc...'</code></td></tr>
+          <tr><td><strong>'unsafe-inline'</strong></td><td>Autorise tous les scripts inline — à éviter</td><td><span class="badge badge-red">Dangereux</span></td></tr>
+        </table>
+      </div>
+      <div class="code-block"><pre><span class="cm">// Générer un nonce côté serveur (Express)</span>
+<span class="kw">const</span> crypto = <span class="fn">require</span>(<span class="str">'crypto'</span>);
+
+app.<span class="fn">use</span>((<span class="cls">req</span>, <span class="cls">res</span>, <span class="cls">next</span>) => {
+  res.locals.nonce = crypto.<span class="fn">randomBytes</span>(<span class="num-c">16</span>).<span class="fn">toString</span>(<span class="str">'base64'</span>);
+  <span class="fn">next</span>();
+});
+
+<span class="cm">// Dans le template EJS :</span>
+<span class="cm">// &lt;script nonce="&lt;%= nonce %&gt;"&gt; ... &lt;/script&gt;</span></pre></div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section">
+      <h2><span class="num">04</span> HSTS — Strict-Transport-Security</h2>
+      <p>HSTS force le navigateur à utiliser HTTPS pour toutes les futures requêtes vers un domaine, même si l'utilisateur tape <code>http://</code>. La directive <code>max-age</code> définit la durée de mémorisation en secondes.</p>
+      <div class="code-block"><pre><span class="cm">// Header optimal</span>
+Strict-Transport-Security: max-age=<span class="num-c">31536000</span>; includeSubDomains; preload
+
+<span class="cm">// Avec Helmet :</span>
+<span class="fn">helmet</span>({
+  hsts: {
+    maxAge: <span class="num-c">31536000</span>,       <span class="cm">// 1 an en secondes</span>
+    includeSubDomains: <span class="kw">true</span>, <span class="cm">// Couvre *.example.com</span>
+    preload: <span class="kw">true</span>            <span class="cm">// Permet l'inclusion dans le navigateur preload list</span>
+  }
+})</pre></div>
+      <div class="alert alert-warn">⚠️ Ne jamais activer HSTS avant d'avoir un certificat TLS valide — vous bloquerez l'accès HTTP sans fallback possible pendant toute la durée max-age.</div>
+      <h3>HSTS Preloading</h3>
+      <p>Le preloading inscrit votre domaine dans une liste embarquée dans Chrome, Firefox, Safari. Même la toute première requête HTTP est refusée par le navigateur. Pour s'inscrire : <strong>hstspreload.org</strong>.</p>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section">
+      <h2><span class="num">05</span> X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy</h2>
+
+      <h3>X-Frame-Options</h3>
+      <p>Empêche le chargement de votre page dans une <code>&lt;iframe&gt;</code>, bloquant le clickjacking.</p>
+      <div class="code-block"><pre>X-Frame-Options: DENY          <span class="cm">// Aucune iframe autorisée</span>
+X-Frame-Options: SAMEORIGIN    <span class="cm">// Iframe autorisée sur le même domaine seulement</span>
+<span class="cm">// Note : frame-ancestors dans CSP est plus flexible et moderne</span>
+Content-Security-Policy: frame-ancestors <span class="str">'self'</span> https://admin.example.com;</pre></div>
+
+      <h3>X-Content-Type-Options</h3>
+      <p>Empêche le navigateur de deviner (sniff) le Content-Type d'une réponse. Sans ce header, un fichier texte uploadé peut être interprété comme JavaScript.</p>
+      <div class="code-block"><pre>X-Content-Type-Options: nosniff   <span class="cm">// Seule valeur valide</span></pre></div>
+
+      <h3>Referrer-Policy</h3>
+      <p>Contrôle quelles informations sont incluses dans l'en-tête <code>Referer</code> des requêtes sortantes.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Valeur</th><th>Comportement</th></tr>
+          <tr><td><code>no-referrer</code></td><td>Jamais d'info envoyée</td></tr>
+          <tr><td><code>strict-origin</code></td><td>Envoie seulement l'origine (domaine), pas le chemin</td></tr>
+          <tr><td><code>strict-origin-when-cross-origin</code></td><td>Chemin complet intra-site, domaine seul cross-site</td></tr>
+          <tr><td><code>unsafe-url</code></td><td>Tout envoyer — <span class="badge badge-red">dangereux</span></td></tr>
+        </table>
+      </div>
+
+      <h3>Permissions-Policy</h3>
+      <p>Remplace l'ancien <code>Feature-Policy</code>. Restreint l'accès aux fonctionnalités navigateur pour votre page et les iframes embarquées.</p>
+      <div class="code-block"><pre>Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+<span class="cm">// Désactive caméra, micro, géolocalisation et paiement pour toutes les origines</span>
+
+<span class="cm">// Avec Helmet :</span>
+<span class="fn">helmet</span>({
+  permissionsPolicy: {
+    features: {
+      camera: [<span class="str">""</span>],
+      microphone: [<span class="str">""</span>],
+      geolocation: [<span class="str">""</span>],
+    }
+  }
+})</pre></div>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B01 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">🔨 Headers Builder</a>
+      <a href="../quiz/quiz.html?module=B01" class="btn btn-sec">📝 QCM B01</a>
+      <a href="../02-rate-limiting/cours.html" class="btn btn-sec">B02 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B01 — Headers HTTP & Helmet</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

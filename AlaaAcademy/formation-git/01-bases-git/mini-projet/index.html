@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet O01 — Simulateur Git | Formation Git</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .sim-container {
+      max-width: 980px;
+      margin: 1.5rem auto;
+      padding: 0 1.2rem;
+    }
+    .sim-intro {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1.5rem;
+    }
+    .sim-intro h1 { font-size: 1.3rem; color: var(--git); margin-bottom: 0.4rem; }
+    .sim-intro p  { font-size: 0.86rem; color: var(--muted); margin: 0; }
+
+    /* Zones principales */
+    .zones-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 700px) { .zones-row { grid-template-columns: 1fr; } }
+
+    .zone-box {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      min-height: 220px;
+    }
+    .zone-box h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.7rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .zone-wd h3   { color: var(--orange); }
+    .zone-stage h3{ color: var(--yellow); }
+    .zone-repo h3 { color: var(--green); }
+
+    /* Fichier simulé */
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.38rem 0.6rem;
+      border-radius: 6px;
+      margin-bottom: 0.3rem;
+      font-size: 0.82rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .file-item .file-icon { font-size: 0.9rem; }
+    .file-item .file-name { flex: 1; font-family: 'Consolas', monospace; }
+    .file-item .file-status {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .status-untracked { color: var(--red);    border: 1px solid rgba(248,81,73,0.30);    background: rgba(248,81,73,0.08); }
+    .status-modified  { color: var(--orange); border: 1px solid rgba(247,129,102,0.30);  background: rgba(247,129,102,0.08); }
+    .status-staged    { color: var(--yellow); border: 1px solid rgba(240,196,25,0.30);   background: rgba(240,196,25,0.08); }
+    .status-committed { color: var(--green);  border: 1px solid rgba(63,185,80,0.30);    background: rgba(63,185,80,0.08); }
+
+    /* Panneau contrôle */
+    .control-panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .control-panel h3 {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--faint);
+      margin-bottom: 0.8rem;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .ctrl-row label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      align-self: center;
+    }
+    .file-select {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 0.32rem 0.7rem;
+      cursor: pointer;
+      font-family: 'Consolas', monospace;
+    }
+    .file-select:focus { outline: none; border-color: var(--git); }
+
+    /* Terminal git status */
+    .status-panel {
+      background: rgba(7,11,20,0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.2rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.8rem;
+    }
+    .status-panel .term-header {
+      color: var(--faint);
+      font-size: 0.72rem;
+      margin-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+    .term-prompt { color: var(--git); }
+    .term-output { color: var(--muted); white-space: pre; line-height: 1.7; }
+    .term-green  { color: var(--green); }
+    .term-red    { color: var(--red); }
+    .term-yellow { color: var(--yellow); }
+    .term-blue   { color: var(--blue); }
+
+    /* Historique commits */
+    .commits-panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .commits-panel h3 {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--faint);
+      margin-bottom: 0.8rem;
+    }
+    .commit-entry {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.82rem;
+    }
+    .commit-entry:last-child { border-bottom: none; }
+    .commit-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--git); flex-shrink: 0; box-shadow: 0 0 8px rgba(240,80,51,0.5); }
+    .commit-hash { font-family: 'Consolas', monospace; color: var(--blue); font-size: 0.77rem; }
+    .commit-msg  { flex: 1; color: var(--text); }
+    .commit-meta { color: var(--faint); font-size: 0.73rem; white-space: nowrap; }
+    .commit-line { width: 2px; background: rgba(240,80,51,0.25); margin: 0 4px; height: 14px; }
+
+    .empty-state { color: var(--faint); font-size: 0.82rem; text-align: center; padding: 1rem 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--bg-3); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.82rem;
+      padding: 0.65rem 1.1rem; border-radius: 8px;
+      opacity: 0; transform: translateY(12px);
+      transition: all 0.25s ease;
+      pointer-events: none; z-index: 999;
+      max-width: 280px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Commit modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      width: 420px;
+      max-width: 95vw;
+    }
+    .modal-box h3 { font-size: 1rem; color: var(--git); margin-bottom: 1rem; }
+    .modal-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'Consolas', monospace;
+      font-size: 0.83rem;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 1rem;
+      outline: none;
+    }
+    .modal-input:focus { border-color: var(--git); }
+    .modal-hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 1rem; }
+    .modal-btns { display: flex; gap: 0.6rem; justify-content: flex-end; }
+
+    /* Score */
+    .score-bar {
+      display: flex; align-items: center; gap: 0.8rem;
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 0.6rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .score-label { font-size: 0.78rem; color: var(--muted); }
+    .score-val { font-size: 1rem; font-weight: 700; color: var(--git); margin-left: auto; }
+
+    /* Indicateur étape */
+    .step-indicator {
+      display: flex; gap: 0.3rem; margin-bottom: 1rem;
+    }
+    .step-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    .step-dot.done { background: var(--green); }
+    .step-dot.active { background: var(--git); box-shadow: 0 0 8px rgba(240,80,51,0.6); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O01 — Mini-projet : Simulateur Git</span>
+  <a class="back-link" href="../exercices.html">← Exercices</a>
+</header>
+
+<div class="sim-container">
+  <div class="sim-intro">
+    <h1>Simulateur de dépôt Git</h1>
+    <p>
+      Visualisez et manipulez les 3 zones de Git : Working Directory, Staging Area et Repository.
+      Modifiez des fichiers, indexez-les et commitez — observez les transitions d'état en temps réel.
+    </p>
+  </div>
+
+  <!-- Score -->
+  <div class="score-bar">
+    <span class="score-label">Commits créés</span>
+    <div class="step-indicator" id="stepIndicator"></div>
+    <span class="score-val" id="scoreVal">0 commit</span>
+  </div>
+
+  <!-- Panneau de contrôle -->
+  <div class="control-panel">
+    <h3>Panneau de contrôle Git</h3>
+    <div class="ctrl-row">
+      <label>Fichier cible :</label>
+      <select class="file-select" id="fileSelect">
+        <option value="index.html">index.html</option>
+        <option value="style.css">style.css</option>
+        <option value="app.js">app.js</option>
+        <option value="README.md">README.md</option>
+        <option value="utils.js">utils.js</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <button class="btn btn-ghost" onclick="actionModify()">✏️ Modifier fichier</button>
+      <button class="btn btn-git" onclick="actionAdd()">＋ git add</button>
+      <button class="btn btn-yellow" onclick="openCommitModal()">📦 git commit</button>
+    </div>
+    <div class="ctrl-row">
+      <button class="btn btn-ghost" onclick="actionRestore()">↩ git restore</button>
+      <button class="btn btn-ghost" onclick="actionRestoreStaged()">⇤ git restore --staged</button>
+      <button class="btn btn-ghost" onclick="actionStatus()">ℹ git status</button>
+    </div>
+  </div>
+
+  <!-- 3 Zones -->
+  <div class="zones-row">
+    <div class="zone-box zone-wd">
+      <h3>📁 Working Directory</h3>
+      <div id="zoneWD"></div>
+    </div>
+    <div class="zone-box zone-stage">
+      <h3>📋 Staging Area</h3>
+      <div id="zoneStage"></div>
+    </div>
+    <div class="zone-box zone-repo">
+      <h3>🗄 Repository</h3>
+      <div id="zoneRepo"></div>
+    </div>
+  </div>
+
+  <!-- Terminal git status -->
+  <div class="status-panel">
+    <div class="term-header">terminal — git status</div>
+    <div id="termOutput">
+      <span class="term-prompt">$ </span><span class="term-blue">git status</span><br>
+      <span class="term-output" id="termText">On branch main&#10;&#10;nothing to commit, working tree clean</span>
+    </div>
+  </div>
+
+  <!-- Historique commits -->
+  <div class="commits-panel">
+    <h3>📜 Historique des commits (git log --oneline)</h3>
+    <div id="commitHistory">
+      <div class="empty-state">Aucun commit pour l'instant. Modifiez des fichiers, indexez-les, puis commitez !</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal commit -->
+<div class="modal-overlay" id="commitModal">
+  <div class="modal-box">
+    <h3>📦 git commit</h3>
+    <p class="modal-hint">Message de commit (format Conventional Commits recommandé) :</p>
+    <input class="modal-input" id="commitMsgInput" type="text"
+      placeholder='feat: description du changement'
+      onkeydown="if(event.key==='Enter') confirmCommit()">
+    <div style="font-size:0.76rem;color:var(--faint);margin-bottom:0.8rem">
+      Types : feat · fix · docs · style · refactor · test · chore
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeCommitModal()">Annuler</button>
+      <button class="btn btn-git" onclick="confirmCommit()">✓ Créer le commit</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── État de la simulation ───────────────────────────────────────────────────
+
+const FILES = ['index.html', 'style.css', 'app.js', 'README.md', 'utils.js'];
+
+// States: 'clean' | 'untracked' | 'modified' | 'staged' | 'committed'
+const state = {
+  wd:     { 'index.html': 'committed', 'style.css': 'committed', 'app.js': 'committed', 'README.md': 'committed', 'utils.js': 'committed' },
+  staged: {},   // fichiers stagés avec leur état précédent
+};
+
+let commits = [];
+let commitCount = 0;
+
+// Init : simuler un état initial avec quelques fichiers déjà commités
+commits.push({
+  hash: 'a1b2c3d4',
+  message: 'feat: initialiser le projet',
+  author: 'Vous',
+  date: 'il y a 2 heures',
+  files: [...FILES],
+});
+
+// ─── Rendus ──────────────────────────────────────────────────────────────────
+
+function getStatusClass(s) {
+  if (s === 'untracked') return 'status-untracked';
+  if (s === 'modified')  return 'status-modified';
+  if (s === 'staged')    return 'status-staged';
+  if (s === 'committed') return 'status-committed';
+  return '';
+}
+
+function getStatusLabel(s) {
+  if (s === 'untracked') return 'Untracked';
+  if (s === 'modified')  return 'Modified';
+  if (s === 'staged')    return 'Staged';
+  if (s === 'committed') return 'Committed';
+  return s;
+}
+
+function getFileIcon(name) {
+  if (name.endsWith('.html')) return '🌐';
+  if (name.endsWith('.css'))  return '🎨';
+  if (name.endsWith('.js'))   return '⚡';
+  if (name.endsWith('.md'))   return '📝';
+  return '📄';
+}
+
+function renderZones() {
+  const wdEl    = document.getElementById('zoneWD');
+  const stageEl = document.getElementById('zoneStage');
+  const repoEl  = document.getElementById('zoneRepo');
+
+  // Working Directory — fichiers non stagés
+  const wdFiles = FILES.filter(f => state.wd[f] !== undefined);
+  if (wdFiles.length === 0) {
+    wdEl.innerHTML = '<div class="empty-state">Aucun fichier modifié</div>';
+  } else {
+    wdEl.innerHTML = wdFiles.map(f => {
+      const s = state.wd[f];
+      return `<div class="file-item">
+        <span class="file-icon">${getFileIcon(f)}</span>
+        <span class="file-name">${f}</span>
+        <span class="file-status ${getStatusClass(s)}">${getStatusLabel(s)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Staging Area — fichiers stagés
+  const stagedFiles = Object.keys(state.staged);
+  if (stagedFiles.length === 0) {
+    stageEl.innerHTML = '<div class="empty-state">Index vide</div>';
+  } else {
+    stageEl.innerHTML = stagedFiles.map(f => `
+      <div class="file-item">
+        <span class="file-icon">${getFileIcon(f)}</span>
+        <span class="file-name">${f}</span>
+        <span class="file-status status-staged">Staged</span>
+      </div>`).join('');
+  }
+
+  // Repository — dernier snapshot
+  const committedFiles = FILES.filter(f => state.wd[f] === 'committed');
+  if (commits.length === 0) {
+    repoEl.innerHTML = '<div class="empty-state">Aucun commit</div>';
+  } else {
+    const lastCommit = commits[commits.length - 1];
+    repoEl.innerHTML = `
+      <div style="font-size:0.73rem;color:var(--faint);margin-bottom:0.5rem">
+        HEAD: <span style="color:var(--blue);font-family:monospace">${lastCommit.hash}</span>
+      </div>
+      ${lastCommit.files.map(f => `
+        <div class="file-item">
+          <span class="file-icon">${getFileIcon(f)}</span>
+          <span class="file-name">${f}</span>
+          <span class="file-status status-committed">Committed</span>
+        </div>`).join('')}`;
+  }
+}
+
+function renderCommitHistory() {
+  const el = document.getElementById('commitHistory');
+  if (commits.length === 0) {
+    el.innerHTML = '<div class="empty-state">Aucun commit pour l\'instant.</div>';
+    return;
+  }
+  el.innerHTML = [...commits].reverse().map((c, i) => `
+    <div class="commit-entry">
+      <div class="commit-dot"></div>
+      <span class="commit-hash">${c.hash}</span>
+      <span class="commit-msg">${escHtml(c.message)}</span>
+      <span class="commit-meta">${c.author} · ${c.date}</span>
+    </div>
+  `).join('');
+}
+
+function renderScore() {
+  const n = commitCount;
+  document.getElementById('scoreVal').textContent = n + (n <= 1 ? ' commit' : ' commits');
+  // Step dots (max 8)
+  const dots = document.getElementById('stepIndicator');
+  const max = 8;
+  dots.innerHTML = Array.from({length: max}, (_, i) =>
+    `<div class="step-dot ${i < n ? 'done' : (i === n ? 'active' : '')}"></div>`
+  ).join('');
+}
+
+function renderStatus() {
+  const stagedFiles  = Object.keys(state.staged);
+  const modifiedFiles = FILES.filter(f => state.wd[f] === 'modified');
+  const untrackedFiles = FILES.filter(f => state.wd[f] === 'untracked');
+  const term = document.getElementById('termText');
+
+  let out = 'On branch main\n';
+
+  if (stagedFiles.length === 0 && modifiedFiles.length === 0 && untrackedFiles.length === 0) {
+    term.innerHTML = '<span class="term-output">On branch main\n\nnothing to commit, working tree clean</span>';
+    return;
+  }
+
+  let html = '<span class="term-output">On branch main\n\n</span>';
+
+  if (stagedFiles.length > 0) {
+    html += '<span class="term-green">Changes to be committed:\n  (use "git restore --staged ..." to unstage)\n';
+    stagedFiles.forEach(f => { html += `        new file:   ${f}\n`; });
+    html += '</span>\n';
+  }
+
+  if (modifiedFiles.length > 0) {
+    html += '<span class="term-red">Changes not staged for commit:\n  (use "git add ..." to update)\n';
+    modifiedFiles.forEach(f => { html += `        modified:   ${f}\n`; });
+    html += '</span>\n';
+  }
+
+  if (untrackedFiles.length > 0) {
+    html += '<span class="term-red">Untracked files:\n  (use "git add ..." to include)\n';
+    untrackedFiles.forEach(f => { html += `        ${f}\n`; });
+    html += '</span>';
+  }
+
+  term.innerHTML = html;
+}
+
+function render() {
+  renderZones();
+  renderCommitHistory();
+  renderScore();
+  renderStatus();
+}
+
+// ─── Actions ─────────────────────────────────────────────────────────────────
+
+function getSelectedFile() {
+  return document.getElementById('fileSelect').value;
+}
+
+function actionModify() {
+  const f = getSelectedFile();
+  if (state.staged[f]) {
+    toast(`⚠️ ${f} est déjà stagé. Désindexez-le d'abord.`, false);
+    return;
+  }
+  const prev = state.wd[f];
+  if (prev === 'untracked') {
+    toast(`📝 ${f} est déjà untracked (nouveau fichier).`);
+    return;
+  }
+  state.wd[f] = prev === 'committed' ? 'modified' : 'modified';
+  toast(`✏️ ${f} modifié → état "Modified"`);
+  render();
+}
+
+function actionAdd() {
+  const f = getSelectedFile();
+  const s = state.wd[f];
+  if (s === 'committed' && !state.staged[f]) {
+    toast(`ℹ️ ${f} n'a pas été modifié — rien à indexer.`, false);
+    return;
+  }
+  if (state.staged[f]) {
+    toast(`ℹ️ ${f} est déjà dans la staging area.`, false);
+    return;
+  }
+  state.staged[f] = s; // sauvegarder état précédent
+  state.wd[f] = 'committed'; // visuellement retiré du WD (montré dans staging)
+  toast(`＋ git add ${f} → Staging Area`);
+  render();
+}
+
+function actionRestore() {
+  const f = getSelectedFile();
+  const s = state.wd[f];
+  if (s === 'committed') {
+    toast(`ℹ️ ${f} n'a pas de modifications à annuler.`, false);
+    return;
+  }
+  if (s === 'untracked') {
+    toast(`⚠️ git restore ne supprime pas les fichiers untracked. Utilisez rm.`, false);
+    return;
+  }
+  state.wd[f] = 'committed';
+  toast(`↩ git restore ${f} — modifications annulées`);
+  render();
+}
+
+function actionRestoreStaged() {
+  const f = getSelectedFile();
+  if (!state.staged[f]) {
+    toast(`ℹ️ ${f} n'est pas dans la staging area.`, false);
+    return;
+  }
+  const prev = state.staged[f];
+  delete state.staged[f];
+  state.wd[f] = prev; // remettre l'état précédent
+  toast(`⇤ git restore --staged ${f} — désindexé (modifications conservées)`);
+  render();
+}
+
+function actionStatus() {
+  renderStatus();
+  toast(`ℹ️ git status — terminal mis à jour`);
+}
+
+// ─── Commit ──────────────────────────────────────────────────────────────────
+
+function openCommitModal() {
+  const stagedFiles = Object.keys(state.staged);
+  if (stagedFiles.length === 0) {
+    toast(`⚠️ Rien à committer — ajoutez des fichiers avec git add`, false);
+    return;
+  }
+  document.getElementById('commitMsgInput').value = '';
+  document.getElementById('commitModal').classList.add('open');
+  setTimeout(() => document.getElementById('commitMsgInput').focus(), 50);
+}
+
+function closeCommitModal() {
+  document.getElementById('commitModal').classList.remove('open');
+}
+
+function confirmCommit() {
+  const msg = document.getElementById('commitMsgInput').value.trim();
+  if (!msg) {
+    toast(`❌ Le message de commit ne peut pas être vide`, false);
+    return;
+  }
+
+  const stagedFiles = Object.keys(state.staged);
+  // Mettre à jour les fichiers comme committed
+  stagedFiles.forEach(f => {
+    state.wd[f] = 'committed';
+    delete state.staged[f];
+  });
+
+  const hash = Array.from({length: 8}, () =>
+    '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+
+  commits.push({
+    hash,
+    message: msg,
+    author: 'Vous',
+    date: 'à l\'instant',
+    files: [...FILES.filter(f => state.wd[f] === 'committed')],
+  });
+  commitCount++;
+  closeCommitModal();
+  toast(`✅ Commit créé : [${hash}] ${msg}`);
+  render();
+}
+
+// ─── Utilitaires ─────────────────────────────────────────────────────────────
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer;
+function toast(msg, ok = true) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = ok ? 'rgba(63,185,80,0.3)' : 'rgba(248,81,73,0.3)';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// Fermer modal en cliquant en dehors
+document.getElementById('commitModal').addEventListener('click', function(e) {
+  if (e.target === this) closeCommitModal();
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+
+<script src="../../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 07 — Sous-requêtes, Vues & Transactions | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 07 — Sous-requêtes, Vues &amp; Transactions</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#subquery">Sous-requêtes</a>
+  <a class="nav-link" href="#cte">CTE (WITH)</a>
+  <a class="nav-link" href="#views">Vues</a>
+  <a class="nav-link" href="#transactions">Transactions</a>
+  <a class="nav-link" href="#procedures">Procédures</a>
+  <a class="nav-link" href="#triggers">Triggers</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL07">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../06-structure/cours.html">← 06 Structure</a>
+  <a class="nav-link" href="../08-connexion/cours.html">08 Connexion →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="subquery">
+    <h2>⚡ Sous-requêtes</h2>
+    <p>Une sous-requête est un SELECT imbriqué dans une autre requête. Elle peut apparaître dans le WHERE, le FROM, ou le SELECT.</p>
+
+    <h3>Dans WHERE (scalaire)</h3>
+    <pre><code class="language-sql">-- Produits au-dessus de la moyenne
+SELECT nom, prix
+FROM produits
+WHERE prix > (SELECT AVG(prix) FROM produits);
+
+-- Clients ayant passé une commande livrée
+SELECT nom FROM clients
+WHERE id IN (SELECT DISTINCT client_id FROM commandes WHERE statut = 'livree');</code></pre>
+
+    <h3>Sous-requête corrélée</h3>
+    <pre><code class="language-sql">-- Produits au-dessus de la moyenne de LEUR catégorie
+SELECT p.nom, p.prix,
+       (SELECT AVG(prix) FROM produits WHERE categorie_id = p.categorie_id) AS moy_cat
+FROM produits p
+WHERE p.prix > (SELECT AVG(prix) FROM produits WHERE categorie_id = p.categorie_id);</code></pre>
+
+    <h3>Dans FROM (table dérivée)</h3>
+    <pre><code class="language-sql">-- Clients avec plus de 500€ de commandes
+SELECT cl.nom, stats.total
+FROM clients cl
+JOIN (
+  SELECT client_id, SUM(total) AS total
+  FROM commandes
+  GROUP BY client_id
+  HAVING total > 500
+) stats ON cl.id = stats.client_id;</code></pre>
+
+    <h3>EXISTS</h3>
+    <pre><code class="language-sql">-- Plus efficace que IN sur de grandes tables
+SELECT nom FROM clients cl
+WHERE EXISTS (
+  SELECT 1 FROM commandes
+  WHERE client_id = cl.id AND statut = 'livree'
+);</code></pre>
+  </div>
+
+  <div class="section reveal" id="cte">
+    <h2>📋 CTE — Common Table Expressions</h2>
+    <p>Les CTE (<code>WITH ... AS</code>) définissent des sous-requêtes nommées pour améliorer la lisibilité.</p>
+
+    <pre><code class="language-sql">-- CTE simple
+WITH clients_actifs AS (
+  SELECT client_id, SUM(total) AS ca
+  FROM commandes WHERE statut != 'annulee'
+  GROUP BY client_id
+)
+SELECT cl.nom, ca.ca
+FROM clients cl
+JOIN clients_actifs ca ON cl.id = ca.client_id
+ORDER BY ca.ca DESC;
+
+-- Plusieurs CTE chaînées
+WITH
+  stats_par_categorie AS (
+    SELECT categorie_id, AVG(prix) AS moy_cat
+    FROM produits GROUP BY categorie_id
+  ),
+  produits_premium AS (
+    SELECT p.id, p.nom, p.prix, s.moy_cat
+    FROM produits p
+    JOIN stats_par_categorie s ON p.categorie_id = s.categorie_id
+    WHERE p.prix > s.moy_cat * 1.5
+  )
+SELECT * FROM produits_premium ORDER BY prix DESC;</code></pre>
+  </div>
+
+  <div class="section reveal" id="views">
+    <h2>👁️ Vues (VIEWS)</h2>
+    <p>Une vue est une <strong>requête stockée sous un nom</strong>. Elle est ré-exécutée à chaque appel.</p>
+
+    <pre><code class="language-sql">-- Créer une vue
+CREATE OR REPLACE VIEW vue_produits_complet AS
+  SELECT p.id, p.nom, p.prix, p.stock, c.nom AS categorie
+  FROM produits p
+  LEFT JOIN categories c ON p.categorie_id = c.id;
+
+-- Utiliser la vue comme une table normale
+SELECT * FROM vue_produits_complet WHERE categorie = 'Electronique';
+SELECT * FROM vue_produits_complet WHERE stock < 20 ORDER BY stock;
+
+-- Supprimer une vue
+DROP VIEW IF EXISTS vue_produits_complet;
+
+-- Voir la définition d'une vue
+SHOW CREATE VIEW vue_produits_complet;</code></pre>
+
+    <div class="info">Une vue <strong>simple</strong> (1 table, pas d'agrégation, pas de DISTINCT) peut être mise à jour via INSERT/UPDATE/DELETE. Une vue complexe est en lecture seule.</div>
+  </div>
+
+  <div class="section reveal" id="transactions">
+    <h2>🔒 Transactions ACID</h2>
+    <p>Une transaction groupe plusieurs opérations : soit <strong>toutes réussissent</strong> (COMMIT), soit <strong>toutes sont annulées</strong> (ROLLBACK).</p>
+
+    <pre><code class="language-sql">START TRANSACTION;  -- ou BEGIN;
+
+  -- Opérations...
+  INSERT INTO commandes (client_id, total) VALUES (1, 150.00);
+  SET @id = LAST_INSERT_ID();
+  INSERT INTO commande_produits VALUES (@id, 3, 2, 29.99);
+  UPDATE produits SET stock = stock - 2 WHERE id = 3;
+
+COMMIT;   -- Valide tout
+-- ou
+ROLLBACK; -- Annule tout</code></pre>
+
+    <h3>Niveaux d'isolation</h3>
+    <pre><code class="language-sql">-- Voir le niveau actuel
+SELECT @@transaction_isolation;
+
+-- Changer pour la session
+SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+-- Niveaux (du moins au plus isolé) :
+-- READ UNCOMMITTED  : voit les changements non-committed (dirty reads)
+-- READ COMMITTED    : voit seulement les committed
+-- REPEATABLE READ   : défaut InnoDB, même résultat si la requête est relancée
+-- SERIALIZABLE      : transactions totalement séquentielles</code></pre>
+
+    <h3>Savepoints</h3>
+    <pre><code class="language-sql">START TRANSACTION;
+  INSERT INTO logs VALUES ('debut');
+  SAVEPOINT sp1;
+
+  INSERT INTO produits (nom, prix) VALUES ('Test', -1);  -- sera annulé
+  ROLLBACK TO sp1;  -- annule seulement jusqu'au savepoint
+
+  INSERT INTO logs VALUES ('fin');
+COMMIT;  -- le premier et le dernier INSERT sont committed</code></pre>
+  </div>
+
+  <div class="section reveal" id="procedures">
+    <h2>⚙️ Procédures stockées</h2>
+    <pre><code class="language-sql">DELIMITER $$
+
+CREATE PROCEDURE passer_commande(
+  IN p_client_id INT,
+  IN p_produit_id INT,
+  IN p_quantite INT
+)
+BEGIN
+  DECLARE v_prix DECIMAL(10,2);
+  DECLARE v_stock INT;
+  DECLARE v_cmd_id INT;
+
+  -- Vérifier le stock
+  SELECT prix, stock INTO v_prix, v_stock
+  FROM produits WHERE id = p_produit_id FOR UPDATE;
+
+  IF v_stock < p_quantite THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stock insuffisant';
+  END IF;
+
+  START TRANSACTION;
+    INSERT INTO commandes (client_id, total)
+    VALUES (p_client_id, v_prix * p_quantite);
+    SET v_cmd_id = LAST_INSERT_ID();
+
+    INSERT INTO commande_produits (commande_id, produit_id, quantite, prix_unitaire)
+    VALUES (v_cmd_id, p_produit_id, p_quantite, v_prix);
+
+    UPDATE produits SET stock = stock - p_quantite WHERE id = p_produit_id;
+  COMMIT;
+
+  SELECT v_cmd_id AS commande_id;
+END$$
+
+DELIMITER ;
+
+-- Appel
+CALL passer_commande(1, 3, 2);</code></pre>
+  </div>
+
+  <div class="section reveal" id="triggers">
+    <h2>⚡ Triggers</h2>
+    <pre><code class="language-sql">-- Mettre à jour un compteur à chaque INSERT
+DELIMITER $$
+CREATE TRIGGER after_commande_insert
+AFTER INSERT ON commandes
+FOR EACH ROW
+BEGIN
+  UPDATE clients
+  SET nb_commandes = nb_commandes + 1
+  WHERE id = NEW.client_id;
+END$$
+DELIMITER ;
+
+-- NEW = valeurs de la ligne insérée
+-- OLD = valeurs avant modification/suppression (UPDATE/DELETE)</code></pre>
+
+    <div class="warn">Les triggers sont puissants mais difficiles à déboguer. Préférez la logique applicative quand c'est possible. Documentez soigneusement chaque trigger.</div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 07 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

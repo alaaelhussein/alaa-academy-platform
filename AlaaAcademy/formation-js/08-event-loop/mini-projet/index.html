@@ -1,0 +1,308 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Visualiseur Event Loop — Module 08</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117; color: #e6edf3;
+      font-family: 'Segoe UI', monospace;
+      min-height: 100vh; padding: 2rem 1rem;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    h1 { color: #d2a8ff; font-size: 1.3rem; margin-bottom: 0.3rem; }
+    .subtitle { color: #8b949e; font-size: 0.82rem; margin-bottom: 2rem; }
+
+    .app { width: 100%; max-width: 860px; }
+
+    /* Zone de code */
+    .code-zone {
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 10px; padding: 1rem; margin-bottom: 1rem;
+    }
+    .code-zone label { font-size: 0.78rem; color: #8b949e; display: block; margin-bottom: 0.5rem; }
+    .code-zone textarea {
+      width: 100%; background: #0d1117; border: none; outline: none;
+      color: #e6edf3; font-family: 'Consolas', monospace; font-size: 0.85rem;
+      line-height: 1.6; resize: vertical; min-height: 140px;
+    }
+
+    .btn-row { display: flex; gap: 0.6rem; margin-bottom: 1.5rem; }
+    .btn {
+      padding: 0.55rem 1.2rem; border: none; border-radius: 7px;
+      font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-run  { background: #3fb950; color: #0d1117; }
+    .btn-clear{ background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+    .btn-ex   { background: #21262d; color: #79c0ff; border: 1px solid #30363d; font-size: 0.78rem; }
+
+    /* Visualisation */
+    .viz {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .zone {
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 10px; padding: 0.8rem; min-height: 140px;
+    }
+    .zone-title {
+      font-size: 0.72rem; font-weight: 700; margin-bottom: 0.6rem;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .zone.stack  .zone-title { color: #f0c419; }
+    .zone.micro  .zone-title { color: #3fb950; }
+    .zone.macro  .zone-title { color: #79c0ff; }
+    .zone.output .zone-title { color: #d2a8ff; }
+
+    .item {
+      background: #21262d; border-radius: 5px;
+      padding: 0.3rem 0.6rem; font-size: 0.78rem;
+      margin-bottom: 0.3rem; animation: slideIn 0.2s ease;
+      font-family: monospace;
+    }
+    .item.sync  { border-left: 3px solid #f0c419; }
+    .item.micro { border-left: 3px solid #3fb950; }
+    .item.macro { border-left: 3px solid #79c0ff; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+    /* Output */
+    .output-zone {
+      background: #161b22; border: 1px solid #30363d;
+      border-radius: 10px; padding: 1rem;
+    }
+    .output-zone .zone-title { font-size: 0.72rem; color: #d2a8ff; font-weight: 700; letter-spacing: 1px; margin-bottom: 0.6rem; }
+    .log-line {
+      font-family: monospace; font-size: 0.83rem; padding: 0.2rem 0;
+      border-bottom: 1px solid #21262d; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .log-line:last-child { border: none; }
+    .log-badge {
+      font-size: 0.65rem; padding: 0.1rem 0.4rem; border-radius: 3px;
+      font-weight: 700; flex-shrink: 0;
+    }
+    .badge-sync  { background: #f0c41920; color: #f0c419; }
+    .badge-micro { background: #3fb95020; color: #3fb950; }
+    .badge-macro { background: #79c0ff20; color: #79c0ff; }
+
+    .vide { color: #484f58; font-size: 0.8rem; padding: 0.5rem 0; }
+
+    /* Exemples */
+    .exemples { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div style="background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.6rem 0.9rem;margin-bottom:1.2rem;font-size:0.78rem;color:#fca5a5;max-width:860px;margin-left:auto;margin-right:auto">
+    ⚠️ <strong>Sandbox pédagogique</strong> — Ce visualiseur exécute votre code JavaScript localement dans le navigateur. Ne collez pas de code malveillant ou venant de sources inconnues.
+  </div>
+  <h1>⚡ Visualiseur Event Loop</h1>
+  <p class="subtitle">Module 08 — Comprends l'ordre d'exécution JS en temps réel</p>
+
+  <div class="code-zone">
+    <label>Code à analyser (éditable) :</label>
+    <textarea id="code-input">console.log("A — sync");
+
+setTimeout(() => console.log("B — macrotask (0ms)"), 0);
+
+Promise.resolve().then(() => console.log("C — microtask"));
+
+setTimeout(() => console.log("D — macrotask (100ms)"), 100);
+
+Promise.resolve()
+  .then(() => console.log("E — microtask"))
+  .then(() => console.log("F — microtask chaîné"));
+
+console.log("G — sync");</textarea>
+  </div>
+
+  <div class="exemples">
+    <span style="font-size:0.75rem;color:#8b949e;align-self:center;">Exemples :</span>
+    <button class="btn btn-ex" onclick="chargerExemple('base')">Base</button>
+    <button class="btn btn-ex" onclick="chargerExemple('async')">async/await</button>
+    <button class="btn btn-ex" onclick="chargerExemple('generator')">Generator</button>
+    <button class="btn btn-ex" onclick="chargerExemple('promise-chain')">Promise chain</button>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-run" onclick="analyser()">▶ Analyser</button>
+    <button class="btn btn-clear" onclick="viderOutput()">✕ Vider</button>
+  </div>
+
+  <div class="viz">
+    <div class="zone stack">
+      <div class="zone-title">📚 Call Stack (sync)</div>
+      <div id="stack-items"><div class="vide">Vide</div></div>
+    </div>
+    <div class="zone micro">
+      <div class="zone-title">⚡ Microtasks (Promises)</div>
+      <div id="micro-items"><div class="vide">Vide</div></div>
+    </div>
+    <div class="zone macro">
+      <div class="zone-title">⏱ Macrotasks (setTimeout)</div>
+      <div id="macro-items"><div class="vide">Vide</div></div>
+    </div>
+  </div>
+
+  <div class="output-zone">
+    <div class="zone-title">🖥 OUTPUT — Ordre d'exécution</div>
+    <div id="output-lines"><div class="vide">Lance une analyse pour voir le résultat...</div></div>
+  </div>
+</div>
+
+<script>
+  const exemples = {
+    base: `console.log("A — sync");
+setTimeout(() => console.log("B — macrotask (0ms)"), 0);
+Promise.resolve().then(() => console.log("C — microtask"));
+setTimeout(() => console.log("D — macrotask (100ms)"), 100);
+Promise.resolve()
+  .then(() => console.log("E — microtask"))
+  .then(() => console.log("F — microtask chaîné"));
+console.log("G — sync");`,
+
+    'async': `async function fetchData() {
+  console.log("2 — début async fn");
+  await Promise.resolve(); // pause ici
+  console.log("4 — après await (microtask)");
+}
+
+console.log("1 — sync avant");
+fetchData();
+console.log("3 — sync après appel async");
+// Ordre : 1, 2, 3, 4`,
+
+    generator: `function* gen() {
+  console.log("Gen : avant yield 1");
+  yield 1;
+  console.log("Gen : avant yield 2");
+  yield 2;
+  console.log("Gen : terminé");
+}
+
+const g = gen();
+console.log("Main : avant next()");
+g.next();
+console.log("Main : entre les next()");
+g.next();
+console.log("Main : fin");`,
+
+    'promise-chain': `Promise.resolve("start")
+  .then(v => { console.log("1 :", v); return "étape 2"; })
+  .then(v => { console.log("2 :", v); return "étape 3"; })
+  .then(v => console.log("3 :", v));
+
+console.log("sync — après la chaîne");
+// Ordre : sync, 1, 2, 3`
+  };
+
+  function chargerExemple(nom) {
+    document.getElementById('code-input').value = exemples[nom];
+  }
+
+  function analyser() {
+    const code = document.getElementById('code-input').value;
+    const logs = [];
+
+    // Simuler l'exécution en capturant console.log
+    const origLog = console.log;
+    console.log = (...args) => {
+      logs.push(args.join(' '));
+      origLog(...args);
+    };
+
+    try {
+      // Analyse statique du code pour identifier les types
+      const stackItems = [];
+      const microItems = [];
+      const macroItems = [];
+
+      const lines = code.split('\n').filter(l => l.trim());
+      lines.forEach(line => {
+        if (line.includes('console.log') && !line.includes('setTimeout') && !line.includes('.then') && !line.includes('await')) {
+          const match = line.match(/console\.log\(["'`]([^"'`]+)/);
+          if (match) stackItems.push(match[1]);
+        }
+        if (line.includes('Promise') && line.includes('.then')) {
+          const match = line.match(/console\.log\(["'`]([^"'`]+)/);
+          if (match) microItems.push(match[1]);
+        }
+        if (line.includes('setTimeout')) {
+          const match = line.match(/console\.log\(["'`]([^"'`]+)/);
+          if (match) macroItems.push(match[1]);
+        }
+      });
+
+      afficherZone('stack-items', stackItems, 'sync');
+      afficherZone('micro-items', microItems, 'micro');
+      afficherZone('macro-items', macroItems, 'macro');
+
+      // Exécuter le code pour capturer les logs réels
+      const fn = new Function(code);
+      fn();
+
+      // Afficher après l'exécution (les async arrivent après)
+      setTimeout(() => {
+        console.log = origLog;
+        afficherOutput(logs);
+      }, 500);
+
+    } catch (err) {
+      console.log = origLog;
+      afficherErreur(err.message);
+    }
+  }
+
+  function afficherZone(id, items, type) {
+    const el = document.getElementById(id);
+    if (items.length === 0) {
+      el.innerHTML = '<div class="vide">Vide</div>';
+      return;
+    }
+    el.innerHTML = items.map(item =>
+      `<div class="item ${type}">${htmlEscape(item)}</div>`
+    ).join('');
+  }
+
+  function afficherOutput(logs) {
+    const el = document.getElementById('output-lines');
+    if (logs.length === 0) {
+      el.innerHTML = '<div class="vide">Aucun console.log détecté.</div>';
+      return;
+    }
+    el.innerHTML = logs.map((log, i) => {
+      const safe = htmlEscape(log);
+      let type = 'sync', badge = 'sync';
+      if (log.includes('micro') || log.includes('Promise') || log.includes('await')) { type = 'micro'; badge = 'micro'; }
+      if (log.includes('macro') || log.includes('setTimeout')) { type = 'macro'; badge = 'macro'; }
+      return `<div class="log-line">
+        <span style="color:#484f58;font-size:0.72rem;">${i + 1}.</span>
+        <span class="log-badge badge-${badge}">${badge}</span>
+        <span>${safe}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function afficherErreur(msg) {
+    document.getElementById('output-lines').innerHTML =
+      `<div style="color:#f85149;font-size:0.85rem;">❌ Erreur : ${htmlEscape(msg)}</div>`;
+  }
+
+  function viderOutput() {
+    document.getElementById('output-lines').innerHTML = '<div class="vide">Vidé.</div>';
+    ['stack-items','micro-items','macro-items'].forEach(id => {
+      document.getElementById(id).innerHTML = '<div class="vide">Vide</div>';
+    });
+  }
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

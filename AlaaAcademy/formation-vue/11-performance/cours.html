@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V11 — Performance &amp; Optimisation | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V11 — Performance &amp; Optimisation</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V11 — Performance</div>
+    <a href="#s1" class="nav-link">1. v-memo</a>
+    <a href="#s2" class="nav-link">2. shallowRef / shallowReactive</a>
+    <a href="#s3" class="nav-link">3. defineAsyncComponent</a>
+    <a href="#s4" class="nav-link">4. Clés stables</a>
+    <a href="#s5" class="nav-link">5. computed vs méthodes</a>
+    <a href="#s6" class="nav-link">6. Vue DevTools</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V11" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- ═══ SECTION 1 ═══ -->
+    <section id="s1" class="section reveal">
+      <h2>1. v-memo</h2>
+      <p>
+        <code>v-memo</code> est une directive qui mémoïse un sous-arbre du template.
+        Vue <em>saute entièrement</em> le re-rendu de l'élément (et de ses enfants) si toutes les valeurs
+        du tableau de dépendances restent identiques (<code>===</code>) par rapport au dernier rendu.
+      </p>
+
+      <h3>Syntaxe</h3>
+      <pre><code class="language-html">&lt;!-- Ne re-rend que si item.id ou selected change --&gt;
+&lt;div v-memo="[item.id, selected]"&gt;
+  {{ item.name }} — {{ selected ? '✓' : '' }}
+&lt;/div&gt;</code></pre>
+
+      <h3>Cas d'usage typique — liste avec sélection</h3>
+      <pre><code class="language-html">&lt;template&gt;
+  &lt;ul&gt;
+    &lt;li
+      v-for="item in list"
+      :key="item.id"
+      v-memo="[item.id === selectedId]"
+    &gt;
+      &lt;!-- Ce li ne re-rend que si son statut sélectionné change --&gt;
+      {{ item.name }}
+      &lt;span v-if="item.id === selectedId"&gt;✓&lt;/span&gt;
+    &lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;</code></pre>
+
+      <div class="warn">
+        <strong>Attention :</strong> <code>v-memo</code> ne doit pas être utilisé sur des éléments ayant <code>v-for</code> <em>à la fois</em> (sur le même élément) — place <code>v-memo</code> sur l'élément enfant, pas sur celui qui porte <code>v-for</code>.
+      </div>
+
+      <h3>v-once — encore plus radical</h3>
+      <pre><code class="language-html">&lt;!-- Rendu UNE SEULE FOIS, jamais mis à jour --&gt;
+&lt;div v-once&gt;
+  &lt;h1&gt;{{ title }}&lt;/h1&gt;
+  &lt;p&gt;Contenu statique après montage&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+
+      <h3>Comparaison v-once vs v-memo</h3>
+      <table>
+        <thead><tr><th></th><th>v-once</th><th>v-memo</th></tr></thead>
+        <tbody>
+          <tr><td>Re-rendu</td><td>Jamais</td><td>Si dépendances changent</td></tr>
+          <tr><td>Flexibilité</td><td>Aucune</td><td>Contrôlée</td></tr>
+          <tr><td>Usage</td><td>Contenu vraiment statique</td><td>Listes partiellement dynamiques</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══ SECTION 2 ═══ -->
+    <section id="s2" class="section reveal">
+      <h2>2. shallowRef / shallowReactive</h2>
+      <p>
+        Par défaut, <code>ref()</code> et <code>reactive()</code> créent une réactivité <strong>profonde</strong> :
+        Vue traverse récursivement toutes les propriétés imbriquées pour les rendre réactives.
+        Pour des objets très grands (centaines de propriétés), ce coût de tracking est évitable.
+      </p>
+
+      <h3>shallowRef — réactivité superficielle</h3>
+      <pre><code class="language-javascript">import { shallowRef, triggerRef } from 'vue'
+
+// Seule la ref elle-même est réactive (pas ses propriétés internes)
+const bigObject = shallowRef({
+  data: Array.from({ length: 10000 }, (_, i) => ({ id: i, value: Math.random() }))
+})
+
+// Pour forcer une mise à jour après mutation interne :
+bigObject.value.data[0].value = 99
+triggerRef(bigObject) // force Vue à re-rendre</code></pre>
+
+      <h3>shallowReactive — objet superficiellement réactif</h3>
+      <pre><code class="language-javascript">import { shallowReactive } from 'vue'
+
+const state = shallowReactive({
+  count: 0,           // réactif
+  nested: { x: 1 }   // NON réactif en profondeur
+})
+
+state.count++         // ✓ déclenche un re-rendu
+state.nested.x++      // ✗ ne déclenche PAS de re-rendu</code></pre>
+
+      <h3>markRaw — empêcher toute réactivité</h3>
+      <pre><code class="language-javascript">import { reactive, markRaw } from 'vue'
+
+// Cas typique : bibliothèque tierce (Chart.js, Three.js...)
+import Chart from 'chart.js'
+
+const state = reactive({
+  chartInstance: markRaw(new Chart(...)), // Vue ne rend pas Chart réactif
+  count: 0
+})</code></pre>
+
+      <div class="tip">
+        Règle pratique : utilisez <code>shallowRef</code> / <code>shallowReactive</code> pour les grandes structures de données qui sont remplacées en bloc (pas mutées propriété par propriété). Utilisez <code>markRaw</code> pour les instances de classes tierce comme Three.js, Chart.js.
+      </div>
+
+      <h3>Comparatif réactivité</h3>
+      <table>
+        <thead><tr><th>API</th><th>Profondeur</th><th>Quand l'utiliser</th></tr></thead>
+        <tbody>
+          <tr><td><code>ref()</code></td><td>Profonde</td><td>La plupart des cas</td></tr>
+          <tr><td><code>shallowRef()</code></td><td>Surface uniquement</td><td>Grands objets remplacés en bloc</td></tr>
+          <tr><td><code>reactive()</code></td><td>Profonde</td><td>Objets de state complexes</td></tr>
+          <tr><td><code>shallowReactive()</code></td><td>Surface uniquement</td><td>Grands objets peu mis à jour</td></tr>
+          <tr><td><code>markRaw()</code></td><td>Aucune</td><td>Instances tierces (Chart, Three.js)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══ SECTION 3 ═══ -->
+    <section id="s3" class="section reveal">
+      <h2>3. defineAsyncComponent</h2>
+      <p>
+        Par défaut, Vue bundle tous les composants ensemble. <code>defineAsyncComponent</code> permet de
+        charger un composant <em>à la demande</em> (lazy loading), réduisant la taille du bundle initial.
+      </p>
+
+      <h3>Syntaxe simple</h3>
+      <pre><code class="language-javascript">import { defineAsyncComponent } from 'vue'
+
+// Le composant n'est chargé que lorsqu'il est nécessaire
+const HeavyChart = defineAsyncComponent(
+  () => import('./components/HeavyChart.vue')
+)</code></pre>
+
+      <h3>Avec options — loading, error, délai</h3>
+      <pre><code class="language-javascript">const AsyncChart = defineAsyncComponent({
+  loader: () => import('./HeavyChart.vue'),
+
+  // Composant affiché pendant le chargement
+  loadingComponent: LoadingSpinner,
+
+  // Composant affiché en cas d'erreur
+  errorComponent: ErrorDisplay,
+
+  // Délai avant d'afficher le loading (évite le flash)
+  delay: 200,
+
+  // Timeout avant de passer en erreur
+  timeout: 5000
+})</code></pre>
+
+      <h3>Avec Suspense (Vue 3)</h3>
+      <pre><code class="language-html">&lt;template&gt;
+  &lt;Suspense&gt;
+    &lt;!-- Contenu async --&gt;
+    &lt;template #default&gt;
+      &lt;AsyncUserProfile /&gt;
+    &lt;/template&gt;
+
+    &lt;!-- Fallback pendant le chargement --&gt;
+    &lt;template #fallback&gt;
+      &lt;div&gt;Chargement du profil...&lt;/div&gt;
+    &lt;/template&gt;
+  &lt;/Suspense&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Simuler en CDN (sans build tool)</h3>
+      <pre><code class="language-javascript">// En CDN, on simule avec un composant qui se charge après un délai
+const AsyncComponent = defineAsyncComponent(() =>
+  new Promise(resolve => {
+    setTimeout(() => {
+      resolve({
+        template: '&lt;div&gt;Composant chargé !&lt;/div&gt;'
+      })
+    }, 1500)
+  })
+)</code></pre>
+
+      <div class="info">
+        En production avec Vite, chaque <code>import()</code> dynamique crée un chunk séparé.
+        Le navigateur ne le télécharge que quand ce composant est nécessaire.
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 4 ═══ -->
+    <section id="s4" class="section reveal">
+      <h2>4. Clés stables dans v-for</h2>
+      <p>
+        L'attribut <code>:key</code> permet à Vue de suivre l'identité des éléments dans une liste.
+        Un mauvais choix de clé entraîne des re-rendus inutiles, voire des bugs de state.
+      </p>
+
+      <h3>Problème avec l'index comme clé</h3>
+      <pre><code class="language-html">&lt;!-- ❌ MAUVAIS : l'index change quand on insère/supprime --&gt;
+&lt;li v-for="(item, index) in items" :key="index"&gt;
+  &lt;input v-model="item.value" /&gt;
+&lt;/li&gt;
+
+&lt;!-- Si on insère un item au début :
+     - item[0] avait key=0, maintenant key=0 est un nouvel item
+     - Vue réutilise le DOM existant → les inputs ont des valeurs décalées ! --&gt;</code></pre>
+
+      <h3>Solution : ID stable</h3>
+      <pre><code class="language-html">&lt;!-- ✓ BON : l'ID reste constant même si l'ordre change --&gt;
+&lt;li v-for="item in items" :key="item.id"&gt;
+  &lt;input v-model="item.value" /&gt;
+&lt;/li&gt;</code></pre>
+
+      <h3>Générer des IDs uniques</h3>
+      <pre><code class="language-javascript">import { ref } from 'vue'
+
+let nextId = 1
+function createItem(value) {
+  return { id: nextId++, value, done: false }
+}
+
+const items = ref([
+  createItem('Apprendre Vue'),
+  createItem('Maîtriser Pinia')
+])</code></pre>
+
+      <h3>Quand l'index est acceptable</h3>
+      <div class="tip">
+        L'index comme clé est acceptable <em>uniquement</em> si :
+        <ul>
+          <li>La liste est <strong>purement affichée</strong> (aucun state interne par item)</li>
+          <li>Les items ne sont <strong>jamais réordonnés ni filtrés</strong></li>
+          <li>La liste est statique</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 5 ═══ -->
+    <section id="s5" class="section reveal">
+      <h2>5. Computed vs méthodes dans les templates</h2>
+      <p>
+        Un <code>computed()</code> est mémoïsé : Vue ne le recalcule que si ses dépendances réactives changent.
+        Une méthode dans le template est <em>appelée à chaque re-rendu</em>, même si rien de pertinent n'a changé.
+      </p>
+
+      <h3>Exemple — méthode vs computed</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref, computed } from 'vue'
+
+const items = ref([/* 10 000 items */])
+const query = ref('')
+const unrelated = ref(0) // ne concerne pas le filtre
+
+// ❌ MÉTHODE : recalculée à CHAQUE re-rendu
+// Si unrelated change, filteredMethod est rappelée inutilement
+function filteredMethod() {
+  console.log('méthode appelée')
+  return items.value.filter(i => i.name.includes(query.value))
+}
+
+// ✓ COMPUTED : recalculée SEULEMENT si items ou query change
+const filteredComputed = computed(() => {
+  console.log('computed recalculé')
+  return items.value.filter(i => i.name.includes(query.value))
+})
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button @click="unrelated++"&gt;Autre action ({{ unrelated }}x)&lt;/button&gt;
+  &lt;input v-model="query" /&gt;
+
+  &lt;!-- La méthode se relance à chaque click sur le bouton --&gt;
+  &lt;li v-for="i in filteredMethod()"&gt;...&lt;/li&gt;
+
+  &lt;!-- Le computed reste mémoïsé --&gt;
+  &lt;li v-for="i in filteredComputed"&gt;...&lt;/li&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Règle simple</h3>
+      <table>
+        <thead><tr><th></th><th>Computed</th><th>Méthode</th></tr></thead>
+        <tbody>
+          <tr><td>Mémoïsation</td><td>Oui ✓</td><td>Non</td></tr>
+          <tr><td>Recalcul</td><td>Si dépendances changent</td><td>À chaque re-rendu</td></tr>
+          <tr><td>Arguments</td><td>Non</td><td>Oui</td></tr>
+          <tr><td>Effets de bord</td><td>Interdit</td><td>Autorisé</td></tr>
+          <tr><td>Idéal pour</td><td>Valeurs dérivées coûteuses</td><td>Actions, handlers</td></tr>
+        </tbody>
+      </table>
+
+      <div class="warn">
+        Ne jamais faire d'effets de bord dans un <code>computed</code> : pas de fetch, pas de mutation de state, pas de console.log de debug en production. C'est une valeur dérivée pure.
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 6 ═══ -->
+    <section id="s6" class="section reveal">
+      <h2>6. Vue DevTools</h2>
+      <p>
+        Vue DevTools est l'outil de débogage officiel de Vue, disponible comme extension Chrome/Firefox ou
+        en tant que plugin Vite. Il offre une inspection en profondeur de l'arbre de composants,
+        du state, des événements et des performances.
+      </p>
+
+      <h3>Installation</h3>
+      <pre><code class="language-bash"># Extension navigateur
+# Chrome : https://chrome.google.com/webstore/detail/vuejs-devtools
+# Firefox : https://addons.mozilla.org/fr/firefox/addon/vue-js-devtools/
+
+# Plugin Vite (Vue DevTools v7+)
+npm install -D vite-plugin-vue-devtools</code></pre>
+
+      <h3>Plugin Vite (vite.config.ts)</h3>
+      <pre><code class="language-javascript">import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import VueDevTools from 'vite-plugin-vue-devtools'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    VueDevTools() // Ouvre l'UI à http://localhost:5173/__devtools__/
+  ]
+})</code></pre>
+
+      <h3>Fonctionnalités clés</h3>
+      <table>
+        <thead><tr><th>Onglet</th><th>Ce qu'on peut faire</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Components</strong></td><td>Inspecter l'arbre, lire/modifier le state en live</td></tr>
+          <tr><td><strong>Timeline</strong></td><td>Voir les événements, mutations, hooks dans le temps</td></tr>
+          <tr><td><strong>Pinia</strong></td><td>Inspecter les stores, faire du time-travel debugging</td></tr>
+          <tr><td><strong>Router</strong></td><td>Historique de navigation, params de route</td></tr>
+          <tr><td><strong>Performance</strong></td><td>Profiler les re-rendus, identifier les bottlenecks</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Astuce profiling</h3>
+      <pre><code class="language-javascript">// Dans le code, pour mesurer un rendu :
+import { onUpdated } from 'vue'
+
+onUpdated(() => {
+  console.log('Re-rendu à', performance.now().toFixed(2), 'ms')
+})</code></pre>
+
+      <div class="info">
+        Vue DevTools détecte automatiquement Vue 3 sur la page. Pour les projets CDN, l'extension fonctionne directement. Pour les projets Vite, le plugin offre des fonctionnalités supplémentaires comme l'inspection du code source et la navigation vers les fichiers.
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Vue 3 — V11 Performance &amp; Optimisation</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

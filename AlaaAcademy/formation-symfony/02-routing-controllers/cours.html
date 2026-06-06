@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 02 — Routing &amp; Controllers | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 02 — Routing &amp; Controllers</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 02</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#routes">Déclarer des routes</a>
+    <a class="nav-link" href="#attributes">Attributs #[Route]</a>
+    <a class="nav-link" href="#params">Paramètres &amp; contraintes</a>
+    <a class="nav-link" href="#controller">AbstractController</a>
+    <a class="nav-link" href="#request">Request &amp; Response</a>
+    <a class="nav-link" href="#response">JsonResponse</a>
+    <a class="nav-link" href="#flash">Flash &amp; Redirect</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF02">🧠 QCM SF02</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Le cycle requête / réponse</h2>
+      <div class="info-box">
+        Symfony suit le pattern <strong>Front Controller</strong> : toutes les requêtes passent par <code>public/index.php</code> → <code>Kernel</code> → <code>Router</code> → <code>Controller</code> → <code>Response</code>.
+      </div>
+      <pre><code class="language-bash">HTTP Request
+    ↓
+public/index.php  (front controller)
+    ↓
+Kernel::handle()
+    ↓
+Router  →  trouve la route correspondante
+    ↓
+Controller::action()  →  construit une Response
+    ↓
+HTTP Response  (HTML, JSON, redirect…)
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="routes">
+      <h2>Déclarer des routes</h2>
+      <p style="color:var(--muted);margin-bottom:1rem;">Symfony accepte 4 formats : Attributs PHP (recommandé), YAML, XML, PHP.</p>
+
+      <h3>Format YAML (config/routes.yaml)</h3>
+      <pre><code class="language-yaml">blog_index:
+    path: /blog
+    controller: App\Controller\BlogController::index
+    methods: [GET]
+
+blog_show:
+    path: /blog/{slug}
+    controller: App\Controller\BlogController::show
+</code></pre>
+
+      <h3>Format Attribut (recommandé Symfony 6+)</h3>
+      <pre><code class="language-php">&lt;?php
+namespace App\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/blog', name: 'blog_')]  // préfixe sur la classe
+class BlogController extends AbstractController
+{
+    #[Route('/', name: 'index', methods: ['GET'])]
+    public function index(): Response
+    {
+        return $this-&gt;render('blog/index.html.twig');
+    }
+
+    #[Route('/{slug}', name: 'show', methods: ['GET'])]
+    public function show(string $slug): Response
+    {
+        return $this-&gt;render('blog/show.html.twig', ['slug' =&gt; $slug]);
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="attributes">
+      <h2>Options de l'attribut #[Route]</h2>
+      <pre><code class="language-php">&lt;?php
+#[Route(
+    path: '/article/{id}',
+    name: 'article_show',
+    methods: ['GET', 'POST'],
+    requirements: ['id' =&gt; '\d+'],    // regex sur le paramètre
+    defaults: ['id' =&gt; 1],            // valeur par défaut
+    host: '{locale}.example.com',     // contrainte de domaine
+    schemes: ['https'],               // HTTPS uniquement
+    priority: 10,                     // priorité de matching
+)]
+public function show(int $id): Response { /* … */ }
+</code></pre>
+
+      <h3>Déboguer les routes</h3>
+      <pre><code class="language-bash">php bin/console debug:router
+php bin/console debug:router blog_index   # détail d'une route
+php bin/console router:match /blog/hello  # tester une URL
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="params">
+      <h2>Paramètres &amp; Value Resolvers</h2>
+
+      <h3>Paramètres de route</h3>
+      <pre><code class="language-php">&lt;?php
+// Paramètre simple
+#[Route('/user/{id}', requirements: ['id' =&gt; '\d+'])]
+public function show(int $id): Response { /* … */ }
+
+// Paramètre optionnel
+#[Route('/articles/{page}', defaults: ['page' =&gt; 1])]
+public function list(int $page): Response { /* … */ }
+
+// EntityValueResolver (Symfony 6.2+) — inject directement l'entité
+use App\Entity\Post;
+#[Route('/post/{id}')]
+public function showPost(Post $post): Response
+{
+    // Symfony fait automatiquement EntityManager::find(Post::class, $id)
+    return $this-&gt;render('post/show.html.twig', ['post' =&gt; $post]);
+}
+</code></pre>
+
+      <h3>Query string &amp; paramètres de requête</h3>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\HttpFoundation\Request;
+
+#[Route('/search')]
+public function search(Request $request): Response
+{
+    $q     = $request-&gt;query-&gt;get('q', '');       // ?q=symfony
+    $page  = $request-&gt;query-&gt;getInt('page', 1);  // ?page=2
+    $sort  = $request-&gt;query-&gt;getString('sort', 'date');
+
+    // Sécurisé : get() retourne null si absent
+    return $this-&gt;render('search/results.html.twig', compact('q', 'page'));
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="controller">
+      <h2>AbstractController — services utiles</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+
+class DemoController extends AbstractController
+{
+    public function demo(): Response
+    {
+        // Rendu Twig
+        return $this-&gt;render('demo/index.html.twig', ['key' =&gt; 'value']);
+
+        // Redirection
+        return $this-&gt;redirectToRoute('blog_index');
+        return $this-&gt;redirect('https://example.com');
+
+        // 404 / exceptions HTTP
+        throw $this-&gt;createNotFoundException('Article introuvable');
+        throw $this-&gt;createAccessDeniedException();
+
+        // Sérialisation JSON directe
+        return $this-&gt;json(['status' =&gt; 'ok', 'data' =&gt; []]);
+
+        // Vérifier les droits
+        $this-&gt;denyAccessUnlessGranted('ROLE_ADMIN');
+        $this-&gt;denyAccessUnlessGranted('edit', $article); // Voter
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="request">
+      <h2>L'objet Request</h2>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\HttpFoundation\Request;
+
+public function create(Request $request): Response
+{
+    // Méthode HTTP
+    $request-&gt;getMethod();          // 'POST'
+    $request-&gt;isMethod('POST');     // true
+
+    // Paramètres POST (formulaire)
+    $name = $request-&gt;request-&gt;get('name');
+    $data = $request-&gt;request-&gt;all(); // tableau complet
+
+    // Paramètres GET
+    $page = $request-&gt;query-&gt;getInt('page', 1);
+
+    // Headers
+    $contentType = $request-&gt;headers-&gt;get('Content-Type');
+
+    // Cookies
+    $token = $request-&gt;cookies-&gt;get('session_token');
+
+    // Corps JSON (API)
+    $payload = json_decode($request-&gt;getContent(), true);
+    // Ou avec getAttribute si content-type: application/json
+    $data = $request-&gt;toArray(); // Symfony 5.2+
+
+    // Fichiers uploadés
+    $file = $request-&gt;files-&gt;get('avatar');
+
+    // IP client
+    $ip = $request-&gt;getClientIp();
+
+    // Requête AJAX/Fetch
+    $isXhr = $request-&gt;isXmlHttpRequest();
+    $wantsJson = $request-&gt;getPreferredFormat() === 'json';
+
+    return new Response('ok');
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="response">
+      <h2>Réponses HTTP</h2>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+// Réponse HTML simple
+return new Response('&lt;h1&gt;Bonjour&lt;/h1&gt;', 200, ['Content-Type' =&gt; 'text/html']);
+
+// Réponse JSON
+return new JsonResponse(['status' =&gt; 'ok', 'count' =&gt; 42]);
+return $this-&gt;json(['items' =&gt; $items], 201); // statut 201 Created
+
+// Téléchargement de fichier
+return new BinaryFileResponse('/path/to/file.pdf');
+
+// Réponse streamée (gros fichiers)
+return new StreamedResponse(function () {
+    echo 'ligne 1'.PHP_EOL;
+    flush();
+});
+
+// Headers personnalisés
+$response = new JsonResponse($data);
+$response-&gt;headers-&gt;set('X-Custom-Header', 'value');
+$response-&gt;setMaxAge(3600); // cache HTTP
+return $response;
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="flash">
+      <h2>Flash messages &amp; Redirects</h2>
+      <pre><code class="language-php">&lt;?php
+// Dans le controller
+public function store(Request $request): Response
+{
+    // traitement...
+    $this-&gt;addFlash('success', 'Article créé avec succès !');
+    $this-&gt;addFlash('warning', 'Image manquante.');
+
+    return $this-&gt;redirectToRoute('blog_index');
+}
+
+// Dans Twig — templates/base.html.twig
+</code></pre>
+      <pre><code class="language-twig">{% for type, messages in app.flashes %}
+  {% for message in messages %}
+    &lt;div class="alert alert-{{ type }}"&gt;{{ message }}&lt;/div&gt;
+  {% endfor %}
+{% endfor %}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(10,110,180,0.05);border:1px solid rgba(10,110,180,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF02</a>
+          <a href="../quiz/quiz.html?module=SF02" class="btn">🧠 QCM SF02</a>
+          <a href="../03-twig-templates/cours.html" class="btn">Module 03 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

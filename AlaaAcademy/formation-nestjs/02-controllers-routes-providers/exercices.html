@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 02 — Controllers &amp; Providers | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 02 — Controllers &amp; Providers</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 02</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Controllers, Routes &amp; Providers · 5 exercices pratiques</p>
+
+  <!-- Ex 1 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Controller REST complet</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>BooksController</code> avec les 5 méthodes CRUD : GET /books, GET /books/:id, POST /books, PATCH /books/:id, DELETE /books/:id. Utilisez ParseIntPipe et les codes HTTP appropriés.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Controller('books')
+export class BooksController {
+  constructor(private readonly booksService: BooksService) {}
+
+  @Get()
+  findAll(@Query('genre') genre?: string, @Query('author') author?: string) {
+    return this.booksService.findAll({ genre, author });
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.booksService.findOne(id);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  create(@Body() dto: CreateBookDto) {
+    return this.booksService.create(dto);
+  }
+
+  @Patch(':id')
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateBookDto,
+  ) {
+    return this.booksService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.booksService.remove(id);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 2 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Paramètres avancés</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez une route de recherche avec pagination : <code>GET /books/search?q=string&amp;page=1&amp;limit=10&amp;sortBy=title&amp;order=asc</code>. Gérez les valeurs par défaut avec DefaultValuePipe.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Get('search')
+search(
+  @Query('q') q = '',
+  @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+  @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  @Query('sortBy', new DefaultValuePipe('title')) sortBy: string,
+  @Query('order', new DefaultValuePipe('asc')) order: 'asc' | 'desc',
+) {
+  return this.booksService.search({ q, page, limit, sortBy, order });
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 3 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Service avec logique métier</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez un <code>BooksService</code> avec un tableau en mémoire (pas de DB). Gérez les cas d'erreur avec les exceptions NestJS appropriées (NotFoundException, ConflictException).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class BooksService {
+  private books: Book[] = [];
+  private nextId = 1;
+
+  findAll(filters?: Partial&lt;Book&gt;): Book[] {
+    return this.books.filter(b =>
+      (!filters?.genre || b.genre === filters.genre) &&
+      (!filters?.author || b.author.includes(filters.author))
+    );
+  }
+
+  findOne(id: number): Book {
+    const book = this.books.find(b => b.id === id);
+    if (!book) throw new NotFoundException(`Book #${id} not found`);
+    return book;
+  }
+
+  create(dto: CreateBookDto): Book {
+    const existing = this.books.find(b => b.isbn === dto.isbn);
+    if (existing) throw new ConflictException(`ISBN ${dto.isbn} already exists`);
+    const book: Book = { id: this.nextId++, ...dto };
+    this.books.push(book);
+    return book;
+  }
+
+  update(id: number, dto: UpdateBookDto): Book {
+    const index = this.books.findIndex(b => b.id === id);
+    if (index === -1) throw new NotFoundException(`Book #${id} not found`);
+    this.books[index] = { ...this.books[index], ...dto };
+    return this.books[index];
+  }
+
+  remove(id: number): void {
+    const index = this.books.findIndex(b => b.id === id);
+    if (index === -1) throw new NotFoundException(`Book #${id} not found`);
+    this.books.splice(index, 1);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 4 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Value Provider et injection</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un provider de configuration <code>'APP_CONFIG'</code> avec <code>useValue</code>. Injectez-le dans le service via <code>@Inject()</code> et utilisez-le pour configurer les limites de pagination.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// books.module.ts
+@Module({
+  controllers: [BooksController],
+  providers: [
+    BooksService,
+    {
+      provide: 'APP_CONFIG',
+      useValue: {
+        maxPageSize: 50,
+        defaultPageSize: 10,
+        apiVersion: 'v1',
+      },
+    },
+  ],
+})
+export class BooksModule {}
+
+// books.service.ts
+@Injectable()
+export class BooksService {
+  constructor(
+    @Inject('APP_CONFIG')
+    private readonly config: { maxPageSize: number; defaultPageSize: number },
+  ) {}
+
+  paginate(items: Book[], page: number, rawLimit: number): Book[] {
+    const limit = Math.min(rawLimit, this.config.maxPageSize);
+    const start = (page - 1) * limit;
+    return items.slice(start, start + limit);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 5 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Controller avec upload de fichier</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Ajoutez une route <code>POST /books/:id/cover</code> pour uploader une image de couverture. Utilisez <code>@UseInterceptors(FileInterceptor)</code> de multer, validez le type MIME (image seulement) et la taille max (2MB).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-bash">npm install @nestjs/platform-express multer @types/multer</code></pre>
+      <pre style="margin-top:0.5rem;"><code class="language-typescript">import { FileInterceptor } from '@nestjs/platform-express';
+import { UploadedFile } from '@nestjs/common';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
+
+@Post(':id/cover')
+@UseInterceptors(FileInterceptor('cover', {
+  storage: diskStorage({
+    destination: './uploads/covers',
+    filename: (req, file, cb) => {
+      const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+      cb(null, uniqueName + extname(file.originalname));
+    },
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 }, // 2 MB
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new BadRequestException('Only image files allowed'), false);
+    }
+    cb(null, true);
+  },
+}))
+async uploadCover(
+  @Param('id', ParseIntPipe) id: number,
+  @UploadedFile() file: Express.Multer.File,
+) {
+  const url = `/uploads/covers/${file.filename}`;
+  return this.booksService.updateCoverUrl(id, url);
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../03-modules-dependency-injection/exercices.html" class="btn">Module 03 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

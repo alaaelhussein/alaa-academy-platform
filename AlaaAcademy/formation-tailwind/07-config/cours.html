@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>T07 — Configuration Avancée | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    nav.sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.5rem 1rem; background: rgba(10,14,26,0.60); }
+    nav.sidebar h3 { font-size: 0.70rem; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); margin-bottom: 0.75rem; padding-left: 0.5rem; }
+    .nav-link { display: block; padding: 0.42rem 0.65rem; border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: all 0.18s; margin-bottom: 0.15rem; }
+    .nav-link:hover { background: rgba(6,182,212,0.08); color: var(--text); }
+    .nav-link.active { background: rgba(6,182,212,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; }
+    h1 { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.5rem; }
+    h1 span { color: var(--css); }
+    .lead { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.18rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 0.98rem; font-weight: 700; margin: 1.2rem 0 0.6rem; color: var(--css); }
+    p { color: var(--muted); font-size: 0.90rem; line-height: 1.7; margin-bottom: 0.8rem; }
+    ul, ol { padding-left: 1.4rem; color: var(--muted); font-size: 0.90rem; line-height: 1.8; margin-bottom: 0.8rem; }
+
+    .premium-banner {
+      background: linear-gradient(135deg, rgba(251,191,36,0.08), rgba(245,158,11,0.04));
+      border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius);
+      padding: 1rem 1.2rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .premium-banner span { font-size: 1.2rem; }
+    .premium-banner p { margin: 0; font-size: 0.84rem; color: #fbbf24; }
+
+    .config-schema { background: rgba(7,11,20,0.5); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin: 1rem 0; }
+    .config-schema .key { color: #79c0ff; }
+    .config-schema .str { color: #a5d6ff; }
+    .config-schema .obj { color: #d2a8ff; }
+
+    .page-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation Tailwind CSS</div>
+    <div class="header-sub">T07 — Configuration Avancée</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <h3>T07 — Configuration</h3>
+    <a href="#config-file" class="nav-link">tailwind.config.js</a>
+    <a href="#theme" class="nav-link">theme.extend</a>
+    <a href="#couleurs" class="nav-link">Couleurs custom</a>
+    <a href="#fonts" class="nav-link">Polices custom</a>
+    <a href="#breakpoints" class="nav-link">Breakpoints custom</a>
+    <a href="#plugins" class="nav-link">Plugins officiels</a>
+    <a href="#custom-plugins" class="nav-link">Créer un plugin</a>
+    <a href="#apply" class="nav-link">@apply et @layer</a>
+    <a href="#css-vars" class="nav-link">CSS Variables</a>
+  </nav>
+
+  <div class="content">
+    <h1><span>T07</span> — Configuration Avancée</h1>
+    <p class="lead">tailwind.config.js est le coeur de la personnalisation Tailwind. Étendez la palette, ajoutez des polices, créez des plugins et définissez votre propre système de design.</p>
+
+    <div class="premium-banner">
+      <span>⭐</span>
+      <p>Module Premium — Accès avec un abonnement AlaaAcademy.</p>
+    </div>
+
+    <div class="section" id="config-file">
+      <h2>Structure de tailwind.config.js</h2>
+      <p>Le fichier de configuration Tailwind contrôle tout : sources, thème, plugins.</p>
+
+      <pre><code><span class="cm">/** @type {import('tailwindcss').Config} */</span>
+<span class="kw">module</span>.<span class="fn">exports</span> = {
+  <span class="prop">content</span>: [
+    <span class="str">"./src/**/*.{html,js,jsx,ts,tsx,vue}"</span>,
+    <span class="str">"./components/**/*.{js,ts,jsx,tsx}"</span>,
+  ],
+  <span class="prop">darkMode</span>: <span class="str">'class'</span>, <span class="cm">// 'media' | 'class' | 'selector'</span>
+  <span class="prop">theme</span>: {
+    <span class="cm">// Remplace complètement le thème par défaut</span>
+    <span class="prop">screens</span>: { <span class="prop">sm</span>: <span class="str">'640px'</span>, <span class="prop">md</span>: <span class="str">'768px'</span> },
+
+    <span class="prop">extend</span>: {
+      <span class="cm">// AJOUTE au thème par défaut (recommandé)</span>
+      <span class="prop">colors</span>: {
+        <span class="prop">brand</span>: { <span class="prop">500</span>: <span class="str">'#06b6d4'</span>, <span class="prop">600</span>: <span class="str">'#0891b2'</span> }
+      }
+    }
+  },
+  <span class="prop">plugins</span>: []
+}</code></pre>
+
+      <div class="warn"><strong>Attention :</strong> <code>theme.screens</code> hors de <code>extend</code> <em>remplace</em> les breakpoints par défaut. Utilisez <code>theme.extend.screens</code> pour <em>ajouter</em> des breakpoints.</div>
+    </div>
+
+    <div class="section" id="theme">
+      <h2>theme.extend — Étendre sans casser</h2>
+      <p>Presque tout dans <code>theme</code> doit aller dans <code>theme.extend</code> pour ne pas écraser les valeurs existantes :</p>
+
+      <pre><code><span class="prop">theme</span>: {
+  <span class="prop">extend</span>: {
+    <span class="prop">spacing</span>: { <span class="str">'128'</span>: <span class="str">'32rem'</span>, <span class="str">'144'</span>: <span class="str">'36rem'</span> },
+    <span class="prop">borderRadius</span>: { <span class="str">'4xl'</span>: <span class="str">'2rem'</span> },
+    <span class="prop">fontSize</span>: { <span class="str">'2xs'</span>: [<span class="str">'0.65rem'</span>, { lineHeight: <span class="str">'1rem'</span> }] },
+    <span class="prop">zIndex</span>: { <span class="str">'60'</span>: <span class="str">'60'</span>, <span class="str">'70'</span>: <span class="str">'70'</span> },
+    <span class="prop">boxShadow</span>: {
+      <span class="str">'glow'</span>: <span class="str">'0 0 20px rgba(6,182,212,0.4)'</span>
+    }
+  }
+}</code></pre>
+
+      <p>Désormais disponibles : <code>w-128</code>, <code>rounded-4xl</code>, <code>text-2xs</code>, <code>z-60</code>, <code>shadow-glow</code>.</p>
+    </div>
+
+    <div class="section" id="couleurs">
+      <h2>Couleurs custom</h2>
+
+      <pre><code><span class="prop">theme</span>: {
+  <span class="prop">extend</span>: {
+    <span class="prop">colors</span>: {
+      <span class="cm">// Couleur simple</span>
+      <span class="str">'brand'</span>: <span class="str">'#06b6d4'</span>,
+
+      <span class="cm">// Palette avec teintes</span>
+      <span class="str">'ocean'</span>: {
+        <span class="prop">50</span>: <span class="str">'#f0f9ff'</span>,
+        <span class="prop">100</span>: <span class="str">'#e0f2fe'</span>,
+        <span class="prop">400</span>: <span class="str">'#38bdf8'</span>,
+        <span class="prop">500</span>: <span class="str">'#0ea5e9'</span>,
+        <span class="prop">600</span>: <span class="str">'#0284c7'</span>,
+        <span class="prop">900</span>: <span class="str">'#0c4a6e'</span>,
+      },
+
+      <span class="cm">// Via CSS variable (supporte opacity modifier)</span>
+      <span class="str">'primary'</span>: <span class="str">'rgb(var(--color-primary) / &lt;alpha-value&gt;)'</span>,
+    }
+  }
+}</code></pre>
+
+      <p>Utilisation : <code>bg-ocean-500</code>, <code>text-ocean-900</code>, <code>text-primary/80</code></p>
+
+      <div class="info">Pour supporter l'opacité modifier (<code>text-primary/80</code>), utilisez la syntaxe <code>rgb(var(--color) / &lt;alpha-value&gt;)</code>.</div>
+    </div>
+
+    <div class="section" id="fonts">
+      <h2>Polices custom</h2>
+
+      <pre><code><span class="cm">/* 1. Dans CSS : importer la police */</span>
+<span class="at">@import</span> <span class="str">'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap'</span>;
+
+<span class="cm">/* 2. Dans tailwind.config.js */</span>
+<span class="prop">theme</span>: {
+  <span class="prop">extend</span>: {
+    <span class="prop">fontFamily</span>: {
+      <span class="str">'sans'</span>: [<span class="str">'Inter'</span>, <span class="str">'ui-sans-serif'</span>, <span class="str">'system-ui'</span>],
+      <span class="str">'display'</span>: [<span class="str">'Playfair Display'</span>, <span class="str">'Georgia'</span>],
+      <span class="str">'code'</span>: [<span class="str">'Fira Code'</span>, <span class="str">'monospace'</span>],
+    }
+  }
+}</code></pre>
+
+      <p>Utilisation : <code>font-sans</code> (remplace la sans-serif par défaut), <code>font-display</code>, <code>font-code</code></p>
+    </div>
+
+    <div class="section" id="breakpoints">
+      <h2>Breakpoints custom</h2>
+
+      <pre><code><span class="prop">theme</span>: {
+  <span class="prop">extend</span>: {
+    <span class="prop">screens</span>: {
+      <span class="str">'xs'</span>: <span class="str">'475px'</span>,   <span class="cm">// Ajoute un breakpoint xs</span>
+      <span class="str">'3xl'</span>: <span class="str">'1920px'</span>, <span class="cm">// Écrans ultra-larges</span>
+      <span class="str">'print'</span>: { <span class="str">'raw'</span>: <span class="str">'print'</span> }, <span class="cm">// Styles pour l'impression</span>
+    }
+  }
+}</code></pre>
+
+      <p>Utilisation : <code>xs:text-base</code>, <code>3xl:max-w-screen-2xl</code>, <code>print:hidden</code></p>
+    </div>
+
+    <div class="section" id="plugins">
+      <h2>Plugins officiels</h2>
+
+      <table>
+        <thead><tr><th>Plugin</th><th>Installation</th><th>Ajoute</th></tr></thead>
+        <tbody>
+          <tr><td><code>@tailwindcss/typography</code></td><td>npm install -D</td><td>Classe <code>prose</code> pour le markdown</td></tr>
+          <tr><td><code>@tailwindcss/forms</code></td><td>npm install -D</td><td>Reset des styles de formulaire</td></tr>
+          <tr><td><code>@tailwindcss/aspect-ratio</code></td><td>npm install -D</td><td><code>aspect-w-16 aspect-h-9</code></td></tr>
+          <tr><td><code>@tailwindcss/container-queries</code></td><td>npm install -D</td><td><code>@container</code> et <code>@md:</code></td></tr>
+        </tbody>
+      </table>
+
+      <pre><code><span class="cm">/* tailwind.config.js */</span>
+<span class="prop">plugins</span>: [
+  <span class="fn">require</span>(<span class="str">'@tailwindcss/typography'</span>),
+  <span class="fn">require</span>(<span class="str">'@tailwindcss/forms'</span>),
+]
+
+<span class="cm">&lt;!-- Utilisation de prose --&gt;</span>
+&lt;<span class="kw">article</span> <span class="at">class</span>=<span class="str">"prose prose-lg dark:prose-invert max-w-none"</span>&gt;
+  &lt;<span class="kw">h1</span>&gt;Mon article&lt;/<span class="kw">h1</span>&gt;
+  &lt;<span class="kw">p</span>&gt;Le contenu est automatiquement stylisé...&lt;/<span class="kw">p</span>&gt;
+&lt;/<span class="kw">article</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="custom-plugins">
+      <h2>Créer un plugin</h2>
+      <p>Les plugins permettent d'ajouter des utilitaires, composants ou variantes personnalisés :</p>
+
+      <pre><code><span class="kw">const</span> plugin = <span class="fn">require</span>(<span class="str">'tailwindcss/plugin'</span>);
+
+<span class="kw">module</span>.<span class="fn">exports</span> = {
+  <span class="prop">plugins</span>: [
+    <span class="fn">plugin</span>(<span class="kw">function</span>({ addUtilities, addComponents, theme }) {
+
+      <span class="cm">// Ajouter des utilitaires</span>
+      addUtilities({
+        <span class="str">'.text-shadow'</span>: {
+          textShadow: <span class="str">'0 2px 4px rgba(0,0,0,0.1)'</span>
+        },
+        <span class="str">'.scrollbar-hide'</span>: {
+          <span class="str">'-ms-overflow-style'</span>: <span class="str">'none'</span>,
+          <span class="str">'scrollbar-width'</span>: <span class="str">'none'</span>,
+          <span class="str">'&::-webkit-scrollbar'</span>: { display: <span class="str">'none'</span> }
+        }
+      });
+
+      <span class="cm">// Ajouter des composants</span>
+      addComponents({
+        <span class="str">'.btn-brand'</span>: {
+          backgroundColor: theme(<span class="str">'colors.cyan.500'</span>),
+          color: <span class="str">'white'</span>,
+          padding: <span class="str">'0.5rem 1rem'</span>,
+          borderRadius: theme(<span class="str">'borderRadius.lg'</span>),
+          fontWeight: <span class="str">'600'</span>,
+          <span class="str">'&:hover'</span>: {
+            backgroundColor: theme(<span class="str">'colors.cyan.600'</span>)
+          }
+        }
+      });
+    })
+  ]
+}</code></pre>
+    </div>
+
+    <div class="section" id="apply">
+      <h2>@apply et @layer</h2>
+
+      <pre><code><span class="cm">/* input.css */</span>
+<span class="at">@tailwind</span> <span class="val">base</span>;
+<span class="at">@tailwind</span> <span class="val">components</span>;
+<span class="at">@tailwind</span> <span class="val">utilities</span>;
+
+<span class="cm">/* Styles de base globaux */</span>
+<span class="at">@layer</span> <span class="val">base</span> {
+  <span class="sel">h1</span> { <span class="at">@apply</span> <span class="val">text-3xl font-bold</span>; }
+  <span class="sel">a</span> { <span class="at">@apply</span> <span class="val">text-blue-600 hover:underline</span>; }
+}
+
+<span class="cm">/* Composants réutilisables */</span>
+<span class="at">@layer</span> <span class="val">components</span> {
+  <span class="sel">.card</span> {
+    <span class="at">@apply</span> <span class="val">bg-white rounded-xl shadow-md p-6 border border-gray-100</span>;
+  }
+  <span class="sel">.btn</span> {
+    <span class="at">@apply</span> <span class="val">inline-flex items-center px-4 py-2 rounded-lg font-medium
+           transition-colors focus:outline-none focus:ring-2</span>;
+  }
+  <span class="sel">.btn-primary</span> {
+    <span class="at">@apply</span> <span class="val">btn bg-blue-600 text-white hover:bg-blue-700
+           focus:ring-blue-300</span>;
+  }
+}
+
+<span class="cm">/* Utilitaires custom */</span>
+<span class="at">@layer</span> <span class="val">utilities</span> {
+  <span class="sel">.content-auto</span> { <span class="prop">content-visibility</span>: auto; }
+}</code></pre>
+    </div>
+
+    <div class="section" id="css-vars">
+      <h2>CSS Variables + Tailwind</h2>
+      <p>Combiner les CSS custom properties avec Tailwind pour des thèmes dynamiques :</p>
+
+      <pre><code><span class="cm">/* styles.css */</span>
+<span class="sel">:root</span> {
+  <span class="prop">--color-primary</span>: <span class="num">6 182 212</span>; <span class="cm">/* format R G B pour opacity modifier */</span>
+  <span class="prop">--color-secondary</span>: <span class="num">139 92 246</span>;
+}
+
+<span class="sel">[data-theme="purple"]</span> {
+  <span class="prop">--color-primary</span>: <span class="num">139 92 246</span>;
+}
+
+<span class="cm">/* tailwind.config.js */</span>
+<span class="prop">theme</span>: {
+  <span class="prop">extend</span>: {
+    <span class="prop">colors</span>: {
+      <span class="str">'primary'</span>: <span class="str">'rgb(var(--color-primary) / &lt;alpha-value&gt;)'</span>
+    }
+  }
+}
+
+<span class="cm">&lt;!-- HTML --&gt;</span>
+&lt;<span class="kw">button</span> <span class="at">class</span>=<span class="str">"bg-primary text-white hover:bg-primary/90"</span>&gt;...&lt;/<span class="kw">button</span>&gt;
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"border-primary/30"</span>&gt;...&lt;/<span class="kw">div</span>&gt;</code></pre>
+
+      <div class="tip">Cette technique est idéale pour les systèmes de thèmes (light/dark/branded) sans dupliquer les classes Tailwind.</div>
+
+      <div class="page-actions">
+        <a href="mini-projet/index.html" class="btn btn-css">🔨 Mini-projet T07</a>
+        <a href="../quiz/quiz.html?module=T07" class="btn btn-blue">🎯 QCM T07</a>
+        <a href="../quiz/quiz.html?module=TFINAL" class="btn btn-green">🏆 Quiz Final →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

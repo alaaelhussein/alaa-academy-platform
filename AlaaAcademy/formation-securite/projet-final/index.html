@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Rapport d'Audit de Sécurité | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* ── Stepper ── */
+    .stepper{display:flex;align-items:center;gap:0;margin-bottom:2rem;overflow-x:auto;padding-bottom:0.3rem;}
+    .step{display:flex;align-items:center;gap:0.5rem;flex-shrink:0;}
+    .step-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:700;border:2px solid rgba(255,255,255,0.12);color:#8b949e;transition:all 0.3s;}
+    .step-label{font-size:0.78rem;color:#8b949e;white-space:nowrap;transition:color 0.3s;}
+    .step.active .step-num{background:rgba(239,68,68,0.20);border-color:#ef4444;color:#ef4444;}
+    .step.active .step-label{color:#e6edf3;font-weight:600;}
+    .step.done .step-num{background:#ef4444;border-color:#ef4444;color:#fff;}
+    .step.done .step-label{color:#3fb950;}
+    .step-line{height:2px;flex:1;min-width:2rem;background:rgba(255,255,255,0.08);margin:0 0.3rem;flex-shrink:0;transition:background 0.3s;}
+    .step-line.done{background:#ef4444;}
+    /* ── Form pages ── */
+    .form-page{display:none;}
+    .form-page.active{display:block;animation:slideIn 0.3s ease;}
+    @keyframes slideIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+    .form-group{margin-bottom:1.1rem;}
+    .form-label{display:block;font-size:0.82rem;font-weight:600;color:#c9d1d9;margin-bottom:0.4rem;}
+    .form-label span{color:#8b949e;font-weight:400;font-size:0.75rem;margin-left:0.3rem;}
+    .form-input,.form-select,.form-textarea{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.65rem 0.9rem;color:#e6edf3;font-size:0.88rem;font-family:inherit;transition:border-color 0.2s;outline:none;}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:rgba(239,68,68,0.50);}
+    .form-select option{background:#161b22;color:#e6edf3;}
+    .form-textarea{resize:vertical;min-height:80px;line-height:1.55;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;}
+    /* ── Severity sliders ── */
+    .severity-sliders{display:flex;flex-direction:column;gap:0.8rem;}
+    .sev-row{display:grid;grid-template-columns:180px 1fr 3rem;align-items:center;gap:0.8rem;}
+    .sev-name{font-size:0.82rem;font-weight:600;}
+    .sev-slider{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;outline:none;cursor:pointer;background:rgba(255,255,255,0.10);}
+    .sev-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;cursor:pointer;}
+    .sev-val{text-align:right;font-weight:700;font-size:0.88rem;}
+    /* ── Checkboxes custom ── */
+    .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.5rem;}
+    .check-item{display:flex;align-items:center;gap:0.6rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.55rem 0.8rem;cursor:pointer;transition:border-color 0.2s,background 0.2s;}
+    .check-item:hover{background:rgba(239,68,68,0.06);border-color:rgba(239,68,68,0.25);}
+    .check-item input{accent-color:#ef4444;width:14px;height:14px;flex-shrink:0;}
+    .check-item label{font-size:0.82rem;cursor:pointer;}
+    /* ── Navigation buttons ── */
+    .form-nav{display:flex;justify-content:space-between;margin-top:1.5rem;}
+    .btn-prev,.btn-next,.btn-generate{padding:0.65rem 1.4rem;border:none;border-radius:8px;font-weight:700;font-size:0.88rem;cursor:pointer;transition:opacity 0.2s;}
+    .btn-prev:hover,.btn-next:hover,.btn-generate:hover{opacity:0.85;}
+    /* ── Radar chart ── */
+    .radar-wrap{display:flex;justify-content:center;margin:1.5rem 0;}
+    .radar-svg{width:280px;height:280px;}
+    /* ── Report ── */
+    #report-output{display:none;}
+    #report-output.visible{display:block;animation:slideIn 0.4s ease;}
+    .report-header{border:1px solid rgba(239,68,68,0.30);border-radius:14px;padding:1.5rem;margin-bottom:1.2rem;background:rgba(239,68,68,0.05);}
+    .report-title{font-size:1.4rem;font-weight:700;color:#ef4444;margin-bottom:0.2rem;}
+    .report-meta{font-size:0.8rem;color:#8b949e;display:flex;gap:1.5rem;flex-wrap:wrap;}
+    .score-circle-wrap{display:flex;justify-content:center;margin:1rem 0;}
+    .score-circle{width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;border:4px solid;font-weight:700;}
+    .score-big{font-size:2rem;line-height:1;}
+    .score-label{font-size:0.7rem;color:#8b949e;}
+    .findings-table{width:100%;border-collapse:collapse;font-size:0.82rem;margin-bottom:1rem;}
+    .findings-table th{background:rgba(239,68,68,0.10);color:#ef4444;padding:0.55rem 0.8rem;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;}
+    .findings-table td{padding:0.5rem 0.8rem;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .findings-table tr:last-child td{border:none;}
+    .sev-badge{display:inline-block;padding:0.15rem 0.5rem;border-radius:8px;font-size:0.7rem;font-weight:700;}
+    .sev-c{background:rgba(248,81,73,0.25);color:#f85149;}
+    .sev-h{background:rgba(240,196,25,0.25);color:#f0c419;}
+    .sev-m{background:rgba(121,192,255,0.25);color:#79c0ff;}
+    .sev-l{background:rgba(63,185,80,0.25);color:#3fb950;}
+    .reco-list{display:flex;flex-direction:column;gap:0.5rem;}
+    .reco-item{background:rgba(63,185,80,0.05);border:1px solid rgba(63,185,80,0.20);border-radius:8px;padding:0.7rem 0.9rem;font-size:0.82rem;display:flex;gap:0.6rem;}
+    .reco-item::before{content:'✓';color:#3fb950;font-weight:700;flex-shrink:0;}
+    .section-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;margin-bottom:1rem;}
+    .section-card h3{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.8rem;}
+    .print-btn{padding:0.6rem 1.3rem;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#ef4444;border-radius:8px;font-weight:700;font-size:0.85rem;cursor:pointer;transition:opacity 0.2s;}
+    .print-btn:hover{opacity:0.8;}
+    .restart-btn{padding:0.6rem 1.3rem;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#e6edf3;border-radius:8px;font-weight:700;font-size:0.85rem;cursor:pointer;transition:opacity 0.2s;}
+    .restart-btn:hover{opacity:0.8;}
+    @media(max-width:580px){.form-row{grid-template-columns:1fr;}.sev-row{grid-template-columns:1fr 1fr 2rem;}.sev-name{grid-column:1/-1;}}
+    @media print{.site-header,.back-link,.form-nav,.stepper,.form-page,.print-btn,.restart-btn{display:none!important;}#report-output{display:block!important;}}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">Projet Final — Rapport d'Audit</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Projet Final</div>
+    <a href="#step1" class="nav-link" onclick="goToStep(1);return false;">1. Informations</a>
+    <a href="#step2" class="nav-link" onclick="goToStep(2);return false;">2. Vulnérabilités</a>
+    <a href="#step3" class="nav-link" onclick="goToStep(3);return false;">3. Sévérité</a>
+    <a href="#step4" class="nav-link" onclick="goToStep(4);return false;">4. Recommandations</a>
+    <div style="margin-top:1.5rem;font-size:0.75rem;color:#8b949e;line-height:1.5;padding:0 0.2rem">
+      Génère un rapport d'audit visuel avec radar CVSS, tableau de vulnérabilités et recommandations priorisées.
+    </div>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.25rem;font-weight:700;margin-bottom:0.25rem">Rapport d'Audit de Sécurité</h1>
+      <p style="color:#8b949e;font-size:0.83rem;margin-bottom:1.5rem">Remplis le formulaire en 4 étapes pour générer un rapport d'audit professionnel.</p>
+
+      <!-- Stepper -->
+      <div class="stepper" id="stepper">
+        <div class="step active" id="step-1"><div class="step-num">1</div><div class="step-label">Informations</div></div>
+        <div class="step-line" id="line-1"></div>
+        <div class="step" id="step-2"><div class="step-num">2</div><div class="step-label">Vulnérabilités</div></div>
+        <div class="step-line" id="line-2"></div>
+        <div class="step" id="step-3"><div class="step-num">3</div><div class="step-label">Sévérité</div></div>
+        <div class="step-line" id="line-3"></div>
+        <div class="step" id="step-4"><div class="step-num">4</div><div class="step-label">Recommandations</div></div>
+      </div>
+
+      <!-- ── Étape 1 — Informations ── -->
+      <div class="form-page active" id="page-1">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-app">Application auditée <span>*</span></label>
+            <input class="form-input" id="f-app" type="text" placeholder="ex: API E-commerce v2.3">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-auditeur">Auditeur <span>*</span></label>
+            <input class="form-input" id="f-auditeur" type="text" placeholder="Nom / équipe">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-date">Date d'audit</label>
+            <input class="form-input" id="f-date" type="date">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-scope">Périmètre</label>
+            <select class="form-select" id="f-scope">
+              <option>Application web complète</option>
+              <option>API REST uniquement</option>
+              <option>Authentification & Sessions</option>
+              <option>Infrastructure & Serveurs</option>
+              <option>Frontend uniquement</option>
+              <option>Code source (SAST)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-contexte">Contexte <span>optionnel</span></label>
+          <textarea class="form-textarea" id="f-contexte" placeholder="Décrire brièvement l'application, son environnement, les conditions de l'audit..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-env">Environnement testé</label>
+            <select class="form-select" id="f-env">
+              <option>Production</option>
+              <option>Staging / Pré-production</option>
+              <option>Développement</option>
+              <option>Boîte noire (black-box)</option>
+              <option>Boîte grise (grey-box)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-methode">Méthode</label>
+            <select class="form-select" id="f-methode">
+              <option>Test de pénétration manuel</option>
+              <option>Scan automatisé (DAST)</option>
+              <option>Revue de code (SAST)</option>
+              <option>Tests manuels + automatisés</option>
+              <option>Bug Bounty</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-nav">
+          <span></span>
+          <button class="btn-next" style="background:#ef4444;color:#fff;" onclick="goToStep(2)">Étape suivante →</button>
+        </div>
+      </div>
+
+      <!-- ── Étape 2 — Vulnérabilités ── -->
+      <div class="form-page" id="page-2">
+        <div class="form-group">
+          <label class="form-label">Vulnérabilités identifiées <span>Coche tout ce qui s'applique</span></label>
+          <div class="check-grid" id="vuln-checks">
+            <div class="check-item"><input type="checkbox" id="v-sqli"><label for="v-sqli">A03 — SQL Injection</label></div>
+            <div class="check-item"><input type="checkbox" id="v-nosql"><label for="v-nosql">A03 — NoSQL Injection</label></div>
+            <div class="check-item"><input type="checkbox" id="v-cmdi"><label for="v-cmdi">A03 — Command Injection</label></div>
+            <div class="check-item"><input type="checkbox" id="v-xss-s"><label for="v-xss-s">A03 — XSS Stocké</label></div>
+            <div class="check-item"><input type="checkbox" id="v-xss-r"><label for="v-xss-r">A03 — XSS Réfléchi</label></div>
+            <div class="check-item"><input type="checkbox" id="v-xss-d"><label for="v-xss-d">A03 — XSS DOM-based</label></div>
+            <div class="check-item"><input type="checkbox" id="v-xxe"><label for="v-xxe">A03 — XXE</label></div>
+            <div class="check-item"><input type="checkbox" id="v-csrf"><label for="v-csrf">A01 — CSRF</label></div>
+            <div class="check-item"><input type="checkbox" id="v-idor"><label for="v-idor">A01 — IDOR</label></div>
+            <div class="check-item"><input type="checkbox" id="v-ssrf"><label for="v-ssrf">A10 — SSRF</label></div>
+            <div class="check-item"><input type="checkbox" id="v-brute"><label for="v-brute">A07 — Brute Force</label></div>
+            <div class="check-item"><input type="checkbox" id="v-session"><label for="v-session">A07 — Session Fixation</label></div>
+            <div class="check-item"><input type="checkbox" id="v-crypto"><label for="v-crypto">A02 — Crypto faible (MD5...)</label></div>
+            <div class="check-item"><input type="checkbox" id="v-secrets"><label for="v-secrets">A02 — Secrets hardcodés</label></div>
+            <div class="check-item"><input type="checkbox" id="v-tls"><label for="v-tls">A02 — TLS obsolète</label></div>
+            <div class="check-item"><input type="checkbox" id="v-headers"><label for="v-headers">A05 — Headers manquants</label></div>
+            <div class="check-item"><input type="checkbox" id="v-cors"><label for="v-cors">A05 — CORS permissif</label></div>
+            <div class="check-item"><input type="checkbox" id="v-deps"><label for="v-deps">A06 — Dépendances vulnérables</label></div>
+            <div class="check-item"><input type="checkbox" id="v-errors"><label for="v-errors">A05 — Stack traces exposées</label></div>
+            <div class="check-item"><input type="checkbox" id="v-rbac"><label for="v-rbac">A01 — RBAC insuffisant</label></div>
+            <div class="check-item"><input type="checkbox" id="v-logs"><label for="v-logs">A09 — Logging insuffisant</label></div>
+            <div class="check-item"><input type="checkbox" id="v-gitexp"><label for="v-gitexp">A05 — .git/.env exposé</label></div>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:0.8rem">
+          <label class="form-label" for="f-vuln-autres">Autres vulnérabilités <span>optionnel</span></label>
+          <input class="form-input" id="f-vuln-autres" type="text" placeholder="ex: Open Redirect, Path Traversal...">
+        </div>
+        <div class="form-nav">
+          <button class="btn-prev" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#e6edf3;" onclick="goToStep(1)">← Retour</button>
+          <button class="btn-next" style="background:#ef4444;color:#fff;" onclick="goToStep(3)">Étape suivante →</button>
+        </div>
+      </div>
+
+      <!-- ── Étape 3 — Sévérité ── -->
+      <div class="form-page" id="page-3">
+        <p style="font-size:0.82rem;color:#8b949e;margin-bottom:1rem">Évalue la sévérité globale de chaque catégorie OWASP (0 = non applicable, 10 = critique).</p>
+        <div class="severity-sliders" id="sev-sliders">
+          <div class="sev-row">
+            <div class="sev-name" style="color:#f85149">A01 — Contrôle d'accès</div>
+            <input type="range" class="sev-slider" id="sev-a01" min="0" max="10" value="0" oninput="updateSev('a01')" style="accent-color:#f85149">
+            <div class="sev-val" id="val-a01" style="color:#f85149">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#f0c419">A02 — Cryptographie</div>
+            <input type="range" class="sev-slider" id="sev-a02" min="0" max="10" value="0" oninput="updateSev('a02')" style="accent-color:#f0c419">
+            <div class="sev-val" id="val-a02" style="color:#f0c419">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#f85149">A03 — Injection / XSS</div>
+            <input type="range" class="sev-slider" id="sev-a03" min="0" max="10" value="0" oninput="updateSev('a03')" style="accent-color:#f85149">
+            <div class="sev-val" id="val-a03" style="color:#f85149">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#f78166">A05 — Misconfiguration</div>
+            <input type="range" class="sev-slider" id="sev-a05" min="0" max="10" value="0" oninput="updateSev('a05')" style="accent-color:#f78166">
+            <div class="sev-val" id="val-a05" style="color:#f78166">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#79c0ff">A06 — Composants</div>
+            <input type="range" class="sev-slider" id="sev-a06" min="0" max="10" value="0" oninput="updateSev('a06')" style="accent-color:#79c0ff">
+            <div class="sev-val" id="val-a06" style="color:#79c0ff">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#d2a8ff">A07 — Authentification</div>
+            <input type="range" class="sev-slider" id="sev-a07" min="0" max="10" value="0" oninput="updateSev('a07')" style="accent-color:#d2a8ff">
+            <div class="sev-val" id="val-a07" style="color:#d2a8ff">0</div>
+          </div>
+          <div class="sev-row">
+            <div class="sev-name" style="color:#79c0ff">A10 — SSRF</div>
+            <input type="range" class="sev-slider" id="sev-a10" min="0" max="10" value="0" oninput="updateSev('a10')" style="accent-color:#79c0ff">
+            <div class="sev-val" id="val-a10" style="color:#79c0ff">0</div>
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1.2rem">
+          <div class="form-group">
+            <label class="form-label" for="f-risque">Risque global estimé</label>
+            <select class="form-select" id="f-risque">
+              <option>Critique — Action immédiate requise</option>
+              <option>Élevé — Correction urgente (< 7 jours)</option>
+              <option>Moyen — À planifier (< 30 jours)</option>
+              <option>Bas — Backlog de sécurité</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-nb-vulns">Nombre total de findings</label>
+            <input class="form-input" id="f-nb-vulns" type="number" min="0" max="999" value="0" placeholder="0">
+          </div>
+        </div>
+        <div class="form-nav">
+          <button class="btn-prev" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#e6edf3;" onclick="goToStep(2)">← Retour</button>
+          <button class="btn-next" style="background:#ef4444;color:#fff;" onclick="goToStep(4)">Étape suivante →</button>
+        </div>
+      </div>
+
+      <!-- ── Étape 4 — Recommandations ── -->
+      <div class="form-page" id="page-4">
+        <div class="form-group">
+          <label class="form-label">Recommandations prioritaires <span>Coche ce qui a été préconisé</span></label>
+          <div class="check-grid" id="reco-checks">
+            <div class="check-item"><input type="checkbox" id="r-waf"><label for="r-waf">Déployer un WAF</label></div>
+            <div class="check-item"><input type="checkbox" id="r-prep"><label for="r-prep">Requêtes préparées (SQLi)</label></div>
+            <div class="check-item"><input type="checkbox" id="r-csp"><label for="r-csp">Implémenter CSP strict</label></div>
+            <div class="check-item"><input type="checkbox" id="r-headers"><label for="r-headers">Configurer security headers</label></div>
+            <div class="check-item"><input type="checkbox" id="r-https"><label for="r-https">Forcer HTTPS + HSTS</label></div>
+            <div class="check-item"><input type="checkbox" id="r-tls13"><label for="r-tls13">Migrer vers TLS 1.3</label></div>
+            <div class="check-item"><input type="checkbox" id="r-bcrypt"><label for="r-bcrypt">bcrypt cost≥12 pour mdp</label></div>
+            <div class="check-item"><input type="checkbox" id="r-csrf"><label for="r-csrf">Tokens CSRF + SameSite=Strict</label></div>
+            <div class="check-item"><input type="checkbox" id="r-rate"><label for="r-rate">Rate limiting (login)</label></div>
+            <div class="check-item"><input type="checkbox" id="r-mfa"><label for="r-mfa">Activer MFA / TOTP</label></div>
+            <div class="check-item"><input type="checkbox" id="r-rbac"><label for="r-rbac">Revoir le modèle RBAC</label></div>
+            <div class="check-item"><input type="checkbox" id="r-secrets"><label for="r-secrets">Externaliser les secrets (.env / Vault)</label></div>
+            <div class="check-item"><input type="checkbox" id="r-deps"><label for="r-deps">Auditer dépendances (npm audit)</label></div>
+            <div class="check-item"><input type="checkbox" id="r-logs"><label for="r-logs">Activer logging + SIEM</label></div>
+            <div class="check-item"><input type="checkbox" id="r-ssrf"><label for="r-ssrf">Whitelist URLs sortantes (SSRF)</label></div>
+            <div class="check-item"><input type="checkbox" id="r-gitblock"><label for="r-gitblock">Bloquer .git / .env sur nginx</label></div>
+            <div class="check-item"><input type="checkbox" id="r-sast"><label for="r-sast">Intégrer SAST (Semgrep) CI/CD</label></div>
+            <div class="check-item"><input type="checkbox" id="r-pentest"><label for="r-pentest">Planifier re-test dans 90 jours</label></div>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:0.8rem">
+          <label class="form-label" for="f-notes">Notes & observations <span>optionnel</span></label>
+          <textarea class="form-textarea" id="f-notes" placeholder="Points positifs, contexte de découverte, accès utilisé..."></textarea>
+        </div>
+        <div class="form-nav">
+          <button class="btn-prev" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#e6edf3;" onclick="goToStep(3)">← Retour</button>
+          <button class="btn-generate" style="background:#ef4444;color:#fff;" onclick="generateReport()">🔍 Générer le rapport</button>
+        </div>
+      </div>
+
+      <!-- ── Rapport généré ── -->
+      <div id="report-output">
+        <div style="display:flex;gap:0.8rem;margin-bottom:1.2rem;flex-wrap:wrap">
+          <button class="print-btn" onclick="window.print()">🖨️ Imprimer / Exporter PDF</button>
+          <button class="restart-btn" onclick="restartForm()">↩ Nouvel audit</button>
+        </div>
+        <div class="report-header">
+          <div class="report-title" id="r-titre">Rapport d'Audit de Sécurité</div>
+          <div class="report-meta" id="r-meta"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;" class="report-top-grid">
+          <div class="section-card">
+            <h3>Score de risque global</h3>
+            <div class="score-circle-wrap">
+              <div class="score-circle" id="r-score-circle">
+                <div class="score-big" id="r-score-num">—</div>
+                <div class="score-label">/ 10</div>
+              </div>
+            </div>
+            <div style="text-align:center;font-size:0.85rem;font-weight:700;margin-top:0.3rem" id="r-risque-label"></div>
+          </div>
+          <div class="section-card">
+            <h3>Radar CVSS par catégorie</h3>
+            <div class="radar-wrap">
+              <svg class="radar-svg" id="radar-svg" viewBox="0 0 280 280"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Vulnérabilités identifiées</h3>
+          <table class="findings-table" id="r-findings">
+            <thead><tr><th>Vulnérabilité</th><th>Catégorie OWASP</th><th>Sévérité</th></tr></thead>
+            <tbody id="r-findings-body"></tbody>
+          </table>
+        </div>
+
+        <div class="section-card">
+          <h3>Recommandations prioritaires</h3>
+          <div class="reco-list" id="r-recos"></div>
+        </div>
+
+        <div class="section-card" id="r-notes-card" style="display:none">
+          <h3>Notes & Observations</h3>
+          <div id="r-notes-text" style="font-size:0.85rem;color:#c9d1d9;line-height:1.65;white-space:pre-wrap"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Projet Final — Rapport d'Audit</footer>
+<script src="../shared.js" defer></script>
+<script>
+  let currentStep = 1;
+
+  const SEV_COLORS = {
+    a01:'#f85149',a02:'#f0c419',a03:'#f85149',a05:'#f78166',
+    a06:'#79c0ff',a07:'#d2a8ff',a10:'#79c0ff'
+  };
+
+  function updateSev(id){
+    const v = document.getElementById('sev-'+id).value;
+    document.getElementById('val-'+id).textContent = v;
+  }
+
+  function goToStep(n){
+    document.getElementById('page-'+currentStep).classList.remove('active');
+    document.getElementById('step-'+currentStep).classList.remove('active');
+    document.getElementById('step-'+currentStep).classList.add('done');
+    if(n > 1) for(let i=1;i<n;i++) document.getElementById('line-'+i).classList.add('done');
+    currentStep = n;
+    document.getElementById('page-'+n).classList.add('active');
+    const stepEl = document.getElementById('step-'+n);
+    stepEl.classList.remove('done');
+    stepEl.classList.add('active');
+    document.getElementById('report-output').style.display='none';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function getSevScore(){
+    const ids=['a01','a02','a03','a05','a06','a07','a10'];
+    const vals = ids.map(id=>parseInt(document.getElementById('sev-'+id).value)||0);
+    const nonZero = vals.filter(v=>v>0);
+    return nonZero.length ? Math.round(nonZero.reduce((a,b)=>a+b,0)/nonZero.length*10)/10 : 0;
+  }
+
+  const VULN_META = {
+    'v-sqli':  {label:'SQL Injection',         owasp:'A03',sev:'c'},
+    'v-nosql': {label:'NoSQL Injection',        owasp:'A03',sev:'h'},
+    'v-cmdi':  {label:'Command Injection',      owasp:'A03',sev:'c'},
+    'v-xss-s': {label:'XSS Stocké',             owasp:'A03',sev:'h'},
+    'v-xss-r': {label:'XSS Réfléchi',           owasp:'A03',sev:'m'},
+    'v-xss-d': {label:'XSS DOM-based',          owasp:'A03',sev:'m'},
+    'v-xxe':   {label:'XXE',                    owasp:'A03',sev:'h'},
+    'v-csrf':  {label:'CSRF',                   owasp:'A01',sev:'h'},
+    'v-idor':  {label:'IDOR',                   owasp:'A01',sev:'h'},
+    'v-ssrf':  {label:'SSRF',                   owasp:'A10',sev:'h'},
+    'v-brute': {label:'Brute Force',            owasp:'A07',sev:'h'},
+    'v-session':{label:'Session Fixation',      owasp:'A07',sev:'h'},
+    'v-crypto':{label:'Cryptographie faible',   owasp:'A02',sev:'c'},
+    'v-secrets':{label:'Secrets hardcodés',     owasp:'A02',sev:'c'},
+    'v-tls':   {label:'TLS obsolète',           owasp:'A02',sev:'h'},
+    'v-headers':{label:'Headers manquants',     owasp:'A05',sev:'m'},
+    'v-cors':  {label:'CORS permissif',         owasp:'A05',sev:'m'},
+    'v-deps':  {label:'Dépendances vulnérables',owasp:'A06',sev:'h'},
+    'v-errors':{label:'Stack traces exposées',  owasp:'A05',sev:'l'},
+    'v-rbac':  {label:'RBAC insuffisant',       owasp:'A01',sev:'h'},
+    'v-logs':  {label:'Logging insuffisant',    owasp:'A09',sev:'m'},
+    'v-gitexp':{label:'.git / .env exposé',     owasp:'A05',sev:'c'},
+  };
+
+  const RECO_LABELS = {
+    'r-waf':     'Déployer un WAF (Web Application Firewall)',
+    'r-prep':    'Utiliser des requêtes préparées pour toutes les requêtes SQL',
+    'r-csp':     'Implémenter une Content Security Policy stricte avec nonce',
+    'r-headers': 'Configurer tous les security headers HTTP (HSTS, CSP, X-Frame-Options...)',
+    'r-https':   'Forcer HTTPS sur toutes les routes + configurer HSTS preload',
+    'r-tls13':   'Migrer vers TLS 1.3 — désactiver TLS 1.0 / 1.1',
+    'r-bcrypt':  'Hasher les mots de passe avec bcrypt (cost ≥ 12) ou argon2id',
+    'r-csrf':    'Implémenter des tokens CSRF synchronisés + cookies SameSite=Strict',
+    'r-rate':    'Ajouter du rate limiting sur les endpoints d\'authentification',
+    'r-mfa':     'Activer l\'authentification multifacteur (TOTP / FIDO2)',
+    'r-rbac':    'Revoir le modèle RBAC — vérification owner_id côté serveur',
+    'r-secrets': 'Externaliser tous les secrets vers des variables d\'environnement ou Vault',
+    'r-deps':    'Auditer les dépendances (npm audit, Snyk) et corriger les CVE critiques',
+    'r-logs':    'Activer la journalisation des événements de sécurité + alertes SIEM',
+    'r-ssrf':    'Implémenter une whitelist d\'URLs autorisées pour les requêtes sortantes',
+    'r-gitblock':'Bloquer l\'accès aux fichiers .git, .env et aux fichiers de config sur nginx',
+    'r-sast':    'Intégrer l\'analyse statique (Semgrep) dans la pipeline CI/CD',
+    'r-pentest': 'Planifier un re-test de sécurité dans 90 jours pour valider les corrections',
+  };
+
+  const SEV_LABELS = {c:'Critique',h:'Élevé',m:'Moyen',l:'Bas'};
+  const SEV_CLASSES = {c:'sev-c',h:'sev-h',m:'sev-m',l:'sev-l'};
+  const RISQUE_COLORS = {
+    'Critique — Action immédiate requise':'#f85149',
+    'Élevé — Correction urgente (< 7 jours)':'#f0c419',
+    'Moyen — À planifier (< 30 jours)':'#79c0ff',
+    'Bas — Backlog de sécurité':'#3fb950'
+  };
+
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  function generateReport(){
+    // Hide form, show report
+    for(let i=1;i<=4;i++) document.getElementById('page-'+i).classList.remove('active');
+    document.getElementById('stepper').style.display='none';
+
+    const app      = document.getElementById('f-app').value||'Application non spécifiée';
+    const auditeur = document.getElementById('f-auditeur').value||'N/A';
+    const date     = document.getElementById('f-date').value||new Date().toLocaleDateString('fr-FR');
+    const scope    = document.getElementById('f-scope').value;
+    const env      = document.getElementById('f-env').value;
+    const methode  = document.getElementById('f-methode').value;
+    const risque   = document.getElementById('f-risque').value;
+    const nbVulns  = parseInt(document.getElementById('f-nb-vulns').value)||0;
+    const notes    = document.getElementById('f-notes').value.trim();
+
+    document.getElementById('r-titre').textContent = 'Rapport d\'Audit — '+app;
+    document.getElementById('r-meta').innerHTML =
+      `<span>Auditeur : ${esc(auditeur)}</span>
+       <span>Date : ${esc(date)}</span>
+       <span>Périmètre : ${esc(scope)}</span>
+       <span>Environnement : ${esc(env)}</span>
+       <span>Méthode : ${esc(methode)}</span>
+       <span>Findings : ${nbVulns}</span>`;
+
+    // Score
+    const score = getSevScore();
+    const col = score>=7?'#f85149':score>=4?'#f0c419':'#3fb950';
+    const circleEl = document.getElementById('r-score-circle');
+    circleEl.style.borderColor = col;
+    circleEl.style.color = col;
+    document.getElementById('r-score-num').textContent = score.toFixed(1);
+    const risqueLabel = document.getElementById('r-risque-label');
+    risqueLabel.textContent = risque;
+    risqueLabel.style.color = RISQUE_COLORS[risque]||col;
+
+    // Findings table
+    const tbody = document.getElementById('r-findings-body');
+    tbody.innerHTML = '';
+    let vulnCount = 0;
+    Object.entries(VULN_META).forEach(([id,meta])=>{
+      if(document.getElementById(id)?.checked){
+        vulnCount++;
+        tbody.innerHTML += `<tr>
+          <td>${esc(meta.label)}</td>
+          <td><code style="font-size:0.78rem">${esc(meta.owasp)}</code></td>
+          <td><span class="sev-badge ${SEV_CLASSES[meta.sev]}">${SEV_LABELS[meta.sev]}</span></td>
+        </tr>`;
+      }
+    });
+    const extras = document.getElementById('f-vuln-autres').value.trim();
+    if(extras){
+      extras.split(',').forEach(v=>{
+        const t=v.trim();
+        if(t){vulnCount++;tbody.innerHTML+=`<tr><td>${esc(t)}</td><td>—</td><td><span class="sev-badge sev-m">Moyen</span></td></tr>`;}
+      });
+    }
+    if(vulnCount===0){
+      tbody.innerHTML='<tr><td colspan="3" style="color:#8b949e;text-align:center;padding:1.2rem">Aucune vulnérabilité cochée</td></tr>';
+    }
+
+    // Recommendations
+    const recoContainer = document.getElementById('r-recos');
+    recoContainer.innerHTML='';
+    let recoCount=0;
+    Object.entries(RECO_LABELS).forEach(([id,label])=>{
+      if(document.getElementById(id)?.checked){
+        recoCount++;
+        recoContainer.innerHTML+=`<div class="reco-item">${esc(label)}</div>`;
+      }
+    });
+    if(recoCount===0) recoContainer.innerHTML='<p style="color:#8b949e;font-size:0.83rem">Aucune recommandation sélectionnée.</p>';
+
+    // Notes
+    if(notes){
+      document.getElementById('r-notes-card').style.display='block';
+      document.getElementById('r-notes-text').textContent=notes;
+    }else{
+      document.getElementById('r-notes-card').style.display='none';
+    }
+
+    // Radar chart
+    drawRadar();
+
+    const out = document.getElementById('report-output');
+    out.style.display='block';
+    out.classList.add('visible');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function drawRadar(){
+    const CX=140,CY=140,R=100;
+    const categories = [
+      {id:'a01',label:'Accès',color:'#f85149'},
+      {id:'a02',label:'Crypto',color:'#f0c419'},
+      {id:'a03',label:'Injection',color:'#f85149'},
+      {id:'a05',label:'Config',color:'#f78166'},
+      {id:'a06',label:'Composants',color:'#79c0ff'},
+      {id:'a07',label:'Auth',color:'#d2a8ff'},
+      {id:'a10',label:'SSRF',color:'#79c0ff'},
+    ];
+    const n = categories.length;
+    const angleStep = (2*Math.PI)/n;
+    const startAngle = -Math.PI/2;
+
+    function polarToXY(angle,r){
+      return {x:CX+Math.cos(angle)*r, y:CY+Math.sin(angle)*r};
+    }
+
+    let svg = '';
+
+    // Background rings
+    [2,4,6,8,10].forEach(ring=>{
+      const pts=[];
+      for(let i=0;i<n;i++){
+        const a=startAngle+i*angleStep;
+        const p=polarToXY(a,(ring/10)*R);
+        pts.push(`${p.x},${p.y}`);
+      }
+      svg+=`<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+    });
+
+    // Axis lines
+    for(let i=0;i<n;i++){
+      const a=startAngle+i*angleStep;
+      const p=polarToXY(a,R);
+      svg+=`<line x1="${CX}" y1="${CY}" x2="${p.x}" y2="${p.y}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+    }
+
+    // Data polygon
+    const vals = categories.map(c=>parseInt(document.getElementById('sev-'+c.id).value)||0);
+    const dataPoints = vals.map((v,i)=>{
+      const a=startAngle+i*angleStep;
+      return polarToXY(a,(v/10)*R);
+    });
+    const polyPts = dataPoints.map(p=>`${p.x},${p.y}`).join(' ');
+    svg+=`<polygon points="${polyPts}" fill="rgba(239,68,68,0.15)" stroke="#ef4444" stroke-width="2"/>`;
+
+    // Data dots
+    dataPoints.forEach((p,i)=>{
+      const c=categories[i];
+      svg+=`<circle cx="${p.x}" cy="${p.y}" r="5" fill="${c.color}" stroke="#0a0e1a" stroke-width="2"/>`;
+    });
+
+    // Labels
+    categories.forEach((c,i)=>{
+      const a=startAngle+i*angleStep;
+      const p=polarToXY(a,R+18);
+      const anchor=p.x<CX-5?'end':p.x>CX+5?'start':'middle';
+      svg+=`<text x="${p.x}" y="${p.y}" text-anchor="${anchor}" dominant-baseline="central" fill="${c.color}" font-size="11" font-family="Segoe UI,sans-serif" font-weight="600">${c.label}</text>`;
+    });
+
+    // Ring labels (2,4,6,8,10)
+    [2,4,6,8,10].forEach(ring=>{
+      const p=polarToXY(startAngle,(ring/10)*R);
+      svg+=`<text x="${p.x+4}" y="${p.y}" fill="rgba(255,255,255,0.30)" font-size="9" font-family="Segoe UI,sans-serif">${ring}</text>`;
+    });
+
+    document.getElementById('radar-svg').innerHTML=svg;
+  }
+
+  function restartForm(){
+    document.getElementById('report-output').classList.remove('visible');
+    document.getElementById('report-output').style.display='none';
+    document.getElementById('stepper').style.display='';
+    currentStep=1;
+    document.querySelectorAll('.form-page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.step').forEach(s=>{s.classList.remove('active','done');});
+    document.querySelectorAll('.step-line').forEach(l=>l.classList.remove('done'));
+    document.getElementById('page-1').classList.add('active');
+    document.getElementById('step-1').classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // Set default date
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>

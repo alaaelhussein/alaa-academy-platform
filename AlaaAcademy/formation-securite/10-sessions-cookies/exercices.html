@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A02 — Exercices Sessions | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A02 — Exercices Sessions & Cookies</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A02 — Exercices</div>
+    <a href="#q1" class="nav-link">Q1 — HttpOnly rôle</a>
+    <a href="#q2" class="nav-link">Q2 — SameSite=Lax</a>
+    <a href="#q3" class="nav-link">Q3 — Session fixation</a>
+    <a href="#q4" class="nav-link">Q4 — Attribut Secure</a>
+    <a href="#q5" class="nav-link">Q5 — Cookie manquant</a>
+    <a href="#q6" class="nav-link">Q6 — Rotation session</a>
+    <a href="#q7" class="nav-link">Q7 — Redis avantage</a>
+    <a href="#q8" class="nav-link">Q8 — Logout correct</a>
+    <a href="#q9" class="nav-link">Q9 — __Host- préfixe</a>
+    <a href="#q10" class="nav-link">Q10 — SameSite=None</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">← Cours</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;margin-bottom:0.2rem">Exercices — A02 Sessions & Cookies</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.5rem">10 questions sur les attributs de sécurité des cookies et la gestion des sessions.</p>
+
+      <div class="exo-card" id="q1">
+        <div class="exo-num">Q1</div>
+        <div class="exo-question">Quel est le rôle de l'attribut <code>HttpOnly</code> sur un cookie de session ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q1" value="0"> Il chiffre la valeur du cookie</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="1"> Il empêche l'accès au cookie via JavaScript (document.cookie)</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="2"> Il limite le cookie au protocole HTTP (bloque HTTPS)</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="3"> Il définit une durée d'expiration automatique</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q1',1,'HttpOnly empêche JavaScript (document.cookie, XMLHttpRequest, fetch) d\'accéder au cookie. Protection cruciale contre le vol de session via XSS : même si un attaquant injecte du JS, il ne peut pas lire le sessionId. Le cookie est transmis automatiquement par le navigateur mais reste opaque au code JS.')">Vérifier</button>
+        <div class="feedback" id="q1-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q2">
+        <div class="exo-num">Q2</div>
+        <div class="exo-question">Avec <code>SameSite=Lax</code>, dans quels cas le cookie est-il envoyé ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q2" value="0"> Uniquement pour les requêtes du même domaine</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="1"> Pour les requêtes same-site ET pour la navigation top-level GET cross-site (clic sur lien)</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="2"> Pour toutes les requêtes cross-site sans restriction</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="3"> Uniquement pour les requêtes POST</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q2',1,'SameSite=Lax permet l\'envoi du cookie pour : (1) toutes les requêtes same-site, (2) navigation top-level GET cross-site (l\'utilisateur clique un lien). Il BLOQUE les sous-requêtes cross-site (formulaires POST, iframes, AJAX). Protège contre CSRF POST tout en maintenant une bonne UX.')">Vérifier</button>
+        <div class="feedback" id="q2-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q3">
+        <div class="exo-num">Q3</div>
+        <div class="exo-question">Qu'est-ce qu'une attaque de session fixation ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q3" value="0"> Voler le cookie de session via XSS</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="1"> Forcer la victime à utiliser un session ID connu de l'attaquant, puis attendre son login</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="2"> Déchiffrer le session ID par brute force</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="3"> Intercepter le cookie en transit via Man-in-the-Middle</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q3',1,'La session fixation : l\'attaquant obtient un session ID (anonyme), le force sur la victime (via URL, formulaire). La victime se connecte — si le serveur NE régénère PAS le session ID après login, l\'attaquant utilise l\'ID qu\'il connaît pour accéder au compte. Parade : req.session.regenerate() après login.')">Vérifier</button>
+        <div class="feedback" id="q3-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q4">
+        <div class="exo-num">Q4</div>
+        <div class="exo-question">Que se passe-t-il si un cookie de session n'a pas l'attribut <code>Secure</code> ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q4" value="0"> Le cookie est accessible à JavaScript</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="1"> Le cookie peut être transmis sur des connexions HTTP non chiffrées</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="2"> Le cookie expire immédiatement</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="3"> Le cookie n'est pas envoyé en cross-site</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q4',1,'Sans l\'attribut Secure, le navigateur peut envoyer le cookie sur HTTP (non chiffré). Un attaquant en position MitM (même réseau WiFi public) peut intercepter le cookie en clair. Avec Secure, le navigateur n\'envoie le cookie que sur HTTPS — toujours combiner avec HSTS.')">Vérifier</button>
+        <div class="feedback" id="q4-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q5">
+        <div class="exo-num">Q5</div>
+        <div class="exo-question">Quel attribut critique manque dans cet en-tête ?<br><code>Set-Cookie: sid=abc123; Secure; SameSite=Strict</code></div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q5" value="0"> SameSite=Lax</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="1"> Path=/</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="2"> HttpOnly</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="3"> Expires</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q5',2,'HttpOnly est manquant. Sans lui, document.cookie retourne "sid=abc123" et tout script JS (y compris injecté via XSS) peut lire et exfiltrer le session ID. La triade minimale pour un cookie de session sécurisé : HttpOnly + Secure + SameSite=Strict.')">Vérifier</button>
+        <div class="feedback" id="q5-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q6">
+        <div class="exo-num">Q6</div>
+        <div class="exo-question">Pourquoi doit-on appeler <code>req.session.regenerate()</code> après un login réussi ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q6" value="0"> Pour améliorer les performances du serveur</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="1"> Pour prévenir la session fixation — l'ancien ID (potentiellement connu) est remplacé</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="2"> Pour chiffrer les données de session</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="3"> Pour synchroniser la session avec Redis</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q6',1,'regenerate() crée un nouveau session ID et détruit l\'ancien. Si un attaquant avait forcé un ID connu sur la victime (session fixation), après regenerate() cet ID n\'est plus valide. L\'attaquant perd son accès. C\'est la contre-mesure standard contre la session fixation.')">Vérifier</button>
+        <div class="feedback" id="q6-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q7">
+        <div class="exo-num">Q7</div>
+        <div class="exo-question">Quel est l'avantage principal de Redis sur MemoryStore pour les sessions en production ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q7" value="0"> Redis est plus simple à configurer</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="1"> Redis persiste entre les redémarrages et supporte plusieurs instances du serveur</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="2"> Redis chiffre automatiquement les sessions</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="3"> Redis empêche les attaques XSS</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q7',1,'MemoryStore perd toutes les sessions au redémarrage et ne fonctionne qu\'avec une seule instance. Redis persiste les données sur disque, supporte les clusters (load balancing) et offre un TTL natif (expiration automatique). Indispensable dès qu\'on a plusieurs serveurs ou des déploiements fréquents.')">Vérifier</button>
+        <div class="feedback" id="q7-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q8">
+        <div class="exo-num">Q8</div>
+        <div class="exo-question">Quelle est la façon correcte de gérer un logout en sessions Express ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q8" value="0"> Mettre req.session.userId = null</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="1"> Appeler req.session.destroy() ET res.clearCookie()</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="2"> Attendre l'expiration naturelle du cookie</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="3"> Faire req.session = {}</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q8',1,'destroy() supprime la session côté serveur (Redis/mémoire) — l\'ID devient invalide. clearCookie() envoie Set-Cookie avec Max-Age=0 pour supprimer le cookie côté navigateur. Les deux sont nécessaires : destroy() seul laisse le cookie orphelin, clearCookie() seul laisse la session zombie en Redis.')">Vérifier</button>
+        <div class="feedback" id="q8-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q9">
+        <div class="exo-num">Q9</div>
+        <div class="exo-question">Que garantit le préfixe <code>__Host-</code> sur un nom de cookie ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q9" value="0"> Le cookie est chiffré par le navigateur</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="1"> Le navigateur force les attributs Secure + Path=/ + pas de Domain</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="2"> Le cookie n'est accessible qu'aux sous-domaines</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="3"> Le cookie a une durée de vie maximale de 24h</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q9',1,'Le préfixe __Host- est une convention enforced par les navigateurs modernes : (1) Secure requis — HTTPS obligatoire, (2) Path=/ — disponible sur tout le domaine, (3) pas d\'attribut Domain — ne peut pas être partagé avec sous-domaines. Empêche les attaques de cookie injection via sous-domaines compromis.')">Vérifier</button>
+        <div class="feedback" id="q9-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q10">
+        <div class="exo-num">Q10</div>
+        <div class="exo-question">Dans quel cas est-il acceptable d'utiliser <code>SameSite=None</code> sur un cookie ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q10" value="0"> Pour tous les cookies de session en production</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="1"> Pour les cookies tiers légitimes (iframes, flux OAuth cross-domain) combiné avec Secure</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="2"> Pour améliorer les performances en évitant les vérifications SameSite</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="3"> Pour les applications en développement local</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q10',1,'SameSite=None est nécessaire pour les cookies qui doivent être envoyés dans des contextes cross-site légitimes : widgets embarqués, authentification OAuth dans des iframes, APIs consommées depuis des domaines tiers. Doit TOUJOURS être accompagné de Secure — les navigateurs refusent SameSite=None sans Secure.')">Vérifier</button>
+        <div class="feedback" id="q10-fb"></div>
+      </div>
+
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A02 — Exercices Sessions</footer>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

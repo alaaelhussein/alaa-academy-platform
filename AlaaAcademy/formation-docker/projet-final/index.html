@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Docker Stack Manager | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;}
+
+    .app-layout{display:grid;grid-template-columns:300px 1fr 320px;min-height:calc(100vh - 56px);}
+    @media(max-width:1100px){.app-layout{grid-template-columns:260px 1fr;}}
+    @media(max-width:767px){.app-layout{grid-template-columns:1fr;}}
+
+    /* ── Left panel ── */
+    .panel-services{border-right:1px solid rgba(255,255,255,0.07);padding:1rem;overflow-y:auto;}
+    .panel-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#8b949e;margin-bottom:0.8rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,255,255,0.07);}
+    .service-item{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.7rem;border-radius:8px;margin-bottom:0.3rem;cursor:pointer;font-size:0.82rem;border:1px solid transparent;transition:all 0.15s;}
+    .service-item:hover{background:rgba(255,255,255,0.04);border-color:rgba(36,150,237,0.15);}
+    .service-item.active{background:rgba(36,150,237,0.08);color:#2496ed;border-color:rgba(36,150,237,0.25);}
+    .service-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    .service-name{font-weight:600;flex:1;}
+    .service-image{font-size:0.72rem;color:#8b949e;font-family:monospace;}
+    .btn-add-svc{width:100%;background:rgba(36,150,237,0.08);color:#2496ed;border:1px dashed rgba(36,150,237,0.3);border-radius:8px;padding:0.5rem;font-size:0.8rem;cursor:pointer;margin-top:0.5rem;transition:all 0.15s;}
+    .btn-add-svc:hover{background:rgba(36,150,237,0.15);}
+
+    .stat-row{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+    .stat-chip{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:0.35rem 0.6rem;font-size:0.72rem;color:#8b949e;text-align:center;flex:1;}
+    .stat-chip strong{display:block;font-size:1.1rem;color:#2496ed;}
+
+    /* ── Center panel ── */
+    .panel-main{padding:1.2rem;overflow-y:auto;}
+    .compose-preview{background:rgba(7,11,20,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.2rem;margin-bottom:1.2rem;overflow-x:auto;position:relative;}
+    #compose-code{font-family:'Consolas','Courier New',monospace;font-size:0.78rem;line-height:1.7;white-space:pre;min-height:200px;color:#c9d1d9;}
+    .compose-key{color:#79c0ff;}
+    .compose-str{color:#a5d6ff;}
+    .compose-num{color:#3fb950;}
+    .compose-comment{color:#8b949e;font-style:italic;}
+
+    .actions-row{display:flex;gap:0.7rem;margin-bottom:1.2rem;flex-wrap:wrap;}
+    .btn-action{display:flex;align-items:center;gap:0.4rem;padding:0.55rem 1rem;border-radius:8px;font-weight:700;font-size:0.82rem;cursor:pointer;transition:all 0.15s;border:1px solid;}
+    .btn-deploy{background:rgba(36,150,237,0.12);color:#2496ed;border-color:rgba(36,150,237,0.3);}
+    .btn-deploy:hover{background:rgba(36,150,237,0.22);}
+    .btn-download{background:rgba(63,185,80,0.08);color:#3fb950;border-color:rgba(63,185,80,0.25);}
+    .btn-download:hover{background:rgba(63,185,80,0.15);}
+    .btn-clear{background:rgba(248,81,73,0.06);color:#f85149;border-color:rgba(248,81,73,0.2);}
+    .btn-clear:hover{background:rgba(248,81,73,0.12);}
+    .btn-example{background:rgba(255,255,255,0.04);color:#8b949e;border-color:rgba(255,255,255,0.1);}
+    .btn-example:hover{background:rgba(255,255,255,0.08);color:#e6edf3;}
+
+    /* ── Service form ── */
+    .service-form{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.2rem;margin-bottom:1.2rem;}
+    .form-title{font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;}
+    @media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+    .form-group{display:flex;flex-direction:column;gap:0.3rem;}
+    .form-group.full{grid-column:1/-1;}
+    .form-label{font-size:0.72rem;color:#8b949e;font-weight:600;}
+    .form-input{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.5rem 0.7rem;color:#e6edf3;font-size:0.83rem;font-family:'Segoe UI',sans-serif;outline:none;transition:border-color 0.15s;}
+    .form-input:focus{border-color:rgba(36,150,237,0.4);}
+    .form-input::placeholder{color:#484f58;}
+    .form-actions{display:flex;gap:0.5rem;margin-top:1rem;}
+    .btn-save{background:rgba(36,150,237,0.12);color:#2496ed;border:1px solid rgba(36,150,237,0.3);border-radius:7px;padding:0.5rem 1.1rem;font-weight:700;font-size:0.82rem;cursor:pointer;}
+    .btn-save:hover{background:rgba(36,150,237,0.22);}
+    .btn-del{background:rgba(248,81,73,0.06);color:#f85149;border:1px solid rgba(248,81,73,0.2);border-radius:7px;padding:0.5rem 0.8rem;font-weight:700;font-size:0.82rem;cursor:pointer;}
+    .btn-del:hover{background:rgba(248,81,73,0.12);}
+
+    /* ── Right panel : deploy log ── */
+    .panel-log{border-left:1px solid rgba(255,255,255,0.07);padding:1rem;overflow-y:auto;}
+    .log-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#8b949e;margin-bottom:0.8rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,255,255,0.07);}
+    .log-entries{display:flex;flex-direction:column;gap:0.4rem;max-height:calc(100vh - 160px);overflow-y:auto;}
+    .log-entry{font-size:0.78rem;font-family:monospace;line-height:1.5;padding:0.3rem 0.5rem;border-radius:5px;}
+    .log-entry.info{color:#79c0ff;}
+    .log-entry.ok{color:#3fb950;background:rgba(63,185,80,0.05);}
+    .log-entry.warn{color:#d29922;}
+    .log-entry.err{color:#f85149;background:rgba(248,81,73,0.05);}
+    .log-entry.dim{color:#484f58;}
+    .log-ts{color:#484f58;margin-right:0.4rem;}
+
+    /* ── Deploy progress ── */
+    .deploy-bar{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;margin:0.8rem 0;overflow:hidden;}
+    .deploy-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#2496ed,#3fb950);transition:width 0.4s;}
+    .status-badges{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem;}
+    .sbadge{font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:12px;font-weight:700;border:1px solid;}
+    .sbadge.running{background:rgba(63,185,80,0.1);color:#3fb950;border-color:rgba(63,185,80,0.3);}
+    .sbadge.stopped{background:rgba(248,81,73,0.1);color:#f85149;border-color:rgba(248,81,73,0.3);}
+    .sbadge.pulling{background:rgba(210,153,34,0.1);color:#d29922;border-color:rgba(210,153,34,0.3);}
+
+    @media(max-width:1100px){.panel-log{display:none;}}
+    @media(max-width:767px){.panel-services{border-right:none;border-bottom:1px solid rgba(255,255,255,0.07);max-height:200px;overflow-y:auto;}}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">Projet Final — Docker Stack Manager</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="app-layout">
+
+  <!-- ── Left: Services list ── -->
+  <aside class="panel-services">
+    <div class="panel-title">Services</div>
+    <div class="stat-row">
+      <div class="stat-chip"><strong id="stat-svc">0</strong>Services</div>
+      <div class="stat-chip"><strong id="stat-ports">0</strong>Ports</div>
+      <div class="stat-chip"><strong id="stat-vols">0</strong>Volumes</div>
+    </div>
+    <div id="services-list"></div>
+    <button class="btn-add-svc" onclick="ajouterService()">＋ Nouveau service</button>
+    <div style="margin-top:1rem;padding-top:0.8rem;border-top:1px solid rgba(255,255,255,0.07);">
+      <div class="panel-title">Exemples</div>
+      <button class="service-item" style="width:100%;justify-content:flex-start;font-size:0.78rem;background:none;border-color:transparent;" onclick="chargerExemple('webapp')">📦 Stack Web + BDD</button>
+      <button class="service-item" style="width:100%;justify-content:flex-start;font-size:0.78rem;background:none;border-color:transparent;" onclick="chargerExemple('fullstack')">🎼 Stack Full-stack</button>
+      <button class="service-item" style="width:100%;justify-content:flex-start;font-size:0.78rem;background:none;border-color:transparent;" onclick="chargerExemple('microservices')">🌐 Microservices</button>
+    </div>
+  </aside>
+
+  <!-- ── Center: Editor + Preview ── -->
+  <main class="panel-main">
+    <div style="margin-bottom:1rem;">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.2rem;">🐳 Docker Stack Manager</h1>
+      <p style="color:#8b949e;font-size:0.84rem;">Configurez vos services visuellement, générez le <code>docker-compose.yml</code> et simulez le déploiement.</p>
+    </div>
+
+    <!-- Service form -->
+    <div class="service-form" id="service-form" style="display:none;">
+      <div class="form-title" id="form-title">Nouveau service</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Nom du service *</label>
+          <input class="form-input" id="f-name" placeholder="web, api, db…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Image Docker *</label>
+          <input class="form-input" id="f-image" placeholder="node:18-alpine, postgres:15…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ports (host:container)</label>
+          <input class="form-input" id="f-ports" placeholder="3000:3000, 80:80">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Restart policy</label>
+          <select class="form-input" id="f-restart">
+            <option value="">— aucun —</option>
+            <option value="always">always</option>
+            <option value="unless-stopped">unless-stopped</option>
+            <option value="on-failure">on-failure</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Variables d'environnement (VAR=val, une par ligne)</label>
+          <textarea class="form-input" id="f-env" rows="3" placeholder="NODE_ENV=production&#10;DATABASE_URL=postgresql://DB_HOST:5432/DB_NAME"></textarea>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Volumes (host:container, un par ligne)</label>
+          <textarea class="form-input" id="f-volumes" rows="2" placeholder="./src:/app/src&#10;pgdata:/var/lib/postgresql/data"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Réseau(x) (séparés par virgule)</label>
+          <input class="form-input" id="f-networks" placeholder="frontend, backend">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dépend de (depends_on)</label>
+          <input class="form-input" id="f-depends" placeholder="db, redis">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" onclick="sauvegarderService()">✓ Sauvegarder</button>
+        <button class="btn-del" id="btn-del-svc" onclick="supprimerService()" style="display:none;">🗑 Supprimer</button>
+        <button style="background:none;border:none;color:#8b949e;cursor:pointer;font-size:0.82rem;margin-left:auto;" onclick="fermerForm()">Annuler</button>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions-row">
+      <button class="btn-action btn-deploy" onclick="deployer()">🚀 Déployer la stack</button>
+      <button class="btn-action btn-download" onclick="telecharger()">⬇ Télécharger docker-compose.yml</button>
+      <button class="btn-action btn-example" onclick="chargerExemple('webapp')">📋 Exemple Web+DB</button>
+      <button class="btn-action btn-clear" onclick="viderStack()">✕ Vider</button>
+    </div>
+
+    <!-- Compose preview -->
+    <div class="compose-preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+        <div style="font-size:0.72rem;font-weight:700;color:#8b949e;letter-spacing:1.5px;text-transform:uppercase;">docker-compose.yml</div>
+        <button onclick="copierCompose()" style="background:rgba(36,150,237,0.1);color:#2496ed;border:1px solid rgba(36,150,237,0.2);border-radius:5px;padding:0.25rem 0.6rem;font-size:0.72rem;cursor:pointer;">Copier</button>
+      </div>
+      <pre id="compose-code"><span style="color:#484f58;">Ajoutez des services ou chargez un exemple pour voir le docker-compose.yml généré…</span></pre>
+    </div>
+
+    <!-- Deploy progress (hidden until deploy) -->
+    <div id="deploy-section" style="display:none;">
+      <div style="font-size:0.78rem;font-weight:700;color:#2496ed;margin-bottom:0.4rem;">🚀 Déploiement en cours…</div>
+      <div class="deploy-bar"><div class="deploy-fill" id="deploy-fill" style="width:0%"></div></div>
+      <div class="status-badges" id="status-badges"></div>
+    </div>
+  </main>
+
+  <!-- ── Right: Deploy log ── -->
+  <aside class="panel-log">
+    <div class="log-title">Journal de déploiement</div>
+    <div class="log-entries" id="log-entries">
+      <div class="log-entry dim">En attente du déploiement…</div>
+    </div>
+  </aside>
+</div>
+
+<script src="../shared.js" defer></script>
+<script>
+let services = [];
+let selectedIdx = -1;
+let editingIdx = -1;
+
+const COLORS = ['#2496ed','#3fb950','#f0c419','#bc8cff','#f78166','#79c0ff','#d29922','#a5d6ff'];
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function log(msg, type='info'){
+  const el=document.getElementById('log-entries');
+  const ts=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const entry=document.createElement('div');
+  entry.className='log-entry '+type;
+  entry.innerHTML=`<span class="log-ts">[${ts}]</span>${esc(msg)}`;
+  el.appendChild(entry);
+  el.scrollTop=el.scrollHeight;
+}
+
+function renderServices(){
+  const list=document.getElementById('services-list');
+  list.innerHTML=services.map((s,i)=>`
+    <div class="service-item ${selectedIdx===i?'active':''}" onclick="selectService(${i})">
+      <span class="service-dot" style="background:${COLORS[i%COLORS.length]}"></span>
+      <div style="flex:1;min-width:0;">
+        <div class="service-name">${esc(s.name)}</div>
+        <div class="service-image">${esc(s.image)}</div>
+      </div>
+      <button onclick="event.stopPropagation();editerService(${i})" style="background:none;border:none;color:#484f58;cursor:pointer;font-size:0.9rem;padding:0.1rem;">✏️</button>
+    </div>
+  `).join('');
+  updateStats();
+  genererCompose();
+}
+
+function updateStats(){
+  document.getElementById('stat-svc').textContent=services.length;
+  const ports=services.reduce((n,s)=>n+(s.ports?.filter(Boolean).length||0),0);
+  const vols=services.reduce((n,s)=>n+(s.volumes?.filter(Boolean).length||0),0);
+  document.getElementById('stat-ports').textContent=ports;
+  document.getElementById('stat-vols').textContent=vols;
+}
+
+function selectService(i){
+  selectedIdx=i;
+  renderServices();
+}
+
+function ajouterService(){
+  editingIdx=-1;
+  document.getElementById('form-title').textContent='Nouveau service';
+  document.getElementById('btn-del-svc').style.display='none';
+  ['f-name','f-image','f-ports','f-env','f-volumes','f-networks','f-depends'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('f-restart').value='';
+  document.getElementById('service-form').style.display='';
+  document.getElementById('f-name').focus();
+}
+
+function editerService(i){
+  editingIdx=i;
+  const s=services[i];
+  document.getElementById('form-title').textContent='Modifier — '+s.name;
+  document.getElementById('btn-del-svc').style.display='';
+  document.getElementById('f-name').value=s.name||'';
+  document.getElementById('f-image').value=s.image||'';
+  document.getElementById('f-ports').value=(s.ports||[]).join(', ');
+  document.getElementById('f-restart').value=s.restart||'';
+  document.getElementById('f-env').value=(s.env||[]).join('\n');
+  document.getElementById('f-volumes').value=(s.volumes||[]).join('\n');
+  document.getElementById('f-networks').value=(s.networks||[]).join(', ');
+  document.getElementById('f-depends').value=(s.depends||[]).join(', ');
+  document.getElementById('service-form').style.display='';
+  document.getElementById('f-name').focus();
+}
+
+function fermerForm(){
+  document.getElementById('service-form').style.display='none';
+  editingIdx=-1;
+}
+
+function sauvegarderService(){
+  const name=document.getElementById('f-name').value.trim();
+  const image=document.getElementById('f-image').value.trim();
+  if(!name||!image){alert('Nom et image sont requis.');return;}
+  const svc={
+    name,image,
+    ports:document.getElementById('f-ports').value.split(',').map(s=>s.trim()).filter(Boolean),
+    restart:document.getElementById('f-restart').value||null,
+    env:document.getElementById('f-env').value.split('\n').map(s=>s.trim()).filter(Boolean),
+    volumes:document.getElementById('f-volumes').value.split('\n').map(s=>s.trim()).filter(Boolean),
+    networks:document.getElementById('f-networks').value.split(',').map(s=>s.trim()).filter(Boolean),
+    depends:document.getElementById('f-depends').value.split(',').map(s=>s.trim()).filter(Boolean),
+  };
+  if(editingIdx>=0){services[editingIdx]=svc;log('Service modifié : '+name,'info');}
+  else{services.push(svc);log('Service ajouté : '+name,'ok');}
+  fermerForm();
+  renderServices();
+}
+
+function supprimerService(){
+  if(editingIdx<0)return;
+  const name=services[editingIdx].name;
+  services.splice(editingIdx,1);
+  if(selectedIdx>=services.length)selectedIdx=services.length-1;
+  fermerForm();
+  renderServices();
+  log('Service supprimé : '+name,'warn');
+}
+
+function genererCompose(){
+  if(!services.length){
+    document.getElementById('compose-code').innerHTML='<span style="color:#484f58;">Ajoutez des services ou chargez un exemple pour voir le docker-compose.yml généré…</span>';
+    return;
+  }
+  const allNetworks=[...new Set(services.flatMap(s=>s.networks||[]))];
+  const namedVols=[...new Set(services.flatMap(s=>(s.volumes||[]).filter(v=>!v.startsWith('.')).map(v=>v.split(':')[0])))];
+
+  let yaml='';
+  const K=(s)=>`<span class="compose-key">${esc(s)}</span>`;
+  const S=(s)=>`<span class="compose-str">${esc(s)}</span>`;
+  const C=(s)=>`<span class="compose-comment">${esc(s)}</span>`;
+
+  yaml+=`${K('services')}:\n`;
+  services.forEach((s,idx)=>{
+    yaml+=`\n  ${K(s.name)}:\n`;
+    yaml+=`    ${K('image')}: ${S(s.image)}\n`;
+    if(s.ports?.length){
+      yaml+=`    ${K('ports')}:\n`;
+      s.ports.forEach(p=>yaml+=`      - ${S('"'+p+'"')}\n`);
+    }
+    if(s.env?.length){
+      yaml+=`    ${K('environment')}:\n`;
+      s.env.forEach(e=>yaml+=`      - ${S(e)}\n`);
+    }
+    if(s.volumes?.length){
+      yaml+=`    ${K('volumes')}:\n`;
+      s.volumes.forEach(v=>yaml+=`      - ${S(v)}\n`);
+    }
+    if(s.depends?.length){
+      yaml+=`    ${K('depends_on')}:\n`;
+      s.depends.forEach(d=>yaml+=`      - ${S(d)}\n`);
+    }
+    if(s.restart){
+      yaml+=`    ${K('restart')}: ${S(s.restart)}\n`;
+    }
+    if(s.networks?.length){
+      yaml+=`    ${K('networks')}:\n`;
+      s.networks.forEach(n=>yaml+=`      - ${S(n)}\n`);
+    }
+  });
+
+  if(namedVols.length){
+    yaml+=`\n${K('volumes')}:\n`;
+    namedVols.forEach(v=>yaml+=`  ${K(v)}:\n`);
+  }
+  if(allNetworks.length){
+    yaml+=`\n${K('networks')}:\n`;
+    allNetworks.forEach(n=>yaml+=`  ${K(n)}:\n`);
+  }
+  document.getElementById('compose-code').innerHTML=yaml;
+}
+
+function genererComposeRaw(){
+  if(!services.length)return '';
+  const allNetworks=[...new Set(services.flatMap(s=>s.networks||[]))];
+  const namedVols=[...new Set(services.flatMap(s=>(s.volumes||[]).filter(v=>!v.startsWith('.')).map(v=>v.split(':')[0])))];
+  let yaml='services:\n';
+  services.forEach(s=>{
+    yaml+=`\n  ${s.name}:\n    image: ${s.image}\n`;
+    if(s.ports?.length){yaml+=`    ports:\n`;s.ports.forEach(p=>yaml+=`      - "${p}"\n`);}
+    if(s.env?.length){yaml+=`    environment:\n`;s.env.forEach(e=>yaml+=`      - ${e}\n`);}
+    if(s.volumes?.length){yaml+=`    volumes:\n`;s.volumes.forEach(v=>yaml+=`      - ${v}\n`);}
+    if(s.depends?.length){yaml+=`    depends_on:\n`;s.depends.forEach(d=>yaml+=`      - ${d}\n`);}
+    if(s.restart)yaml+=`    restart: ${s.restart}\n`;
+    if(s.networks?.length){yaml+=`    networks:\n`;s.networks.forEach(n=>yaml+=`      - ${n}\n`);}
+  });
+  if(namedVols.length){yaml+=`\nvolumes:\n`;namedVols.forEach(v=>yaml+=`  ${v}:\n`);}
+  if(allNetworks.length){yaml+=`\nnetworks:\n`;allNetworks.forEach(n=>yaml+=`  ${n}:\n`);}
+  return yaml;
+}
+
+function copierCompose(){
+  const raw=genererComposeRaw();
+  if(!raw)return;
+  navigator.clipboard.writeText(raw).then(()=>log('Contenu copié dans le presse-papier.','ok')).catch(()=>log('Copie non disponible — copiez manuellement.','warn'));
+}
+
+function telecharger(){
+  const raw=genererComposeRaw();
+  if(!raw){log('Aucun service à exporter.','warn');return;}
+  const blob=new Blob([raw],{type:'text/yaml'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='docker-compose.yml';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  log('docker-compose.yml téléchargé.','ok');
+}
+
+function deployer(){
+  if(!services.length){log('Aucun service défini — ajoutez des services d\'abord.','warn');return;}
+  const sec=document.getElementById('deploy-section');
+  sec.style.display='';
+  const fill=document.getElementById('deploy-fill');
+  const badges=document.getElementById('status-badges');
+  badges.innerHTML=services.map(s=>`<span class="sbadge pulling" id="badge-${s.name}">${esc(s.name)}: pulling…</span>`).join('');
+  log('===== docker compose up -d =====','info');
+  log('Pulling images…','info');
+  fill.style.width='0%';
+
+  let step=0;
+  const steps=[];
+  services.forEach((s,i)=>{
+    steps.push({t:600+i*400,fn:()=>{
+      log(`Pulling ${s.image}…`,'info');
+      const b=document.getElementById('badge-'+s.name);
+      if(b){b.textContent=s.name+': creating…';b.className='sbadge pulled';}
+      fill.style.width=Math.round((i+1)/services.length*60)+'%';
+    }});
+    steps.push({t:1200+i*400+services.length*300,fn:()=>{
+      log(`Container ${s.name} created — starting…`,'ok');
+    }});
+    steps.push({t:1800+i*400+services.length*600,fn:()=>{
+      log(`✓ ${s.name} is up  (${s.image})`+(s.ports?.length?' → ports: '+s.ports.join(', '):''),'ok');
+      const b=document.getElementById('badge-'+s.name);
+      if(b){b.textContent=s.name+': running';b.className='sbadge running';}
+    }});
+  });
+  steps.push({t:2400+services.length*800,fn:()=>{
+    fill.style.width='100%';
+    log('===== Stack déployée avec succès ! =====','ok');
+    log(`${services.length} service(s) démarrés.`,'ok');
+    if(services.some(s=>s.ports?.length)){
+      const first=services.find(s=>s.ports?.length);
+      const port=first.ports[0].split(':')[0];
+      log(`→ Application disponible sur http://localhost:${port}`,'ok');
+    }
+  }});
+
+  steps.forEach(({t,fn})=>setTimeout(fn,t));
+}
+
+function viderStack(){
+  if(services.length&&!confirm('Vider toute la stack ?'))return;
+  services=[];selectedIdx=-1;
+  fermerForm();
+  renderServices();
+  document.getElementById('deploy-section').style.display='none';
+  document.getElementById('log-entries').innerHTML='<div class="log-entry dim">Stack vidée.</div>';
+  log('Stack réinitialisée.','warn');
+}
+
+function chargerExemple(type){
+  if(type==='webapp'){
+    services=[
+      {name:'web',image:'nginx:alpine',ports:['80:80'],env:[],volumes:['./html:/usr/share/nginx/html:ro'],networks:['frontend'],depends:[],restart:'unless-stopped'},
+      {name:'api',image:'node:18-alpine',ports:['3000:3000'],env:['NODE_ENV=production','DATABASE_URL=postgresql://DB_HOST:5432/DB_NAME'],volumes:['./src:/app/src'],networks:['frontend','backend'],depends:['db'],restart:'unless-stopped'},
+      {name:'db',image:'postgres:15-alpine',ports:[],env:['POSTGRES_DB=mydb','POSTGRES_USER=appuser','POSTGRES_PASSWORD=REDACTED'],volumes:['pgdata:/var/lib/postgresql/data'],networks:['backend'],depends:[],restart:'unless-stopped'},
+    ];
+    log('Exemple "Stack Web + BDD" chargé.','ok');
+  }else if(type==='fullstack'){
+    services=[
+      {name:'frontend',image:'node:18-alpine',ports:['5173:5173'],env:['VITE_API_URL=http://localhost:3000'],volumes:['./frontend:/app'],networks:['app-net'],depends:['api'],restart:'unless-stopped'},
+      {name:'api',image:'node:18-alpine',ports:['3000:3000'],env:['NODE_ENV=production','REDIS_URL=redis://cache:6379','DATABASE_URL=postgresql://DB_HOST:5432/APP_DB'],volumes:['./api:/app'],networks:['app-net'],depends:['db','cache'],restart:'unless-stopped'},
+      {name:'db',image:'postgres:15-alpine',ports:['5432:5432'],env:['POSTGRES_DB=appdb','POSTGRES_USER=appuser','POSTGRES_PASSWORD=REDACTED'],volumes:['pgdata:/var/lib/postgresql/data'],networks:['app-net'],depends:[],restart:'unless-stopped'},
+      {name:'cache',image:'redis:7-alpine',ports:[],env:[],volumes:[],networks:['app-net'],depends:[],restart:'unless-stopped'},
+    ];
+    log('Exemple "Stack Full-stack" chargé.','ok');
+  }else if(type==='microservices'){
+    services=[
+      {name:'gateway',image:'nginx:alpine',ports:['80:80'],env:[],volumes:['./nginx.conf:/etc/nginx/nginx.conf:ro'],networks:['public'],depends:['auth','products','orders'],restart:'unless-stopped'},
+      {name:'auth',image:'node:18-alpine',ports:['3001:3000'],env:['JWT_SECRET=REDACTED_JWT_SECRET','DATABASE_URL=postgresql://AUTH_DB_HOST:5432/authdb'],volumes:[],networks:['public','auth-net'],depends:['auth-db'],restart:'unless-stopped'},
+      {name:'products',image:'node:18-alpine',ports:['3002:3000'],env:['DATABASE_URL=postgresql://PRODUCTS_DB_HOST:5432/productsdb'],volumes:[],networks:['public','products-net'],depends:['products-db'],restart:'unless-stopped'},
+      {name:'orders',image:'node:18-alpine',ports:['3003:3000'],env:['DATABASE_URL=postgresql://ORDERS_DB_HOST:5432/ordersdb','REDIS_URL=redis://cache:6379'],volumes:[],networks:['public','orders-net'],depends:['orders-db','cache'],restart:'unless-stopped'},
+      {name:'auth-db',image:'postgres:15-alpine',ports:[],env:['POSTGRES_DB=authdb','POSTGRES_USER=user','POSTGRES_PASSWORD=secret'],volumes:['auth-pgdata:/var/lib/postgresql/data'],networks:['auth-net'],depends:[],restart:'unless-stopped'},
+      {name:'products-db',image:'postgres:15-alpine',ports:[],env:['POSTGRES_DB=productsdb','POSTGRES_USER=user','POSTGRES_PASSWORD=secret'],volumes:['products-pgdata:/var/lib/postgresql/data'],networks:['products-net'],depends:[],restart:'unless-stopped'},
+      {name:'orders-db',image:'postgres:15-alpine',ports:[],env:['POSTGRES_DB=ordersdb','POSTGRES_USER=user','POSTGRES_PASSWORD=secret'],volumes:['orders-pgdata:/var/lib/postgresql/data'],networks:['orders-net'],depends:[],restart:'unless-stopped'},
+      {name:'cache',image:'redis:7-alpine',ports:[],env:[],volumes:[],networks:['orders-net'],depends:[],restart:'unless-stopped'},
+    ];
+    log('Exemple "Microservices" chargé — 8 services.','ok');
+  }
+  selectedIdx=0;
+  renderServices();
+}
+
+// Init
+renderServices();
+log('Docker Stack Manager démarré.','ok');
+log('Ajoutez des services ou chargez un exemple pour commencer.','dim');
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 01 — TypeScript &amp; Bootstrap | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 01 — TypeScript &amp; Bootstrap</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 01</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">TypeScript &amp; NestJS Bootstrap · 5 exercices pratiques</p>
+
+  <!-- Ex 1 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Types et interfaces TypeScript</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez les types TypeScript pour un système de blog : interfaces <code>Post</code>, <code>Author</code>, <code>Category</code>, et les types utilitaires <code>CreatePostDto</code> et <code>PostSummary</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">interface Author {
+  readonly id: number;
+  name: string;
+  email: string;
+  bio?: string;
+}
+
+interface Category {
+  readonly id: number;
+  name: string;
+  slug: string;
+}
+
+interface Post {
+  readonly id: number;
+  title: string;
+  content: string;
+  slug: string;
+  published: boolean;
+  publishedAt?: Date;
+  author: Author;
+  categories: Category[];
+  tags: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+type CreatePostDto = Omit&lt;Post, 'id' | 'createdAt' | 'updatedAt' | 'author'&gt; & {
+  authorId: number;
+};
+
+type PostSummary = Pick&lt;Post, 'id' | 'title' | 'slug' | 'published' | 'createdAt'&gt; & {
+  authorName: string;
+};</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 2 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Décorateur personnalisé</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un décorateur de paramètre <code>@IpAddress()</code> qui extrait l'adresse IP de la requête entrante, et un décorateur <code>@Public()</code> pour marquer des routes comme publiques.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// ip-address.decorator.ts
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+
+export const IpAddress = createParamDecorator(
+  (data: unknown, ctx: ExecutionContext): string => {
+    const request = ctx.switchToHttp().getRequest();
+    return request.ip || request.headers['x-forwarded-for'] || '0.0.0.0';
+  },
+);
+
+// public.decorator.ts
+import { SetMetadata } from '@nestjs/common';
+export const IS_PUBLIC_KEY = 'isPublic';
+export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+// Usage
+@Get('info')
+getInfo(@IpAddress() ip: string) {
+  return { ip, timestamp: new Date() };
+}
+
+@Get('public')
+@Public()
+getPublicData() {
+  return { message: 'Accessible sans authentification' };
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 3 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Créer un projet NestJS complet</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Générez un nouveau projet NestJS avec la CLI, ajoutez la configuration des variables d'environnement (.env + ConfigModule), et configurez la ValidationPipe globale avec whitelist et transform.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-bash">nest new blog-api
+cd blog-api
+npm install @nestjs/config class-validator class-transformer joi</code></pre>
+      <pre style="margin-top:0.5rem;"><code class="language-typescript">// main.ts
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { AppModule } from './app.module';
+import { ConfigService } from '@nestjs/config';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    transformOptions: { enableImplicitConversion: true },
+  }));
+
+  app.setGlobalPrefix('api/v1');
+  app.enableCors({ origin: process.env.CORS_ORIGIN || '*' });
+
+  const config = app.get(ConfigService);
+  const port = config.get&lt;number&gt;('PORT', 3000);
+  await app.listen(port);
+  console.log(`Application running on: http://localhost:${port}/api/v1`);
+}
+bootstrap();</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 4 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Classe générique CrudService</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez une classe abstraite générique <code>CrudService&lt;T, CreateDto, UpdateDto&gt;</code> avec les méthodes CRUD de base. Implémentez-la dans un <code>PostsService</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">abstract class CrudService&lt;T extends { id: number }, C, U&gt; {
+  protected abstract repo: Repository&lt;T&gt;;
+
+  findAll(): Promise&lt;T[]&gt; {
+    return this.repo.find();
+  }
+
+  async findOne(id: number): Promise&lt;T&gt; {
+    const entity = await this.repo.findOneBy({ id } as any);
+    if (!entity) throw new NotFoundException(`Entity #${id} not found`);
+    return entity;
+  }
+
+  async create(dto: C): Promise&lt;T&gt; {
+    const entity = this.repo.create(dto as any);
+    return this.repo.save(entity);
+  }
+
+  async update(id: number, dto: U): Promise&lt;T&gt; {
+    await this.findOne(id);
+    await this.repo.update(id, dto as any);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise&lt;void&gt; {
+    await this.findOne(id);
+    await this.repo.delete(id);
+  }
+}
+
+@Injectable()
+export class PostsService extends CrudService&lt;Post, CreatePostDto, UpdatePostDto&gt; {
+  constructor(
+    @InjectRepository(Post)
+    protected repo: Repository&lt;Post&gt;,
+  ) {
+    super();
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <!-- Ex 5 -->
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Configuration typée avec factory</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez une configuration typée avec <code>registerAs</code> pour séparer les configs (database, jwt, mail). Utilisez un schema Joi pour la validation. Injectez la config dans un service.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// config/database.config.ts
+import { registerAs } from '@nestjs/config';
+
+export default registerAs('database', () => ({
+  url: process.env.DATABASE_URL,
+  host: process.env.DB_HOST || 'localhost',
+  port: parseInt(process.env.DB_PORT, 10) || 5432,
+  username: process.env.DB_USER || 'postgres',
+  password: process.env.DB_PASS || 'postgres',
+  database: process.env.DB_NAME || 'nestjs_db',
+}));
+
+// Injection dans un service
+@Injectable()
+export class DatabaseService {
+  constructor(
+    @Inject(databaseConfig.KEY)
+    private dbConfig: ConfigType&lt;typeof databaseConfig&gt;,
+  ) {}
+
+  getConnectionString(): string {
+    const { username, password, host, port, database } = this.dbConfig;
+    return `postgresql://${username}:${password}@${host}:${port}/${database}`;
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../02-controllers-routes-providers/exercices.html" class="btn">Module 02 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

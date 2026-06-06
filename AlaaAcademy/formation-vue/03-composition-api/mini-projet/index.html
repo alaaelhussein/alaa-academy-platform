@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V03 — Mini-projet : Calculatrice TTC | Formation Vue 3</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .app-wrap { max-width: 680px; margin: 2rem auto; padding: 0 1rem; }
+    .calc-card {
+      background: rgba(22,27,34,0.85);
+      border: 1px solid rgba(66,184,131,0.25);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+    .calc-title { color: #42b883; font-size: 1.3rem; font-weight: 700; margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.82rem; color: #8b949e; margin-bottom: 0.4rem; }
+    .form-group input, .form-group select {
+      width: 100%; background: rgba(7,11,20,0.8); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: #e6edf3; padding: 0.65rem 1rem; font-size: 0.95rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: rgba(66,184,131,0.5); }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+    .result-item { background: rgba(66,184,131,0.08); border: 1px solid rgba(66,184,131,0.2); border-radius: 10px; padding: 1rem; text-align: center; }
+    .result-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #8b949e; margin-bottom: 0.4rem; }
+    .result-value { font-size: 1.6rem; font-weight: 800; color: #42b883; }
+    .history-card { background: rgba(22,27,34,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 1.5rem; }
+    .history-title { font-size: 0.85rem; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+    .history-item { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #c9d1d9; }
+    .history-item:last-child { border-bottom: none; }
+    .btn-reset { background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: #f85149; border-radius: 8px; padding: 0.5rem 1.2rem; cursor: pointer; font-size: 0.82rem; margin-top: 1rem; }
+    .btn-reset:hover { background: rgba(248,81,73,0.2); }
+    .tva-badge { display: inline-block; background: rgba(66,184,131,0.15); color: #42b883; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 20px; margin-left: 0.5rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V03 — Mini-projet : Calculatrice TTC</span>
+  <a class="back-link" href="../cours.html">← V03 Cours</a>
+</header>
+
+<div id="app" class="app-wrap"></div>
+
+<div style="text-align:center">
+  <button class="btn btn-vue" onclick="telechargerProjet()" style="margin-top:1rem">⬇ Télécharger (.html)</button>
+</div>
+<footer class="site-footer">Formation Vue 3 — V03 — Mini-projet : Calculatrice TTC</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp, ref, computed, watch } = Vue;
+
+createApp({
+  setup() {
+    const prixHT = ref(100);
+    const tauxTVA = ref(20);
+    const historique = ref([]);
+
+    const montantTVA = computed(() => parseFloat((prixHT.value * tauxTVA.value / 100).toFixed(2)));
+    const prixTTC = computed(() => parseFloat((prixHT.value + montantTVA.value).toFixed(2)));
+    const coefficient = computed(() => (1 + tauxTVA.value / 100).toFixed(4));
+
+    watch([prixHT, tauxTVA], ([newHT, newTaux], [oldHT, oldTaux]) => {
+      const entry = {
+        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        ht: newHT,
+        taux: newTaux,
+        ttc: parseFloat((newHT * (1 + newTaux / 100)).toFixed(2))
+      };
+      historique.value.unshift(entry);
+      if (historique.value.length > 8) historique.value.pop();
+    });
+
+    function reset() {
+      prixHT.value = 100;
+      tauxTVA.value = 20;
+      historique.value = [];
+    }
+
+    return { prixHT, tauxTVA, montantTVA, prixTTC, coefficient, historique, reset };
+  },
+  template: `
+    <div>
+      <div class="calc-card">
+        <div class="calc-title">🧮 Calculatrice TTC — Composition API</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label>Prix HT (€)</label>
+            <input type="number" v-model.number="prixHT" min="0" step="0.01" placeholder="100.00" />
+          </div>
+          <div class="form-group">
+            <label>Taux de TVA</label>
+            <select v-model.number="tauxTVA">
+              <option :value="0">0% — Exonéré</option>
+              <option :value="2.1">2,1% — Presse</option>
+              <option :value="5.5">5,5% — Alimentation</option>
+              <option :value="10">10% — Restauration</option>
+              <option :value="20">20% — Taux normal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="result-label">Prix HT</div>
+            <div class="result-value" style="color:#79c0ff">{{ prixHT.toFixed(2) }}€</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">TVA ({{ tauxTVA }}%)</div>
+            <div class="result-value" style="color:#f0c419">{{ montantTVA }}€</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Prix TTC</div>
+            <div class="result-value">{{ prixTTC }}€</div>
+          </div>
+        </div>
+
+        <div style="margin-top:1rem;padding:0.75rem 1rem;background:rgba(255,255,255,0.03);border-radius:8px;font-size:0.82rem;color:#8b949e">
+          Coefficient multiplicateur :
+          <strong style="color:#e6edf3">× {{ coefficient }}</strong>
+          <span class="tva-badge">TVA {{ tauxTVA }}%</span>
+          &nbsp;|&nbsp; Pour retrouver le HT depuis TTC : ÷ {{ coefficient }}
+        </div>
+
+        <button class="btn-reset" @click="reset">🔄 Réinitialiser</button>
+      </div>
+
+      <div class="history-card" v-if="historique.length > 0">
+        <div class="history-title">📋 Historique des calculs (watch)</div>
+        <div class="history-item" v-for="entry in historique" :key="entry.time + entry.ht">
+          <span style="color:#8b949e">{{ entry.time }}</span>
+          <span>{{ entry.ht }}€ HT + {{ entry.taux }}% TVA</span>
+          <span style="color:#42b883;font-weight:700">= {{ entry.ttc }}€ TTC</span>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;padding:1rem;background:rgba(66,184,131,0.06);border:1px solid rgba(66,184,131,0.15);border-radius:10px;font-size:0.82rem;color:#8b949e">
+        <strong style="color:#42b883">Composition API utilisée :</strong>
+        <code style="color:#42b883;margin-left:0.5rem">ref()</code> pour prixHT et tauxTVA,
+        <code style="color:#42b883">computed()</code> pour montantTVA et prixTTC,
+        <code style="color:#42b883">watch()</code> pour l'historique des changements.
+      </div>
+    </div>
+  `
+}).mount('#app');
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'v03-calculatrice-ttc.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

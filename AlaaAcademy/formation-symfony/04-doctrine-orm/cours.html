@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 — Doctrine ORM | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 04 — Doctrine ORM</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 04</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#entities">Entités</a>
+    <a class="nav-link" href="#relations">Relations</a>
+    <a class="nav-link" href="#migrations">Migrations</a>
+    <a class="nav-link" href="#repository">Repositories</a>
+    <a class="nav-link" href="#querybuilder">QueryBuilder</a>
+    <a class="nav-link" href="#dql">DQL</a>
+    <a class="nav-link" href="#evenements">Events &amp; Lifecycle</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF04">🧠 QCM SF04</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Doctrine ORM — Data Mapper pattern</h2>
+      <div class="info-box">
+        Doctrine utilise le pattern <strong>Data Mapper</strong> (contrairement à Active Record). Vos entités sont de simples objets PHP — Doctrine les mappe en base via l'<code>EntityManager</code>.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.2rem 0;">
+        <div class="card reveal"><strong style="color:var(--doctrine);">EntityManager</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">Orchestre la persistance — persist, flush, remove</p></div>
+        <div class="card reveal"><strong style="color:var(--symfony);">Repository</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">Requêtes sur une entité — find, findBy, QueryBuilder</p></div>
+        <div class="card reveal"><strong style="color:var(--twig);">Unit of Work</strong><p style="font-size:0.81rem;color:var(--muted);margin-top:0.3rem;">Suit les changements — flush() génère le SQL minimal</p></div>
+      </div>
+    </div>
+
+    <div class="section reveal" id="entities">
+      <h2>Définir une entité</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Entity;
+
+use App\Repository\ArticleRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: ArticleRepository::class)]
+#[ORM\Table(name: 'articles')]
+#[ORM\HasLifecycleCallbacks]
+class Article
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 255)]
+    private string $title = '';
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $body = null;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' =&gt; false])]
+    private bool $published = false;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    #[ORM\PrePersist]
+    public function onPrePersist(): void
+    {
+        $this-&gt;createdAt = new \DateTimeImmutable();
+    }
+
+    #[ORM\PreUpdate]
+    public function onPreUpdate(): void
+    {
+        $this-&gt;updatedAt = new \DateTimeImmutable();
+    }
+
+    // Getters et setters...
+    public function getId(): ?int { return $this-&gt;id; }
+    public function getTitle(): string { return $this-&gt;title; }
+    public function setTitle(string $t): static { $this-&gt;title = $t; return $this; }
+}
+</code></pre>
+
+      <h3>Types Doctrine courants</h3>
+      <pre><code class="language-php">&lt;?php
+use Doctrine\DBAL\Types\Types;
+
+// Types scalaires
+#[ORM\Column(type: Types::STRING, length: 255)]
+#[ORM\Column(type: Types::TEXT)]
+#[ORM\Column(type: Types::INTEGER)]
+#[ORM\Column(type: Types::FLOAT)]
+#[ORM\Column(type: Types::BOOLEAN)]
+#[ORM\Column(type: Types::JSON)]      // array PHP ↔ JSON SQL
+
+// Types date/heure
+#[ORM\Column(type: Types::DATETIME_MUTABLE)]        // DateTime
+#[ORM\Column(type: Types::DATETIME_IMMUTABLE)]      // DateTimeImmutable
+#[ORM\Column(type: Types::DATE_IMMUTABLE)]
+#[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]  // ex: prix
+
+// Enum PHP 8.1
+#[ORM\Column(enumType: StatusEnum::class)]
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="relations">
+      <h2>Relations entre entités</h2>
+
+      <h3>ManyToOne / OneToMany</h3>
+      <pre><code class="language-php">&lt;?php
+// Article —[ManyToOne]—&gt; Category
+class Article
+{
+    #[ORM\ManyToOne(targetEntity: Category::class, inversedBy: 'articles')]
+    #[ORM\JoinColumn(nullable: false)]
+    private Category $category;
+}
+
+// Category —[OneToMany]—&gt; Article
+class Category
+{
+    #[ORM\OneToMany(targetEntity: Article::class, mappedBy: 'category', cascade: ['persist', 'remove'])]
+    private Collection $articles;
+
+    public function __construct()
+    {
+        $this-&gt;articles = new ArrayCollection();
+    }
+
+    public function getArticles(): Collection { return $this-&gt;articles; }
+
+    public function addArticle(Article $a): static
+    {
+        if (!$this-&gt;articles-&gt;contains($a)) {
+            $this-&gt;articles-&gt;add($a);
+            $a-&gt;setCategory($this);
+        }
+        return $this;
+    }
+}
+</code></pre>
+
+      <h3>ManyToMany</h3>
+      <pre><code class="language-php">&lt;?php
+// Article &lt;—[ManyToMany]—&gt; Tag
+class Article
+{
+    #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'articles')]
+    #[ORM\JoinTable(name: 'article_tags')]
+    private Collection $tags;
+}
+
+class Tag
+{
+    #[ORM\ManyToMany(targetEntity: Article::class, mappedBy: 'tags')]
+    private Collection $articles;
+}
+</code></pre>
+
+      <h3>OneToOne</h3>
+      <pre><code class="language-php">&lt;?php
+class User
+{
+    #[ORM\OneToOne(targetEntity: Profile::class, cascade: ['persist', 'remove'])]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Profile $profile = null;
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="migrations">
+      <h2>Migrations Doctrine</h2>
+      <pre><code class="language-bash"># Créer une migration (diff schema BDD vs entités)
+php bin/console make:migration
+
+# Exécuter les migrations en attente
+php bin/console doctrine:migrations:migrate
+
+# Statut des migrations
+php bin/console doctrine:migrations:status
+
+# Annuler la dernière migration
+php bin/console doctrine:migrations:migrate prev
+
+# Régénérer toutes les migrations (dev — schéma vierge)
+php bin/console doctrine:migrations:migrate --all-or-nothing
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// migrations/Version20260520120000.php
+namespace DoctrineMigrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+final class Version20260520120000 extends AbstractMigration
+{
+    public function up(Schema $schema): void
+    {
+        $this-&gt;addSql('CREATE TABLE articles (
+            id INT AUTO_INCREMENT NOT NULL,
+            category_id INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            body LONGTEXT DEFAULT NULL,
+            published TINYINT(1) DEFAULT 0 NOT NULL,
+            created_at DATETIME NOT NULL COMMENT \'(DC2Type:datetime_immutable)\',
+            PRIMARY KEY(id)
+        )');
+    }
+
+    public function down(Schema $schema): void
+    {
+        $this-&gt;addSql('DROP TABLE articles');
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="repository">
+      <h2>Repositories</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Repository;
+
+use App\Entity\Article;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+class ArticleRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Article::class);
+    }
+
+    // Méthodes héritées (ServiceEntityRepository)
+    // $repo-&gt;find($id)
+    // $repo-&gt;findAll()
+    // $repo-&gt;findBy(['published' =&gt; true], ['createdAt' =&gt; 'DESC'], 10, 0)
+    // $repo-&gt;findOneBy(['slug' =&gt; 'mon-article'])
+
+    // Méthodes personnalisées
+    public function findPublished(int $limit = 10): array
+    {
+        return $this-&gt;createQueryBuilder('a')
+            -&gt;andWhere('a.published = :pub')
+            -&gt;setParameter('pub', true)
+            -&gt;orderBy('a.createdAt', 'DESC')
+            -&gt;setMaxResults($limit)
+            -&gt;getQuery()
+            -&gt;getResult();
+    }
+
+    public function findByCategory(int $categoryId): array
+    {
+        return $this-&gt;findBy(['category' =&gt; $categoryId]);
+    }
+}
+</code></pre>
+
+      <h3>Utilisation dans un Controller</h3>
+      <pre><code class="language-php">&lt;?php
+class ArticleController extends AbstractController
+{
+    public function __construct(
+        private readonly ArticleRepository $articleRepo,
+        private readonly EntityManagerInterface $em,
+    ) {}
+
+    public function index(): Response
+    {
+        $articles = $this-&gt;articleRepo-&gt;findPublished(10);
+        return $this-&gt;render('article/index.html.twig', ['articles' =&gt; $articles]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $article = new Article();
+        $article-&gt;setTitle('Nouveau');
+        $this-&gt;em-&gt;persist($article);
+        $this-&gt;em-&gt;flush();
+
+        return $this-&gt;redirectToRoute('article_index');
+    }
+
+    public function delete(Article $article): Response
+    {
+        $this-&gt;em-&gt;remove($article);
+        $this-&gt;em-&gt;flush();
+        return $this-&gt;redirectToRoute('article_index');
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="querybuilder">
+      <h2>QueryBuilder</h2>
+      <pre><code class="language-php">&lt;?php
+public function search(string $q, string $sortField = 'createdAt'): array
+{
+    $allowedSorts = ['createdAt', 'title', 'id'];
+    $sort = in_array($sortField, $allowedSorts, true) ? $sortField : 'createdAt';
+
+    return $this-&gt;createQueryBuilder('a')
+        -&gt;leftJoin('a.category', 'c')
+        -&gt;addSelect('c')                                      // eager load
+        -&gt;andWhere('a.published = true')
+        -&gt;andWhere('LOWER(a.title) LIKE :q OR LOWER(a.body) LIKE :q')
+        -&gt;setParameter('q', '%' . strtolower($q) . '%')
+        -&gt;orderBy('a.' . $sort, 'DESC')
+        -&gt;setMaxResults(20)
+        -&gt;getQuery()
+        -&gt;getResult();
+}
+
+// Pagination
+public function paginate(int $page, int $perPage = 10): array
+{
+    $qb = $this-&gt;createQueryBuilder('a')
+        -&gt;orderBy('a.createdAt', 'DESC')
+        -&gt;setFirstResult(($page - 1) * $perPage)
+        -&gt;setMaxResults($perPage);
+
+    return $qb-&gt;getQuery()-&gt;getResult();
+}
+
+// COUNT
+public function countPublished(): int
+{
+    return (int) $this-&gt;createQueryBuilder('a')
+        -&gt;select('COUNT(a.id)')
+        -&gt;andWhere('a.published = true')
+        -&gt;getQuery()
+        -&gt;getSingleScalarResult();
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="dql">
+      <h2>DQL — Doctrine Query Language</h2>
+      <pre><code class="language-php">&lt;?php
+// DQL ressemble à SQL mais opère sur les entités (pas les tables)
+$em = $this-&gt;getEntityManager();
+
+$articles = $em-&gt;createQuery(
+    'SELECT a, c FROM App\Entity\Article a
+     JOIN a.category c
+     WHERE a.published = true
+     ORDER BY a.createdAt DESC'
+)-&gt;setMaxResults(10)-&gt;getResult();
+
+// Avec paramètres nommés
+$result = $em-&gt;createQuery(
+    'SELECT a FROM App\Entity\Article a WHERE a.title LIKE :title'
+)-&gt;setParameter('title', '%Symfony%')-&gt;getResult();
+
+// UPDATE en masse (pas de chargement en mémoire)
+$em-&gt;createQuery(
+    'UPDATE App\Entity\Article a SET a.published = true WHERE a.createdAt &lt; :date'
+)-&gt;setParameter('date', new \DateTimeImmutable('-30 days'))-&gt;execute();
+
+// DELETE en masse
+$em-&gt;createQuery(
+    'DELETE FROM App\Entity\Article a WHERE a.published = false AND a.createdAt &lt; :date'
+)-&gt;setParameter('date', new \DateTimeImmutable('-1 year'))-&gt;execute();
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="evenements">
+      <h2>Events &amp; Lifecycle Callbacks</h2>
+      <pre><code class="language-php">&lt;?php
+// Lifecycle callbacks sur l'entité (simple)
+#[ORM\HasLifecycleCallbacks]
+class Article
+{
+    #[ORM\PrePersist]
+    public function onPrePersist(): void { $this-&gt;createdAt = new \DateTimeImmutable(); }
+
+    #[ORM\PreUpdate]
+    public function onPreUpdate(): void  { $this-&gt;updatedAt = new \DateTimeImmutable(); }
+
+    #[ORM\PostRemove]
+    public function onPostRemove(): void { /* nettoyage après suppression */ }
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Event Listener Doctrine (service séparé)
+namespace App\EventListener;
+
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
+use App\Entity\Article;
+
+#[AsDoctrineListener(event: Events::postPersist)]
+class ArticleListener
+{
+    public function postPersist(LifecycleEventArgs $args): void
+    {
+        $entity = $args-&gt;getObject();
+        if (!$entity instanceof Article) return;
+
+        // ex: envoyer une notification
+    }
+}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(20,184,166,0.05);border:1px solid rgba(20,184,166,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF04</a>
+          <a href="../quiz/quiz.html?module=SF04" class="btn">🧠 QCM SF04</a>
+          <a href="../05-formulaires-validation/cours.html" class="btn">Module 05 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

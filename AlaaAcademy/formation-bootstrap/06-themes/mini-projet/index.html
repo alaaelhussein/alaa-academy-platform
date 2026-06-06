@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet B06 — Dark Mode & Thème</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.81rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(121,82,179,0.07); border: 1px solid rgba(121,82,179,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(121,82,179,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours B06</a>
+  <div>
+    <div class="header-title">🔨 Mini-projet — Dark Mode & Thèmes</div>
+    <div class="header-sub">Module B06 · Thèmes & Accessibilité</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — App avec toggle Dark Mode et accessibilité</h3>
+    <ol>
+      <li>Bouton toggle ☀️/🌙 qui change <code>data-bs-theme</code> sur <code>html</code></li>
+      <li>La préférence doit être sauvegardée dans <code>localStorage</code></li>
+      <li>Initialiser le thème depuis <code>prefers-color-scheme</code> si aucune préférence sauvegardée</li>
+      <li>Navbar avec <code>aria-current="page"</code> sur le lien actif et <code>aria-label</code> sur la nav</li>
+      <li>BONUS : Créer un 3e thème <code>data-bs-theme="ocean"</code> avec <code>--bs-primary</code> bleu personnalisé</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ HTML + JS — Dark Mode Bootstrap 5.3</span></div>
+    <textarea class="code-editor" id="htmlEditor" oninput="updatePreview()"><!-- Dark Mode Bootstrap 5.3 -->
+<html data-bs-theme="light">
+<head>
+  <style>
+    /* Votre CSS de thème ici */
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg" aria-label="Navigation principale">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">⚡ MyApp</a>
+
+    <!-- Bouton toggle thème — à implémenter -->
+    <button id="themeToggle" class="btn btn-sm ms-auto">☀️</button>
+  </div>
+</nav>
+
+<div class="container py-5 text-center">
+  <h1>Bonjour Dark Mode !</h1>
+  <p class="text-muted">Cliquez sur le bouton pour changer de thème.</p>
+  <!-- Ajoutez des composants pour tester les thèmes -->
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"><\/script>
+<script>
+  // Initialiser le thème
+  const savedTheme = localStorage.getItem('theme') ||
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-bs-theme', savedTheme);
+
+  // Toggle
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    // À compléter
+  });
+<\/script>
+</body>
+</html></textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Rendu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const BSHead = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">`;
+
+function updatePreview() {
+  let html = document.getElementById('htmlEditor').value;
+  if (!html.includes('<!DOCTYPE')) {
+    html = `<!DOCTYPE html><html><head>${BSHead}</head><body>${html}</body></html>`;
+  } else if (!html.includes('bootstrap.min.css')) {
+    html = html.replace('<head>', `<head>${BSHead}`);
+  }
+  document.getElementById('previewFrame').srcdoc = html;
+}
+
+function showSolution() {
+  document.getElementById('htmlEditor').value = `<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <style>
+    /* Thème Ocean custom */
+    [data-bs-theme="ocean"] {
+      --bs-primary: #0077b6;
+      --bs-primary-rgb: 0, 119, 182;
+      --bs-body-bg: #0a2540;
+      --bs-body-color: #e8f4fd;
+      --bs-secondary-bg: #1a3a5c;
+      --bs-border-color: rgba(255,255,255,0.12);
+      --bs-card-bg: #1a3a5c;
+    }
+    [data-bs-theme="ocean"] .btn-primary {
+      --bs-btn-bg: #0077b6;
+      --bs-btn-border-color: #0077b6;
+      --bs-btn-hover-bg: #005f8e;
+    }
+    [data-bs-theme="ocean"] .navbar { background: #0a2540 !important; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    [data-bs-theme="ocean"] .text-muted { color: #90caf9 !important; }
+
+    .theme-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s;
+    }
+    .theme-btn:hover { transform: rotate(20deg); }
+  </style>
+</head>
+<body>
+
+<!-- Navbar accessible -->
+<nav class="navbar navbar-expand-lg sticky-top shadow-sm" aria-label="Navigation principale">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-primary" href="#">⚡ MyApp</a>
+    <ul class="navbar-nav me-auto d-none d-md-flex">
+      <li class="nav-item"><a class="nav-link active" aria-current="page" href="#">Accueil</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Produits</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
+    </ul>
+    <!-- Sélecteur de thème -->
+    <div class="d-flex gap-2 ms-auto">
+      <button class="btn btn-sm theme-btn" id="lightBtn" title="Clair" aria-label="Mode clair">☀️</button>
+      <button class="btn btn-sm theme-btn" id="darkBtn" title="Sombre" aria-label="Mode sombre">🌙</button>
+      <button class="btn btn-sm theme-btn" id="oceanBtn" title="Ocean" aria-label="Mode ocean">🌊</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-5">
+  <div class="row align-items-center g-4 mb-5">
+    <div class="col-md-6">
+      <h1 class="fw-bold mb-3">Dark Mode Bootstrap 5.3</h1>
+      <p class="text-muted mb-4">Changez de thème en un clic. La préférence est sauvegardée dans localStorage.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-primary">Commencer</button>
+        <button class="btn btn-outline-primary">En savoir plus</button>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h5 class="fw-bold">🎨 Thème actuel</h5>
+          <p class="text-muted small">Le thème en cours est affiché ci-dessous.</p>
+          <span class="badge bg-primary fs-6 px-3 py-2" id="currentThemeLabel">light</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Composants test -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Card</h5>
+          <p class="card-text text-muted small">Je m'adapte automatiquement au thème via CSS variables.</p>
+          <button class="btn btn-success btn-sm">btn-success</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Badges</h5>
+          <div class="d-flex gap-1 flex-wrap">
+            <span class="badge bg-primary">Primary</span>
+            <span class="badge bg-secondary">Secondary</span>
+            <span class="badge bg-danger">Danger</span>
+            <span class="badge bg-warning text-dark">Warning</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Formulaire</h5>
+          <input type="text" class="form-control mb-2" placeholder="Nom">
+          <button class="btn btn-primary btn-sm w-100">Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-primary" role="alert">
+    ℹ️ L'attribut <code>data-bs-theme</code> est maintenant : <strong id="themeValue">light</strong>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"><\/script>
+<script>
+  const themes = ['light', 'dark', 'ocean'];
+  const labels = { light: '☀️ Clair', dark: '🌙 Sombre', ocean: '🌊 Ocean' };
+
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-bs-theme', theme);
+    localStorage.setItem('bs-theme', theme);
+    document.getElementById('currentThemeLabel').textContent = labels[theme];
+    document.getElementById('themeValue').textContent = theme;
+    // Active styles
+    ['lightBtn','darkBtn','oceanBtn'].forEach((id,i) => {
+      document.getElementById(id).classList.toggle('border-primary', themes[i] === theme);
+    });
+  }
+
+  // Init
+  const saved = localStorage.getItem('bs-theme');
+  const auto = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  setTheme(saved || auto);
+
+  document.getElementById('lightBtn').addEventListener('click', () => setTheme('light'));
+  document.getElementById('darkBtn').addEventListener('click', () => setTheme('dark'));
+  document.getElementById('oceanBtn').addEventListener('click', () => setTheme('ocean'));
+<\/script>
+</body>
+</html>`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Ressources — Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .tab-bar { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--border); margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .tab-btn { padding: 0.5rem 1.1rem; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--tests-lite); border-bottom-color: var(--tests); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .ref-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 0.6rem 0; }
+    .ref-table th { text-align: left; padding: 0.5rem 0.7rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: var(--bg-3); border-bottom: 1px solid var(--border); }
+    .ref-table td { padding: 0.45rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; line-height: 1.5; }
+    .ref-table tr:last-child td { border-bottom: none; }
+    .ref-table tr:hover td { background: var(--glass-hover); }
+    .ref-table code { font-family: 'Consolas', monospace; font-size: 0.77rem; background: rgba(255,255,255,0.06); padding: 0.1rem 0.3rem; border-radius: 3px; }
+
+    .api-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem 1rem; margin: 0.4rem 0; }
+    .api-sig { font-family: 'Consolas', monospace; font-size: 0.8rem; color: #d2a8ff; margin-bottom: 0.3rem; }
+    .api-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+    .api-ex { font-family: 'Consolas', monospace; font-size: 0.75rem; color: var(--tests-lite); margin-top: 0.3rem; }
+
+    .cheat-section { margin-bottom: 1.5rem; }
+    .cheat-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.5rem; }
+    .tag-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
+    .tag { font-family: 'Consolas', monospace; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px; }
+    .tag-green { background: rgba(110,159,24,0.12); border: 1px solid rgba(110,159,24,0.3); color: #a3e635; }
+    .tag-purple { background: rgba(210,168,255,0.1); border: 1px solid rgba(210,168,255,0.25); color: #d2a8ff; }
+    .tag-blue  { background: rgba(121,192,255,0.1); border: 1px solid rgba(121,192,255,0.25); color: #79c0ff; }
+    .tag-orange{ background: rgba(247,129,102,0.1); border: 1px solid rgba(247,129,102,0.25); color: #f78166; }
+    .tag-yellow{ background: rgba(240,196,25,0.1); border: 1px solid rgba(240,196,25,0.25); color: #fde68a; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Ressources — Référence complète</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="container">
+  <h2 style="font-size:1.1rem;font-weight:800;margin-bottom:0.3rem">📚 Référence Tests &amp; Qualité</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Matchers Vitest, API Cypress, commandes CI, cheat sheets TDD et coverage.</p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('matchers')">Matchers Vitest</button>
+    <button class="tab-btn" onclick="switchTab('mocking')">vi.fn / Mocking</button>
+    <button class="tab-btn" onclick="switchTab('cypress')">Cypress API</button>
+    <button class="tab-btn" onclick="switchTab('tdd')">TDD Cheatsheet</button>
+    <button class="tab-btn" onclick="switchTab('ci')">CI &amp; Coverage</button>
+  </div>
+
+  <!-- ── Matchers ── -->
+  <div class="tab-content active" id="tab-matchers">
+    <div class="cheat-section">
+      <div class="cheat-title">Égalité</div>
+      <table class="ref-table">
+        <thead><tr><th>Matcher</th><th>Vérifie</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>.toBe(val)</code></td><td>Égalité stricte <code>===</code></td><td><code>expect(42).toBe(42)</code></td></tr>
+          <tr><td><code>.toEqual(val)</code></td><td>Égalité profonde (objets)</td><td><code>expect({a:1}).toEqual({a:1})</code></td></tr>
+          <tr><td><code>.toStrictEqual(val)</code></td><td>Égalité stricte + types</td><td><code>expect(a).toStrictEqual(b)</code></td></tr>
+          <tr><td><code>.not.toBe(val)</code></td><td>Négation de toBe</td><td><code>expect(x).not.toBe(null)</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Valeurs particulières</div>
+      <table class="ref-table">
+        <thead><tr><th>Matcher</th><th>Vérifie</th></tr></thead>
+        <tbody>
+          <tr><td><code>.toBeNull()</code></td><td><code>=== null</code></td></tr>
+          <tr><td><code>.toBeUndefined()</code></td><td><code>=== undefined</code></td></tr>
+          <tr><td><code>.toBeDefined()</code></td><td><code>!== undefined</code></td></tr>
+          <tr><td><code>.toBeTruthy()</code></td><td>Valeur truthy</td></tr>
+          <tr><td><code>.toBeFalsy()</code></td><td>Valeur falsy (0, '', null…)</td></tr>
+          <tr><td><code>.toBeNaN()</code></td><td>NaN</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Nombres</div>
+      <table class="ref-table">
+        <thead><tr><th>Matcher</th><th>Vérifie</th></tr></thead>
+        <tbody>
+          <tr><td><code>.toBeGreaterThan(n)</code></td><td><code>> n</code></td></tr>
+          <tr><td><code>.toBeGreaterThanOrEqual(n)</code></td><td><code>>= n</code></td></tr>
+          <tr><td><code>.toBeLessThan(n)</code></td><td><code>< n</code></td></tr>
+          <tr><td><code>.toBeCloseTo(n, d?)</code></td><td>Flottants (d décimales)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Chaînes et tableaux</div>
+      <table class="ref-table">
+        <thead><tr><th>Matcher</th><th>Vérifie</th></tr></thead>
+        <tbody>
+          <tr><td><code>.toContain(val)</code></td><td>Tableau inclut val (===) / chaîne inclut sous-chaîne</td></tr>
+          <tr><td><code>.toContainEqual(obj)</code></td><td>Tableau inclut objet (toEqual)</td></tr>
+          <tr><td><code>.toHaveLength(n)</code></td><td><code>.length === n</code></td></tr>
+          <tr><td><code>.toMatch(regex)</code></td><td>Chaîne correspond au regex</td></tr>
+          <tr><td><code>.toMatchObject(obj)</code></td><td>Objet contient les propriétés attendues</td></tr>
+          <tr><td><code>.toHaveProperty(key, val?)</code></td><td>Objet possède la propriété</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Erreurs et async</div>
+      <table class="ref-table">
+        <thead><tr><th>Matcher</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>expect(() => fn()).toThrow()</code></td><td>La fonction lance une erreur</td></tr>
+          <tr><td><code>expect(() => fn()).toThrow('msg')</code></td><td>Lance une erreur avec ce message</td></tr>
+          <tr><td><code>await expect(fn()).resolves.toBe(v)</code></td><td>Promise réussit avec cette valeur</td></tr>
+          <tr><td><code>await expect(fn()).rejects.toThrow()</code></td><td>Promise rejette</td></tr>
+          <tr><td><code>.toMatchSnapshot()</code></td><td>Compare au snapshot enregistré</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Mocking ── -->
+  <div class="tab-content" id="tab-mocking">
+    <div class="cheat-section">
+      <div class="cheat-title">vi.fn() — Créer un mock</div>
+      <div class="tag-grid">
+        <span class="tag tag-purple">vi.fn()</span>
+        <span class="tag tag-purple">vi.fn(impl)</span>
+        <span class="tag tag-green">mock.mockReturnValue(v)</span>
+        <span class="tag tag-green">mock.mockReturnValueOnce(v)</span>
+        <span class="tag tag-blue">mock.mockResolvedValue(v)</span>
+        <span class="tag tag-blue">mock.mockRejectedValue(e)</span>
+        <span class="tag tag-orange">mock.mockImplementation(fn)</span>
+        <span class="tag tag-orange">mock.mockClear()</span>
+        <span class="tag tag-orange">mock.mockReset()</span>
+      </div>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">vi.spyOn() — Espionner</div>
+      <table class="ref-table">
+        <thead><tr><th>API</th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td><code>vi.spyOn(obj, 'method')</code></td><td>Enregistre les appels, garde l'impl</td></tr>
+          <tr><td><code>spy.mockReturnValue(v)</code></td><td>Remplace l'impl temporairement</td></tr>
+          <tr><td><code>spy.mockRestore()</code></td><td>Restaure l'impl originale</td></tr>
+          <tr><td><code>vi.restoreAllMocks()</code></td><td>Restaure tous les spies (afterEach)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">vi.mock() — Modules</div>
+      <pre class="code-block" style="font-size:0.75rem"><span class="cm">// Hoisted automatiquement en haut du fichier</span>
+vi.<span class="fn">mock</span>(<span class="st">'./emailService'</span>);            <span class="cm">// auto-mock</span>
+vi.<span class="fn">mock</span>(<span class="st">'./emailService'</span>, () =&gt; ({   <span class="cm">// factory</span>
+  sendEmail: vi.<span class="fn">fn</span>().<span class="fn">mockResolvedValue</span>(<span class="kw">undefined</span>)
+}));
+vi.<span class="fn">mocked</span>(sendEmail).<span class="fn">mockReturnValue</span>(x); <span class="cm">// typage</span></pre>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Assertions sur les mocks</div>
+      <table class="ref-table">
+        <thead><tr><th>Assertion</th><th>Vérifie</th></tr></thead>
+        <tbody>
+          <tr><td><code>.toHaveBeenCalled()</code></td><td>Appelée au moins une fois</td></tr>
+          <tr><td><code>.toHaveBeenCalledTimes(n)</code></td><td>Appelée exactement n fois</td></tr>
+          <tr><td><code>.toHaveBeenCalledWith(...args)</code></td><td>Appelée avec ces arguments</td></tr>
+          <tr><td><code>.toHaveBeenLastCalledWith(...)</code></td><td>Dernier appel avec ces args</td></tr>
+          <tr><td><code>.toHaveBeenNthCalledWith(n,...)</code></td><td>Nème appel avec ces args</td></tr>
+          <tr><td><code>.toHaveBeenCalledOnce()</code></td><td>Appelée exactement une fois</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Timers</div>
+      <table class="ref-table">
+        <thead><tr><th>API</th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td><code>vi.useFakeTimers()</code></td><td>Active les faux timers</td></tr>
+          <tr><td><code>vi.useRealTimers()</code></td><td>Restaure les vrais timers</td></tr>
+          <tr><td><code>vi.advanceTimersByTime(ms)</code></td><td>Avance le temps de ms</td></tr>
+          <tr><td><code>vi.runAllTimers()</code></td><td>Exécute tous les timers en attente</td></tr>
+          <tr><td><code>vi.setSystemTime(date)</code></td><td>Fixe Date.now()</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Cypress ── -->
+  <div class="tab-content" id="tab-cypress">
+    <div class="cheat-section">
+      <div class="cheat-title">Navigation &amp; Interaction</div>
+      <table class="ref-table">
+        <thead><tr><th>Commande</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>cy.visit(url)</code></td><td>Naviguer vers une URL</td></tr>
+          <tr><td><code>cy.get(selector)</code></td><td>Sélectionner des éléments (avec retry)</td></tr>
+          <tr><td><code>cy.contains(text)</code></td><td>Trouver par texte visible</td></tr>
+          <tr><td><code>.click()</code></td><td>Cliquer sur l'élément</td></tr>
+          <tr><td><code>.type('text')</code></td><td>Saisir du texte (simule les frappes)</td></tr>
+          <tr><td><code>.clear()</code></td><td>Vider un champ</td></tr>
+          <tr><td><code>.check() / .uncheck()</code></td><td>Cocher/décocher une checkbox</td></tr>
+          <tr><td><code>.select('option')</code></td><td>Sélectionner une option de <code>&lt;select&gt;</code></td></tr>
+          <tr><td><code>.trigger('event')</code></td><td>Déclencher un événement DOM</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Assertions .should()</div>
+      <table class="ref-table">
+        <thead><tr><th>Assertion</th><th>Vérifie</th></tr></thead>
+        <tbody>
+          <tr><td><code>.should('be.visible')</code></td><td>Visible (pas hidden/opacity:0)</td></tr>
+          <tr><td><code>.should('exist')</code></td><td>Présent dans le DOM</td></tr>
+          <tr><td><code>.should('have.text', 'txt')</code></td><td>Texte exact</td></tr>
+          <tr><td><code>.should('contain.text', 'txt')</code></td><td>Texte contient</td></tr>
+          <tr><td><code>.should('have.value', 'v')</code></td><td>Valeur d'un input</td></tr>
+          <tr><td><code>.should('have.length', n)</code></td><td>Nombre d'éléments dans la sélection</td></tr>
+          <tr><td><code>.should('have.attr', 'href', v)</code></td><td>Attribut HTML avec valeur</td></tr>
+          <tr><td><code>.should('be.disabled')</code></td><td>Élément désactivé</td></tr>
+          <tr><td><code>cy.url().should('include', '/path')</code></td><td>URL contient</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Réseau &amp; Fixtures</div>
+      <table class="ref-table">
+        <thead><tr><th>Commande</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>cy.intercept('GET', url, resp)</code></td><td>Intercepter et mocker une requête</td></tr>
+          <tr><td><code>cy.intercept('GET', url).as('alias')</code></td><td>Nommer la requête pour cy.wait</td></tr>
+          <tr><td><code>cy.wait('@alias')</code></td><td>Attendre la résolution de la requête</td></tr>
+          <tr><td><code>cy.fixture('file.json')</code></td><td>Charger un fichier fixture</td></tr>
+          <tr><td><code>cy.intercept(…, { fixture: 'f.json' })</code></td><td>Répondre avec une fixture</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TDD ── -->
+  <div class="tab-content" id="tab-tdd">
+    <div class="cheat-section">
+      <div class="cheat-title">Le cycle Red / Green / Refactor</div>
+      <table class="ref-table">
+        <thead><tr><th>Phase</th><th>Action</th><th>Règle</th></tr></thead>
+        <tbody>
+          <tr><td>🔴 RED</td><td>Écrire un test qui échoue</td><td>Le test DOIT échouer — sinon le test est invalide</td></tr>
+          <tr><td>🟢 GREEN</td><td>Écrire le minimum de code</td><td>Uniquement ce qui fait passer le test — pas d'anticipation</td></tr>
+          <tr><td>🔵 REFACTOR</td><td>Améliorer la structure</td><td>Comportement inchangé — les tests restent verts</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Règles TDD</div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:0.4rem">
+        <li style="font-size:0.82rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:5px;border-left:3px solid var(--tests)">Ne jamais écrire de code de production sans un test rouge qui l'exige</li>
+        <li style="font-size:0.82rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:5px;border-left:3px solid var(--tests)">Écrire uniquement le minimum de code pour faire passer le test (baby steps)</li>
+        <li style="font-size:0.82rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:5px;border-left:3px solid var(--tests)">Ne refactorer que lorsque tous les tests sont verts</li>
+        <li style="font-size:0.82rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:5px;border-left:3px solid var(--tests)">Un cycle = 1 à 5 minutes maximum — décomposer si plus long</li>
+        <li style="font-size:0.82rem;padding:0.4rem 0.6rem;background:var(--bg-3);border-radius:5px;border-left:3px solid var(--tests)">Utiliser la triangulation pour forcer la généralisation</li>
+      </ul>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Katas TDD recommandés</div>
+      <table class="ref-table">
+        <thead><tr><th>Kata</th><th>Difficulté</th><th>Ce qu'il entraîne</th></tr></thead>
+        <tbody>
+          <tr><td>FizzBuzz</td><td>⭐ Débutant</td><td>Cycle de base, triangulation</td></tr>
+          <tr><td>Roman Numerals</td><td>⭐⭐ Intermédiaire</td><td>Transformations incrémentales</td></tr>
+          <tr><td>String Calculator</td><td>⭐⭐ Intermédiaire</td><td>Baby steps, edge cases</td></tr>
+          <tr><td>Bowling</td><td>⭐⭐⭐ Avancé</td><td>Refactoring agressif</td></tr>
+          <tr><td>Word Wrap</td><td>⭐ Débutant</td><td>Triangulation simple</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── CI & Coverage ── -->
+  <div class="tab-content" id="tab-ci">
+    <div class="cheat-section">
+      <div class="cheat-title">Métriques de Coverage</div>
+      <table class="ref-table">
+        <thead><tr><th>Métrique</th><th>Mesure</th><th>Seuil typique</th></tr></thead>
+        <tbody>
+          <tr><td>Statements</td><td>Expressions exécutées</td><td>≥ 80%</td></tr>
+          <tr><td>Branches</td><td>Chemins if/else/ternaire</td><td>≥ 75%</td></tr>
+          <tr><td>Functions</td><td>Fonctions appelées</td><td>≥ 80%</td></tr>
+          <tr><td>Lines</td><td>Lignes source</td><td>≥ 80%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">Commandes Vitest Coverage</div>
+      <pre class="code-block" style="font-size:0.75rem"><span class="cm"># Installer le provider</span>
+<span class="fn">npm</span> install -D @vitest/coverage-v8
+
+<span class="cm"># Générer le rapport (CI)</span>
+<span class="fn">npx</span> vitest run --coverage
+
+<span class="cm"># Mode watch avec coverage</span>
+<span class="fn">npx</span> vitest --coverage
+
+<span class="cm"># Mettre à jour les snapshots</span>
+<span class="fn">npx</span> vitest --update</pre>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">vitest.config.ts — Coverage complet</div>
+      <pre class="code-block" style="font-size:0.75rem">test: {
+  coverage: {
+    provider: <span class="st">'v8'</span>,
+    reporter: [<span class="st">'text'</span>, <span class="st">'html'</span>, <span class="st">'lcov'</span>],
+    all: <span class="kw">true</span>,
+    include: [<span class="st">'src/**/*.{ts,tsx}'</span>],
+    exclude: [<span class="st">'src/**/*.d.ts'</span>, <span class="st">'src/test/**'</span>],
+    thresholds: {
+      lines:      <span class="nm">80</span>,
+      functions:  <span class="nm">80</span>,
+      branches:   <span class="nm">75</span>,
+      statements: <span class="nm">80</span>,
+    }
+  }
+}</pre>
+    </div>
+    <div class="cheat-section">
+      <div class="cheat-title">GitHub Actions — Structure type</div>
+      <pre class="code-block" style="font-size:0.75rem">on:
+  push:    { branches: [main] }
+  pull_request: { branches: [main] }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage/ }
+      - uses: codecov/codecov-action@v4
+        with: { token: <span class="st">${{ secrets.CODECOV_TOKEN }}</span> }</pre>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">Ressources Tests &amp; Qualité · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+<script>
+function switchTab(t) {
+  const ids = ['matchers','mocking','cypress','tdd','ci'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ids[i] === t));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+}
+</script>
+</body>
+</html>

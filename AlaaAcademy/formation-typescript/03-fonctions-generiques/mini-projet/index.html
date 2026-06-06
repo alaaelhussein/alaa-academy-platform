@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T03 — Utility Types Explorer</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --yellow: #facc15; --orange: #fb923c;
+      --red: #f87171; --purple: #c084fc; --cyan: #22d3ee;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav a { color: var(--text2); text-decoration: none; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; transition: background 0.2s, color 0.2s; }
+    nav a:hover { background: var(--bg3); color: var(--text); }
+    nav .sep { color: var(--border); user-select: none; }
+    nav .current { color: var(--ts-lite); font-weight: 600; font-size: 0.85rem; }
+
+    /* HERO */
+    header {
+      text-align: center;
+      padding: 48px 24px 32px;
+      background: linear-gradient(180deg, rgba(49,120,198,0.12) 0%, transparent 100%);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(49,120,198,0.2);
+      border: 1px solid rgba(49,120,198,0.4);
+      color: var(--ts-lite);
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 4px 14px; border-radius: 20px; margin-bottom: 16px;
+    }
+    header h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, var(--ts-lite) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    header p { color: var(--text2); font-size: 1rem; margin: 0 auto; max-width: 600px; }
+
+    /* MAIN */
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+
+    /* CARD */
+    .card {
+      background: rgba(22,27,39,0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--ts-lite); margin: 0 0 16px;
+    }
+
+    /* BASE INTERFACE DISPLAY */
+    .base-code {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden;
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    .code-hdr span { font-size: 0.72rem; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .code-body {
+      padding: 16px 20px;
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      font-size: 0.84rem; line-height: 1.75;
+      color: var(--text); overflow-x: auto; white-space: pre;
+    }
+    .kw  { color: #c792ea; }
+    .ty  { color: #82aaff; }
+    .str { color: #c3e88d; }
+    .num { color: #f78c6c; }
+    .boo { color: #ff9cac; }
+    .cmt { color: #546e7a; font-style: italic; }
+    .pn  { color: #eeffff; }
+    .op  { color: #89ddff; }
+    .lit { color: #ffcb6b; }
+
+    /* UTILITY TYPE TABS */
+    .tabs-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      background: var(--bg3);
+      border: 1.5px solid var(--border);
+      color: var(--text2);
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      font-size: 0.85rem; font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { border-color: var(--ts); color: var(--ts-lite); }
+    .tab-btn.active {
+      background: rgba(49,120,198,0.2);
+      border-color: var(--ts);
+      color: var(--ts-lite);
+    }
+
+    /* UTILITY TYPE PANEL */
+    .ut-panel {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .ut-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .split2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 700px) { .split2 { grid-template-columns: 1fr; } }
+
+    .panel-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text2); margin: 0 0 8px;
+    }
+
+    /* EXPLAIN */
+    .explain-box {
+      background: rgba(49,120,198,0.08);
+      border: 1px solid rgba(49,120,198,0.2);
+      border-left: 3px solid var(--ts);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .explain-box h3 {
+      margin: 0 0 8px;
+      font-size: 1rem; font-weight: 700;
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      color: var(--ts-lite);
+    }
+    .explain-box p { margin: 0; color: var(--text2); font-size: 0.9rem; line-height: 1.65; }
+    .explain-box strong { color: var(--text); }
+    .explain-box code {
+      background: var(--bg3);
+      padding: 1px 6px; border-radius: 4px;
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      font-size: 0.82rem; color: var(--ts-lite);
+    }
+
+    /* FIELD SELECTORS for Pick/Omit */
+    .fields-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .field-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg3);
+      border: 1.5px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--text2);
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      transition: all 0.18s;
+      user-select: none;
+    }
+    .field-chip.selected {
+      background: rgba(49,120,198,0.15);
+      border-color: var(--ts);
+      color: var(--ts-lite);
+    }
+    .field-chip input[type="checkbox"] { accent-color: var(--ts); }
+
+    /* Record inputs */
+    .record-inputs {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: flex-end;
+    }
+    .record-inputs .form-group { margin: 0; flex: 1; min-width: 120px; }
+    label { display: block; font-size: 0.75rem; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+    input[type="text"], select {
+      width: 100%; background: var(--bg3); border: 1.5px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: 0.88rem;
+      padding: 8px 10px; border-radius: 6px; outline: none;
+      transition: border-color 0.2s; appearance: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--ts); }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2394a3b8' d='M6 8L0 0h12z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+
+    footer {
+      text-align: center; padding: 24px;
+      color: var(--text2); font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">›</span>
+  <a href="../../index.html">TypeScript</a>
+  <span class="sep">›</span>
+  <a href="../cours.html">← Cours T03</a>
+  <span class="sep">›</span>
+  <span class="current">Mini-projet</span>
+  <span class="sep" style="margin-left:auto"></span>
+  <a href="../exercices.html">Exercices →</a>
+</nav>
+
+<header>
+  <div class="badge">T03 · Fonctions &amp; Génériques</div>
+  <h1>Utility Types Explorer</h1>
+  <p>Visualisez comment les Utility Types de TypeScript transforment une interface en temps réel.</p>
+</header>
+
+<main>
+
+  <!-- Base Interface -->
+  <div class="card">
+    <div class="card-title">Interface de base — User</div>
+    <div class="base-code">
+      <div class="code-hdr"><span>TypeScript — source</span></div>
+      <div class="code-body" id="baseInterfaceDisplay"></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="card">
+    <div class="card-title">Choisissez un Utility Type</div>
+    <div class="tabs-wrap" id="tabsWrap"></div>
+  </div>
+
+  <!-- Panels -->
+  <div id="panelsContainer"></div>
+
+</main>
+
+<footer>Mini-projet T03 · Formation TypeScript</footer>
+
+<script>
+// ── Base interface definition ──
+const BASE_INTERFACE = {
+  name: 'User',
+  fields: [
+    { name: 'id',    type: 'number',             optional: false },
+    { name: 'name',  type: 'string',              optional: false },
+    { name: 'email', type: 'string',              optional: false },
+    { name: 'age',   type: 'number',              optional: true  },
+    { name: 'role',  type: '"admin" | "user"',    optional: false }
+  ]
+};
+
+// ── Utility types config ──
+const UTILITY_TYPES = [
+  { id: 'partial',     label: 'Partial'     },
+  { id: 'required',    label: 'Required'    },
+  { id: 'readonly',    label: 'Readonly'    },
+  { id: 'pick',        label: 'Pick'        },
+  { id: 'omit',        label: 'Omit'        },
+  { id: 'record',      label: 'Record'      },
+  { id: 'returntype',  label: 'ReturnType'  },
+  { id: 'parameters',  label: 'Parameters'  }
+];
+
+// ── Syntax helpers ──
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function hlField(name, type, optional, readonly = false) {
+  const ro = readonly ? `<span class="kw">readonly </span>` : '';
+  const opt = optional ? `<span class="boo">?</span>` : '';
+  const typeHl = type.includes('"') ? `<span class="lit">${esc(type)}</span>` : `<span class="ty">${esc(type)}</span>`;
+  return `  ${ro}<span class="pn">${esc(name)}</span>${opt}<span class="op">:</span> ${typeHl}<span class="op">;</span>`;
+}
+
+function renderInterface(name, fields, prefix = '') {
+  const lines = fields.map(f => hlField(f.name, f.type, f.optional));
+  return `<span class="kw">${prefix}interface</span> <span class="ty">${esc(name)}</span> <span class="op">{</span>\n${lines.join('\n')}\n<span class="op">}</span>`;
+}
+
+// ── Render base interface ──
+function initBaseInterface() {
+  document.getElementById('baseInterfaceDisplay').innerHTML = renderInterface(BASE_INTERFACE.name, BASE_INTERFACE.fields);
+}
+
+// ── Build tabs and panels ──
+function initUI() {
+  const tabsWrap = document.getElementById('tabsWrap');
+  const panelsContainer = document.getElementById('panelsContainer');
+
+  UTILITY_TYPES.forEach((ut, i) => {
+    // Tab
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = ut.label;
+    btn.dataset.target = ut.id;
+    btn.onclick = () => activateTab(ut.id);
+    tabsWrap.appendChild(btn);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'ut-panel' + (i === 0 ? ' active' : '');
+    panel.id = 'panel-' + ut.id;
+    panel.innerHTML = buildPanel(ut.id, ut.label);
+    panelsContainer.appendChild(panel);
+  });
+
+  // Init interactive panels
+  initPickOmit('pick');
+  initPickOmit('omit');
+  initRecord();
+}
+
+function activateTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.target === id));
+  document.querySelectorAll('.ut-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+}
+
+// ── Panel builders ──
+function buildPanel(id, label) {
+  switch (id) {
+    case 'partial':   return panelSimple('Partial', `<span class="ty">Partial</span><span class="op">&lt;</span><span class="ty">User</span><span class="op">&gt;</span>`,
+      BASE_INTERFACE.fields.map(f => ({ ...f, optional: true })),
+      `<strong>Partial&lt;T&gt;</strong> rend toutes les propriétés d'un type <strong>optionnelles</strong>. Utile pour les mises à jour partielles (ex: <code>PATCH</code> en REST API) où vous ne voulez pas fournir toutes les propriétés.`
+    );
+
+    case 'required':  return panelSimple('Required', `<span class="ty">Required</span><span class="op">&lt;</span><span class="ty">User</span><span class="op">&gt;</span>`,
+      BASE_INTERFACE.fields.map(f => ({ ...f, optional: false })),
+      `<strong>Required&lt;T&gt;</strong> rend toutes les propriétés <strong>obligatoires</strong>, supprimant le <code>?</code>. L'opposé de <code>Partial</code>. Utile quand vous avez un type avec beaucoup d'optionnels mais que vous voulez garantir que tout est présent.`
+    );
+
+    case 'readonly':  return panelSimple('Readonly', `<span class="ty">Readonly</span><span class="op">&lt;</span><span class="ty">User</span><span class="op">&gt;</span>`,
+      BASE_INTERFACE.fields.map(f => ({ ...f, readonly: true })),
+      `<strong>Readonly&lt;T&gt;</strong> rend toutes les propriétés <strong>en lecture seule</strong> — elles ne peuvent plus être réassignées après initialisation. Idéal pour les objets immuables, les configurations, ou les "value objects".`
+    );
+
+    case 'pick':      return panelPickOmit('pick');
+    case 'omit':      return panelPickOmit('omit');
+    case 'record':    return panelRecord();
+    case 'returntype': return panelReturnType();
+    case 'parameters': return panelParameters();
+    default: return '';
+  }
+}
+
+function panelSimple(label, transformCode, fields, explanation) {
+  const resultCode = renderInterface(label + 'User', fields.map(f => ({ name: f.name, type: f.type, optional: f.optional || false })),
+    fields.some(f => f.readonly) ? '' : '');
+
+  // For readonly, re-render with readonly flag
+  const isReadonly = label === 'Readonly';
+  const resultLines = fields.map(f => hlField(f.name, f.type, f.optional, isReadonly)).join('\n');
+  const finalResult = `<span class="kw">interface</span> <span class="ty">${esc(label)}User</span> <span class="op">{</span>\n${resultLines}\n<span class="op">}</span>`;
+
+  return `
+    <div class="card">
+      <div class="explain-box">
+        <h3>${esc(label)}&lt;User&gt;</h3>
+        <p>${explanation}</p>
+      </div>
+      <div class="split2">
+        <div>
+          <div class="panel-label">Transformation TypeScript</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Code</span></div>
+            <div class="code-body"><span class="kw">type</span> <span class="ty">${esc(label)}User</span> <span class="op">=</span> ${transformCode}<span class="op">;</span>\n\n<span class="cmt">// Equivalent à :</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-label">Type résultant</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Résultat</span></div>
+            <div class="code-body">${finalResult}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function panelPickOmit(mode) {
+  const isOmit = mode === 'omit';
+  const label = isOmit ? 'Omit' : 'Pick';
+  const descr = isOmit
+    ? `<strong>Omit&lt;T, K&gt;</strong> crée un nouveau type en <strong>excluant</strong> les propriétés listées dans K. Inverse de <code>Pick</code>. Utile pour créer des "DTOs" sans champs sensibles (ex: sans <code>password</code>).`
+    : `<strong>Pick&lt;T, K&gt;</strong> crée un nouveau type en <strong>sélectionnant seulement</strong> les propriétés listées dans K. Utile pour créer des sous-ensembles ciblés d'une interface (ex: juste id + name).`;
+
+  const chips = BASE_INTERFACE.fields.map(f =>
+    `<div class="field-chip${!isOmit ? ' selected' : ''}" data-field="${esc(f.name)}" onclick="toggleField('${mode}','${f.name}',this)">
+      <input type="checkbox" ${!isOmit ? 'checked' : ''} readonly /> ${esc(f.name)}
+    </div>`
+  ).join('');
+
+  return `
+    <div class="card">
+      <div class="explain-box">
+        <h3>${esc(label)}&lt;User, Keys&gt;</h3>
+        <p>${descr}</p>
+      </div>
+      <div class="panel-label">${isOmit ? 'Propriétés à exclure' : 'Propriétés à inclure'}</div>
+      <div class="fields-grid" id="fields-${mode}">${chips}</div>
+      <div class="split2">
+        <div>
+          <div class="panel-label">Transformation</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Code</span></div>
+            <div class="code-body" id="code-${mode}"></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-label">Type résultant</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Résultat</span></div>
+            <div class="code-body" id="result-${mode}"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function panelRecord() {
+  return `
+    <div class="card">
+      <div class="explain-box">
+        <h3>Record&lt;K, V&gt;</h3>
+        <p><strong>Record&lt;K, V&gt;</strong> crée un type objet dont toutes les <strong>clés</strong> sont du type K et toutes les <strong>valeurs</strong> du type V. Utile pour les maps, les dictionnaires, et les objets avec des clés dynamiques.</p>
+      </div>
+      <div class="record-inputs">
+        <div class="form-group">
+          <label>Type des clés (K)</label>
+          <select id="recordKey" onchange="updateRecord()">
+            <option value="string">string</option>
+            <option value="number">number</option>
+            <option value='"admin" | "user"'>"admin" | "user"</option>
+            <option value='"fr" | "en" | "es"'>"fr" | "en" | "es"</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type des valeurs (V)</label>
+          <select id="recordVal" onchange="updateRecord()">
+            <option value="User">User</option>
+            <option value="string">string</option>
+            <option value="number">number</option>
+            <option value="boolean">boolean</option>
+            <option value="string[]">string[]</option>
+          </select>
+        </div>
+      </div>
+      <div class="split2">
+        <div>
+          <div class="panel-label">Transformation</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Code</span></div>
+            <div class="code-body" id="code-record"></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-label">Type résultant + exemple</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Résultat</span></div>
+            <div class="code-body" id="result-record"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function panelReturnType() {
+  const fnDef = `<span class="kw">function</span> <span class="pn">getUser</span><span class="op">(</span><span class="pn">id</span><span class="op">:</span> <span class="ty">number</span><span class="op">):</span> <span class="ty">User</span> <span class="op">{</span>\n  <span class="kw">return</span> <span class="op">{</span>\n    <span class="pn">id</span><span class="op">,</span> <span class="pn">name</span><span class="op">:</span> <span class="str">"Alice"</span><span class="op">,</span>\n    <span class="pn">email</span><span class="op">:</span> <span class="str">"alice@example.com"</span><span class="op">,</span>\n    <span class="pn">role</span><span class="op">:</span> <span class="lit">"user"</span>\n  <span class="op">};</span>\n<span class="op">}</span>`;
+
+  const rtCode = `<span class="kw">type</span> <span class="ty">GetUserReturn</span> <span class="op">=</span>\n  <span class="ty">ReturnType</span><span class="op">&lt;</span><span class="kw">typeof</span> <span class="pn">getUser</span><span class="op">&gt;;</span>\n\n<span class="cmt">// Equivalent à :</span>\n<span class="cmt">// type GetUserReturn = User</span>`;
+
+  return `
+    <div class="card">
+      <div class="explain-box">
+        <h3>ReturnType&lt;T&gt;</h3>
+        <p><strong>ReturnType&lt;T&gt;</strong> extrait le <strong>type de retour</strong> d'une fonction. Très utile pour typer des variables qui récupèrent la valeur d'une fonction sans répéter le type de retour. Utilisez <code>typeof</code> pour référencer la fonction.</p>
+      </div>
+      <div class="split2">
+        <div>
+          <div class="panel-label">Fonction source</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Définition</span></div>
+            <div class="code-body">${fnDef}</div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-label">ReturnType appliqué</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Code</span></div>
+            <div class="code-body">${rtCode}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function panelParameters() {
+  const fnDef = `<span class="kw">function</span> <span class="pn">createUser</span><span class="op">(</span>\n  <span class="pn">name</span><span class="op">:</span> <span class="ty">string</span><span class="op">,</span>\n  <span class="pn">email</span><span class="op">:</span> <span class="ty">string</span><span class="op">,</span>\n  <span class="pn">role</span><span class="op">:</span> <span class="lit">"admin"</span> <span class="op">|</span> <span class="lit">"user"</span>\n<span class="op">):</span> <span class="ty">User</span> <span class="op">{</span>\n  <span class="cmt">// implémentation...</span>\n  <span class="kw">return</span> <span class="op">{</span> <span class="pn">id</span><span class="op">:</span> <span class="num">1</span><span class="op">,</span> <span class="pn">name</span><span class="op">,</span> <span class="pn">email</span><span class="op">,</span> <span class="pn">role</span> <span class="op">};</span>\n<span class="op">}</span>`;
+
+  const prCode = `<span class="kw">type</span> <span class="ty">CreateUserParams</span> <span class="op">=</span>\n  <span class="ty">Parameters</span><span class="op">&lt;</span><span class="kw">typeof</span> <span class="pn">createUser</span><span class="op">&gt;;</span>\n\n<span class="cmt">// Résultat (tuple) :</span>\n<span class="cmt">// type CreateUserParams =</span>\n<span class="cmt">//   [name: string, email: string,</span>\n<span class="cmt">//    role: "admin" | "user"]</span>\n\n<span class="cmt">// Accès à un paramètre individuel :</span>\n<span class="kw">type</span> <span class="ty">FirstParam</span> <span class="op">=</span> <span class="ty">CreateUserParams</span><span class="op">[</span><span class="num">0</span><span class="op">];</span>\n<span class="cmt">// type FirstParam = string</span>`;
+
+  return `
+    <div class="card">
+      <div class="explain-box">
+        <h3>Parameters&lt;T&gt;</h3>
+        <p><strong>Parameters&lt;T&gt;</strong> extrait les <strong>types des paramètres</strong> d'une fonction sous forme de <strong>tuple</strong>. Utile pour créer des wrappers, des décorateurs, ou pour documenter les paramètres d'une fonction existante.</p>
+      </div>
+      <div class="split2">
+        <div>
+          <div class="panel-label">Fonction source</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Définition</span></div>
+            <div class="code-body">${fnDef}</div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-label">Parameters appliqué</div>
+          <div class="base-code">
+            <div class="code-hdr"><span>Code</span></div>
+            <div class="code-body">${prCode}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── Pick / Omit interactivity ──
+function initPickOmit(mode) {
+  updatePickOmit(mode);
+}
+
+function toggleField(mode, fieldName, chipEl) {
+  chipEl.classList.toggle('selected');
+  const cb = chipEl.querySelector('input[type="checkbox"]');
+  cb.checked = chipEl.classList.contains('selected');
+  updatePickOmit(mode);
+}
+
+function getSelectedFields(mode) {
+  const chips = document.querySelectorAll(`#fields-${mode} .field-chip.selected`);
+  return [...chips].map(c => c.dataset.field);
+}
+
+function updatePickOmit(mode) {
+  const isOmit = mode === 'omit';
+  const selected = getSelectedFields(mode);
+  const label = isOmit ? 'Omit' : 'Pick';
+
+  let resultFields;
+  if (isOmit) {
+    resultFields = BASE_INTERFACE.fields.filter(f => !selected.includes(f.name));
+  } else {
+    resultFields = BASE_INTERFACE.fields.filter(f => selected.includes(f.name));
+  }
+
+  // Keys string for code
+  const keysStr = selected.length === 0
+    ? '<span class="cmt">// aucune sélection</span>'
+    : selected.map(k => `<span class="lit">"${esc(k)}"</span>`).join(' <span class="op">|</span> ');
+
+  const codeEl = document.getElementById('code-' + mode);
+  const resultEl = document.getElementById('result-' + mode);
+  if (!codeEl || !resultEl) return;
+
+  codeEl.innerHTML = `<span class="kw">type</span> <span class="ty">${esc(label)}User</span> <span class="op">=</span>\n  <span class="ty">${esc(label)}</span><span class="op">&lt;</span><span class="ty">User</span><span class="op">,</span> ${keysStr}<span class="op">&gt;;</span>`;
+
+  if (resultFields.length === 0) {
+    resultEl.innerHTML = `<span class="op">{}</span> <span class="cmt">// type vide</span>`;
+  } else {
+    const lines = resultFields.map(f => hlField(f.name, f.type, f.optional));
+    resultEl.innerHTML = `<span class="op">{</span>\n${lines.join('\n')}\n<span class="op">}</span>`;
+  }
+}
+
+// ── Record interactivity ──
+function initRecord() { updateRecord(); }
+
+function updateRecord() {
+  const keyEl = document.getElementById('recordKey');
+  const valEl = document.getElementById('recordVal');
+  if (!keyEl || !valEl) return;
+
+  const K = keyEl.value;
+  const V = valEl.value;
+  const kHl = K.includes('"') ? `<span class="lit">${esc(K)}</span>` : `<span class="ty">${esc(K)}</span>`;
+  const vHl = V.includes('"') ? `<span class="lit">${esc(V)}</span>` : `<span class="ty">${esc(V)}</span>`;
+
+  document.getElementById('code-record').innerHTML =
+    `<span class="kw">type</span> <span class="ty">UserMap</span> <span class="op">=</span>\n  <span class="ty">Record</span><span class="op">&lt;</span>${kHl}<span class="op">,</span> ${vHl}<span class="op">&gt;;</span>\n\n<span class="cmt">// Equivalent à :</span>\n<span class="op">{</span>\n  <span class="op">[</span><span class="pn">key</span><span class="op">:</span> <span class="ty">${esc(K)}</span><span class="op">]:</span> ${vHl}<span class="op">;</span>\n<span class="op">}</span>`;
+
+  // Build example based on key type
+  let exampleKeys = [];
+  if (K === 'string') exampleKeys = ['"alice"', '"bob"'];
+  else if (K === 'number') exampleKeys = ['1', '2'];
+  else if (K === '"admin" | "user"') exampleKeys = ['"admin"', '"user"'];
+  else if (K === '"fr" | "en" | "es"') exampleKeys = ['"fr"', '"en"'];
+
+  let exampleVal = V === 'User' ? '{ id: 1, name: "Alice", ... }'
+                 : V === 'string' ? '"valeur"'
+                 : V === 'number' ? '42'
+                 : V === 'boolean' ? 'true'
+                 : V === 'string[]' ? '["a", "b"]'
+                 : '"..."';
+
+  const exLines = exampleKeys.map(k =>
+    `  <span class="lit">${esc(k)}</span><span class="op">:</span> <span class="str">${esc(exampleVal)}</span><span class="op">,</span>`
+  ).join('\n');
+
+  document.getElementById('result-record').innerHTML =
+    `<span class="kw">const</span> <span class="pn">userMap</span><span class="op">:</span> <span class="ty">UserMap</span> <span class="op">= {</span>\n${exLines}\n<span class="op">};</span>`;
+}
+
+// ── Init ──
+initBaseInterface();
+initUI();
+</script>
+</body>
+</html>

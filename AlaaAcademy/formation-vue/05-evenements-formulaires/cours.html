@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V05 — Événements &amp; Formulaires | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V05 — Événements &amp; Formulaires</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V05 — Événements &amp; Formulaires</div>
+    <a href="#s1" class="nav-link">1. Événements natifs</a>
+    <a href="#s2" class="nav-link">2. Modificateurs d'événements</a>
+    <a href="#s3" class="nav-link">3. Modificateurs de touche</a>
+    <a href="#s4" class="nav-link">4. Formulaires v-model</a>
+    <a href="#s5" class="nav-link">5. Validation côté client</a>
+    <a href="#s6" class="nav-link">6. Submit &amp; réinitialisation</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V05" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ═══ S1 ═══════════════════════════════════════ -->
+    <section id="s1" class="section reveal">
+      <h2>1. Gestion des événements natifs</h2>
+      <p>Vue utilise la directive <code>v-on</code> (raccourci <code>@</code>) pour écouter les événements du DOM. Tous les événements natifs HTML sont supportés.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Syntaxe de base</h3>
+      <pre><code class="language-html">&lt;!-- v-on: (syntaxe longue) --&gt;
+&lt;button v-on:click="incrementer"&gt;+&lt;/button&gt;
+
+&lt;!-- @ (raccourci recommandé) --&gt;
+&lt;button @click="incrementer"&gt;+&lt;/button&gt;
+
+&lt;!-- Expression inline --&gt;
+&lt;button @click="compteur++"&gt;{{ compteur }}&lt;/button&gt;
+
+&lt;!-- Fonction fléchée avec argument --&gt;
+&lt;button @click="(e) =&gt; supprimer(item.id, e)"&gt;Supprimer&lt;/button&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Événements courants</h3>
+      <pre><code class="language-html">&lt;!-- Souris --&gt;
+&lt;div @click="handleClick"&gt;Click&lt;/div&gt;
+&lt;div @dblclick="handleDoubleClick"&gt;Double-click&lt;/div&gt;
+&lt;div @mouseenter="survoler(true)" @mouseleave="survoler(false)"&gt;Survol&lt;/div&gt;
+&lt;div @contextmenu.prevent="menuContextuel"&gt;Clic droit&lt;/div&gt;
+
+&lt;!-- Clavier --&gt;
+&lt;input @keydown="handleKeydown" /&gt;
+&lt;input @keyup="handleKeyup" /&gt;
+&lt;input @keypress="handleKeypress" /&gt;
+
+&lt;!-- Formulaire --&gt;
+&lt;input @input="handleInput" /&gt;       &lt;!-- chaque frappe --&gt;
+&lt;input @change="handleChange" /&gt;     &lt;!-- après perte focus --&gt;
+&lt;form @submit="handleSubmit"&gt;&lt;/form&gt;
+&lt;input @focus="activer" @blur="desactiver" /&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Accéder à l'événement natif</h3>
+      <pre><code class="language-javascript">methods: {
+  handleClick(event) {
+    // event est l'objet MouseEvent natif
+    console.log('Position :', event.clientX, event.clientY);
+    console.log('Cible :', event.target.tagName);
+  },
+  // En expression inline : $event est l'objet événement
+  // @click="traiter($event, autreArg)"
+  traiter(e, arg) {
+    console.log(e.type, arg);
+  }
+}</code></pre>
+
+      <div class="tip">
+        <strong>@input vs @change :</strong> <code>@input</code> se déclenche à chaque frappe (temps réel), <code>@change</code> seulement quand l'élément perd le focus. Pour la recherche temps réel, utilisez <code>@input</code>. Pour valider après saisie, utilisez <code>@change</code>.
+      </div>
+    </section>
+
+    <!-- ═══ S2 ═══════════════════════════════════════ -->
+    <section id="s2" class="section reveal">
+      <h2>2. Modificateurs d'événements</h2>
+      <p>Vue propose des modificateurs qui s'ajoutent après le nom de l'événement avec un point (<code>.</code>). Ils remplacent le code boilerplate classique.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Modificateurs essentiels</h3>
+      <pre><code class="language-html">&lt;!-- .prevent — équivaut à event.preventDefault() --&gt;
+&lt;form @submit.prevent="soumettre"&gt;...&lt;/form&gt;
+&lt;a href="..." @click.prevent="naviguer"&gt;Lien&lt;/a&gt;
+
+&lt;!-- .stop — équivaut à event.stopPropagation() --&gt;
+&lt;div @click="clicParent"&gt;
+  &lt;button @click.stop="clicEnfant"&gt;
+    Clic limité à ce bouton
+  &lt;/button&gt;
+&lt;/div&gt;
+
+&lt;!-- .once — exécuté une seule fois --&gt;
+&lt;button @click.once="chargerDonnees"&gt;Charger (1 fois)&lt;/button&gt;
+
+&lt;!-- .self — seulement si la cible est l'élément lui-même --&gt;
+&lt;div @click.self="fermerOverlay" class="overlay"&gt;
+  &lt;div class="modal"&gt;...&lt;/div&gt;   &lt;!-- Clic ici n'active pas fermerOverlay --&gt;
+&lt;/div&gt;
+
+&lt;!-- .passive — améliore les performances du scroll --&gt;
+&lt;div @scroll.passive="handleScroll"&gt;...&lt;/div&gt;
+
+&lt;!-- .capture — écoute en phase de capture (pas bubbling) --&gt;
+&lt;div @click.capture="handleCapture"&gt;...&lt;/div&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Chaîner les modificateurs</h3>
+      <pre><code class="language-html">&lt;!-- On peut combiner plusieurs modificateurs --&gt;
+&lt;form @submit.prevent.stop="soumettre"&gt;...&lt;/form&gt;
+&lt;button @click.stop.prevent="action"&gt;Action&lt;/button&gt;
+
+&lt;!-- Attention : l'ordre compte ! --&gt;
+&lt;!-- @click.prevent.self → preventDefault d'abord, puis filtre self --&gt;
+&lt;!-- @click.self.prevent → filtre self d'abord, puis preventDefault --&gt;</code></pre>
+
+      <div class="info">
+        <strong>Avant Vue :</strong> Il fallait écrire <code>methods: { soumettre(e) { e.preventDefault(); ... } }</code>. Avec les modificateurs, la logique métier reste pure, sans code DOM.
+      </div>
+    </section>
+
+    <!-- ═══ S3 ═══════════════════════════════════════ -->
+    <section id="s3" class="section reveal">
+      <h2>3. Modificateurs de touche</h2>
+      <p>Vue fournit des modificateurs pour les événements clavier, permettant de filtrer sur des touches spécifiques sans vérifier <code>event.key</code> manuellement.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Touches nommées</h3>
+      <pre><code class="language-html">&lt;!-- Touches spéciales --&gt;
+&lt;input @keyup.enter="valider" /&gt;
+&lt;input @keyup.esc="annuler" /&gt;
+&lt;input @keyup.space="togglePlay" /&gt;
+&lt;input @keyup.tab="focusSuivant" /&gt;
+&lt;input @keyup.delete="supprimer" /&gt;
+&lt;input @keyup.backspace="effacer" /&gt;
+
+&lt;!-- Touches fléchées --&gt;
+&lt;div @keydown.up="precedent" @keydown.down="suivant"&gt;
+&lt;div @keydown.left="gauche" @keydown.right="droite"&gt;
+
+&lt;!-- Chiffres et lettres --&gt;
+&lt;input @keyup.a="handleA" /&gt;
+&lt;input @keyup.1="handleUn" /&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Touches de modification (Ctrl, Alt, Shift, Meta)</h3>
+      <pre><code class="language-html">&lt;!-- Ctrl + S --&gt;
+&lt;input @keydown.ctrl.s.prevent="sauvegarder" /&gt;
+
+&lt;!-- Ctrl + Z --&gt;
+&lt;div @keydown.ctrl.z="annuler" /&gt;
+
+&lt;!-- Alt + flèche gauche --&gt;
+&lt;div @keydown.alt.left="retour" /&gt;
+
+&lt;!-- Shift + Entrée --&gt;
+&lt;textarea @keydown.shift.enter="ajouterLigne" /&gt;
+
+&lt;!-- Meta (Cmd sur Mac, Windows sur PC) --&gt;
+&lt;div @keydown.meta.k="ouvrirRecherche" /&gt;
+
+&lt;!-- .exact — seulement si EXACTEMENT cette combinaison --&gt;
+&lt;button @click.ctrl.exact="actionCtrl"&gt;Ctrl seulement&lt;/button&gt;
+&lt;button @click.exact="clicSimple"&gt;Clic sans modificateur&lt;/button&gt;</code></pre>
+
+      <pre><code class="language-javascript">// Exemple concret : éditeur avec raccourcis clavier
+methods: {
+  gererRaccourci(e) {
+    // Géré automatiquement par les modificateurs Vue
+    // Plus besoin de :
+    // if (e.ctrlKey && e.key === 's') { ... }
+  }
+}</code></pre>
+    </section>
+
+    <!-- ═══ S4 ═══════════════════════════════════════ -->
+    <section id="s4" class="section reveal">
+      <h2>4. Formulaires contrôlés avec v-model</h2>
+      <p><code>v-model</code> crée une liaison bidirectionnelle entre un champ de formulaire et une propriété de données. La valeur est toujours synchronisée dans les deux sens.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Types d'input</h3>
+      <pre><code class="language-html">&lt;!-- Input texte --&gt;
+&lt;input v-model="texte" type="text" /&gt;
+
+&lt;!-- Textarea --&gt;
+&lt;textarea v-model="message"&gt;&lt;/textarea&gt;
+
+&lt;!-- Checkbox simple --&gt;
+&lt;input v-model="accepter" type="checkbox" /&gt;
+
+&lt;!-- Checkbox groupe --&gt;
+&lt;input v-model="langages" value="js" type="checkbox" /&gt; JavaScript
+&lt;input v-model="langages" value="vue" type="checkbox" /&gt; Vue
+&lt;input v-model="langages" value="ts" type="checkbox" /&gt; TypeScript
+
+&lt;!-- Radio --&gt;
+&lt;input v-model="genre" value="homme" type="radio" /&gt; Homme
+&lt;input v-model="genre" value="femme" type="radio" /&gt; Femme
+&lt;input v-model="genre" value="autre" type="radio" /&gt; Autre
+
+&lt;!-- Select simple --&gt;
+&lt;select v-model="ville"&gt;
+  &lt;option value=""&gt;Choisir...&lt;/option&gt;
+  &lt;option value="paris"&gt;Paris&lt;/option&gt;
+  &lt;option value="lyon"&gt;Lyon&lt;/option&gt;
+&lt;/select&gt;
+
+&lt;!-- Select multiple --&gt;
+&lt;select v-model="villes" multiple&gt;
+  &lt;option v-for="v in optVilles" :key="v" :value="v"&gt;{{ v }}&lt;/option&gt;
+&lt;/select&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Modificateurs de v-model</h3>
+      <pre><code class="language-html">&lt;!-- .lazy — met à jour sur @change (pas @input) --&gt;
+&lt;input v-model.lazy="texte" /&gt;
+
+&lt;!-- .number — convertit automatiquement en Number --&gt;
+&lt;input v-model.number="age" type="number" /&gt;
+
+&lt;!-- .trim — supprime les espaces au début et à la fin --&gt;
+&lt;input v-model.trim="email" /&gt;
+
+&lt;!-- Combinaison --&gt;
+&lt;input v-model.trim.lazy="recherche" /&gt;</code></pre>
+
+      <div class="tip">
+        <strong>Sans .number :</strong> Un <code>&lt;input type="number"&gt;</code> renvoie toujours une <em>string</em>. Le modificateur <code>.number</code> appelle <code>parseFloat()</code> automatiquement. Utile pour éviter <code>"5" + 3 = "53"</code>.
+      </div>
+    </section>
+
+    <!-- ═══ S5 ═══════════════════════════════════════ -->
+    <section id="s5" class="section reveal">
+      <h2>5. Validation côté client</h2>
+      <p>La validation en temps réel améliore l'UX. Avec Vue, elle s'implémente avec des propriétés <code>computed</code> et des erreurs conditionnelles.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Approche par computed</h3>
+      <pre><code class="language-javascript">data() {
+  return {
+    form: { nom: '', email: '', motdepasse: '' },
+    touche: {}   // Indique si l'utilisateur a "touché" le champ
+  };
+},
+computed: {
+  erreurs() {
+    const e = {};
+
+    // Validation nom
+    if (!this.form.nom.trim()) {
+      e.nom = 'Le nom est requis.';
+    } else if (this.form.nom.length < 2) {
+      e.nom = 'Le nom doit faire au moins 2 caractères.';
+    }
+
+    // Validation email
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!this.form.email) {
+      e.email = 'L\'email est requis.';
+    } else if (!emailRe.test(this.form.email)) {
+      e.email = 'Format email invalide.';
+    }
+
+    // Validation mot de passe
+    if (this.form.motdepasse.length < 8) {
+      e.motdepasse = 'Minimum 8 caractères.';
+    }
+
+    return e;
+  },
+  formulaireValide() {
+    return Object.keys(this.erreurs).length === 0;
+  }
+}</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Afficher les erreurs conditionnellement</h3>
+      <pre><code class="language-html">&lt;div class="champ" :class="{ error: touche.nom &amp;&amp; erreurs.nom }"&gt;
+  &lt;label&gt;Nom&lt;/label&gt;
+  &lt;input
+    v-model="form.nom"
+    @blur="touche.nom = true"
+    placeholder="Votre nom"
+  /&gt;
+  &lt;!-- Afficher seulement si l'utilisateur a interagi avec le champ --&gt;
+  &lt;p v-if="touche.nom &amp;&amp; erreurs.nom" class="msg-erreur"&gt;
+    {{ erreurs.nom }}
+  &lt;/p&gt;
+&lt;/div&gt;
+
+&lt;!-- Bouton désactivé si invalide --&gt;
+&lt;button
+  type="submit"
+  :disabled="!formulaireValide"
+  class="btn"
+&gt;Envoyer&lt;/button&gt;</code></pre>
+
+      <div class="info">
+        <strong>Stratégie "touché" :</strong> N'affichez pas d'erreur avant que l'utilisateur ait interagi avec le champ (<code>@blur</code> ou <code>@input</code>). Sinon le formulaire vide apparaît comme "en erreur" dès l'ouverture.
+      </div>
+    </section>
+
+    <!-- ═══ S6 ═══════════════════════════════════════ -->
+    <section id="s6" class="section reveal">
+      <h2>6. Submit et réinitialisation du formulaire</h2>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Gestion du submit</h3>
+      <pre><code class="language-html">&lt;form @submit.prevent="soumettre"&gt;
+  &lt;input v-model="form.email" type="email" /&gt;
+  &lt;button type="submit" :disabled="!formulaireValide || envoi"&gt;
+    {{ envoi ? 'Envoi…' : 'Envoyer' }}
+  &lt;/button&gt;
+&lt;/form&gt;</code></pre>
+
+      <pre><code class="language-javascript">data() {
+  return {
+    form: { nom: '', email: '', message: '' },
+    envoi: false,
+    succes: false,
+    erreurServeur: null
+  };
+},
+methods: {
+  async soumettre() {
+    if (!this.formulaireValide) return;
+    this.envoi = true;
+    this.erreurServeur = null;
+    try {
+      // Simulation d'un appel API
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      this.succes = true;
+      this.reinitialiser();
+    } catch (err) {
+      this.erreurServeur = 'Erreur serveur. Réessayez.';
+    } finally {
+      this.envoi = false;
+    }
+  },
+  reinitialiser() {
+    this.form = { nom: '', email: '', message: '' };
+    this.touche = {};
+    // Ne pas réinitialiser succes ici,
+    // on laisse le message de confirmation visible
+  }
+}</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Message de confirmation</h3>
+      <pre><code class="language-html">&lt;!-- Affichage conditionnel : formulaire OU message de succès --&gt;
+&lt;div v-if="succes" class="succes-panel"&gt;
+  &lt;h3&gt;✅ Message envoyé !&lt;/h3&gt;
+  &lt;p&gt;Nous vous répondrons sous 48h.&lt;/p&gt;
+  &lt;button @click="succes = false"&gt;Nouveau message&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;form v-else @submit.prevent="soumettre"&gt;
+  ...
+&lt;/form&gt;</code></pre>
+
+      <div class="tip">
+        <strong>UX :</strong> Désactivez le bouton pendant l'envoi avec <code>:disabled="envoi"</code> et changez son texte. L'utilisateur sait que quelque chose se passe et ne peut pas soumettre deux fois.
+      </div>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">📝 Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=V05" class="btn" style="color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM</a>
+        <a href="../06-listes-rendu/cours.html" class="btn btn-vue">Suivant →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V05 Événements &amp; Formulaires</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>Quiz TypeScript — Hub</title>
+<style>
+:root {
+  --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+  --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+  --text: #e2e8f0; --text2: #94a3b8;
+  --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --ok: #22c55e; --ko: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+.nav { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.nav a { color: var(--ts-lite); text-decoration: none; font-size: .85rem; }
+.nav a:hover { text-decoration: underline; }
+.nav .sep { color: var(--text2); }
+
+.hero { text-align: center; padding: 48px 24px 32px; }
+.hero-icon { font-size: 3rem; margin-bottom: 12px; }
+.hero h1 { font-size: 2rem; font-weight: 800; color: var(--ts-lite); margin-bottom: 8px; }
+.hero p { color: var(--text2); font-size: 1.05rem; }
+
+/* STATS GLOBALES */
+.global-stats { display: flex; gap: 20px; justify-content: center; margin: 0 auto 40px; max-width: 600px; flex-wrap: wrap; padding: 0 20px; }
+.stat-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; text-align: center; flex: 1; min-width: 120px; }
+.stat-box .val { font-size: 2rem; font-weight: 800; color: var(--ts-lite); }
+.stat-box .lbl { font-size: .8rem; color: var(--text2); margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+
+/* PROGRESS BAR */
+.global-progress-wrap { max-width: 600px; margin: 0 auto 40px; padding: 0 20px; }
+.global-progress-label { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text2); margin-bottom: 8px; }
+.global-progress-bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.global-progress-fill { height: 100%; background: linear-gradient(90deg, var(--ts), var(--ts-lite)); border-radius: 4px; transition: width .5s; }
+
+/* GRID */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; max-width: 1000px; margin: 0 auto 60px; padding: 0 20px; }
+
+.quiz-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; cursor: pointer; text-decoration: none; color: var(--text); transition: all .2s; display: block; position: relative; }
+.quiz-card:hover { border-color: var(--ts); transform: translateY(-2px); box-shadow: 0 0 28px rgba(49,120,198,.15); }
+.quiz-card.final-card { border-color: rgba(49,120,198,.3); }
+.quiz-card .card-tag { font-size: .7rem; color: var(--ts-lite); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 8px; }
+.quiz-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+.quiz-card .card-desc { font-size: .85rem; color: var(--text2); line-height: 1.5; }
+.quiz-card .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.quiz-card .q-count { font-size: .8rem; color: var(--text2); }
+.card-score { font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+.card-score.ok { background: rgba(34,197,94,.15); color: var(--ok); }
+.card-score.ko { background: rgba(239,68,68,.1); color: #fca5a5; }
+.card-score.pending { background: rgba(49,120,198,.1); color: var(--ts-lite); }
+
+.card-progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 14px; overflow: hidden; }
+.card-progress-fill { height: 100%; border-radius: 2px; background: var(--ts); }
+
+.btn-start { display: inline-block; margin-top: 16px; padding: 10px 20px; background: var(--ts); color: #fff; border-radius: 8px; font-weight: 600; font-size: .9rem; text-decoration: none; transition: background .2s; }
+.btn-start:hover { background: var(--ts-dark); }
+
+.section-title { text-align: center; font-size: .8rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); margin-bottom: 20px; max-width: 1000px; margin-left: auto; margin-right: auto; padding: 0 20px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../index.html">Formation TypeScript</a>
+  <span class="sep">/</span>
+  <span>Quiz</span>
+</nav>
+
+<div class="hero">
+  <div class="hero-icon">📝</div>
+  <h1>Quiz TypeScript</h1>
+  <p>Testez vos connaissances — 9 modules, 90 questions au total</p>
+</div>
+
+<div class="global-stats" id="global-stats">
+  <div class="stat-box"><div class="val" id="stat-done">0</div><div class="lbl">Modules terminés</div></div>
+  <div class="stat-box"><div class="val" id="stat-correct">0</div><div class="lbl">Bonnes réponses</div></div>
+  <div class="stat-box"><div class="val" id="stat-pct">—</div><div class="lbl">Score global</div></div>
+</div>
+
+<div class="global-progress-wrap">
+  <div class="global-progress-label">
+    <span>Progression globale</span>
+    <span id="global-pct-label">0 / 9 modules</span>
+  </div>
+  <div class="global-progress-bar"><div class="global-progress-fill" id="global-fill" style="width:0%"></div></div>
+</div>
+
+<p class="section-title">Modules de base</p>
+<div class="grid" id="modules-grid"></div>
+
+<script src="data.js"></script>
+<script>
+const LS_PREFIX = 'sec-ts-quiz-';
+
+const MODULES_META = [
+  { id:'T01', label:'T01 — Types de base', desc:'Primitifs, tuples, inférence, assertions, union types.', path:'../01-intro-types/cours.html' },
+  { id:'T02', label:'T02 — Interfaces & Types', desc:'Interface vs type, unions, discriminated unions, index signatures.', path:'../02-interfaces-types/cours.html' },
+  { id:'T03', label:'T03 — Fonctions & Génériques', desc:'Surcharge, génériques, contraintes, utility types.', path:'../03-fonctions-generiques/cours.html' },
+  { id:'T04', label:'T04 — Classes & POO', desc:'Modificateurs, héritage, abstract, implements, getters/setters.', path:'../04-classes-poo/cours.html' },
+  { id:'T05', label:'T05 — Types Avancés', desc:'Mapped types, conditional types, infer, type guards, template literals.', path:'../05-types-avances/cours.html' },
+  { id:'T06', label:'T06 — Config & Modules', desc:'tsconfig.json, strict mode, .d.ts, declaration, paths.', path:'../06-config-modules/cours.html' },
+  { id:'T07', label:'T07 — TypeScript + React', desc:'Props, hooks typés, événements, Context API, custom hooks.', path:'../07-typescript-react/cours.html' },
+  { id:'T08', label:'T08 — TypeScript + Node.js', desc:'Express typé, Zod validation, Prisma, variables env.', path:'../08-typescript-node/cours.html' },
+  { id:'TFINAL', label:'Quiz Final', desc:'Synthèse complète — tous modules, niveau avancé.', path:'../index.html', final: true },
+];
+
+function lire(id) {
+  try { return JSON.parse(localStorage.getItem(LS_PREFIX + id) || 'null'); } catch { return null; }
+}
+
+function buildStats() {
+  let done = 0, totalCorrect = 0, totalQ = 0;
+  MODULES_META.forEach(m => {
+    const r = lire(m.id);
+    if (r) { done++; totalCorrect += r.score; totalQ += r.total; }
+  });
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-correct').textContent = totalCorrect;
+  document.getElementById('stat-pct').textContent = totalQ > 0 ? Math.round(totalCorrect / totalQ * 100) + '%' : '—';
+  document.getElementById('global-pct-label').textContent = `${done} / ${MODULES_META.length} modules`;
+  document.getElementById('global-fill').style.width = `${(done / MODULES_META.length) * 100}%`;
+}
+
+function buildGrid() {
+  const grid = document.getElementById('modules-grid');
+  grid.innerHTML = '';
+  MODULES_META.forEach(m => {
+    const saved = lire(m.id);
+    const pct = saved ? Math.round(saved.score / saved.total * 100) : 0;
+
+    const card = document.createElement('a');
+    card.href = `quiz.html?module=${m.id}`;
+    card.className = 'quiz-card' + (m.final ? ' final-card' : '');
+
+    let scoreHtml = `<span class="card-score pending">Non commencé</span>`;
+    if (saved) {
+      const cls = pct >= 70 ? 'ok' : 'ko';
+      scoreHtml = `<span class="card-score ${cls}">${saved.score}/${saved.total} — ${pct}%</span>`;
+    }
+
+    const progressWidth = saved ? pct : 0;
+    const progressColor = saved ? (pct >= 70 ? '#22c55e' : '#ef4444') : '#3178c6';
+
+    card.innerHTML = `
+      <div class="card-tag">${m.final ? '🏆 Final' : m.id}</div>
+      <h3>${m.label.replace(m.id + ' — ', '')}</h3>
+      <div class="card-desc">${m.desc}</div>
+      <div class="card-footer">
+        <span class="q-count">10 questions</span>
+        ${scoreHtml}
+      </div>
+      <div class="card-progress-bar">
+        <div class="card-progress-fill" style="width:${progressWidth}%; background:${progressColor}"></div>
+      </div>
+      ${!saved ? '<span class="btn-start">Commencer →</span>' : `<span class="btn-start" style="background:var(--ts-dark)">Recommencer →</span>`}
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+buildStats();
+buildGrid();
+</script>
+<script src="../../js/quiz-lock.js" defer></script>
+</body>
+</html>

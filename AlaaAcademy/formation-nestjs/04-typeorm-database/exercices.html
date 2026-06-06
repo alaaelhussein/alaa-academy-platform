@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 04 — TypeORM &amp; Database | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 04 — TypeORM &amp; Database</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 04</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">TypeORM &amp; Base de données · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Entité Product complète</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez une entité <code>Product</code> avec : id (UUID), name, description, price (decimal), stock, isAvailable, imageUrl, createdAt, updatedAt. Ajoutez un index sur le nom et une contrainte unique sur le SKU.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Entity('products')
+@Index(['name'])
+export class Product {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ length: 255 })
+  name: string;
+
+  @Column({ type: 'text', nullable: true })
+  description: string;
+
+  @Column({ unique: true, length: 50 })
+  sku: string;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  price: number;
+
+  @Column({ type: 'int', default: 0 })
+  stock: number;
+
+  @Column({ default: true })
+  isAvailable: boolean;
+
+  @Column({ nullable: true })
+  imageUrl: string;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  validateStock() {
+    if (this.stock &lt; 0) this.stock = 0;
+    if (this.stock === 0) this.isAvailable = false;
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Relations OneToMany / ManyToOne</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez les entités <code>Category</code> et <code>Product</code> avec une relation ManyToOne (un produit appartient à une catégorie, une catégorie a plusieurs produits). Incluez la clé étrangère explicite.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Entity('categories')
+export class Category {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ unique: true, length: 100 })
+  name: string;
+
+  @Column({ unique: true })
+  slug: string;
+
+  @OneToMany(() => Product, (product) => product.category)
+  products: Product[];
+}
+
+@Entity('products')
+export class Product {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column()
+  name: string;
+
+  @ManyToOne(() => Category, (category) => category.products, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'category_id' })
+  category: Category;
+
+  @Column({ name: 'category_id', nullable: true })
+  categoryId: number;
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Service CRUD avec Repository</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez un <code>ProductsService</code> complet avec : findAll (avec pagination et filtres), findOne, create, update, remove (soft delete). Gérez les erreurs appropriées.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class ProductsService {
+  constructor(
+    @InjectRepository(Product)
+    private readonly productRepo: Repository&lt;Product&gt;,
+  ) {}
+
+  async findAll(page = 1, limit = 10, categoryId?: number) {
+    const [items, total] = await this.productRepo.findAndCount({
+      where: categoryId ? { categoryId, isAvailable: true } : { isAvailable: true },
+      relations: { category: true },
+      order: { createdAt: 'DESC' },
+      take: limit,
+      skip: (page - 1) * limit,
+    });
+    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  async findOne(id: string): Promise&lt;Product&gt; {
+    const product = await this.productRepo.findOne({
+      where: { id },
+      relations: { category: true },
+    });
+    if (!product) throw new NotFoundException(`Product ${id} not found`);
+    return product;
+  }
+
+  async create(dto: CreateProductDto): Promise&lt;Product&gt; {
+    const existing = await this.productRepo.findOneBy({ sku: dto.sku });
+    if (existing) throw new ConflictException(`SKU ${dto.sku} already in use`);
+    return this.productRepo.save(this.productRepo.create(dto));
+  }
+
+  async update(id: string, dto: UpdateProductDto): Promise&lt;Product&gt; {
+    await this.findOne(id);
+    await this.productRepo.update(id, dto);
+    return this.findOne(id);
+  }
+
+  async remove(id: string): Promise&lt;void&gt; {
+    await this.findOne(id);
+    await this.productRepo.softDelete(id);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Recherche avec QueryBuilder</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez une méthode <code>search(query, minPrice, maxPrice)</code> avec QueryBuilder. La recherche doit s'appliquer sur le nom ET la description (ILIKE), avec un filtre de prix optionnel.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">async search(query: string, minPrice?: number, maxPrice?: number): Promise&lt;Product[]&gt; {
+  const qb = this.productRepo
+    .createQueryBuilder('product')
+    .leftJoinAndSelect('product.category', 'category')
+    .where('product.isAvailable = :available', { available: true });
+
+  if (query) {
+    qb.andWhere(
+      new Brackets(b => {
+        b.where('product.name ILIKE :q', { q: `%${query}%` })
+         .orWhere('product.description ILIKE :q', { q: `%${query}%` });
+      })
+    );
+  }
+
+  if (minPrice !== undefined) {
+    qb.andWhere('product.price >= :min', { min: minPrice });
+  }
+
+  if (maxPrice !== undefined) {
+    qb.andWhere('product.price &lt;= :max', { max: maxPrice });
+  }
+
+  return qb.orderBy('product.name', 'ASC').getMany();
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Transaction multi-entités</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez une méthode <code>purchaseProduct(productId, quantity, userId)</code> qui décrémente le stock ET crée un enregistrement de vente dans une seule transaction atomique.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">async purchaseProduct(productId: string, quantity: number, userId: number): Promise&lt;Sale&gt; {
+  return this.dataSource.transaction(async manager => {
+    const product = await manager.findOne(Product, {
+      where: { id: productId },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!product) throw new NotFoundException('Product not found');
+    if (!product.isAvailable) throw new BadRequestException('Product unavailable');
+    if (product.stock &lt; quantity) {
+      throw new BadRequestException(`Only ${product.stock} items left in stock`);
+    }
+
+    // Décrémentation atomique du stock
+    await manager.update(Product, productId, {
+      stock: product.stock - quantity,
+      isAvailable: (product.stock - quantity) > 0,
+    });
+
+    // Création de la vente
+    const sale = manager.create(Sale, {
+      productId,
+      userId,
+      quantity,
+      unitPrice: product.price,
+      total: Number(product.price) * quantity,
+      purchasedAt: new Date(),
+    });
+
+    return manager.save(sale);
+  });
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../05-validation-pipes-dto/exercices.html" class="btn">Module 05 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

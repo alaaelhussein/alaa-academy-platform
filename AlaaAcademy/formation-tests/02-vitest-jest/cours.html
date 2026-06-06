@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TE02 — Tests Unitaires avec Vitest/Jest | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .matcher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+    .matcher-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem; font-size: 0.8rem;
+    }
+    .matcher-name { color: var(--purple); font-family: 'Consolas', monospace; font-weight: 700; font-size: 0.78rem; margin-bottom: 0.3rem; }
+    .matcher-desc { color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
+    .lifecycle-flow {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+      padding: 1rem; background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 0.78rem; margin: 0.8rem 0;
+    }
+    .lf-step {
+      padding: 0.3rem 0.7rem; border-radius: 5px; font-weight: 700; font-size: 0.72rem;
+      font-family: 'Consolas', monospace;
+    }
+    .lf-arrow { color: var(--faint); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE02 — Tests Unitaires avec Vitest/Jest</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal" id="s1">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.5rem">MODULE TE02</div>
+    <h1 style="font-size:1.55rem;font-weight:800;color:var(--text);margin-bottom:0.5rem">Tests Unitaires avec Vitest / Jest</h1>
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1.8rem">Maîtriser les matchers, les hooks de cycle de vie, les tests asynchrones, les suites imbriquées et les snapshots.</p>
+
+    <h2>1. Vitest vs Jest</h2>
+    <p><strong>Jest</strong> est le test runner historique de l'écosystème JavaScript, créé par Meta. <strong>Vitest</strong> est arrivé en 2022 comme solution native à Vite, reprenant 95% de l'API Jest tout en étant 5 à 10 fois plus rapide grâce au moteur Vite.</p>
+
+    <table class="ts-table">
+      <thead>
+        <tr>
+          <th>Critère</th>
+          <th>Vitest</th>
+          <th>Jest</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Vitesse</strong></td>
+          <td><span style="color:#a3e635">Très rapide</span> — HMR, exécution en thread Vite</td>
+          <td>Rapide — mais cold start plus lent</td>
+        </tr>
+        <tr>
+          <td><strong>Configuration</strong></td>
+          <td>Zéro config dans un projet Vite</td>
+          <td>Nécessite <code>babel-jest</code> ou <code>ts-jest</code></td>
+        </tr>
+        <tr>
+          <td><strong>ESM natif</strong></td>
+          <td><span style="color:#a3e635">Oui</span> — ESM par défaut</td>
+          <td>Partiel — expérimental, nécessite config</td>
+        </tr>
+        <tr>
+          <td><strong>TypeScript</strong></td>
+          <td><span style="color:#a3e635">Natif</span> — via Vite/esbuild</td>
+          <td>Via <code>ts-jest</code> ou <code>@swc/jest</code></td>
+        </tr>
+        <tr>
+          <td><strong>API</strong></td>
+          <td>Compatible Jest (describe/it/expect)</td>
+          <td>API de référence</td>
+        </tr>
+        <tr>
+          <td><strong>Watch mode</strong></td>
+          <td><span style="color:#a3e635">Smart</span> — re-run uniquement les fichiers modifiés</td>
+          <td>Bien mais moins précis</td>
+        </tr>
+        <tr>
+          <td><strong>UI</strong></td>
+          <td><code>vitest --ui</code> (interface graphique)</td>
+          <td>Pas d'UI intégrée</td>
+        </tr>
+        <tr>
+          <td><strong>Écosystème</strong></td>
+          <td>Vite, Vue, React, Svelte</td>
+          <td>React (CRA), Next.js, Node.js</td>
+        </tr>
+        <tr>
+          <td><strong>Quand choisir</strong></td>
+          <td>Tout projet Vite, nouveau projet</td>
+          <td>Projets existants Jest, CRA, Next.js</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info">
+      <strong>Migration Vitest ← Jest :</strong> grâce à la compatibilité d'API, migrer un projet Jest vers Vitest se résume souvent à changer les imports (<code>import { vi } from 'vitest'</code>) et adapter la config. La quasi-totalité des tests Jest tourne sans modification.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal" id="s2">
+    <h2>2. Matchers essentiels</h2>
+    <p>Les matchers sont les méthodes de <code>expect()</code> qui effectuent les assertions. Vitest/Jest en fournit une cinquantaine. Voici ceux que vous utiliserez dans 90% des cas.</p>
+
+    <h3>Égalité et identité</h3>
+    <pre class="code-block"><span class="cm">// toBe — égalité stricte (===), pour les primitives</span>
+<span class="fn">expect</span>(<span class="nm">2</span> + <span class="nm">2</span>).<span class="fn">toBe</span>(<span class="nm">4</span>);
+<span class="fn">expect</span>(<span class="st">'hello'</span>).<span class="fn">toBe</span>(<span class="st">'hello'</span>);
+<span class="fn">expect</span>(obj).<span class="fn">toBe</span>(obj); <span class="cm">// même référence</span>
+
+<span class="cm">// toEqual — égalité profonde (deep equal), pour les objets/tableaux</span>
+<span class="fn">expect</span>({ a: <span class="nm">1</span>, b: { c: <span class="nm">2</span> } }).<span class="fn">toEqual</span>({ a: <span class="nm">1</span>, b: { c: <span class="nm">2</span> } });
+<span class="fn">expect</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]).<span class="fn">toEqual</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]);
+
+<span class="cm">// toStrictEqual — toEqual + vérifie les types d'instances et les undefined</span>
+<span class="fn">expect</span>(<span class="kw">new</span> <span class="ty">Date</span>(<span class="st">'2024-01-01'</span>)).<span class="fn">toStrictEqual</span>(<span class="kw">new</span> <span class="ty">Date</span>(<span class="st">'2024-01-01'</span>));
+<span class="cm">// toEqual({a:1}) accepterait {a:1, b:undefined}</span>
+<span class="cm">// toStrictEqual refuserait — plus strict sur les propriétés undefined</span>
+
+<span class="cm">// Différence clé</span>
+<span class="fn">expect</span>({ a: <span class="nm">1</span>, b: <span class="kw">undefined</span> }).<span class="fn">toEqual</span>({ a: <span class="nm">1</span> });        <span class="ok">// ✓ passe</span>
+<span class="fn">expect</span>({ a: <span class="nm">1</span>, b: <span class="kw">undefined</span> }).<span class="fn">toStrictEqual</span>({ a: <span class="nm">1</span> });  <span class="err">// ✗ échoue</span></pre>
+
+    <h3>Vérité, nullité, définition</h3>
+    <pre class="code-block"><span class="fn">expect</span>(<span class="kw">true</span>).<span class="fn">toBeTruthy</span>();     <span class="cm">// 1, 'a', [], {} sont truthy</span>
+<span class="fn">expect</span>(<span class="kw">false</span>).<span class="fn">toBeFalsy</span>();     <span class="cm">// 0, '', null, undefined sont falsy</span>
+<span class="fn">expect</span>(<span class="kw">null</span>).<span class="fn">toBeNull</span>();
+<span class="fn">expect</span>(<span class="kw">undefined</span>).<span class="fn">toBeUndefined</span>();
+<span class="fn">expect</span>(<span class="nm">42</span>).<span class="fn">toBeDefined</span>();
+<span class="fn">expect</span>(<span class="kw">null</span>).<span class="fn">not</span>.<span class="fn">toBeDefined</span>();  <span class="cm">// .not inverse n'importe quel matcher</span></pre>
+
+    <h3>Nombres</h3>
+    <pre class="code-block"><span class="fn">expect</span>(<span class="nm">10</span>).<span class="fn">toBeGreaterThan</span>(<span class="nm">5</span>);
+<span class="fn">expect</span>(<span class="nm">5</span>).<span class="fn">toBeGreaterThanOrEqual</span>(<span class="nm">5</span>);
+<span class="fn">expect</span>(<span class="nm">3</span>).<span class="fn">toBeLessThan</span>(<span class="nm">10</span>);
+<span class="fn">expect</span>(<span class="nm">3</span>).<span class="fn">toBeLessThanOrEqual</span>(<span class="nm">3</span>);
+
+<span class="cm">// toBeCloseTo — virgule flottante (évite les erreurs IEEE 754)</span>
+<span class="fn">expect</span>(<span class="nm">0.1</span> + <span class="nm">0.2</span>).<span class="fn">not</span>.<span class="fn">toBe</span>(<span class="nm">0.3</span>);        <span class="cm">// ✗ 0.30000000000000004</span>
+<span class="fn">expect</span>(<span class="nm">0.1</span> + <span class="nm">0.2</span>).<span class="fn">toBeCloseTo</span>(<span class="nm">0.3</span>, <span class="nm">5</span>); <span class="ok">// ✓ précision à 5 décimales</span></pre>
+
+    <h3>Chaînes et tableaux</h3>
+    <pre class="code-block"><span class="cm">// Chaînes</span>
+<span class="fn">expect</span>(<span class="st">'hello world'</span>).<span class="fn">toContain</span>(<span class="st">'world'</span>);
+<span class="fn">expect</span>(<span class="st">'hello'</span>).<span class="fn">toHaveLength</span>(<span class="nm">5</span>);
+<span class="fn">expect</span>(<span class="st">'user@email.com'</span>).<span class="fn">toMatch</span>(<span class="kw">/</span>@<span class="kw">/</span>);
+<span class="fn">expect</span>(<span class="st">'Error: something failed'</span>).<span class="fn">toMatch</span>(<span class="st">'failed'</span>);
+
+<span class="cm">// Tableaux</span>
+<span class="fn">expect</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]).<span class="fn">toContain</span>(<span class="nm">2</span>);
+<span class="fn">expect</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]).<span class="fn">toHaveLength</span>(<span class="nm">3</span>);
+<span class="fn">expect</span>([{ id: <span class="nm">1</span> }, { id: <span class="nm">2</span> }]).<span class="fn">toContainEqual</span>({ id: <span class="nm">1</span> }); <span class="cm">// deep</span>
+<span class="fn">expect</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]).<span class="fn">toEqual</span>(expect.<span class="fn">arrayContaining</span>([<span class="nm">1</span>, <span class="nm">3</span>])); <span class="cm">// sous-ensemble</span>
+
+<span class="cm">// Objets</span>
+<span class="fn">expect</span>({ id: <span class="nm">1</span>, name: <span class="st">'Alice'</span>, role: <span class="st">'admin'</span> })
+  .<span class="fn">toMatchObject</span>({ name: <span class="st">'Alice'</span> }); <span class="cm">// sous-ensemble d'objet</span></pre>
+
+    <h3>Erreurs</h3>
+    <pre class="code-block"><span class="cm">// Vérifier qu'une fonction lève une erreur</span>
+<span class="fn">expect</span>(() =&gt; <span class="fn">JSON</span>.<span class="fn">parse</span>(<span class="st">'invalid'</span>)).<span class="fn">toThrow</span>();
+<span class="fn">expect</span>(() =&gt; <span class="fn">JSON</span>.<span class="fn">parse</span>(<span class="st">'invalid'</span>)).<span class="fn">toThrow</span>(<span class="ty">SyntaxError</span>);
+<span class="fn">expect</span>(() =&gt; <span class="fn">JSON</span>.<span class="fn">parse</span>(<span class="st">'invalid'</span>)).<span class="fn">toThrow</span>(<span class="st">'Unexpected token'</span>);
+<span class="fn">expect</span>(() =&gt; <span class="fn">JSON</span>.<span class="fn">parse</span>(<span class="st">'invalid'</span>)).<span class="fn">toThrow</span>(<span class="kw">/</span>Unexpected<span class="kw">/</span>);</pre>
+
+    <table class="ts-table">
+      <thead><tr><th>Matcher</th><th>Usage</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><code>toBe(v)</code></td><td>Primitives, référence</td><td>Object.is()</td></tr>
+        <tr><td><code>toEqual(v)</code></td><td>Objets, tableaux</td><td>Deep equal</td></tr>
+        <tr><td><code>toStrictEqual(v)</code></td><td>Types stricts</td><td>Inclut undefined</td></tr>
+        <tr><td><code>toBeCloseTo(n, d)</code></td><td>Flottants</td><td>d = nb décimales</td></tr>
+        <tr><td><code>toMatchObject(o)</code></td><td>Sous-objet</td><td>Propriétés partielles</td></tr>
+        <tr><td><code>toThrow(e?)</code></td><td>Erreurs</td><td>String, Regex, Class</td></tr>
+        <tr><td><code>toHaveProperty(p, v?)</code></td><td>Propriété d'objet</td><td>Chemin pointé ok</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal" id="s3">
+    <h2>3. Lifecycle hooks</h2>
+    <p>Les hooks permettent de factoriser le setup et le teardown communs à plusieurs tests. Ils évitent la duplication et garantissent un état propre pour chaque test.</p>
+
+    <div class="lifecycle-flow">
+      <div class="lf-step" style="background:rgba(121,192,255,0.15);color:#79c0ff">beforeAll</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(110,159,24,0.15);color:#a3e635">beforeEach</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(255,255,255,0.08);color:var(--text)">test 1</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(248,81,73,0.15);color:#f87171">afterEach</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(110,159,24,0.15);color:#a3e635">beforeEach</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(255,255,255,0.08);color:var(--text)">test 2</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(248,81,73,0.15);color:#f87171">afterEach</div>
+      <span class="lf-arrow">→</span>
+      <div class="lf-step" style="background:rgba(121,192,255,0.15);color:#79c0ff">afterAll</div>
+    </div>
+
+    <pre class="code-block"><span class="kw">import</span> { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="fn">describe</span>(<span class="st">'DatabaseService'</span>, () =&gt; {
+  <span class="kw">let</span> db: <span class="ty">Database</span>;
+  <span class="kw">let</span> service: <span class="ty">UserService</span>;
+
+  <span class="cm">// ── beforeAll : exécuté UNE FOIS avant tous les tests de ce describe</span>
+  <span class="fn">beforeAll</span>(<span class="kw">async</span> () =&gt; {
+    db = <span class="kw">await</span> <span class="ty">Database</span>.<span class="fn">connect</span>(<span class="st">'sqlite::memory:'</span>);
+    <span class="kw">await</span> db.<span class="fn">migrate</span>();
+    console.<span class="fn">log</span>(<span class="st">'DB prête'</span>);
+  });
+
+  <span class="cm">// ── afterAll : exécuté UNE FOIS après tous les tests</span>
+  <span class="fn">afterAll</span>(<span class="kw">async</span> () =&gt; {
+    <span class="kw">await</span> db.<span class="fn">close</span>();
+    console.<span class="fn">log</span>(<span class="st">'DB fermée'</span>);
+  });
+
+  <span class="cm">// ── beforeEach : exécuté AVANT chaque test individuel</span>
+  <span class="fn">beforeEach</span>(<span class="kw">async</span> () =&gt; {
+    <span class="cm">// Remettre la DB dans un état connu</span>
+    <span class="kw">await</span> db.<span class="fn">query</span>(<span class="st">'DELETE FROM users'</span>);
+    service = <span class="kw">new</span> <span class="ty">UserService</span>(db);
+  });
+
+  <span class="cm">// ── afterEach : exécuté APRÈS chaque test</span>
+  <span class="fn">afterEach</span>(() =&gt; {
+    vi.<span class="fn">restoreAllMocks</span>(); <span class="cm">// réinitialise les spies</span>
+  });
+
+  <span class="fn">it</span>(<span class="st">'crée un utilisateur'</span>, <span class="kw">async</span> () =&gt; {
+    <span class="kw">const</span> user = <span class="kw">await</span> service.<span class="fn">create</span>({ email: <span class="st">'a@b.com'</span> });
+    <span class="fn">expect</span>(user.id).<span class="fn">toBeDefined</span>();
+  });
+
+  <span class="fn">it</span>(<span class="st">'trouve un utilisateur existant'</span>, <span class="kw">async</span> () =&gt; {
+    <span class="kw">await</span> service.<span class="fn">create</span>({ email: <span class="st">'a@b.com'</span> });
+    <span class="kw">const</span> found = <span class="kw">await</span> service.<span class="fn">findByEmail</span>(<span class="st">'a@b.com'</span>);
+    <span class="fn">expect</span>(found).<span class="fn">not</span>.<span class="fn">toBeNull</span>();
+  });
+});</pre>
+
+    <h3>Cas d'usage courants</h3>
+    <table class="ts-table">
+      <thead><tr><th>Hook</th><th>Cas d'usage typique</th></tr></thead>
+      <tbody>
+        <tr><td><code>beforeAll</code></td><td>Connexion DB, démarrage serveur de test, chargement fixtures lourdes</td></tr>
+        <tr><td><code>afterAll</code></td><td>Fermeture DB, arrêt serveur, nettoyage fichiers temporaires</td></tr>
+        <tr><td><code>beforeEach</code></td><td>Reset état, recréer instances, seeder données minimales</td></tr>
+        <tr><td><code>afterEach</code></td><td>Restaurer mocks (<code>vi.restoreAllMocks</code>), nettoyer effets de bord</td></tr>
+      </tbody>
+    </table>
+
+    <div class="warn">
+      <strong>Piège courant :</strong> utiliser <code>beforeAll</code> pour créer un objet muté entre les tests. Si test 1 modifie l'objet et test 2 dépend de l'état initial, vos tests deviennent ordre-dépendants. Préférez <code>beforeEach</code> pour recréer les objets frais.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal" id="s4">
+    <h2>4. Tests asynchrones</h2>
+    <p>La grande majorité du code JavaScript moderne est asynchrone : fetch, setTimeout, accès base de données, lecture de fichiers. Vitest/Jest gèrent nativement les tests async.</p>
+
+    <h3>Async / Await — la méthode recommandée</h3>
+    <pre class="code-block"><span class="kw">import</span> { it, expect, vi } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="cm">// ✅ Méthode recommandée — async/await</span>
+<span class="fn">it</span>(<span class="st">'récupère les données utilisateur'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">fetchUser</span>(<span class="nm">42</span>);
+  <span class="fn">expect</span>(user.name).<span class="fn">toBe</span>(<span class="st">'Alice'</span>);
+  <span class="fn">expect</span>(user.email).<span class="fn">toMatch</span>(<span class="kw">/</span>@<span class="kw">/</span>);
+});</pre>
+
+    <h3>Matchers resolves / rejects</h3>
+    <pre class="code-block"><span class="cm">// resolves — unwrap la Promise résolue</span>
+<span class="fn">it</span>(<span class="st">'résout avec un utilisateur'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">fetchUser</span>(<span class="nm">1</span>)).<span class="fn">resolves</span>.<span class="fn">toMatchObject</span>({ id: <span class="nm">1</span> });
+});
+
+<span class="cm">// rejects — vérifie que la Promise est rejetée</span>
+<span class="fn">it</span>(<span class="st">'rejette pour un utilisateur inexistant'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">fetchUser</span>(<span class="nm">999</span>)).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="st">'Not found'</span>);
+});
+
+<span class="cm">// Alternative avec try/catch</span>
+<span class="fn">it</span>(<span class="st">'capture l\'erreur réseau'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">try</span> {
+    <span class="kw">await</span> <span class="fn">fetchUser</span>(-<span class="nm">1</span>);
+    <span class="fn">expect</span>.<span class="fn">unreachable</span>(<span class="st">'Aurait dû lancer une erreur'</span>);
+  } <span class="kw">catch</span> (e) {
+    <span class="fn">expect</span>(e).<span class="fn">toBeInstanceOf</span>(<span class="ty">NetworkError</span>);
+    <span class="fn">expect</span>(e.statusCode).<span class="fn">toBe</span>(<span class="nm">400</span>);
+  }
+});</pre>
+
+    <h3>Exemple complet avec fetch simulé</h3>
+    <pre class="code-block"><span class="cm">// services/userService.ts</span>
+<span class="kw">export async function</span> <span class="fn">getUserProfile</span>(id: <span class="ty">number</span>) {
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">`/api/users/<span class="nm">${id}</span>`</span>);
+  <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="ty">Error</span>(<span class="st">`HTTP <span class="nm">${res.status}</span>`</span>);
+  <span class="kw">return</span> res.<span class="fn">json</span>();
+}
+
+<span class="cm">// services/userService.test.ts</span>
+<span class="kw">import</span> { it, expect, vi, beforeEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { <span class="fn">getUserProfile</span> } <span class="kw">from</span> <span class="st">'./userService'</span>;
+
+<span class="fn">describe</span>(<span class="st">'getUserProfile'</span>, () =&gt; {
+  <span class="fn">beforeEach</span>(() =&gt; {
+    <span class="cm">// Mocker fetch globalement</span>
+    global.fetch = vi.<span class="fn">fn</span>();
+  });
+
+  <span class="fn">it</span>(<span class="st">'retourne le profil pour un ID valide'</span>, <span class="kw">async</span> () =&gt; {
+    <span class="kw">const</span> mockData = { id: <span class="nm">1</span>, name: <span class="st">'Alice'</span>, email: <span class="st">'alice@test.com'</span> };
+
+    vi.<span class="fn">mocked</span>(global.fetch).<span class="fn">mockResolvedValueOnce</span>({
+      ok:   <span class="kw">true</span>,
+      json: vi.<span class="fn">fn</span>().<span class="fn">mockResolvedValueOnce</span>(mockData),
+    } <span class="kw">as</span> <span class="ty">Response</span>);
+
+    <span class="kw">const</span> profile = <span class="kw">await</span> <span class="fn">getUserProfile</span>(<span class="nm">1</span>);
+    <span class="fn">expect</span>(profile).<span class="fn">toEqual</span>(mockData);
+    <span class="fn">expect</span>(global.fetch).<span class="fn">toHaveBeenCalledWith</span>(<span class="st">'/api/users/1'</span>);
+  });
+
+  <span class="fn">it</span>(<span class="st">'lève une erreur pour une réponse 404'</span>, <span class="kw">async</span> () =&gt; {
+    vi.<span class="fn">mocked</span>(global.fetch).<span class="fn">mockResolvedValueOnce</span>({
+      ok: <span class="kw">false</span>, status: <span class="nm">404</span>
+    } <span class="kw">as</span> <span class="ty">Response</span>);
+
+    <span class="kw">await</span> <span class="fn">expect</span>(<span class="fn">getUserProfile</span>(<span class="nm">999</span>)).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="st">'HTTP 404'</span>);
+  });
+});</pre>
+
+    <div class="tip">
+      <strong>Toujours await les assertions async :</strong> oublier <code>await</code> devant <code>expect(promise).resolves</code> fait passer le test même si la Promise rejette. Vitest lève un avertissement, mais c'est une erreur silencieuse difficile à détecter.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal" id="s5">
+    <h2>5. describe imbriqués</h2>
+    <p>L'imbrication de blocs <code>describe</code> permet d'organiser les tests en arborescence logique, de partager des contextes différents et de produire un rapport lisible.</p>
+
+    <pre class="code-block"><span class="kw">import</span> { describe, it, expect, beforeEach } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { <span class="ty">AuthService</span> } <span class="kw">from</span> <span class="st">'./AuthService'</span>;
+
+<span class="fn">describe</span>(<span class="st">'AuthService'</span>, () =&gt; {
+
+  <span class="cm">// ── Contexte : utilisateur non authentifié</span>
+  <span class="fn">describe</span>(<span class="st">'quand l\'utilisateur n\'est pas connecté'</span>, () =&gt; {
+    <span class="kw">let</span> auth: <span class="ty">AuthService</span>;
+
+    <span class="fn">beforeEach</span>(() =&gt; { auth = <span class="kw">new</span> <span class="ty">AuthService</span>(); });
+
+    <span class="fn">it</span>(<span class="st">'retourne isAuthenticated = false'</span>, () =&gt; {
+      <span class="fn">expect</span>(auth.isAuthenticated).<span class="fn">toBe</span>(<span class="kw">false</span>);
+    });
+
+    <span class="fn">it</span>(<span class="st">'getCurrentUser() retourne null'</span>, () =&gt; {
+      <span class="fn">expect</span>(auth.<span class="fn">getCurrentUser</span>()).<span class="fn">toBeNull</span>();
+    });
+
+    <span class="fn">describe</span>(<span class="st">'login()'</span>, () =&gt; {
+      <span class="fn">it</span>(<span class="st">'connecte l\'utilisateur avec les bons identifiants'</span>, <span class="kw">async</span> () =&gt; {
+        <span class="kw">await</span> auth.<span class="fn">login</span>(<span class="st">'alice@test.com'</span>, <span class="st">'password123'</span>);
+        <span class="fn">expect</span>(auth.isAuthenticated).<span class="fn">toBe</span>(<span class="kw">true</span>);
+      });
+
+      <span class="fn">it</span>(<span class="st">'rejette avec InvalidCredentialsError pour un mauvais mdp'</span>, <span class="kw">async</span> () =&gt; {
+        <span class="kw">await</span> <span class="fn">expect</span>(auth.<span class="fn">login</span>(<span class="st">'alice@test.com'</span>, <span class="st">'wrong'</span>))
+          .<span class="fn">rejects</span>.<span class="fn">toBeInstanceOf</span>(<span class="ty">InvalidCredentialsError</span>);
+      });
+    });
+  });
+
+  <span class="cm">// ── Contexte : utilisateur authentifié</span>
+  <span class="fn">describe</span>(<span class="st">'quand l\'utilisateur est connecté'</span>, () =&gt; {
+    <span class="kw">let</span> auth: <span class="ty">AuthService</span>;
+
+    <span class="fn">beforeEach</span>(<span class="kw">async</span> () =&gt; {
+      auth = <span class="kw">new</span> <span class="ty">AuthService</span>();
+      <span class="kw">await</span> auth.<span class="fn">login</span>(<span class="st">'alice@test.com'</span>, <span class="st">'password123'</span>);
+    });
+
+    <span class="fn">it</span>(<span class="st">'retourne isAuthenticated = true'</span>, () =&gt; {
+      <span class="fn">expect</span>(auth.isAuthenticated).<span class="fn">toBe</span>(<span class="kw">true</span>);
+    });
+
+    <span class="fn">it</span>(<span class="st">'logout() déconnecte l\'utilisateur'</span>, () =&gt; {
+      auth.<span class="fn">logout</span>();
+      <span class="fn">expect</span>(auth.isAuthenticated).<span class="fn">toBe</span>(<span class="kw">false</span>);
+    });
+
+    <span class="fn">it</span>(<span class="st">'getCurrentUser() retourne l\'utilisateur connecté'</span>, () =&gt; {
+      <span class="fn">expect</span>(auth.<span class="fn">getCurrentUser</span>()).<span class="fn">toMatchObject</span>({ email: <span class="st">'alice@test.com'</span> });
+    });
+  });
+});</pre>
+
+    <h3>Sortie dans le terminal</h3>
+    <pre class="code-block"><span class="ok"> PASS</span> src/AuthService.test.ts
+
+<span class="fn">AuthService</span>
+  quand l'utilisateur n'est pas connecté
+    <span class="ok">✓</span> retourne isAuthenticated = false
+    <span class="ok">✓</span> getCurrentUser() retourne null
+    login()
+      <span class="ok">✓</span> connecte l'utilisateur avec les bons identifiants
+      <span class="ok">✓</span> rejette avec InvalidCredentialsError pour un mauvais mdp
+  quand l'utilisateur est connecté
+    <span class="ok">✓</span> retourne isAuthenticated = true
+    <span class="ok">✓</span> logout() déconnecte l'utilisateur
+    <span class="ok">✓</span> getCurrentUser() retourne l'utilisateur connecté</pre>
+
+    <div class="info">
+      <strong>Conseil :</strong> chaque <code>describe</code> imbriqué peut avoir ses propres <code>beforeEach</code>/<code>afterEach</code>. Les hooks s'exécutent du plus externe au plus interne pour le setup, et inversement pour le teardown.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <div class="cours-section reveal" id="s6">
+    <h2>6. Snapshot testing</h2>
+    <p>Les snapshots capturent la sortie d'une fonction (souvent un rendu de composant) et la comparent automatiquement aux runs suivants. Tout changement = test qui échoue.</p>
+
+    <h3>toMatchSnapshot — snapshot fichier</h3>
+    <pre class="code-block"><span class="kw">import</span> { it, expect } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { render } <span class="kw">from</span> <span class="st">'@testing-library/react'</span>;
+<span class="kw">import</span> { <span class="ty">UserCard</span> } <span class="kw">from</span> <span class="st">'./UserCard'</span>;
+
+<span class="fn">it</span>(<span class="st">'correspond au snapshot sauvegardé'</span>, () =&gt; {
+  <span class="kw">const</span> { container } = <span class="fn">render</span>(
+    &lt;<span class="ty">UserCard</span> name=<span class="st">"Alice"</span> role=<span class="st">"admin"</span> avatar=<span class="st">"/alice.jpg"</span> /&gt;
+  );
+  <span class="cm">// Premier run : crée le fichier __snapshots__/UserCard.test.tsx.snap</span>
+  <span class="cm">// Runs suivants : compare avec le fichier sauvegardé</span>
+  <span class="fn">expect</span>(container.firstChild).<span class="fn">toMatchSnapshot</span>();
+});</pre>
+
+    <h3>toMatchInlineSnapshot — snapshot inline</h3>
+    <pre class="code-block"><span class="fn">it</span>(<span class="st">'formate correctement un prix'</span>, () =&gt; {
+  <span class="cm">// Vitest remplit automatiquement la chaîne au premier run</span>
+  <span class="fn">expect</span>(<span class="fn">formatPrice</span>(<span class="nm">1234.5</span>, <span class="st">'EUR'</span>)).<span class="fn">toMatchInlineSnapshot</span>(<span class="st">`"1 234,50 €"`</span>);
+});
+
+<span class="fn">it</span>(<span class="st">'sérialise un objet utilisateur'</span>, () =&gt; {
+  <span class="kw">const</span> user = <span class="fn">serializeUser</span>({ id: <span class="nm">1</span>, name: <span class="st">'Alice'</span>, password: <span class="st">'secret'</span> });
+  <span class="fn">expect</span>(user).<span class="fn">toMatchInlineSnapshot</span>(<span class="st">`
+    {
+      "id": 1,
+      "name": "Alice",
+    }
+  `</span>); <span class="cm">// password doit être omis</span>
+});</pre>
+
+    <h3>Mettre à jour les snapshots</h3>
+    <pre class="code-block"><span class="cm"># Mettre à jour tous les snapshots obsolètes</span>
+<span class="fn">npx</span> vitest run --update-snapshots
+
+<span class="cm"># Alias court</span>
+<span class="fn">npx</span> vitest run -u
+
+<span class="cm"># En mode watch, appuyer sur 'u' pour mettre à jour</span></pre>
+
+    <h3>Quand utiliser les snapshots</h3>
+    <table class="ts-table">
+      <thead><tr><th>Cas adapté</th><th>Cas déconseillé</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Rendu HTML de composants UI stables</td>
+          <td>Logique métier (préférez des assertions précises)</td>
+        </tr>
+        <tr>
+          <td>Output de serialisation (JSON, XML)</td>
+          <td>Données contenant des dates/IDs dynamiques</td>
+        </tr>
+        <tr>
+          <td>Détection de régressions de rendu</td>
+          <td>Composants qui changent souvent (snapshots toujours obsolètes)</td>
+        </tr>
+        <tr>
+          <td>Revue de code (diffs lisibles)</td>
+          <td>Snapshots trop larges (+ de 50 lignes)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="warn">
+      <strong>Piège snapshot :</strong> ne jamais faire <code>vitest -u</code> sans relire le diff. Des snapshots mis à jour en aveugle peuvent masquer des régressions réelles — c'est exactement ce que les snapshots sont censés détecter.
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="exercices.html" class="btn btn-primary">📝 Exercices TE02</a>
+      <a href="../quiz/quiz.html?module=TE02" class="btn btn-sec">🎯 QCM TE02</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../03-mocking/cours.html" class="btn btn-ts">TE03 — Mocking →</a>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">TE02 — Tests Unitaires avec Vitest/Jest · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B03 — Exercices Validation</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    .ex-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;margin-bottom:1.2rem;}
+    .ex-header{display:flex;align-items:center;gap:0.7rem;margin-bottom:0.8rem;}
+    .ex-num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:5px;}
+    .ex-title{font-weight:700;font-size:0.92rem;}
+    .ex-desc{color:#8b949e;font-size:0.83rem;line-height:1.6;margin-bottom:1rem;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1rem 1.2rem;overflow-x:auto;margin:0.6rem 0;}
+    .code-block pre{margin:0;font-size:0.8rem;line-height:1.65;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;}
+    .options{display:flex;flex-direction:column;gap:0.45rem;margin:0.8rem 0;}
+    .opt-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.65rem 1rem;color:#c9d1d9;font-size:0.84rem;cursor:pointer;text-align:left;transition:all 0.15s;}
+    .opt-btn:hover:not(:disabled){background:rgba(251,146,60,0.08);border-color:rgba(251,146,60,0.3);}
+    .opt-btn.correct{background:rgba(63,185,80,0.12);border-color:#3fb950;color:#3fb950;font-weight:600;}
+    .opt-btn.incorrect{background:rgba(248,81,73,0.12);border-color:#f85149;color:#f85149;}
+    .opt-btn.neutral{opacity:0.4;}
+    .feedback{border-radius:8px;padding:0.7rem 1rem;font-size:0.82rem;margin-top:0.6rem;display:none;}
+    .feedback.visible{display:block;}
+    .feedback.ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);color:#3fb950;}
+    .feedback.ko{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);color:#f85149;}
+    .score-bar{background:rgba(22,27,34,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;text-align:center;margin-bottom:1.5rem;}
+    .score-val{font-size:2rem;font-weight:700;color:#fb923c;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B03 — Exercices</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">B03 — Validation</div>
+    <a class="sidebar-link" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link active" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B03">📝 QCM B03</a>
+  </div>
+  <main class="main-content">
+    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.3rem;">Exercices <span style="color:#fb923c">B03</span></h1>
+    <p style="color:#8b949e;margin-bottom:1.5rem;">Validation des entrées — 10 exercices pratiques</p>
+    <div class="score-bar">Score : <span class="score-val" id="score">0</span> / <span id="total">10</span></div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX1</span><span class="ex-title">Vulnérabilité mass assignment</span></div>
+      <div class="ex-desc">Quel est le problème de sécurité dans ce code ?</div>
+      <div class="code-block"><pre>app.<span class="fn">post</span>(<span class="str">'/register'</span>, <span class="kw">async</span> (<span class="cls">req</span>, <span class="cls">res</span>) => {
+  <span class="kw">const</span> user = <span class="kw">await</span> User.<span class="fn">create</span>({ ...req.body });
+  <span class="cls">res</span>.<span class="fn">json</span>(user);
+});</pre></div>
+      <div class="options" id="ex1-opts">
+        <button class="opt-btn" onclick="check(1,0,'ex1')">A. Le spread opérateur n'est pas supporté dans Node.js</button>
+        <button class="opt-btn" onclick="check(1,1,'ex1')">B. User.create devrait être synchrone</button>
+        <button class="opt-btn" onclick="check(1,2,'ex1')">C. Un client peut envoyer role: 'admin' et se créer un compte admin</button>
+        <button class="opt-btn" onclick="check(1,3,'ex1')">D. Il manque un try/catch</button>
+      </div>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX2</span><span class="ex-title">Options Joi importantes</span></div>
+      <div class="ex-desc">Pourquoi utiliser <code>{ abortEarly: false, stripUnknown: true }</code> dans Joi ?</div>
+      <div class="options" id="ex2-opts">
+        <button class="opt-btn" onclick="check(2,0,'ex2')">A. Pour améliorer les performances de validation</button>
+        <button class="opt-btn" onclick="check(2,1,'ex2')">B. Retourne toutes les erreurs + supprime les champs non attendus (protection mass assignment)</button>
+        <button class="opt-btn" onclick="check(2,2,'ex2')">C. Pour activer la validation asynchrone</button>
+        <button class="opt-btn" onclick="check(2,3,'ex2')">D. Ces options n'existent pas dans Joi</button>
+      </div>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX3</span><span class="ex-title">Schéma Joi — email</span></div>
+      <div class="ex-desc">Quel schéma Joi valide correctement un champ email obligatoire ?</div>
+      <div class="options" id="ex3-opts">
+        <button class="opt-btn" onclick="check(3,0,'ex3')">A. <code>Joi.string().email().required()</code></button>
+        <button class="opt-btn" onclick="check(3,1,'ex3')">B. <code>Joi.string().alphanum().required()</code></button>
+        <button class="opt-btn" onclick="check(3,2,'ex3')">C. <code>Joi.email().required()</code></button>
+        <button class="opt-btn" onclick="check(3,3,'ex3')">D. <code>Joi.string().pattern(/@/).required()</code></button>
+      </div>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX4</span><span class="ex-title">Validation vs Sanitisation</span></div>
+      <div class="ex-desc">Quelle est la différence principale entre validation et sanitisation ?</div>
+      <div class="options" id="ex4-opts">
+        <button class="opt-btn" onclick="check(4,0,'ex4')">A. La validation est côté client, la sanitisation côté serveur</button>
+        <button class="opt-btn" onclick="check(4,1,'ex4')">B. La validation rejette ou accepte ; la sanitisation transforme pour neutraliser les éléments dangereux</button>
+        <button class="opt-btn" onclick="check(4,2,'ex4')">C. La sanitisation est plus lente que la validation</button>
+        <button class="opt-btn" onclick="check(4,3,'ex4')">D. Joi fait de la validation, Zod fait de la sanitisation</button>
+      </div>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX5</span><span class="ex-title">Validation côté client</span></div>
+      <div class="ex-desc">Un formulaire HTML a <code>required</code>, <code>maxlength="100"</code> et une validation JavaScript. Pourquoi le serveur doit-il quand même valider ?</div>
+      <div class="options" id="ex5-opts">
+        <button class="opt-btn" onclick="check(5,0,'ex5')">A. Par convention — ce n'est pas obligatoire si le frontend est bien fait</button>
+        <button class="opt-btn" onclick="check(5,1,'ex5')">B. Pour améliorer les performances serveur</button>
+        <button class="opt-btn" onclick="check(5,2,'ex5')">C. La validation client peut être contournée via curl, Postman ou la console navigateur</button>
+        <button class="opt-btn" onclick="check(5,3,'ex5')">D. Pour supporter les navigateurs anciens</button>
+      </div>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX6</span><span class="ex-title">Zod safeParse vs parse</span></div>
+      <div class="ex-desc">Dans un handler Express, quelle méthode Zod est préférable et pourquoi ?</div>
+      <div class="options" id="ex6-opts">
+        <button class="opt-btn" onclick="check(6,0,'ex6')">A. <code>parse()</code> car plus rapide</button>
+        <button class="opt-btn" onclick="check(6,1,'ex6')">B. <code>parse()</code> car il retourne les données validées directement</button>
+        <button class="opt-btn" onclick="check(6,2,'ex6')">C. <code>safeParse()</code> car il retourne { success, data, error } sans exception non catchée</button>
+        <button class="opt-btn" onclick="check(6,3,'ex6')">D. Les deux sont équivalents dans Express</button>
+      </div>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX7</span><span class="ex-title">Validation d'ID dans l'URL</span></div>
+      <div class="ex-desc">Pour valider <code>req.params.id</code> dans <code>/users/:id</code>, quel schéma Joi protège contre le path traversal ?</div>
+      <div class="options" id="ex7-opts">
+        <button class="opt-btn" onclick="check(7,0,'ex7')">A. <code>Joi.string().required()</code></button>
+        <button class="opt-btn" onclick="check(7,1,'ex7')">B. <code>Joi.number().integer().positive().required()</code></button>
+        <button class="opt-btn" onclick="check(7,2,'ex7')">C. <code>Joi.string().max(36).required()</code></button>
+        <button class="opt-btn" onclick="check(7,3,'ex7')">D. Pas besoin — les params URL sont sûrs</button>
+      </div>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX8</span><span class="ex-title">Sanitisation SQL</span></div>
+      <div class="ex-desc">Quelle est la meilleure protection contre l'injection SQL ?</div>
+      <div class="options" id="ex8-opts">
+        <button class="opt-btn" onclick="check(8,0,'ex8')">A. Sanitiser les chaînes avec replace(/['"]/g, '')</button>
+        <button class="opt-btn" onclick="check(8,1,'ex8')">B. Encoder en base64 les entrées utilisateur avant la requête</button>
+        <button class="opt-btn" onclick="check(8,2,'ex8')">C. Utiliser des requêtes préparées (paramètres bindés) complétées par validation</button>
+        <button class="opt-btn" onclick="check(8,3,'ex8')">D. Utiliser MongoDB au lieu de SQL</button>
+      </div>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX9</span><span class="ex-title">Ordre — valider puis sanitiser</span></div>
+      <div class="ex-desc">Dans quel ordre doit-on traiter les données utilisateur ?</div>
+      <div class="options" id="ex9-opts">
+        <button class="opt-btn" onclick="check(9,0,'ex9')">A. Stocker → Sanitiser → Valider</button>
+        <button class="opt-btn" onclick="check(9,1,'ex9')">B. Valider → Sanitiser → Utiliser/Stocker</button>
+        <button class="opt-btn" onclick="check(9,2,'ex9')">C. Sanitiser → Stocker → Valider à la lecture</button>
+        <button class="opt-btn" onclick="check(9,3,'ex9')">D. L'ordre n'a pas d'importance</button>
+      </div>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX10</span><span class="ex-title">Payload oversized</span></div>
+      <div class="ex-desc">Un attaquant envoie un payload JSON de 100MB à votre API. Quelle protection est nécessaire ?</div>
+      <div class="options" id="ex10-opts">
+        <button class="opt-btn" onclick="check(10,0,'ex10')">A. Joi valide automatiquement la taille du payload</button>
+        <button class="opt-btn" onclick="check(10,1,'ex10')">B. Le rate limiting bloque automatiquement les gros payloads</button>
+        <button class="opt-btn" onclick="check(10,2,'ex10')">C. HTTPS compresse les payloads à l'envoi</button>
+        <button class="opt-btn" onclick="check(10,3,'ex10')">D. Limiter avec express.json({ limit: '10kb' }) ou bodyParser.json({ limit: '1mb' })</button>
+      </div>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;margin-top:1.5rem;flex-wrap:wrap;">
+      <a href="cours.html" class="btn btn-sec">← Cours B03</a>
+      <a href="mini-projet/index.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">✅ Validator</a>
+      <a href="../04-secrets-env/cours.html" class="btn btn-sec">B04 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B03 — Exercices</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

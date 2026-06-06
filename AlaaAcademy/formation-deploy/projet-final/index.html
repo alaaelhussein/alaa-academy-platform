@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Formation Déploiement</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:980px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.5rem;font-weight:800;margin-bottom:0.3rem;}
+    .section-title{font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#8b5cf6;margin-bottom:1rem;padding-bottom:0.4rem;border-bottom:1px solid rgba(139,92,246,0.2);}
+    .panel{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.3rem;margin-bottom:1.5rem;}
+
+    /* Wizard */
+    .wizard-steps{display:flex;gap:0;margin-bottom:1.5rem;}
+    .wstep{flex:1;padding:0.55rem;font-size:0.78rem;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.07);background:rgba(22,27,34,0.5);color:#8b949e;transition:all 0.2s;}
+    .wstep:first-child{border-radius:10px 0 0 10px;}
+    .wstep:last-child{border-radius:0 10px 10px 0;}
+    .wstep.active{background:rgba(139,92,246,0.15);color:#a78bfa;border-color:rgba(139,92,246,0.4);}
+    .wstep.done{background:rgba(63,185,80,0.08);color:#3fb950;border-color:rgba(63,185,80,0.3);}
+    .wpane{display:none;}.wpane.active{display:block;}
+
+    /* Form */
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem;}
+    @media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+    .fg{display:flex;flex-direction:column;gap:0.3rem;}
+    .fg label{font-size:0.73rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+    .fg input,.fg select{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.45rem 0.75rem;color:#e6edf3;font-size:0.84rem;outline:none;font-family:'Segoe UI',sans-serif;}
+    .fg input:focus,.fg select:focus{border-color:rgba(139,92,246,0.4);}
+    .fg.full{grid-column:1/-1;}
+    .btn-next{background:linear-gradient(90deg,#6d28d9,#8b5cf6);color:#fff;border:none;border-radius:9px;padding:0.55rem 1.4rem;font-size:0.88rem;font-weight:700;cursor:pointer;margin-top:1rem;}
+
+    /* Comparison table */
+    .comp-table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    .comp-table th{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);padding:0.55rem 0.8rem;text-align:left;font-size:0.72rem;text-transform:uppercase;color:#8b949e;}
+    .comp-table td{border:1px solid rgba(255,255,255,0.07);padding:0.55rem 0.8rem;vertical-align:middle;}
+    .comp-table .highlight-col{background:rgba(139,92,246,0.06);border-color:rgba(139,92,246,0.2);}
+    .check{color:#3fb950;font-weight:700;}
+    .cross{color:#f85149;}
+    .partial{color:#f0c419;}
+    .platform-badge{display:inline-block;font-size:0.75rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:5px;margin-bottom:0.2rem;}
+    .pb-v{background:rgba(0,0,0,0.6);color:#fff;}
+    .pb-n{background:rgba(0,173,181,0.15);color:#00adb5;}
+    .pb-g{background:rgba(255,255,255,0.1);color:#e6edf3;}
+    .pb-h{background:rgba(255,64,0,0.15);color:#ff6b35;}
+
+    /* Config output */
+    .config-area{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem 1.2rem;font-family:'Consolas',monospace;font-size:0.81rem;line-height:1.8;white-space:pre;overflow-x:auto;position:relative;}
+    .copy-btn{background:rgba(139,92,246,0.12);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3);border-radius:6px;padding:0.28rem 0.65rem;font-size:0.75rem;cursor:pointer;}
+    .file-label{font-size:0.75rem;color:#8b949e;font-family:monospace;margin-bottom:0.4rem;}
+
+    /* Checklist */
+    .checklist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.45rem;}
+    .checklist li{display:flex;align-items:flex-start;gap:0.7rem;font-size:0.85rem;padding:0.5rem 0.8rem;background:rgba(255,255,255,0.03);border-radius:8px;cursor:pointer;transition:background 0.15s;}
+    .checklist li:hover{background:rgba(255,255,255,0.06);}
+    .checklist li.checked{background:rgba(63,185,80,0.06);}
+    .checklist li.checked .check-icon{color:#3fb950;}
+    .check-icon{font-size:1rem;flex-shrink:0;margin-top:0.05rem;}
+    .check-txt{flex:1;}
+    .check-txt strong{display:block;font-size:0.84rem;margin-bottom:0.1rem;}
+    .check-txt span{font-size:0.77rem;color:#8b949e;}
+    .progress-bar-wrap{margin-bottom:1rem;}
+    .progress-bar{height:8px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#6d28d9,#8b5cf6);border-radius:4px;transition:width 0.4s ease;}
+    .progress-label{font-size:0.78rem;color:#8b949e;margin-bottom:0.5rem;display:flex;justify-content:space-between;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">Projet Final</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="main">
+  <h1>🎓 Projet Final — Deploy Advisor</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Décrivez votre projet et obtenez une recommandation de plateforme, la configuration générée et une checklist de déploiement.</p>
+
+  <!-- Wizard -->
+  <div class="wizard-steps">
+    <button class="wstep active" id="ws1" onclick="goWStep(1)">1 · Projet</button>
+    <button class="wstep" id="ws2" onclick="goWStep(2)">2 · Comparatif</button>
+    <button class="wstep" id="ws3" onclick="goWStep(3)">3 · Configuration</button>
+    <button class="wstep" id="ws4" onclick="goWStep(4)">4 · Checklist</button>
+  </div>
+
+  <!-- Step 1 — Project info -->
+  <div class="wpane active" id="wp1">
+    <div class="panel">
+      <div class="section-title">📋 Décrivez votre projet</div>
+      <div class="form-grid">
+        <div class="fg">
+          <label>Type de projet</label>
+          <select id="proj-type">
+            <option value="spa">SPA (React/Vue/Svelte)</option>
+            <option value="static">Site statique (HTML/CSS/JS)</option>
+            <option value="node">Application Node.js (API + frontend)</option>
+            <option value="fullstack">Full-stack (frontend + API)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Budget mensuel estimé</label>
+          <select id="proj-budget">
+            <option value="free">Gratuit (hobby/étude)</option>
+            <option value="low">Faible (5–15€/mois)</option>
+            <option value="medium">Moyen (15–50€/mois)</option>
+            <option value="high">Élevé (50€+/mois)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Besoin de base de données</label>
+          <select id="proj-db">
+            <option value="none">Non</option>
+            <option value="managed">Oui (service managé)</option>
+            <option value="self">Oui (auto-hébergé)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Trafic attendu</label>
+          <select id="proj-traffic">
+            <option value="low">Faible (&lt; 10k visits/mois)</option>
+            <option value="medium">Moyen (10k–100k visits/mois)</option>
+            <option value="high">Élevé (&gt; 100k visits/mois)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Domaine custom</label>
+          <select id="proj-domain">
+            <option value="yes">Oui</option>
+            <option value="no">Non (sous-domaine plateforme)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Niveau technique</label>
+          <select id="proj-level">
+            <option value="beginner">Débutant (simplifié)</option>
+            <option value="intermediate">Intermédiaire</option>
+            <option value="advanced">Avancé (contrôle total)</option>
+          </select>
+        </div>
+        <div class="fg full">
+          <label>Nom du projet</label>
+          <input type="text" id="proj-name" placeholder="mon-super-projet" value="mon-super-projet">
+        </div>
+      </div>
+      <button class="btn-next" onclick="analyser()">Analyser → Voir le comparatif</button>
+    </div>
+  </div>
+
+  <!-- Step 2 — Comparison -->
+  <div class="wpane" id="wp2">
+    <div class="panel">
+      <div class="section-title">📊 Comparatif des plateformes</div>
+      <div id="recommendation-box" style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.25);border-radius:10px;padding:0.9rem 1.1rem;margin-bottom:1.2rem;font-size:0.87rem;color:#c4b5fd;"></div>
+      <div style="overflow-x:auto;">
+        <table class="comp-table" id="comp-table"></table>
+      </div>
+      <button class="btn-next" onclick="goWStep(3)">Suivant → Configuration</button>
+    </div>
+  </div>
+
+  <!-- Step 3 — Config -->
+  <div class="wpane" id="wp3">
+    <div class="panel">
+      <div class="section-title">⚙️ Configuration générée</div>
+      <div id="config-output"></div>
+      <button class="btn-next" onclick="goWStep(4)">Suivant → Checklist</button>
+    </div>
+  </div>
+
+  <!-- Step 4 — Checklist -->
+  <div class="wpane" id="wp4">
+    <div class="panel">
+      <div class="section-title">✅ Checklist de déploiement</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label">
+          <span>Progression</span>
+          <span id="checklist-progress-label">0 / 0 étapes</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="checklist-progress-fill" style="width:0%"></div></div>
+      </div>
+      <ul class="checklist" id="checklist"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+let PROJECT = {};
+let RECOMMENDED_PLATFORM = 'vercel';
+
+function goWStep(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById('wp'+i).classList.toggle('active', i===n);
+    const btn = document.getElementById('ws'+i);
+    btn.classList.remove('active','done');
+    if(i===n) btn.classList.add('active');
+    else if(i<n) btn.classList.add('done');
+  });
+}
+
+function analyser() {
+  PROJECT = {
+    type: document.getElementById('proj-type').value,
+    budget: document.getElementById('proj-budget').value,
+    db: document.getElementById('proj-db').value,
+    traffic: document.getElementById('proj-traffic').value,
+    domain: document.getElementById('proj-domain').value,
+    level: document.getElementById('proj-level').value,
+    name: document.getElementById('proj-name').value.trim() || 'mon-projet',
+  };
+  genererComparatif();
+  genererConfig();
+  genererChecklist();
+  goWStep(2);
+}
+
+function getScore(platform) {
+  let score = 0;
+  const p = PROJECT;
+  if(platform==='vercel'){
+    if(['spa','static'].includes(p.type)) score+=3;
+    if(p.budget==='free') score+=2;
+    if(p.level==='beginner') score+=2;
+    if(p.db==='none') score+=1;
+    if(p.traffic==='low'||p.traffic==='medium') score+=1;
+  }
+  if(platform==='netlify'){
+    if(['spa','static'].includes(p.type)) score+=3;
+    if(p.budget==='free') score+=2;
+    if(p.level==='beginner'||p.level==='intermediate') score+=1;
+    if(p.db==='none') score+=1;
+  }
+  if(platform==='ghpages'){
+    if(p.type==='static') score+=4;
+    if(p.type==='spa') score+=2;
+    if(p.budget==='free') score+=3;
+    if(p.level==='beginner') score+=1;
+    if(p.db==='none') score+=2;
+  }
+  if(platform==='vps'){
+    if(p.type==='node'||p.type==='fullstack') score+=4;
+    if(p.db==='self') score+=3;
+    if(p.level==='advanced') score+=3;
+    if(p.budget==='medium'||p.budget==='high') score+=2;
+    if(p.traffic==='high') score+=2;
+  }
+  return score;
+}
+
+function genererComparatif() {
+  const scores = {vercel:getScore('vercel'),netlify:getScore('netlify'),ghpages:getScore('ghpages'),vps:getScore('vps')};
+  RECOMMENDED_PLATFORM = Object.entries(scores).sort((a,b)=>b[1]-a[1])[0][0];
+
+  const platformNames = {vercel:'▲ Vercel',netlify:'🌿 Netlify',ghpages:'🐙 GitHub Pages',vps:'🏠 VPS Hostinger'};
+  const criteria = [
+    {label:'Prix', vals:{vercel:'Gratuit*',netlify:'Gratuit*',ghpages:'Gratuit',vps:'~5€/mois'}},
+    {label:'Difficulté', vals:{vercel:'⭐ Simple',netlify:'⭐ Simple',ghpages:'⭐⭐ Moyen',vps:'⭐⭐⭐ Avancé'}},
+    {label:'SPA', vals:{vercel:'✓',netlify:'✓',ghpages:'✓',vps:'✓ (Nginx)'}},
+    {label:'Node.js/API', vals:{vercel:'✓ (fonctions)',netlify:'✓ (fonctions)',ghpages:'✗',vps:'✓ (complet)'}},
+    {label:'Base de données', vals:{vercel:'Externe',netlify:'Externe',ghpages:'✗',vps:'✓ Auto-hébergé'}},
+    {label:'SSL automatique', vals:{vercel:'✓',netlify:'✓',ghpages:'✓',vps:'Certbot'}},
+    {label:'Domaine custom', vals:{vercel:'✓',netlify:'✓',ghpages:'✓',vps:'✓'}},
+    {label:'CI/CD intégré', vals:{vercel:'✓',netlify:'✓',ghpages:'GitHub Actions',vps:'Actions + SSH'}},
+    {label:'CDN global', vals:{vercel:'✓',netlify:'✓',ghpages:'✓',vps:'✗'}},
+    {label:'Score (votre projet)', vals:{vercel:scores.vercel+'/10',netlify:scores.netlify+'/10',ghpages:scores.ghpages+'/10',vps:scores.vps+'/10'}},
+  ];
+
+  const platforms = ['vercel','netlify','ghpages','vps'];
+  let html = '<thead><tr><th>Critère</th>';
+  platforms.forEach(p => {
+    const isRec = p===RECOMMENDED_PLATFORM;
+    html += `<th class="${isRec?'highlight-col':''}">${platformNames[p]}${isRec?' ⭐':''}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  criteria.forEach(row => {
+    html += `<tr><td style="font-weight:600;color:#8b949e;font-size:0.78rem;text-transform:uppercase;">${row.label}</td>`;
+    platforms.forEach(p => {
+      const isRec = p===RECOMMENDED_PLATFORM;
+      html += `<td class="${isRec?'highlight-col':''}">${row.vals[p]}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('comp-table').innerHTML = html;
+
+  const recNames = {vercel:'Vercel',netlify:'Netlify',ghpages:'GitHub Pages',vps:'Hostinger VPS'};
+  const reasons = {
+    vercel:'Parfait pour les SPA et sites statiques — déploiement automatique depuis GitHub, preview URLs et fonctions serverless.',
+    netlify:'Excellent pour les sites statiques et SPA — pipeline CI/CD intégré, formulaires et fonctions serverless sans configuration.',
+    ghpages:'Solution 100% gratuite idéale pour les portfolios, documentations et projets open-source — intégration GitHub native.',
+    vps:'Contrôle total du serveur — idéal pour les applications Node.js avec base de données, processus persistants et configuration fine.',
+  };
+  document.getElementById('recommendation-box').innerHTML =
+    `🎯 <strong>Recommandation pour votre projet :</strong> <strong style="color:#a78bfa">${recNames[RECOMMENDED_PLATFORM]}</strong><br>${reasons[RECOMMENDED_PLATFORM]}`;
+}
+
+function configBlock(filename, content) {
+  const id = 'cfg-' + Math.random().toString(36).slice(2);
+  return `<div class="file-label">📄 ${filename}</div>
+<div class="config-area" id="${id}">${esc(content)}</div>
+<div style="display:flex;justify-content:flex-end;margin-bottom:1.2rem;margin-top:0.4rem;">
+  <button class="copy-btn" onclick="copyCfg('${id}',this)">⎘ Copier</button>
+</div>`;
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function copyCfg(id, btn){
+  const t=document.getElementById(id).innerText;
+  navigator.clipboard?.writeText(t).then(()=>{const o=btn.textContent;btn.textContent='✓ Copié!';setTimeout(()=>btn.textContent=o,1500);});
+}
+
+function genererConfig() {
+  const p = PROJECT;
+  const name = p.name;
+  let html = '';
+
+  if(RECOMMENDED_PLATFORM==='vercel'){
+    const vcfg = `{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "${p.type==='spa'?'vite':''}",
+  "routes": [
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}`;
+    const workflow = `name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+      - run: npx vercel --prod --token=\${{ secrets.VERCEL_TOKEN }}`;
+    html += configBlock('vercel.json', vcfg);
+    html += configBlock('.github/workflows/deploy.yml', workflow);
+  } else if(RECOMMENDED_PLATFORM==='netlify'){
+    const toml = `[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"`;
+    html += configBlock('netlify.toml', toml);
+  } else if(RECOMMENDED_PLATFORM==='ghpages'){
+    const scripts = `"scripts": {
+  "predeploy": "npm run build",
+  "deploy": "gh-pages -d dist"
+}`;
+    const workflow = `name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment`;
+    html += configBlock('package.json (extrait)', scripts);
+    html += configBlock('.github/workflows/deploy.yml', workflow);
+  } else {
+    const nginx = `server {
+    listen 80;
+    server_name ${name}.fr www.${name}.fr;
+
+    root /var/www/${name}/dist;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://localhost:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}`;
+    const pm2 = `pm2 start server.js --name ${name}
+pm2 save
+pm2 startup`;
+    html += configBlock(`/etc/nginx/sites-available/${name}.fr`, nginx);
+    html += configBlock('Commandes PM2', pm2);
+  }
+
+  // .env.example always
+  const env = `# Variables requises pour ${name}
+VITE_API_URL=
+NODE_ENV=production`;
+  html += configBlock('.env.example', env);
+  document.getElementById('config-output').innerHTML = html;
+}
+
+function genererChecklist() {
+  const p = PROJECT;
+  const baseItems = [
+    {label:'Code versionné sur GitHub', desc:'Tous les fichiers committés, .gitignore configuré (.env, node_modules/, dist/)'},
+    {label:'Fichier .env.example créé', desc:'Documente les variables requises sans exposer les valeurs réelles'},
+    {label:'npm run build fonctionne', desc:'Le build local génère le dossier dist/ sans erreurs'},
+    {label:'npm test passe', desc:'La suite de tests passe en local avant déploiement'},
+  ];
+  const platformItems = {
+    vercel:[
+      {label:'Compte Vercel créé et lié au dépôt GitHub', desc:'Import du projet depuis le dashboard Vercel'},
+      {label:'vercel.json créé à la racine', desc:'SPA route configurée si nécessaire'},
+      {label:'Variables d\'environnement configurées', desc:'Dans Settings > Environment Variables du projet'},
+      {label:'Domaine custom configuré (si applicable)', desc:'Enregistrement A et CNAME ajoutés chez le registrar'},
+    ],
+    netlify:[
+      {label:'Compte Netlify créé et lié au dépôt GitHub', desc:'Import depuis le dashboard Netlify ou netlify init'},
+      {label:'netlify.toml créé avec [build] et [[redirects]]', desc:'Redirection SPA configurée avec status = 200'},
+      {label:'Variables d\'environnement configurées', desc:'Dans Site Settings > Environment Variables'},
+      {label:'Domaine custom configuré (si applicable)', desc:'Enregistrement A : 75.2.60.5 chez le registrar'},
+    ],
+    ghpages:[
+      {label:'gh-pages installé en devDependency', desc:'npm install -D gh-pages'},
+      {label:'Scripts predeploy et deploy dans package.json', desc:'"deploy": "gh-pages -d dist"'},
+      {label:'Fichier CNAME créé (si domaine custom)', desc:'Contient uniquement le nom de domaine, dans public/'},
+      {label:'GitHub Pages activé dans Settings du repo', desc:'Source : GitHub Actions ou branche gh-pages'},
+    ],
+    vps:[
+      {label:'Serveur VPS commandé et accessible en SSH', desc:'ssh root@IP fonctionne'},
+      {label:'Node.js, PM2 et Nginx installés', desc:'node -v, pm2 -v, nginx -v retournent une version'},
+      {label:'Nginx configuré avec le bon server_name', desc:'nginx -t passe sans erreur'},
+      {label:'Certbot configuré pour HTTPS', desc:'certbot --nginx -d domaine.fr exécuté'},
+      {label:'PM2 configuré avec pm2 startup + pm2 save', desc:'L\'app redémarre automatiquement au reboot'},
+    ],
+  };
+  const finalItems = [
+    {label:'HTTPS fonctionnel', desc:'https://monsite.fr accessible sans avertissement navigateur'},
+    {label:'Variables de production configurées', desc:'L\'application utilise les bonnes URLs et clés de production'},
+    {label:'Test de navigation complet', desc:'Toutes les routes fonctionnent, API répond, formulaires opérationnels'},
+  ];
+
+  const items = [...baseItems, ...(platformItems[RECOMMENDED_PLATFORM]||[]), ...finalItems];
+  const checks = new Array(items.length).fill(false);
+
+  function renderList(){
+    const done = checks.filter(Boolean).length;
+    document.getElementById('checklist-progress-label').textContent=`${done} / ${items.length} étapes`;
+    document.getElementById('checklist-progress-fill').style.width=Math.round(done/items.length*100)+'%';
+    document.getElementById('checklist').innerHTML = items.map((item,i)=>`
+      <li class="${checks[i]?'checked':''}" onclick="toggleCheck(${i})">
+        <span class="check-icon">${checks[i]?'✅':'⬜'}</span>
+        <span class="check-txt"><strong>${item.label}</strong><span>${item.desc}</span></span>
+      </li>`).join('');
+  }
+
+  window.toggleCheck = function(i){
+    checks[i]=!checks[i];
+    renderList();
+  };
+
+  renderList();
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W05 Mini-projet — Gestionnaire Variables d'Environnement</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:960px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+
+    .add-form{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1.5rem;}
+    .form-row{display:flex;gap:0.8rem;flex-wrap:wrap;align-items:flex-end;}
+    .form-group{display:flex;flex-direction:column;gap:0.3rem;flex:1;min-width:130px;}
+    .form-group label{font-size:0.75rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+    .form-group input,.form-group select{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.48rem 0.8rem;color:#e6edf3;font-size:0.85rem;font-family:'Consolas',monospace;outline:none;}
+    .form-group input:focus,.form-group select:focus{border-color:rgba(139,92,246,0.4);}
+    .btn-add{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:8px;padding:0.5rem 1.1rem;font-size:0.84rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+
+    .env-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem;}
+    .env-col{background:rgba(22,27,34,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1rem;}
+    .env-col-title{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:0.8rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,255,255,0.07);}
+    .env-col-title.dev{color:#79c0ff;}.env-col-title.staging{color:#f0c419;}.env-col-title.prod{color:#3fb950;}
+    .env-var{display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+    .env-var:last-child{border-bottom:none;}
+    .env-lock{font-size:0.85rem;}
+    .env-key{font-family:'Consolas',monospace;font-size:0.8rem;flex:1;}
+    .env-key.public{color:#79c0ff;}.env-key.secret{color:#f85149;}
+    .env-val{font-family:'Consolas',monospace;font-size:0.8rem;color:#8b949e;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .btn-del{background:none;border:none;color:#484f58;cursor:pointer;font-size:0.9rem;padding:0;}
+    .btn-del:hover{color:#f85149;}
+
+    .export-section{display:flex;gap:0.8rem;flex-wrap:wrap;margin-bottom:1.5rem;}
+    .btn-export{background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.45rem 0.9rem;font-size:0.82rem;cursor:pointer;}
+    .btn-export:hover{color:#e6edf3;background:rgba(255,255,255,0.09);}
+
+    .warn-box{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.7rem 1rem;font-size:0.83rem;color:#f85149;display:none;}
+    .warn-box.show{display:block;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W05 Mini-projet — Gestionnaire Variables</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W05</a>
+</header>
+<div class="main">
+  <h1>🔑 Gestionnaire de Variables d'Environnement</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Ajoutez des variables, gérez les environnements et exportez vos fichiers .env.</p>
+
+  <div class="add-form">
+    <div style="font-size:0.78rem;color:#8b949e;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.8rem;">Ajouter une variable</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Clé</label>
+        <input type="text" id="new-key" placeholder="VITE_API_URL" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <div class="form-group">
+        <label>Valeur</label>
+        <input type="text" id="new-val" placeholder="https://api.exemple.fr">
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="new-type">
+          <option value="public">🔓 Public (VITE_)</option>
+          <option value="secret">🔒 Secret (serveur)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Environnement</label>
+        <select id="new-env">
+          <option value="all">Tous</option>
+          <option value="dev">Dev seulement</option>
+          <option value="prod">Prod seulement</option>
+        </select>
+      </div>
+      <button class="btn-add" onclick="ajouterVar()">+ Ajouter</button>
+    </div>
+  </div>
+
+  <div class="warn-box" id="warn-box"></div>
+
+  <div class="env-grid" id="env-grid"></div>
+
+  <div class="export-section">
+    <button class="btn-export" onclick="exporter('dev')">↓ .env (dev)</button>
+    <button class="btn-export" onclick="exporter('prod')">↓ .env.production</button>
+    <button class="btn-export" onclick="exporter('example')">↓ .env.example</button>
+  </div>
+</div>
+
+<script>
+let VARS = [
+  { key:'VITE_API_URL', val:'http://localhost:3000', type:'public', envs:['dev'] },
+  { key:'VITE_API_URL', val:'https://api.monsite.fr', type:'public', envs:['prod'] },
+  { key:'VITE_APP_NAME', val:'Mon App', type:'public', envs:['dev','prod'] },
+  { key:'DATABASE_URL', val:'postgresql://localhost/dev_db', type:'secret', envs:['dev'] },
+  { key:'JWT_SECRET', val:'dev-secret-key', type:'secret', envs:['dev'] },
+];
+
+const SENSITIVE = ['PASSWORD','SECRET','KEY','TOKEN','PRIVATE','CREDENTIALS'];
+
+function checkWarnings() {
+  const warn = VARS.filter(v => v.type === 'public' && SENSITIVE.some(s => v.key.includes(s)));
+  const box = document.getElementById('warn-box');
+  if (warn.length) {
+    box.className = 'warn-box show';
+    box.innerHTML = '⚠️ Variables sensibles exposées au navigateur : ' + warn.map(v=>`<code>${v.key}</code>`).join(', ') + ' — utilisez des variables serveur (sans préfixe VITE_).';
+  } else {
+    box.className = 'warn-box';
+  }
+}
+
+function renderGrid() {
+  const cols = ['dev','prod'];
+  document.getElementById('env-grid').innerHTML = cols.map(env => {
+    const vars = VARS.filter(v => v.envs.includes(env));
+    return `<div class="env-col">
+      <div class="env-col-title ${env}">${env==='dev'?'💻 Development':'🚀 Production'}</div>
+      ${vars.length === 0 ? '<div style="color:#484f58;font-size:0.82rem;">Aucune variable</div>' : vars.map((v,i) => `
+      <div class="env-var">
+        <span class="env-lock">${v.type==='public'?'🔓':'🔒'}</span>
+        <span class="env-key ${v.type}">${v.key}</span>
+        <span class="env-val">${v.type==='secret' ? '••••••' : v.val}</span>
+        <button class="btn-del" onclick="supprimerVar('${v.key}','${env}')">✕</button>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+  checkWarnings();
+}
+
+function ajouterVar() {
+  const key = document.getElementById('new-key').value.trim();
+  const val = document.getElementById('new-val').value.trim();
+  const type = document.getElementById('new-type').value;
+  const envSel = document.getElementById('new-env').value;
+  if (!key) return;
+  const envs = envSel === 'all' ? ['dev','prod'] : envSel === 'dev' ? ['dev'] : ['prod'];
+  VARS.push({ key, val, type, envs });
+  document.getElementById('new-key').value = '';
+  document.getElementById('new-val').value = '';
+  renderGrid();
+}
+
+function supprimerVar(key, env) {
+  const idx = VARS.findIndex(v => v.key === key && v.envs.includes(env));
+  if (idx !== -1) {
+    VARS[idx].envs = VARS[idx].envs.filter(e => e !== env);
+    if (VARS[idx].envs.length === 0) VARS.splice(idx, 1);
+  }
+  renderGrid();
+}
+
+function exporter(type) {
+  let content = '';
+  if (type === 'example') {
+    const keys = [...new Set(VARS.map(v => v.key))];
+    content = '# Variables requises\n' + keys.map(k => `${k}=`).join('\n');
+  } else {
+    const env = type === 'dev' ? 'dev' : 'prod';
+    content = VARS.filter(v => v.envs.includes(env)).map(v => `${v.key}=${v.val}`).join('\n');
+  }
+  const fname = type === 'dev' ? '.env' : type === 'prod' ? '.env.production' : '.env.example';
+  const blob = new Blob([content], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+}
+
+renderGrid();
+</script>
+</body>
+</html>

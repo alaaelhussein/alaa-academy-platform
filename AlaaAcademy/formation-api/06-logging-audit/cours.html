@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B06 — Logging sécurisé & Audit · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;} .cls{color:#ffa657;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-info{background:rgba(251,146,60,0.07);border:1px solid rgba(251,146,60,0.20);color:#fb923c;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B06 — Logging sécurisé</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B06">📝 QCM B06</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B06</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">Logging sécurisé <span style="color:#fb923c">&amp; Audit</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">OWASP A09 — ce qu'il faut logger, ce qu'il ne faut jamais logger, détection d'anomalies.</p>
+
+    <div class="section">
+      <h2><span class="num">01</span> OWASP A09 — Security Logging Failures</h2>
+      <p>OWASP A09 (2021) — "Security Logging and Monitoring Failures" — identifie l'absence ou l'insuffisance de logging comme une vulnérabilité critique. Sans logs, il est impossible de détecter une attaque, d'y répondre, et d'en analyser les causes.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Évènement critique à logger</th><th>Informations à inclure</th></tr>
+          <tr><td>Tentative de login échouée</td><td>timestamp, IP, user-agent, email/username tentés</td></tr>
+          <tr><td>Login réussi</td><td>timestamp, IP, user-agent, userId</td></tr>
+          <tr><td>Changement de mot de passe</td><td>timestamp, IP, userId, source (user/admin/reset)</td></tr>
+          <tr><td>Accès refusé (403)</td><td>timestamp, IP, URL, userId, raison</td></tr>
+          <tr><td>Erreur de validation JWT</td><td>timestamp, IP, erreur, token tronqué</td></tr>
+          <tr><td>Suppression/modification de données sensibles</td><td>timestamp, userId, ressource, ancienne valeur</td></tr>
+          <tr><td>Rate limit atteint (429)</td><td>timestamp, IP, endpoint, compteur</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">02</span> Ce qu'il ne faut jamais logger</h2>
+      <div class="code-block"><pre><span class="cm">// ❌ JAMAIS logger :</span>
+logger.<span class="fn">info</span>({ password: req.body.password });    <span class="cm">// Mot de passe en clair</span>
+logger.<span class="fn">info</span>({ token: req.headers.authorization }); <span class="cm">// Bearer token complet</span>
+logger.<span class="fn">info</span>({ card: req.body.cardNumber });        <span class="cm">// Numéro de carte</span>
+logger.<span class="fn">info</span>({ ssn: user.socialSecurityNumber });   <span class="cm">// Données personnelles sensibles</span>
+logger.<span class="fn">info</span>({ secret: process.env.JWT_SECRET });   <span class="cm">// Variables d'env</span>
+logger.<span class="fn">info</span>(<span class="str">`DB connected: ${process.env.DATABASE_URL}`</span>); <span class="cm">// URL avec credentials</span>
+
+<span class="cm">// ✅ Ce qu'on peut logger :</span>
+logger.<span class="fn">info</span>({ userId: user.id, action: <span class="str">'login'</span>, ip: req.ip });
+logger.<span class="fn">warn</span>({ userId: user.id, action: <span class="str">'password_change'</span>, source: <span class="str">'user'</span> });
+logger.<span class="fn">error</span>({ code: err.code, message: err.message }); <span class="cm">// Pas le stack trace en prod</span></pre></div>
+      <div class="alert alert-warn">⚠️ Masquer les données sensibles dans les logs : <code>card: '****1234'</code>, <code>token: token.substring(0,10) + '...'</code></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">03</span> Niveaux de log et structure JSON</h2>
+      <div class="code-block"><pre><span class="kw">const</span> pino = <span class="fn">require</span>(<span class="str">'pino'</span>);
+<span class="kw">const</span> logger = <span class="fn">pino</span>({
+  level: process.env.LOG_LEVEL || <span class="str">'info'</span>,
+  redact: [<span class="str">'req.headers.authorization'</span>, <span class="str">'req.body.password'</span>, <span class="str">'*.creditCard'</span>], <span class="cm">// Auto-redact</span>
+  formatters: {
+    <span class="fn">level</span>(<span class="cls">label</span>) { <span class="kw">return</span> { level: <span class="cls">label</span> }; }
+  }
+});
+
+<span class="cm">// Log structuré JSON</span>
+logger.<span class="fn">warn</span>({
+  event: <span class="str">'auth.login_failed'</span>,
+  ip: req.ip,
+  userId: req.body.email,
+  userAgent: req.headers[<span class="str">'user-agent'</span>],
+  timestamp: <span class="kw">new</span> <span class="fn">Date</span>().<span class="fn">toISOString</span>(),
+}, <span class="str">'Tentative de connexion échouée'</span>);</pre></div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Niveau</th><th>Usage</th><th>Exemple</th></tr>
+          <tr><td><code>fatal</code></td><td>Crash de l'application</td><td>DB inaccessible</td></tr>
+          <tr><td><code>error</code></td><td>Erreur critique non récupérée</td><td>Exception non catchée</td></tr>
+          <tr><td><code>warn</code></td><td>Comportement suspect</td><td>Login échoué, 429</td></tr>
+          <tr><td><code>info</code></td><td>Évènements normaux importants</td><td>Login réussi, démarrage</td></tr>
+          <tr><td><code>debug</code></td><td>Détails de debug</td><td>Dev uniquement</td></tr>
+          <tr><td><code>trace</code></td><td>Trace complète</td><td>Diagnostic performance</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">04</span> Détection d'anomalies via les logs</h2>
+      <p>Les logs permettent de détecter des patterns d'attaque en analysant les volumes, fréquences et séquences d'évènements.</p>
+      <div class="code-block"><pre><span class="cm">// Middleware de sécurité — comptage des échecs</span>
+<span class="kw">const</span> failedLogins = <span class="kw">new</span> Map();
+
+app.<span class="fn">post</span>(<span class="str">'/auth/login'</span>, (req, res, next) => {
+  <span class="kw">const</span> key = req.ip + <span class="str">':'</span> + (req.body.email || <span class="str">''</span>);
+  <span class="kw">const</span> attempts = (failedLogins.<span class="fn">get</span>(key) || <span class="num-c">0</span>) + <span class="num-c">1</span>;
+  failedLogins.<span class="fn">set</span>(key, attempts);
+
+  <span class="kw">if</span> (attempts >= <span class="num-c">5</span>) {
+    logger.<span class="fn">warn</span>({ event: <span class="str">'brute_force_detected'</span>, ip: req.ip, attempts, key },
+      <span class="str">'Brute force potentiel'</span>);
+  }
+  <span class="fn">next</span>();
+});</pre></div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Pattern</th><th>Indicateur</th><th>Seuil alerte</th></tr>
+          <tr><td>Brute force login</td><td>5+ 401 depuis même IP/email en 15min</td><td>→ Block IP + alerte</td></tr>
+          <tr><td>Scan de routes</td><td>10+ 404 depuis même IP en 1min</td><td>→ Rate limit + log</td></tr>
+          <tr><td>Exfiltration</td><td>Volume de données > X fois la moyenne</td><td>→ Alerte SIEM</td></tr>
+          <tr><td>Privilege escalation</td><td>Accès ressource admin par user normal</td><td>→ Alerte immédiate</td></tr>
+          <tr><td>Token abuse</td><td>Même token utilisé depuis 2 IPs différentes</td><td>→ Invalidation token</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">05</span> Log management en production</h2>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Stack</th><th>Composants</th><th>Usage</th></tr>
+          <tr><td>ELK Stack</td><td>Elasticsearch + Logstash + Kibana</td><td>Analyse, visualisation, alertes</td></tr>
+          <tr><td>Grafana Loki</td><td>Loki + Promtail + Grafana</td><td>Agrégation légère, corrélation métriques</td></tr>
+          <tr><td>Datadog</td><td>Agent Datadog + APM + Logs</td><td>SaaS, APM intégré, alertes</td></tr>
+          <tr><td>CloudWatch</td><td>AWS CloudWatch Logs + Insights</td><td>AWS natif, serverless</td></tr>
+          <tr><td>Splunk</td><td>Indexer + Search Head</td><td>Enterprise, SIEM</td></tr>
+        </table>
+      </div>
+      <h3>Rétention et conformité</h3>
+      <div class="code-block"><pre><span class="cm"># Logs de sécurité — conservation minimum recommandée</span>
+Authentication events: 12 mois (RGPD, PCI-DSS)
+Access logs: 90 jours
+Error logs: 30 jours
+Audit trail: 7 ans (comptabilité, compliance)
+
+<span class="cm"># Ne jamais purger les logs d'incident avant investigation</span></pre></div>
+      <div class="alert alert-info">💡 Log injection : un attaquant peut injecter des newlines dans ses inputs pour créer de faux logs. Toujours échapper ou encoder les inputs avant de les logger.</div>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B06 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">📋 Log Analyzer</a>
+      <a href="../quiz/index.html" class="btn btn-sec">📝 QCM Final →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B06 — Logging sécurisé & Audit</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

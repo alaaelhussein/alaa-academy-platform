@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Simulateur Rebase Interactif — O03 Mini-projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 45% at 50% -8%, rgba(240,80,51,0.08) 0%, transparent 65%);
+      background-attachment: fixed;
+      padding: 0;
+    }
+    .app { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .app-title { font-size: 1.5rem; font-weight: 800; color: var(--git); margin-bottom: 0.3rem; }
+    .app-sub   { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+
+    /* Commits table */
+    .commits-grid {
+      display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.5rem;
+    }
+    .commit-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 110px 130px;
+      gap: 0.6rem; align-items: center;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.8rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .commit-row.dropped {
+      opacity: 0.35;
+      background: rgba(248,81,73,0.04);
+      border-color: rgba(248,81,73,0.15);
+    }
+    .commit-hash { font-family: 'Consolas',monospace; font-size: 0.78rem; color: var(--git); }
+    .commit-msg  { font-size: 0.86rem; color: var(--text); }
+    .commit-author { font-size: 0.76rem; color: var(--muted); }
+    .commit-action select {
+      background: rgba(7,11,20,0.85);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 0.79rem;
+      padding: 0.28rem 0.5rem;
+      cursor: pointer;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .commit-action select:focus { border-color: rgba(240,80,51,0.40); }
+    .commit-action select.act-pick    { color: var(--text); }
+    .commit-action select.act-squash  { color: var(--yellow); }
+    .commit-action select.act-reword  { color: var(--blue); }
+    .commit-action select.act-drop    { color: var(--red); }
+    .commit-action select.act-fixup   { color: var(--purple); }
+    .commit-action select.act-edit    { color: var(--green); }
+
+    /* Before/After panels */
+    .comparison {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;
+    }
+    @media(max-width:580px){ .comparison{ grid-template-columns:1fr; } }
+    .panel {
+      background: rgba(7,11,20,0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      min-height: 160px;
+    }
+    .panel-title {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin-bottom: 0.7rem; font-weight: 600;
+    }
+    .panel-title span { font-size: 1rem; }
+    .history-line {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      margin-bottom: 0.5rem; font-size: 0.82rem; font-family: 'Consolas',monospace;
+    }
+    .history-line .h-hash { color: var(--git); flex-shrink: 0; }
+    .history-line .h-msg  { color: var(--text); }
+    .history-line .h-sq   { color: var(--yellow); font-size: 0.72rem; }
+    .history-line .h-rew  { color: var(--blue);   font-size: 0.72rem; }
+    .history-line .h-new  { color: var(--green);  font-size: 0.72rem; }
+
+    /* Actions bar */
+    .action-bar { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+
+    /* Warning & log */
+    .force-warn {
+      display: none;
+      background: rgba(248,81,73,0.08);
+      border: 1px solid rgba(248,81,73,0.30);
+      border-left: 3px solid var(--red);
+      border-radius: var(--radius-sm);
+      padding: 0.8rem 1rem;
+      font-size: 0.84rem; color: #ffa198;
+      margin-bottom: 1rem;
+    }
+    .force-warn.visible { display: block; }
+
+    /* Legend */
+    .legend {
+      display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Column headers */
+    .col-headers {
+      display: grid;
+      grid-template-columns: 72px 1fr 110px 130px;
+      gap: 0.6rem;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+      padding: 0 0.8rem 0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">Formation Git &amp; GitHub</span>
+  <span class="header-sub">O03 · Simulateur Rebase Interactif</span>
+  <a href="../cours.html" class="back-link">← Cours O03</a>
+</header>
+
+<div class="app">
+  <div class="app-title">Simulateur de Rebase Interactif</div>
+  <p class="app-sub">Modifiez l'action de chaque commit (pick / squash / reword / drop…) puis cliquez sur <strong>Aperçu du rebase</strong> pour voir l'historique résultant.</p>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--text)"></div> pick — garder</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> squash — fusionner</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> reword — renommer</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> drop — supprimer</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> fixup — fusionner (silencieux)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> edit — modifier</div>
+  </div>
+
+  <!-- Commits list -->
+  <div class="col-headers">
+    <span>Hash</span>
+    <span>Message</span>
+    <span>Auteur</span>
+    <span>Action</span>
+  </div>
+  <div class="commits-grid" id="commits-grid"></div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="apercu()">Aperçu du rebase</button>
+    <button class="btn btn-ghost" onclick="resetAll()">Réinitialiser</button>
+  </div>
+
+  <!-- Before / After comparison -->
+  <div class="comparison">
+    <div class="panel">
+      <div class="panel-title"><span>📋</span> Avant</div>
+      <div id="before-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span>✨</span> Après</div>
+      <div id="after-list"></div>
+    </div>
+  </div>
+
+  <!-- Force-push warning -->
+  <div class="force-warn" id="force-warn">
+    ⚠ <strong>Force-push requis !</strong> Vous avez réécrit des commits — si cette branche est déjà poussée sur origin, vous devrez exécuter :<br>
+    <code style="font-size:0.83rem;display:inline-block;margin-top:0.4rem;">git push --force-with-lease origin votre-branche</code>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;gap:0.8rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+    <a href="../cours.html" class="btn btn-ghost">← Cours O03</a>
+    <a href="../exercices.html" class="btn btn-git">Exercices O03 →</a>
+    <a href="../../04-github-remote/cours.html" class="btn btn-ghost" style="margin-left:auto">O04 →</a>
+  </div>
+</div>
+
+<footer class="site-footer">
+  Formation Git &amp; GitHub — O03 · Mini-projet Simulateur Rebase Interactif
+</footer>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+const COMMITS = [
+  { hash: 'a1b2c3d', msg: 'feat: ajout page accueil',        author: 'Alaa EL H.' },
+  { hash: 'b2c3d4e', msg: 'WIP: travail en cours',           author: 'Alaa EL H.' },
+  { hash: 'c3d4e5f', msg: 'fix: correction layout mobile',   author: 'Alaa EL H.' },
+  { hash: 'd4e5f6a', msg: 'style: espacement boutons',       author: 'Alaa EL H.' },
+  { hash: 'e5f6a7b', msg: 'fix: typo dans le titre',         author: 'Alaa EL H.' },
+  { hash: 'f6a7b8c', msg: 'docs: mise à jour README',        author: 'Alaa EL H.' },
+];
+
+const ACTIONS = ['pick', 'squash', 'reword', 'fixup', 'edit', 'drop'];
+let rewritten = false;
+
+// ─── Render commits grid ─────────────────────────────────────────────────────
+function renderGrid() {
+  const grid = document.getElementById('commits-grid');
+  grid.innerHTML = '';
+
+  COMMITS.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'commit-row';
+    row.id = 'row-' + i;
+
+    const actVal = getAction(i);
+
+    row.innerHTML = `
+      <span class="commit-hash">${c.hash}</span>
+      <span class="commit-msg">${c.msg}</span>
+      <span class="commit-author">${c.author}</span>
+      <div class="commit-action">
+        <select id="sel-${i}" onchange="onActionChange(${i})" ${i === 0 ? 'title="Le premier commit doit rester pick"' : ''}>
+          ${ACTIONS.map(a => `<option value="${a}" ${actVal===a?'selected':''}>${a}</option>`).join('')}
+        </select>
+      </div>`;
+
+    grid.appendChild(row);
+    updateRowStyle(i, actVal);
+    if (i === 0) {
+      // Premier commit : forcer pick
+      const sel = row.querySelector('select');
+      sel.value = 'pick';
+      sel.style.opacity = '0.5';
+      sel.title = 'Le premier commit ne peut pas être squasher — il doit rester pick.';
+    }
+  });
+
+  renderBefore();
+}
+
+function getAction(i) {
+  const sel = document.getElementById('sel-' + i);
+  return sel ? sel.value : (i === 0 ? 'pick' : 'pick');
+}
+
+function onActionChange(i) {
+  const val = document.getElementById('sel-' + i).value;
+  if (i === 0 && val !== 'pick') {
+    document.getElementById('sel-0').value = 'pick';
+    alert('Le premier commit doit rester "pick" — on ne peut pas squasher vers le vide.');
+    return;
+  }
+  updateRowStyle(i, val);
+}
+
+function updateRowStyle(i, action) {
+  const row = document.getElementById('row-' + i);
+  const sel = document.getElementById('sel-' + i);
+  if (!row || !sel) return;
+  row.classList.toggle('dropped', action === 'drop');
+  sel.className = 'act-' + action;
+}
+
+// ─── Before panel ────────────────────────────────────────────────────────────
+function renderBefore() {
+  const el = document.getElementById('before-list');
+  el.innerHTML = COMMITS.map(c => `
+    <div class="history-line">
+      <span class="h-hash">${c.hash}</span>
+      <span class="h-msg">${c.msg}</span>
+    </div>`).join('');
+}
+
+// ─── Aperçu du rebase ────────────────────────────────────────────────────────
+function apercu() {
+  const actions = COMMITS.map((_, i) => {
+    const s = document.getElementById('sel-' + i);
+    return s ? s.value : 'pick';
+  });
+
+  rewritten = actions.some(a => a !== 'pick');
+
+  // Build resulting history
+  const result = [];
+  let squashBuffer = null;
+
+  for (let i = 0; i < COMMITS.length; i++) {
+    const c = COMMITS[i];
+    const a = actions[i];
+
+    if (a === 'drop') continue;
+
+    if (a === 'squash' || a === 'fixup') {
+      if (squashBuffer) {
+        squashBuffer.squashedInto.push({ ...c, action: a });
+      } else {
+        // squash into previous pick in result
+        if (result.length > 0) {
+          result[result.length - 1].squashedInto.push({ ...c, action: a });
+        }
+      }
+      continue;
+    }
+
+    if (squashBuffer) {
+      result.push(squashBuffer);
+      squashBuffer = null;
+    }
+
+    const newHash = c.hash.slice(0, 3) + '\'';
+    result.push({
+      hash:  newHash,
+      msg:   a === 'reword' ? '[REWORD] ' + c.msg : c.msg,
+      action: a,
+      squashedInto: [],
+      original: c
+    });
+  }
+  if (squashBuffer) result.push(squashBuffer);
+
+  // Render after
+  const el = document.getElementById('after-list');
+  if (result.length === 0) {
+    el.innerHTML = '<div style="color:var(--red);font-size:0.83rem;">⚠ Tous les commits ont été droppés !</div>';
+  } else {
+    el.innerHTML = result.map(r => {
+      const sq = r.squashedInto.map(s =>
+        `<div class="history-line" style="padding-left:1.2rem">
+           <span class="h-hash" style="color:var(--yellow)">${s.hash.slice(0,3)}'</span>
+           <span class="h-sq">↳ ${s.action === 'fixup' ? 'fixup' : 'squash'} "${s.msg}"</span>
+         </div>`
+      ).join('');
+
+      let msgColor = 'h-msg';
+      let badge = '';
+      if (r.action === 'reword') { badge = '<span class="h-rew">[reword]</span> '; }
+      if (r.action === 'edit')   { badge = '<span class="h-new">[edit]</span> '; }
+      if (r.squashedInto.length > 0) { badge += `<span class="h-sq">(+${r.squashedInto.length} fusionné${r.squashedInto.length>1?'s':''})</span> `; }
+
+      return `<div class="history-line">
+        <span class="h-hash">${r.hash}</span>
+        <span class="${msgColor}">${badge}${r.msg}</span>
+      </div>${sq}`;
+    }).join('');
+  }
+
+  // Show force-push warning if needed
+  document.getElementById('force-warn').classList.toggle('visible', rewritten);
+}
+
+// ─── Reset ───────────────────────────────────────────────────────────────────
+function resetAll() {
+  rewritten = false;
+  document.getElementById('after-list').innerHTML = '';
+  document.getElementById('force-warn').classList.remove('visible');
+  // Reset all selects to pick
+  COMMITS.forEach((_, i) => {
+    const sel = document.getElementById('sel-' + i);
+    if (sel) { sel.value = 'pick'; updateRowStyle(i, 'pick'); }
+  });
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+renderGrid();
+</script>
+</body>
+</html>

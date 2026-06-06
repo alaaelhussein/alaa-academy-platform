@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 02 — Controllers, Routes &amp; Providers | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 02 — Controllers &amp; Providers</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 02</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#controllers">Controllers</a>
+    <a class="nav-link" href="#routes">Routes avancées</a>
+    <a class="nav-link" href="#decorateurs-http">Décorateurs HTTP</a>
+    <a class="nav-link" href="#params">Params &amp; Body</a>
+    <a class="nav-link" href="#providers">Providers</a>
+    <a class="nav-link" href="#injection">Injection</a>
+    <a class="nav-link" href="#scope">Scope</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS02">🧠 QCM NS02</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Controllers &amp; Providers</h2>
+      <div style="background:linear-gradient(135deg,rgba(224,35,78,0.10),rgba(49,120,198,0.06));border:1px solid rgba(224,35,78,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:var(--nestjs);margin-bottom:0.5rem;">Controllers = couche HTTP · Providers = logique métier</p>
+        <p style="color:var(--muted);font-size:0.86rem;">La séparation entre controllers (routes) et providers (services) est fondamentale dans NestJS. Un controller ne fait que recevoir des requêtes et déléguer au service approprié.</p>
+      </div>
+    </div>
+
+    <!-- CONTROLLERS -->
+    <div class="section reveal" id="controllers">
+      <h2>Controllers</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Un controller gère les requêtes HTTP entrantes et retourne les réponses.</p>
+
+      <h3>Anatomie d'un controller</h3>
+      <pre><code class="language-typescript">import {
+  Controller, Get, Post, Put, Delete, Patch,
+  Body, Param, Query, Headers, Req, Res,
+  HttpCode, HttpStatus, ParseIntPipe,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+
+@Controller('products')  // Préfixe de route : /products
+export class ProductsController {
+  constructor(private readonly productsService: ProductsService) {}
+
+  // GET /products
+  @Get()
+  findAll() {
+    return this.productsService.findAll();
+  }
+
+  // GET /products/featured
+  @Get('featured')   // Route statique AVANT la route paramétrée
+  findFeatured() {
+    return this.productsService.findFeatured();
+  }
+
+  // GET /products/:id
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.findOne(id);
+  }
+
+  // POST /products
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  create(@Body() createProductDto: CreateProductDto) {
+    return this.productsService.create(createProductDto);
+  }
+
+  // PUT /products/:id
+  @Put(':id')
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateProductDto: UpdateProductDto,
+  ) {
+    return this.productsService.update(id, updateProductDto);
+  }
+
+  // DELETE /products/:id
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.remove(id);
+  }
+}</code></pre>
+    </div>
+
+    <!-- ROUTES AVANCÉES -->
+    <div class="section reveal" id="routes">
+      <h2>Routes avancées</h2>
+
+      <h3>Wildcards et patterns</h3>
+      <pre><code class="language-typescript">// Wildcard
+@Get('ab*cd')
+findAll() { ... }  // Correspond à : abcd, ab_cd, abanythingcd
+
+// Préfixe de version
+@Controller({ path: 'users', version: '1' })
+class UsersControllerV1 { ... }
+
+// Routes imbriquées avec plusieurs contrôleurs
+@Controller('orders/:orderId/items')
+class OrderItemsController {
+  @Get()
+  findAll(@Param('orderId') orderId: string) { ... }
+}</code></pre>
+
+      <h3>Redirection et streaming</h3>
+      <pre><code class="language-typescript">// Redirection
+@Get('docs')
+@Redirect('https://docs.nestjs.com', 302)
+getDocs() {}
+
+// Redirection dynamique
+@Get('redirect')
+redirect() {
+  return { url: 'https://nestjs.com', statusCode: 301 };
+}
+
+// Réponse brute avec @Res (déconseillé en général)
+@Get('stream')
+streamFile(@Res() res: Response) {
+  const file = createReadStream('/path/to/file.pdf');
+  res.set({ 'Content-Type': 'application/pdf' });
+  file.pipe(res);
+}</code></pre>
+    </div>
+
+    <!-- DÉCORATEURS HTTP -->
+    <div class="section reveal" id="decorateurs-http">
+      <h2>Décorateurs HTTP</h2>
+
+      <h3>Tableau des décorateurs principaux</h3>
+      <div style="overflow-x:auto;margin-bottom:1.2rem;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);">
+              <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--nestjs);">Décorateur</th>
+              <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--muted);">Rôle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Get()</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Route GET</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Post()</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Route POST</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Put() / @Patch()</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Mise à jour complète / partielle</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Delete()</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Suppression</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@HttpCode(201)</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Code HTTP de retour personnalisé</td></tr>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Header('key','val')</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Ajoute un header à la réponse</td></tr>
+            <tr><td style="padding:0.5rem 0.8rem;font-family:monospace;color:var(--typescript)">@Redirect(url, code)</td><td style="padding:0.5rem 0.8rem;color:var(--muted)">Redirige vers une URL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Codes HTTP avec HttpStatus</h3>
+      <pre><code class="language-typescript">import { HttpStatus } from '@nestjs/common';
+
+@Post()
+@HttpCode(HttpStatus.CREATED)  // 201
+
+@Delete(':id')
+@HttpCode(HttpStatus.NO_CONTENT)  // 204
+
+// Lancer une exception HTTP
+throw new HttpException('Not Found', HttpStatus.NOT_FOUND);
+// Ou directement :
+throw new NotFoundException('User not found');
+throw new BadRequestException('Invalid data');
+throw new UnauthorizedException();</code></pre>
+    </div>
+
+    <!-- PARAMS & BODY -->
+    <div class="section reveal" id="params">
+      <h2>Params, Query, Body &amp; Headers</h2>
+
+      <pre><code class="language-typescript">@Controller('search')
+export class SearchController {
+  // Params de route : /search/users/42
+  @Get(':resource/:id')
+  findOne(
+    @Param('resource') resource: string,
+    @Param('id', ParseIntPipe) id: number,
+  ) { ... }
+
+  // Query string : /search?q=nestjs&limit=10&page=2
+  @Get()
+  search(
+    @Query('q') query: string,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+  ) { ... }
+
+  // Body JSON
+  @Post()
+  create(@Body() dto: CreateSearchDto) { ... }
+
+  // Body partiel
+  @Patch(':id')
+  update(@Param('id') id: string, @Body('name') name: string) { ... }
+
+  // Headers
+  @Get('secure')
+  secure(@Headers('authorization') auth: string) { ... }
+
+  // Objet request complet (Express)
+  @Get('full')
+  full(@Req() req: Request) {
+    return req.ip;
+  }
+}</code></pre>
+
+      <div class="info-box">
+        <strong>ParseIntPipe :</strong> Transforme automatiquement le paramètre de route (string) en number et lance une BadRequestException si la conversion échoue.
+      </div>
+    </div>
+
+    <!-- PROVIDERS -->
+    <div class="section reveal" id="providers">
+      <h2>Providers</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Un provider est n'importe quelle classe annotée avec <code>@Injectable()</code>. NestJS peut l'injecter automatiquement dans d'autres classes.</p>
+
+      <h3>Service classique</h3>
+      <pre><code class="language-typescript">import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(User)
+    private readonly usersRepository: Repository&lt;User&gt;,
+  ) {}
+
+  async create(dto: CreateUserDto): Promise&lt;User&gt; {
+    const user = this.usersRepository.create(dto);
+    return this.usersRepository.save(user);
+  }
+
+  async findAll(): Promise&lt;User[]&gt; {
+    return this.usersRepository.find();
+  }
+
+  async findOne(id: number): Promise&lt;User&gt; {
+    const user = await this.usersRepository.findOneBy({ id });
+    if (!user) throw new NotFoundException(`User #${id} not found`);
+    return user;
+  }
+
+  async remove(id: number): Promise&lt;void&gt; {
+    await this.findOne(id); // Vérifie l'existence
+    await this.usersRepository.delete(id);
+  }
+}</code></pre>
+
+      <h3>Types de providers</h3>
+      <pre><code class="language-typescript">// 1. Class provider (le plus courant)
+providers: [UsersService]
+
+// 2. Value provider
+providers: [{ provide: 'CONFIG', useValue: { apiKey: '...' } }]
+
+// 3. Factory provider
+providers: [{
+  provide: 'DATABASE',
+  useFactory: (config: ConfigService) => new Database(config.get('DB_URL')),
+  inject: [ConfigService],
+}]
+
+// 4. Alias provider
+providers: [{ provide: IUserService, useClass: UsersService }]</code></pre>
+    </div>
+
+    <!-- INJECTION -->
+    <div class="section reveal" id="injection">
+      <h2>Injection de dépendances</h2>
+
+      <pre><code class="language-typescript">// Injection par constructeur (recommandé)
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly productsService: ProductsService,
+    private readonly mailerService: MailerService,
+  ) {}
+}
+
+// Injection de valeur
+@Injectable()
+export class AppService {
+  constructor(
+    @Inject('CONFIG') private config: AppConfig,
+  ) {}
+}
+
+// Injection optionnelle
+@Injectable()
+export class LoggerService {
+  constructor(
+    @Optional() @Inject('LOGGER_OPTIONS') private options?: LoggerOptions,
+  ) {}
+}</code></pre>
+    </div>
+
+    <!-- SCOPE -->
+    <div class="section reveal" id="scope">
+      <h2>Scope des providers</h2>
+
+      <pre><code class="language-typescript">import { Injectable, Scope } from '@nestjs/common';
+
+// DEFAULT : singleton (une seule instance pour toute l'app)
+@Injectable()
+export class AppService { ... }
+
+// REQUEST : nouvelle instance par requête
+@Injectable({ scope: Scope.REQUEST })
+export class RequestScopedService {
+  constructor(@Inject(REQUEST) private request: Request) {}
+}
+
+// TRANSIENT : nouvelle instance à chaque injection
+@Injectable({ scope: Scope.TRANSIENT })
+export class TransientService { ... }</code></pre>
+
+      <div class="warn-box">
+        <strong>Scope par défaut = singleton.</strong> Utilisez <code>REQUEST</code> seulement si vous avez besoin d'accéder aux données de la requête. Le scope REQUEST a un impact sur les performances car il crée une nouvelle instance à chaque requête.
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../03-modules-dependency-injection/cours.html" class="btn">Module 03 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

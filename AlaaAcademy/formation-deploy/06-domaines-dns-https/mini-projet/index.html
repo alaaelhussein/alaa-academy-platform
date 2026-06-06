@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W06 Mini-projet — Éditeur Zone DNS</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:960px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+    .layout{display:grid;grid-template-columns:300px 1fr;gap:1.2rem;}
+    @media(max-width:700px){.layout{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8b5cf6;margin-bottom:1rem;}
+    .form-group{margin-bottom:0.8rem;}
+    .form-group label{display:block;font-size:0.75rem;color:#8b949e;font-weight:600;margin-bottom:0.3rem;}
+    .form-group select,.form-group input{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.47rem 0.75rem;color:#e6edf3;font-size:0.85rem;font-family:'Consolas',monospace;outline:none;}
+    .form-group select:focus,.form-group input:focus{border-color:rgba(139,92,246,0.4);}
+    .type-hint{font-size:0.74rem;color:#8b949e;margin-top:0.25rem;font-style:italic;}
+    .btn-add{width:100%;background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:8px;padding:0.5rem;font-size:0.85rem;font-weight:700;cursor:pointer;margin-top:0.5rem;}
+    .templates{display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;}
+    .btn-tpl{background:rgba(255,255,255,0.04);color:#8b949e;border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:0.38rem 0.8rem;font-size:0.79rem;cursor:pointer;text-align:left;}
+    .btn-tpl:hover{color:#a78bfa;border-color:rgba(139,92,246,0.3);}
+    .dns-table{width:100%;border-collapse:collapse;font-size:0.83rem;}
+    .dns-table th{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);padding:0.5rem 0.8rem;text-align:left;font-size:0.72rem;text-transform:uppercase;color:#8b949e;letter-spacing:0.5px;}
+    .dns-table td{border:1px solid rgba(255,255,255,0.07);padding:0.5rem 0.8rem;}
+    .dns-table tr:hover td{background:rgba(255,255,255,0.02);}
+    .type-badge{display:inline-block;font-size:0.7rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:4px;}
+    .type-A{background:rgba(139,92,246,0.15);color:#a78bfa;}
+    .type-CNAME{background:rgba(121,192,255,0.12);color:#79c0ff;}
+    .type-TXT{background:rgba(240,196,25,0.12);color:#f0c419;}
+    .type-MX{background:rgba(63,185,80,0.12);color:#3fb950;}
+    .btn-del-row{background:none;border:none;color:#484f58;cursor:pointer;font-size:0.85rem;}
+    .btn-del-row:hover{color:#f85149;}
+    .btn-export{background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.9rem;font-size:0.8rem;cursor:pointer;margin-top:0.8rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W06 Mini-projet — Éditeur Zone DNS</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W06</a>
+</header>
+<div class="main">
+  <h1>🌐 Éditeur Visuel de Zone DNS</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Ajoutez des enregistrements DNS et utilisez les templates pour Vercel, Netlify et GitHub Pages.</p>
+  <div class="layout">
+    <div>
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-title">Templates rapides</div>
+        <div class="templates">
+          <button class="btn-tpl" onclick="chargerTemplate('vercel')">▲ Configurer pour Vercel</button>
+          <button class="btn-tpl" onclick="chargerTemplate('netlify')">🌿 Configurer pour Netlify</button>
+          <button class="btn-tpl" onclick="chargerTemplate('ghpages')">🐙 Configurer pour GitHub Pages</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">➕ Ajouter un enregistrement</div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="rec-type" onchange="updateHint()">
+            <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option><option>TXT</option><option>NS</option>
+          </select>
+          <div class="type-hint" id="type-hint">IPv4 — pointe un domaine vers une adresse IP</div>
+        </div>
+        <div class="form-group"><label>Nom</label><input type="text" id="rec-name" placeholder="@ ou www ou api"></div>
+        <div class="form-group"><label>Valeur</label><input type="text" id="rec-value" placeholder="76.76.21.21 ou domaine.com"></div>
+        <div class="form-group"><label>TTL (secondes)</label><input type="text" id="rec-ttl" value="300"></div>
+        <button class="btn-add" onclick="ajouterEnr()">+ Ajouter</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <div class="panel-title" style="margin:0;">Zone DNS — <span id="domain-name">monsite.fr</span></div>
+        <button class="btn-export" onclick="exporterZone()">↓ Exporter .zone</button>
+      </div>
+      <table class="dns-table">
+        <thead><tr><th>Type</th><th>Nom</th><th>Valeur</th><th>TTL</th><th></th></tr></thead>
+        <tbody id="dns-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let RECORDS = [];
+const HINTS = {
+  A:'IPv4 — pointe un domaine vers une adresse IP',
+  AAAA:'IPv6 — équivalent de A pour IPv6',
+  CNAME:'Alias — pointe vers un autre nom de domaine',
+  MX:'Mail Exchange — serveur de messagerie',
+  TXT:'Texte — vérification, SPF, DKIM',
+  NS:'Name Server — délégation DNS',
+};
+const TEMPLATES = {
+  vercel:[
+    {type:'A',name:'@',value:'76.76.21.21',ttl:'300'},
+    {type:'CNAME',name:'www',value:'cname.vercel-dns.com',ttl:'300'},
+  ],
+  netlify:[
+    {type:'A',name:'@',value:'75.2.60.5',ttl:'300'},
+    {type:'CNAME',name:'www',value:'monsite.netlify.app',ttl:'300'},
+  ],
+  ghpages:[
+    {type:'A',name:'@',value:'185.199.108.153',ttl:'300'},
+    {type:'A',name:'@',value:'185.199.109.153',ttl:'300'},
+    {type:'A',name:'@',value:'185.199.110.153',ttl:'300'},
+    {type:'A',name:'@',value:'185.199.111.153',ttl:'300'},
+    {type:'CNAME',name:'www',value:'username.github.io',ttl:'300'},
+  ],
+};
+
+function updateHint(){document.getElementById('type-hint').textContent=HINTS[document.getElementById('rec-type').value]||'';}
+function ajouterEnr(){
+  const type=document.getElementById('rec-type').value;
+  const name=document.getElementById('rec-name').value.trim()||'@';
+  const value=document.getElementById('rec-value').value.trim();
+  const ttl=document.getElementById('rec-ttl').value||'300';
+  if(!value)return;
+  RECORDS.push({type,name,value,ttl});
+  document.getElementById('rec-value').value='';
+  renderTable();
+}
+function chargerTemplate(k){RECORDS=[...TEMPLATES[k]];renderTable();}
+function supprimerEnr(i){RECORDS.splice(i,1);renderTable();}
+function renderTable(){
+  document.getElementById('dns-tbody').innerHTML=RECORDS.map((r,i)=>`<tr>
+    <td><span class="type-badge type-${r.type}">${r.type}</span></td>
+    <td><code style="font-size:0.81rem;">${r.name}</code></td>
+    <td><code style="font-size:0.8rem;color:#a5d6ff;">${r.value}</code></td>
+    <td style="color:#8b949e;">${r.ttl}</td>
+    <td><button class="btn-del-row" onclick="supprimerEnr(${i})">✕</button></td>
+  </tr>`).join('');
+}
+function exporterZone(){
+  const zone=RECORDS.map(r=>`${r.name}\t${r.ttl}\tIN\t${r.type}\t${r.value}`).join('\n');
+  const blob=new Blob([zone],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='monsite.zone';
+  a.click();
+}
+chargerTemplate('vercel');
+</script>
+</body>
+</html>

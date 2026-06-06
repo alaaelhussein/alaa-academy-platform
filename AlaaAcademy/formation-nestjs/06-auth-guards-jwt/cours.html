@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 06 — Auth, Guards &amp; JWT | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 06 — Auth &amp; JWT</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 06</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#passport">Passport.js</a>
+    <a class="nav-link" href="#local-strategy">Local Strategy</a>
+    <a class="nav-link" href="#jwt-strategy">JWT Strategy</a>
+    <a class="nav-link" href="#guards">Guards</a>
+    <a class="nav-link" href="#roles">Rôles &amp; RBAC</a>
+    <a class="nav-link" href="#decorateurs-auth">Décorateurs auth</a>
+    <a class="nav-link" href="#refresh-tokens">Refresh tokens</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS06">🧠 QCM NS06</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Authentification avec NestJS</h2>
+      <div style="background:linear-gradient(135deg,rgba(245,158,11,0.10),rgba(49,120,198,0.06));border:1px solid rgba(245,158,11,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:#f59e0b;margin-bottom:0.5rem;">JWT + Passport = authentification robuste et scalable</p>
+        <p style="color:var(--muted);font-size:0.86rem;">NestJS s'appuie sur Passport.js pour gérer les stratégies d'authentification. La stratégie JWT est la plus utilisée pour les APIs REST.</p>
+      </div>
+
+      <pre><code class="language-bash">npm install @nestjs/passport passport passport-local passport-jwt
+npm install @nestjs/jwt
+npm install bcrypt
+npm install -D @types/passport-local @types/passport-jwt @types/bcrypt</code></pre>
+    </div>
+
+    <!-- PASSPORT -->
+    <div class="section reveal" id="passport">
+      <h2>Passport.js — concepts</h2>
+
+      <pre><code class="language-typescript">// auth.module.ts
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
+@Module({
+  imports: [
+    UsersModule,
+    PassportModule,
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get&lt;string&gt;('JWT_SECRET'),
+        signOptions: { expiresIn: '15m' },
+      }),
+      inject: [ConfigService],
+    }),
+  ],
+  providers: [AuthService, LocalStrategy, JwtStrategy],
+  exports: [AuthService, JwtModule],
+})
+export class AuthModule {}</code></pre>
+    </div>
+
+    <!-- LOCAL STRATEGY -->
+    <div class="section reveal" id="local-strategy">
+      <h2>LocalStrategy — login email/password</h2>
+
+      <h3>AuthService</h3>
+      <pre><code class="language-typescript">@Injectable()
+export class AuthService {
+  constructor(
+    private usersService: UsersService,
+    private jwtService: JwtService,
+  ) {}
+
+  async validateUser(email: string, password: string): Promise&lt;User | null&gt; {
+    const user = await this.usersService.findByEmail(email);
+    if (!user) return null;
+
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) return null;
+
+    return user;
+  }
+
+  async login(user: User) {
+    const payload = { sub: user.id, email: user.email, role: user.role };
+    return {
+      accessToken: this.jwtService.sign(payload),
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    };
+  }
+}</code></pre>
+
+      <h3>LocalStrategy</h3>
+      <pre><code class="language-typescript">import { Strategy } from 'passport-local';
+import { PassportStrategy } from '@nestjs/passport';
+
+@Injectable()
+export class LocalStrategy extends PassportStrategy(Strategy) {
+  constructor(private authService: AuthService) {
+    super({ usernameField: 'email' }); // Par défaut c'est 'username'
+  }
+
+  async validate(email: string, password: string): Promise&lt;User&gt; {
+    const user = await this.authService.validateUser(email, password);
+    if (!user) {
+      throw new UnauthorizedException('Identifiants invalides');
+    }
+    return user; // Stocké dans request.user
+  }
+}</code></pre>
+
+      <h3>Controller de login</h3>
+      <pre><code class="language-typescript">@Controller('auth')
+export class AuthController {
+  constructor(private authService: AuthService) {}
+
+  @Post('login')
+  @UseGuards(AuthGuard('local'))  // Déclenche LocalStrategy.validate()
+  async login(@Request() req) {
+    return this.authService.login(req.user);
+  }
+
+  @Post('register')
+  register(@Body() dto: CreateUserDto) {
+    return this.usersService.create(dto);
+  }
+}</code></pre>
+    </div>
+
+    <!-- JWT STRATEGY -->
+    <div class="section reveal" id="jwt-strategy">
+      <h2>JwtStrategy — routes protégées</h2>
+
+      <pre><code class="language-typescript">import { ExtractJwt, Strategy } from 'passport-jwt';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(private config: ConfigService) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: config.get&lt;string&gt;('JWT_SECRET'),
+    });
+  }
+
+  async validate(payload: any) {
+    // payload = décodé du JWT { sub, email, role, iat, exp }
+    // La valeur retournée est stockée dans request.user
+    return { id: payload.sub, email: payload.email, role: payload.role };
+  }
+}</code></pre>
+
+      <h3>Utilisation dans un controller</h3>
+      <pre><code class="language-typescript">@Controller('users')
+export class UsersController {
+  // Route protégée — nécessite un JWT valide
+  @Get('me')
+  @UseGuards(AuthGuard('jwt'))
+  getMe(@Request() req) {
+    return req.user;
+  }
+
+  // Route publique
+  @Get('count')
+  count() {
+    return this.usersService.count();
+  }
+}</code></pre>
+    </div>
+
+    <!-- GUARDS -->
+    <div class="section reveal" id="guards">
+      <h2>Guards personnalisés</h2>
+
+      <h3>Guard JWT réutilisable</h3>
+      <pre><code class="language-typescript">// jwt-auth.guard.ts
+import { AuthGuard } from '@nestjs/passport';
+
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  canActivate(context: ExecutionContext) {
+    return super.canActivate(context);
+  }
+
+  handleRequest(err: any, user: any, info: any) {
+    if (err || !user) {
+      throw err || new UnauthorizedException('Token invalide ou expiré');
+    }
+    return user;
+  }
+}
+
+// Guard global avec routes publiques
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  constructor(private reflector: Reflector) {
+    super();
+  }
+
+  canActivate(context: ExecutionContext) {
+    const isPublic = this.reflector.getAllAndOverride&lt;boolean&gt;(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    return super.canActivate(context);
+  }
+}</code></pre>
+    </div>
+
+    <!-- ROLES & RBAC -->
+    <div class="section reveal" id="roles">
+      <h2>Rôles &amp; RBAC</h2>
+
+      <h3>RolesGuard</h3>
+      <pre><code class="language-typescript">// roles.decorator.ts
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+
+// roles.guard.ts
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride&lt;string[]&gt;(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!requiredRoles) return true; // Pas de restriction de rôle
+
+    const { user } = context.switchToHttp().getRequest();
+    return requiredRoles.includes(user?.role);
+  }
+}
+
+// Controller avec rôles
+@Controller('admin')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class AdminController {
+  @Get('users')
+  @Roles('admin')
+  getAllUsers() { ... }
+
+  @Delete('users/:id')
+  @Roles('admin', 'super-admin')
+  deleteUser(@Param('id') id: string) { ... }
+}</code></pre>
+    </div>
+
+    <!-- DÉCORATEURS AUTH -->
+    <div class="section reveal" id="decorateurs-auth">
+      <h2>Décorateurs d'authentification</h2>
+
+      <pre><code class="language-typescript">// Public decorator — marquer une route comme publique
+export const IS_PUBLIC_KEY = 'isPublic';
+export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+// CurrentUser decorator — extraire l'utilisateur de la requête
+export const CurrentUser = createParamDecorator(
+  (data: keyof User | undefined, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest();
+    const user = request.user;
+    return data ? user?.[data] : user;
+  },
+);
+
+// Usage
+@Get('me')
+@UseGuards(JwtAuthGuard)
+getMe(@CurrentUser() user: User) {
+  return user;
+}
+
+@Get('my-email')
+@UseGuards(JwtAuthGuard)
+getEmail(@CurrentUser('email') email: string) {
+  return { email };
+}
+
+@Get('public')
+@Public()
+getPublicData() {
+  return { message: 'Accessible sans token' };
+}</code></pre>
+    </div>
+
+    <!-- REFRESH TOKENS -->
+    <div class="section reveal" id="refresh-tokens">
+      <h2>Refresh Tokens</h2>
+
+      <pre><code class="language-typescript">@Injectable()
+export class AuthService {
+  async login(user: User) {
+    const tokens = await this.generateTokens(user);
+    await this.saveRefreshToken(user.id, tokens.refreshToken);
+    return tokens;
+  }
+
+  async generateTokens(user: User) {
+    const payload = { sub: user.id, email: user.email, role: user.role };
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(payload, {
+        secret: this.config.get('JWT_SECRET'),
+        expiresIn: '15m',
+      }),
+      this.jwtService.signAsync(payload, {
+        secret: this.config.get('JWT_REFRESH_SECRET'),
+        expiresIn: '7d',
+      }),
+    ]);
+    return { accessToken, refreshToken };
+  }
+
+  async refreshTokens(userId: number, refreshToken: string) {
+    const user = await this.usersService.findOne(userId);
+    const storedHash = await this.getStoredRefreshToken(userId);
+    if (!storedHash) throw new ForbiddenException('Accès refusé');
+
+    const matches = await bcrypt.compare(refreshToken, storedHash);
+    if (!matches) throw new ForbiddenException('Token invalide');
+
+    return this.generateTokens(user);
+  }
+
+  async saveRefreshToken(userId: number, token: string) {
+    const hash = await bcrypt.hash(token, 10);
+    await this.usersService.updateRefreshToken(userId, hash);
+  }
+
+  async logout(userId: number) {
+    await this.usersService.updateRefreshToken(userId, null);
+  }
+}</code></pre>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../07-interceptors-filters-middleware/cours.html" class="btn">Module 07 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

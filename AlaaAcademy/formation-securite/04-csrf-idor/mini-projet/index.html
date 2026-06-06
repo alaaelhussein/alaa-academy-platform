@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>CSRF Token Simulator | S04</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(239,68,68,0.08), transparent 60%); }
+    .lab-wrap { max-width: 900px; margin: 0 auto; padding: 2rem 1.4rem 3rem; }
+    .lab-banner { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1.2rem; }
+    .sim-tabs { display: flex; gap: 0.3rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .tab-btn { padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.03); cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--muted); transition: all 0.18s; }
+    .tab-btn.active { border-color: var(--sec); background: rgba(239,68,68,0.1); color: var(--sec); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .browser-window {
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 1rem;
+    }
+    .browser-bar {
+      background: rgba(255,255,255,0.04); padding: 0.5rem 0.8rem; display: flex; align-items: center; gap: 0.6rem;
+      border-bottom: 1px solid var(--border); font-size: 0.75rem;
+    }
+    .browser-dots { display: flex; gap: 4px; }
+    .browser-dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .browser-url { flex: 1; background: rgba(0,0,0,0.3); border-radius: 4px; padding: 0.2rem 0.6rem; color: var(--muted); font-family: monospace; font-size: 0.72rem; }
+    .browser-body { padding: 1.2rem; background: rgba(255,255,255,0.02); }
+    .site-card { background: #fff; border-radius: 8px; padding: 1.2rem; color: #111; }
+    .form-row { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.8rem; }
+    .form-row label { font-size: 0.75rem; font-weight: 600; color: #555; }
+    .form-input { padding: 0.4rem 0.6rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.82rem; }
+    .form-btn { padding: 0.4rem 1rem; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+    .token-display { font-family: monospace; font-size: 0.72rem; padding: 0.25rem 0.5rem; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 4px; color: #0369a1; word-break: break-all; }
+    .event-log { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; padding: 0.7rem; font-family: monospace; font-size: 0.73rem; max-height: 160px; overflow-y: auto; }
+    .log-line { padding: 0.1rem 0; }
+    .log-line.attack { color: var(--sec); }
+    .log-line.blocked { color: var(--green); }
+    .log-line.info { color: var(--muted); }
+    .verdict-box { padding: 0.8rem; border-radius: 8px; font-size: 0.82rem; text-align: center; font-weight: 700; margin-top: 0.8rem; }
+    .verdict-box.blocked { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+    .verdict-box.compromised { background: rgba(239,68,68,0.1); color: var(--sec); border: 1px solid rgba(239,68,68,0.3); }
+    .idor-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .idor-table th { background: rgba(239,68,68,0.1); color: var(--sec); padding: 0.4rem 0.6rem; text-align: left; }
+    .idor-table td { padding: 0.35rem 0.6rem; border-top: 1px solid var(--border); color: var(--muted); font-family: monospace; }
+    .idor-table tr.mine td { color: var(--green); }
+    .url-test { display: flex; gap: 0.5rem; align-items: center; margin: 0.8rem 0; }
+    .url-prefix { font-family: monospace; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+    .url-input { flex: 1; padding: 0.4rem 0.6rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: var(--text); outline: none; }
+    .url-input:focus { border-color: var(--sec); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S04 — CSRF & IDOR Simulator</span>
+  <a class="back-link" href="../cours.html">← Cours S04</a>
+</header>
+
+<div class="lab-wrap">
+  <div class="lab-banner">
+    <div style="font-size:2.5rem;flex-shrink:0">🔁</div>
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:700;color:var(--sec);margin-bottom:0.3rem">CSRF & IDOR Simulator</h2>
+      <p style="font-size:0.83rem;color:var(--muted)">Simulation visuelle des attaques CSRF (avec/sans token) et IDOR (avec/sans vérification ownership). 100% client-side.</p>
+    </div>
+  </div>
+
+  <div class="sim-tabs">
+    <button class="tab-btn active" onclick="switchTab('csrf-attack')">CSRF — Attaque</button>
+    <button class="tab-btn" onclick="switchTab('csrf-defense')">CSRF — Défense</button>
+    <button class="tab-btn" onclick="switchTab('idor')">IDOR Lab</button>
+  </div>
+
+  <!-- TAB: CSRF Attack -->
+  <div class="tab-content active" id="tab-csrf-attack">
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem">Simulez ce qui se passe quand une victime connectée visite evil.com — <strong>sans protection CSRF</strong> :</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <!-- Site légitime -->
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--muted);margin-bottom:0.4rem;text-transform:uppercase">1. Victime connectée à bank.com</div>
+        <div class="browser-window">
+          <div class="browser-bar">
+            <div class="browser-dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+            <div class="browser-url">🔒 bank.com/account</div>
+          </div>
+          <div class="browser-body">
+            <div class="site-card">
+              <div style="font-weight:700;margin-bottom:0.6rem;font-size:0.9rem">🏦 Mon Compte</div>
+              <div style="font-size:0.78rem;color:#555">Utilisateur : <strong>Alice</strong></div>
+              <div style="font-size:0.78rem;color:#555">Solde : <strong id="balance">5 000,00 €</strong></div>
+              <div style="font-size:0.65rem;color:#999;margin-top:0.4rem">Session : alice_session_tok</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Site attaquant -->
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--sec);margin-bottom:0.4rem;text-transform:uppercase">2. Victime visite evil.com</div>
+        <div class="browser-window">
+          <div class="browser-bar">
+            <div class="browser-dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+            <div class="browser-url" style="color:var(--sec)">⚠️ evil.com/free-iphone</div>
+          </div>
+          <div class="browser-body">
+            <div class="site-card">
+              <div style="font-weight:700;margin-bottom:0.6rem">🎁 Gagnez un iPhone !</div>
+              <div style="font-size:0.75rem;color:#555;margin-bottom:0.8rem">Code HTML caché :</div>
+              <pre style="background:#f5f5f5;padding:0.4rem;border-radius:4px;font-size:0.65rem;color:#333;overflow:auto">&lt;form action="https://bank.com/transfer" method="POST" id="f"&gt;
+  &lt;input type="hidden" name="amount" value="1000"&gt;
+  &lt;input type="hidden" name="to" value="ATTACKER_FR76"&gt;
+&lt;/form&gt;
+&lt;script&gt;document.getElementById('f').submit();&lt;/script&gt;</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin:1rem 0">
+      <button class="btn btn-sec" onclick="simulateCsrfAttack()">▶ Simuler l'attaque</button>
+      <button class="btn" onclick="resetCsrf()" style="margin-left:0.5rem">↺ Reset</button>
+    </div>
+
+    <div class="event-log" id="csrf-attack-log"><span style="color:var(--faint)">Log d'événements...</span></div>
+    <div class="verdict-box" id="csrf-attack-verdict" style="display:none"></div>
+  </div>
+
+  <!-- TAB: CSRF Defense -->
+  <div class="tab-content" id="tab-csrf-defense">
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem">La même attaque avec un <strong>token CSRF</strong>. Comparez les résultats :</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--green);margin-bottom:0.4rem">bank.com — AVEC token CSRF</div>
+        <div class="browser-window">
+          <div class="browser-bar">
+            <div class="browser-dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+            <div class="browser-url">🔒 bank.com/transfer</div>
+          </div>
+          <div class="browser-body">
+            <div class="site-card">
+              <div style="font-weight:700;margin-bottom:0.6rem">Virement</div>
+              <div class="form-row">
+                <label>Montant</label>
+                <input class="form-input" type="number" value="200" id="legit-amount">
+              </div>
+              <div class="form-row">
+                <label>Token CSRF (caché)</label>
+                <div class="token-display" id="csrf-token-display">Génération...</div>
+              </div>
+              <button class="form-btn" onclick="legitTransfer()">Envoyer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--sec);margin-bottom:0.4rem">evil.com — forged request (sans token valide)</div>
+        <div class="browser-window">
+          <div class="browser-bar">
+            <div class="browser-dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+            <div class="browser-url" style="color:var(--sec)">⚠️ evil.com</div>
+          </div>
+          <div class="browser-body">
+            <div class="site-card">
+              <div style="font-weight:700;margin-bottom:0.4rem;font-size:0.85rem">Forged request :</div>
+              <div style="font-size:0.72rem;color:#555">_csrf = <span id="evil-token" style="color:#ef4444;font-family:monospace">FAUX_TOKEN_INVALIDE</span></div>
+              <button class="form-btn" style="background:#ef4444;margin-top:0.6rem" onclick="forgedTransfer()">Lancer l'attaque</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="event-log" id="csrf-def-log" style="margin-top:1rem"><span style="color:var(--faint)">Log d'événements...</span></div>
+    <div class="verdict-box" id="csrf-def-verdict" style="display:none"></div>
+  </div>
+
+  <!-- TAB: IDOR -->
+  <div class="tab-content" id="tab-idor">
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem">Vous êtes connecté en tant qu'<strong>Alice (userId=2)</strong>. Testez l'accès aux commandes avec et sans vérification :</p>
+
+    <div style="overflow-x:auto;margin-bottom:1.2rem">
+      <table class="idor-table">
+        <thead><tr><th>ID Commande</th><th>Propriétaire</th><th>Montant</th><th>Statut</th></tr></thead>
+        <tbody>
+          <tr class="mine"><td>CMD-001</td><td>Alice (vous)</td><td>89,90 €</td><td>Livré</td></tr>
+          <tr><td>CMD-002</td><td>Bob (userId=3)</td><td>245,00 €</td><td>En cours</td></tr>
+          <tr><td>CMD-003</td><td>Admin (userId=1)</td><td>1 200,00 €</td><td>Livré</td></tr>
+          <tr class="mine"><td>CMD-004</td><td>Alice (vous)</td><td>34,99 €</td><td>En cours</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--sec);margin-bottom:0.4rem">Sans vérification (IDOR vulnérable)</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">GET /api/orders/<strong>ID</strong> — aucun check ownership</div>
+        <div class="url-test">
+          <span class="url-prefix">/api/orders/</span>
+          <input class="url-input" type="text" id="idor-input" value="CMD-001" placeholder="CMD-001, CMD-002...">
+        </div>
+        <button class="btn btn-sec" onclick="testIdor(false)">Accéder (vulnérable)</button>
+        <div id="idor-vuln-result" style="margin-top:0.7rem;font-size:0.78rem;padding:0.6rem;background:rgba(0,0,0,0.2);border-radius:6px;min-height:40px;display:none"></div>
+      </div>
+
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--green);margin-bottom:0.4rem">Avec vérification (IDOR protégé)</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">GET /api/orders/<strong>ID</strong> WHERE owner_id = session.userId</div>
+        <div class="url-test">
+          <span class="url-prefix">/api/orders/</span>
+          <input class="url-input" type="text" id="idor-safe-input" value="CMD-001" placeholder="CMD-001, CMD-002...">
+        </div>
+        <button class="btn btn-sec" onclick="testIdor(true)">Accéder (sécurisé)</button>
+        <div id="idor-safe-result" style="margin-top:0.7rem;font-size:0.78rem;padding:0.6rem;background:rgba(0,0,0,0.2);border-radius:6px;min-height:40px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="event-log" id="idor-log" style="margin-top:1rem"><span style="color:var(--faint)">Log d'événements...</span></div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const CSRF_TOKEN = 'tok_' + Math.random().toString(36).slice(2,12).toUpperCase();
+const ORDERS = {
+  'CMD-001': { owner: 'Alice', userId: 2, amount: '89,90 €', status: 'Livré' },
+  'CMD-002': { owner: 'Bob',   userId: 3, amount: '245,00 €', status: 'En cours' },
+  'CMD-003': { owner: 'Admin', userId: 1, amount: '1 200,00 €', status: 'Livré' },
+  'CMD-004': { owner: 'Alice', userId: 2, amount: '34,99 €', status: 'En cours' },
+};
+const SESSION_USER_ID = 2;
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const names = ['csrf-attack','csrf-defense','idor'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function addLog(logId, msg, type) {
+  const log = document.getElementById(logId);
+  if (log.querySelector('span')) log.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'log-line ' + (type||'info');
+  d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  log.prepend(d);
+}
+
+// CSRF Attack
+let balance = 5000;
+function simulateCsrfAttack() {
+  const log = 'csrf-attack-log';
+  addLog(log, '1. Alice visite evil.com...', 'info');
+  setTimeout(() => addLog(log, '2. evil.com soumet automatiquement le formulaire POST bank.com/transfer', 'attack'), 600);
+  setTimeout(() => addLog(log, '3. Navigateur inclut session=alice_session_tok dans la requête', 'attack'), 1200);
+  setTimeout(() => addLog(log, '4. bank.com reçoit POST /transfer avec montant=1000 — token=ABSENT', 'attack'), 1800);
+  setTimeout(() => addLog(log, '5. Serveur vulnérable valide uniquement le cookie → VIREMENT ACCEPTÉ !', 'attack'), 2400);
+  setTimeout(() => {
+    balance -= 1000;
+    document.getElementById('balance').textContent = balance.toLocaleString('fr-FR', {style:'currency',currency:'EUR'});
+    const v = document.getElementById('csrf-attack-verdict');
+    v.style.display = 'block';
+    v.className = 'verdict-box compromised';
+    v.textContent = '💸 ATTAQUE RÉUSSIE — 1 000 € virés à l\'attaquant sans aucune interaction de la victime !';
+  }, 3000);
+}
+
+function resetCsrf() {
+  balance = 5000;
+  document.getElementById('balance').textContent = '5 000,00 €';
+  document.getElementById('csrf-attack-log').innerHTML = '<span style="color:var(--faint)">Log d\'événements...</span>';
+  document.getElementById('csrf-attack-verdict').style.display = 'none';
+}
+
+// CSRF Defense
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('csrf-token-display');
+  if (el) el.textContent = CSRF_TOKEN;
+});
+
+function legitTransfer() {
+  const log = 'csrf-def-log';
+  addLog(log, '1. Alice soumet le formulaire avec token=' + CSRF_TOKEN, 'info');
+  addLog(log, '2. Serveur vérifie token session ↔ token formulaire...', 'info');
+  setTimeout(() => addLog(log, '3. ✅ Tokens identiques → transfert de ' + document.getElementById('legit-amount').value + '€ autorisé', 'blocked'), 500);
+  setTimeout(() => {
+    const v = document.getElementById('csrf-def-verdict');
+    v.style.display = 'block';
+    v.className = 'verdict-box blocked';
+    v.textContent = '✅ Transfert légitime validé — token CSRF correct.';
+  }, 800);
+}
+
+function forgedTransfer() {
+  const log = 'csrf-def-log';
+  addLog(log, '1. evil.com soumet une requête forgée avec FAUX_TOKEN_INVALIDE', 'attack');
+  addLog(log, '2. Serveur vérifie token session ↔ token reçu...', 'info');
+  setTimeout(() => addLog(log, '3. Token session=' + CSRF_TOKEN + ' ≠ token reçu=FAUX_TOKEN → REJETÉ', 'blocked'), 500);
+  setTimeout(() => {
+    const v = document.getElementById('csrf-def-verdict');
+    v.style.display = 'block';
+    v.className = 'verdict-box blocked';
+    v.textContent = '🛡️ ATTAQUE BLOQUÉE — Token CSRF invalide. evil.com ne peut pas lire le vrai token (Same-Origin Policy).';
+  }, 900);
+}
+
+// IDOR
+function testIdor(safe) {
+  const inputId = safe ? 'idor-safe-input' : 'idor-input';
+  const resultId = safe ? 'idor-safe-result' : 'idor-vuln-result';
+  const id = document.getElementById(inputId).value.trim().toUpperCase();
+  const el = document.getElementById(resultId);
+  el.style.display = 'block';
+
+  const order = ORDERS[id];
+  if (!order) {
+    el.innerHTML = '<span style="color:var(--muted)">Commande introuvable.</span>';
+    addLog('idor-log', 'Accès ' + id + ' → 404 Not Found', 'info');
+    return;
+  }
+
+  if (safe && order.userId !== SESSION_USER_ID) {
+    el.style.background = 'rgba(63,185,80,0.08)';
+    el.innerHTML = '<span style="color:var(--green)">🛡️ <strong>403 Forbidden</strong> — Vous n\'êtes pas propriétaire de cette commande.<br><span style="font-size:0.72rem;color:var(--muted)">Vérification : order.userId=' + order.userId + ' ≠ session.userId=' + SESSION_USER_ID + '</span></span>';
+    addLog('idor-log', 'Accès ' + id + ' (safe) → 403 Forbidden (owner: ' + order.owner + ')', 'blocked');
+    return;
+  }
+
+  const color = (order.userId === SESSION_USER_ID) ? 'var(--green)' : 'var(--sec)';
+  el.style.background = order.userId === SESSION_USER_ID ? 'rgba(63,185,80,0.06)' : 'rgba(239,68,68,0.06)';
+  el.innerHTML = `<div style="color:${color};font-weight:700">${safe ? '✅' : '⚠️'} ${id}</div>
+    <div>Propriétaire : <strong>${order.owner}</strong></div>
+    <div>Montant : ${order.amount} · Statut : ${order.status}</div>
+    ${!safe && order.userId !== SESSION_USER_ID ? '<div style="color:var(--sec);font-size:0.72rem;margin-top:0.3rem">⚠️ IDOR : données d\'un autre utilisateur exposées !</div>' : ''}`;
+  addLog('idor-log', 'Accès ' + id + (safe?'(safe)':'(vuln)') + ' → 200 OK (owner: ' + order.owner + ')', order.userId !== SESSION_USER_ID && !safe ? 'attack' : 'blocked');
+}
+</script>
+</body>
+</html>

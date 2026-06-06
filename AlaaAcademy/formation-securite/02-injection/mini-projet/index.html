@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>SQL Lab | S02 Injection</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(239,68,68,0.08), transparent 60%); }
+    .lab-wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.4rem 3rem; }
+    .lab-banner {
+      background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2);
+      border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1.2rem;
+    }
+    .db-panel {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem; margin-bottom: 1.5rem; overflow-x: auto;
+    }
+    .db-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .db-table th { background: rgba(239,68,68,0.1); color: var(--sec); padding: 0.4rem 0.7rem; text-align: left; font-family: monospace; font-size: 0.75rem; }
+    .db-table td { padding: 0.35rem 0.7rem; border-top: 1px solid var(--border); color: var(--muted); font-family: monospace; }
+    .db-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .query-editor {
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.9rem; margin: 0.8rem 0; font-family: monospace; font-size: 0.83rem; color: #c9d1d9;
+    }
+    .query-fixed { color: var(--muted); }
+    .query-input {
+      background: transparent; border: none; outline: none;
+      font-family: monospace; font-size: 0.83rem; color: var(--sec);
+      width: 100%; border-bottom: 1px dashed rgba(239,68,68,0.4); padding-bottom: 2px;
+    }
+    .result-panel {
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.9rem; margin-top: 0.8rem; font-size: 0.8rem; min-height: 60px;
+    }
+    .result-panel.attack { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.04); }
+    .result-panel.safe   { border-color: rgba(63,185,80,0.4); background: rgba(63,185,80,0.04); }
+    .challenge-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem; margin-bottom: 1rem;
+    }
+    .challenge-card.solved { border-color: rgba(63,185,80,0.45); background: rgba(63,185,80,0.04); }
+    .ch-num { font-size: 0.7rem; font-weight: 700; color: var(--sec); font-family: monospace; margin-bottom: 0.4rem; }
+    .hint-box { font-size: 0.78rem; color: var(--muted); padding: 0.6rem 0.8rem; background: rgba(255,255,255,0.03); border-radius: 6px; border-left: 3px solid var(--yellow); margin: 0.7rem 0; display: none; }
+    .hint-box.show { display: block; }
+    .badge-solved { display: inline-block; font-size: 0.65rem; font-weight: 700; background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); border-radius: 20px; padding: 0.1rem 0.5rem; margin-left: 0.5rem; }
+    .progress-bar-wrap { margin: 1rem 0 1.5rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S02 — SQL Lab</span>
+  <a class="back-link" href="../cours.html">← Cours S02</a>
+</header>
+
+<div class="lab-wrap">
+  <div class="lab-banner">
+    <div style="font-size:2.5rem;flex-shrink:0">🧪</div>
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:700;color:var(--sec);margin-bottom:0.3rem">SQL Injection Lab</h2>
+      <p style="font-size:0.83rem;color:var(--muted)">Environnement simulé 100% client-side. Testez des payloads SQL sur une base fictive et comprenez les mécanismes d'injection.</p>
+    </div>
+  </div>
+
+  <!-- Base de données simulée -->
+  <div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem">📋 Base de données simulée (lecture seule)</div>
+  <div class="db-panel">
+    <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.5rem">Table : <strong style="color:var(--text)">users</strong></div>
+    <table class="db-table">
+      <thead><tr><th>id</th><th>username</th><th>email</th><th>password_hash</th><th>role</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>admin</td><td>admin@corp.com</td><td>$2b$10$abc...xyz</td><td>admin</td></tr>
+        <tr><td>2</td><td>alice</td><td>alice@corp.com</td><td>$2b$10$def...uvw</td><td>user</td></tr>
+        <tr><td>3</td><td>bob</td><td>bob@corp.com</td><td>$2b$10$ghi...rst</td><td>user</td></tr>
+        <tr><td>4</td><td>charlie</td><td>charlie@corp.com</td><td>$2b$10$jkl...opq</td><td>moderator</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone de test libre -->
+  <div class="challenge-card">
+    <div class="ch-num">ZONE DE TEST — Requête directe simulée</div>
+    <div style="font-size:0.85rem;color:var(--text);margin-bottom:0.8rem">Simulez ce qu'une requête vulnérable retourne selon votre input :</div>
+    <div class="query-editor">
+      <span class="query-fixed">SELECT id, username, email FROM users WHERE username = '</span><input
+        class="query-input" id="free-input" placeholder="alice" style="width:150px"
+        oninput="runFreeQuery()"
+      /><span class="query-fixed">';</span>
+    </div>
+    <div class="result-panel" id="free-result"><span style="color:var(--faint)">Entrez un nom d'utilisateur...</span></div>
+  </div>
+
+  <!-- Challenges -->
+  <div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:1.5rem 0 0.5rem">
+    🎯 Challenges <span style="color:var(--text);font-size:0.72rem" id="ch-progress">0 / 5 résolus</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="ch-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Challenge 1 -->
+  <div class="challenge-card" id="ch1">
+    <div class="ch-num">CHALLENGE 1 — Bypass d'authentification <span class="badge-solved" id="badge-1" style="display:none">✓ Résolu</span></div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">La requête est <code>SELECT * FROM users WHERE username='[input]' AND password='xxx'</code>. Entrez un payload pour récupérer l'utilisateur admin sans connaître son mot de passe.</p>
+    <div class="query-editor">
+      <span class="query-fixed">Payload username : </span><input class="query-input" id="ch1-input" placeholder="essayez un payload..." style="width:220px">
+    </div>
+    <button class="btn btn-sec" style="margin-top:0.6rem" onclick="checkChallenge(1)">Tester</button>
+    <button class="btn" onclick="toggleHint(1)" style="margin-left:0.5rem;font-size:0.75rem">💡 Indice</button>
+    <div class="hint-box" id="hint-1">Essayez de commenter le reste de la requête avec <code>--</code> ou <code>#</code>. Le username <code>admin'--</code> ferait ça...</div>
+    <div class="result-panel" id="ch1-result" style="display:none"></div>
+  </div>
+
+  <!-- Challenge 2 -->
+  <div class="challenge-card" id="ch2">
+    <div class="ch-num">CHALLENGE 2 — UNION : lister tous les utilisateurs <span class="badge-solved" id="badge-2" style="display:none">✓ Résolu</span></div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">La requête est <code>SELECT id, username FROM users WHERE id='[input]'</code>. Utilisez UNION pour lister tous les utilisateurs.</p>
+    <div class="query-editor">
+      <span class="query-fixed">Payload id : </span><input class="query-input" id="ch2-input" placeholder="essayez un payload..." style="width:280px">
+    </div>
+    <button class="btn btn-sec" style="margin-top:0.6rem" onclick="checkChallenge(2)">Tester</button>
+    <button class="btn" onclick="toggleHint(2)" style="margin-left:0.5rem;font-size:0.75rem">💡 Indice</button>
+    <div class="hint-box" id="hint-2">Essayez <code>' UNION SELECT id, username FROM users--</code>. La requête originale sélectionne 2 colonnes, donc votre UNION aussi.</div>
+    <div class="result-panel" id="ch2-result" style="display:none"></div>
+  </div>
+
+  <!-- Challenge 3 -->
+  <div class="challenge-card" id="ch3">
+    <div class="ch-num">CHALLENGE 3 — Trouver les admins <span class="badge-solved" id="badge-3" style="display:none">✓ Résolu</span></div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">La requête filtre par rôle : <code>SELECT username, email FROM users WHERE role='[input]'</code>. Récupérez uniquement les admins en utilisant l'injection.</p>
+    <div class="query-editor">
+      <span class="query-fixed">Payload role : </span><input class="query-input" id="ch3-input" placeholder="essayez un payload..." style="width:250px">
+    </div>
+    <button class="btn btn-sec" style="margin-top:0.6rem" onclick="checkChallenge(3)">Tester</button>
+    <button class="btn" onclick="toggleHint(3)" style="margin-left:0.5rem;font-size:0.75rem">💡 Indice</button>
+    <div class="hint-box" id="hint-3">Entrez simplement <code>admin</code> ici — c'est un cas légitime ! Ou essayez <code>' OR role='admin'--</code> depuis un autre rôle pour démontrer l'injection.</div>
+    <div class="result-panel" id="ch3-result" style="display:none"></div>
+  </div>
+
+  <!-- Challenge 4 — Prévention -->
+  <div class="challenge-card" id="ch4">
+    <div class="ch-num">CHALLENGE 4 — Prévention : Prepared Statement <span class="badge-solved" id="badge-4" style="display:none">✓ Résolu</span></div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">Maintenant la requête utilise un prepared statement. Testez <code>admin'--</code> — que se passe-t-il ?</p>
+    <div class="query-editor">
+      <span class="query-fixed">SELECT * FROM users WHERE username = $1  →  $1 = </span><input class="query-input" id="ch4-input" placeholder="admin'--" style="width:150px">
+    </div>
+    <button class="btn btn-sec" style="margin-top:0.6rem" onclick="checkChallenge(4)">Tester</button>
+    <div class="result-panel" id="ch4-result" style="display:none"></div>
+  </div>
+
+  <!-- Challenge 5 — NoSQL -->
+  <div class="challenge-card" id="ch5">
+    <div class="ch-num">CHALLENGE 5 — NoSQL : opérateur $ne <span class="badge-solved" id="badge-5" style="display:none">✓ Résolu</span></div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">MongoDB query : <code>db.users.find({username: INPUT})</code>. Injectez un opérateur pour trouver tous les utilisateurs qui ne sont pas "hacker".</p>
+    <div class="query-editor">
+      <span class="query-fixed">username = </span><input class="query-input" id="ch5-input" placeholder='{"$ne": "hacker"}' style="width:200px">
+    </div>
+    <button class="btn btn-sec" style="margin-top:0.6rem" onclick="checkChallenge(5)">Tester</button>
+    <button class="btn" onclick="toggleHint(5)" style="margin-left:0.5rem;font-size:0.75rem">💡 Indice</button>
+    <div class="hint-box" id="hint-5">Tapez exactement : <code>{"$ne": "hacker"}</code> — l'opérateur $ne (not equal) retourne tout sauf "hacker".</div>
+    <div class="result-panel" id="ch5-result" style="display:none"></div>
+  </div>
+
+  <!-- Score final -->
+  <div id="final-panel" style="display:none;background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;text-align:center;margin-top:2rem">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">🏆</div>
+    <div style="font-size:1.5rem;font-weight:800;color:var(--green)">Lab complété !</div>
+    <div style="font-size:0.85rem;color:var(--muted);margin:0.5rem 0 1.5rem">Vous avez compris les mécanismes d'injection SQL et NoSQL.</div>
+    <a href="../exercices.html" class="btn btn-sec">→ Exercices S02</a>
+    <a href="../../quiz/quiz.html?module=S02" class="btn btn-blue" style="margin-left:0.5rem">📝 QCM S02</a>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const DB = [
+  { id:1, username:'admin',   email:'admin@corp.com',   role:'admin',     password_hash:'$2b$10$abc' },
+  { id:2, username:'alice',   email:'alice@corp.com',   role:'user',      password_hash:'$2b$10$def' },
+  { id:3, username:'bob',     email:'bob@corp.com',     role:'user',      password_hash:'$2b$10$ghi' },
+  { id:4, username:'charlie', email:'charlie@corp.com', role:'moderator', password_hash:'$2b$10$jkl' },
+];
+
+let solved = new Set();
+
+function renderRows(rows, cols) {
+  if (!rows.length) return '<span style="color:var(--muted);font-size:0.78rem">Aucun résultat.</span>';
+  const header = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  const body = rows.map(r => '<tr>' + cols.map(c => `<td style="padding:0.25rem 0.5rem;font-family:monospace;font-size:0.78rem;color:var(--text)">${r[c] ?? '-'}</td>`).join('') + '</tr>').join('');
+  return `<table style="width:100%;border-collapse:collapse">${header}${body}</table>`;
+}
+
+function runFreeQuery() {
+  const raw = document.getElementById('free-input').value;
+  const el = document.getElementById('free-result');
+  if (!raw) { el.innerHTML = '<span style="color:var(--faint)">Entrez un nom d\'utilisateur...</span>'; el.className = 'result-panel'; return; }
+
+  const injection = /['";\\-]/.test(raw) || /\s(OR|AND|UNION|SELECT|DROP|INSERT)\s/i.test(raw);
+  if (injection) {
+    el.className = 'result-panel attack';
+    el.innerHTML = `<div style="color:var(--sec);font-size:0.75rem;font-weight:700;margin-bottom:0.4rem">⚠️ Injection détectée — comportement simulé :</div>` +
+      renderRows(DB, ['id','username','email']) +
+      '<div style="font-size:0.72rem;color:var(--muted);margin-top:0.5rem">La requête injectée retourne TOUS les enregistrements.</div>';
+  } else {
+    const results = DB.filter(u => u.username === raw);
+    el.className = 'result-panel safe';
+    el.innerHTML = renderRows(results, ['id','username','email']) +
+      '<div style="font-size:0.72rem;color:var(--green);margin-top:0.4rem">✅ Requête normale — ' + results.length + ' résultat(s).</div>';
+  }
+}
+
+function checkChallenge(n) {
+  const input = document.getElementById('ch' + n + '-input').value.trim();
+  const el = document.getElementById('ch' + n + '-result');
+  el.style.display = 'block';
+  let success = false, msg = '', html = '';
+
+  if (n === 1) {
+    const sqli = /admin['\s]*(-{2}|#)/i.test(input) || /'\s*or\s+1\s*=\s*1/i.test(input);
+    success = sqli;
+    if (success) {
+      html = renderRows([DB[0]], ['id','username','email','role']);
+      msg = '✅ Injection réussie ! Le payload bypasse le check de mot de passe. En production, l\'attaquant est connecté en tant qu\'admin.';
+    } else {
+      html = '<span style="color:var(--muted)">Aucun résultat. Essayez un payload SQLi...</span>';
+      msg = '';
+    }
+  }
+
+  if (n === 2) {
+    const union = /UNION\s+SELECT/i.test(input);
+    success = union;
+    if (success) {
+      html = renderRows(DB, ['id','username']);
+      msg = '✅ UNION SELECT réussi ! Tous les utilisateurs sont extraits.';
+    } else {
+      html = '<span style="color:var(--muted)">Requête normale — essayez UNION SELECT...</span>';
+    }
+  }
+
+  if (n === 3) {
+    const admins = DB.filter(u => u.role === 'admin');
+    const legit = /^admin$/i.test(input);
+    const inj = /'\s*or/i.test(input);
+    success = legit || inj;
+    if (success) {
+      html = renderRows(admins, ['username','email']);
+      msg = legit ? '✅ Résultat légitime — rôle admin trouvé directement.' : '✅ Injection OR réussie — bypass de la condition de rôle.';
+    } else {
+      html = '<span style="color:var(--muted)">Aucun résultat.</span>';
+    }
+  }
+
+  if (n === 4) {
+    const sqli = /['";\\-]/.test(input) || /\s(OR|UNION)\s/i.test(input);
+    success = true;
+    if (sqli) {
+      html = '<span style="color:var(--green)">Paramètre transmis littéralement : <code>WHERE username = \'' + htmlEscape(input) + '\'</code></span>';
+      msg = '✅ Compris ! Avec les prepared statements, l\'input est traité comme une valeur littérale, jamais comme du code SQL. L\'injection est impossible.';
+    } else {
+      const r = DB.filter(u => u.username === input);
+      html = renderRows(r, ['id','username','email']);
+      msg = r.length ? '✅ Utilisateur trouvé normalement.' : '(Aucun utilisateur avec ce nom)';
+    }
+  }
+
+  if (n === 5) {
+    const nosql = /\$ne|\$gt|\$regex/i.test(input);
+    success = nosql;
+    if (nosql) {
+      html = renderRows(DB, ['id','username','role']);
+      msg = '✅ NoSQL Injection ! L\'opérateur $ne retourne tous les users qui ne sont pas "hacker" — soit toute la DB.';
+    } else {
+      const r = DB.filter(u => u.username === input.replace(/['"]/g,''));
+      html = renderRows(r, ['id','username','role']);
+      msg = r.length ? 'Résultat normal.' : 'Aucun résultat — essayez {"$ne": "hacker"}';
+    }
+  }
+
+  el.className = 'result-panel ' + (success ? 'attack' : '');
+  el.innerHTML = html + (msg ? `<div style="font-size:0.75rem;margin-top:0.5rem;color:${success?'var(--sec)':'var(--muted)'}">${msg}</div>` : '');
+
+  if (success && !solved.has(n)) {
+    solved.add(n);
+    document.getElementById('badge-' + n).style.display = 'inline';
+    document.getElementById('ch' + n).classList.add('solved');
+    updateProgress();
+  }
+}
+
+function htmlEscape(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function toggleHint(n) { document.getElementById('hint-' + n).classList.toggle('show'); }
+
+function updateProgress() {
+  const count = solved.size;
+  document.getElementById('ch-progress').textContent = count + ' / 5 résolus';
+  document.getElementById('ch-bar').style.width = (count / 5 * 100) + '%';
+  if (count === 5) document.getElementById('final-panel').style.display = 'block';
+}
+</script>
+</body>
+</html>

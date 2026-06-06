@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T02 — Interfaces & Types · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T02 — Interfaces &amp; Type Aliases</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🧩 Interface</h2>
+    <p>Une <strong>interface</strong> décrit la forme d'un objet : ses propriétés et leurs types. C'est le contrat que doit respecter tout objet de ce type.</p>
+    <pre class="code-block"><span class="kw">interface</span> <span class="ts-type">User</span> {
+  id:      <span class="ts-type">number</span>;
+  name:    <span class="ts-type">string</span>;
+  email:   <span class="ts-type">string</span>;
+  age?:    <span class="ts-type">number</span>;           <span class="cm">// propriété optionnelle</span>
+  <span class="kw">readonly</span> createdAt: <span class="ts-type">Date</span>;  <span class="cm">// lecture seule</span>
+}
+
+<span class="kw">const</span> alice: <span class="ts-type">User</span> = {
+  id: <span class="nm">1</span>,
+  name: <span class="st">"Alice"</span>,
+  email: <span class="st">"alice@example.com"</span>,
+  createdAt: <span class="kw">new</span> <span class="fn">Date</span>()
+};</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📝 Type Alias</h2>
+    <p>Un <strong>type alias</strong> (mot-clé <code>type</code>) permet de nommer n'importe quel type, pas seulement les objets.</p>
+    <pre class="code-block"><span class="cm">// Alias pour un type primitif</span>
+<span class="kw">type</span> <span class="ts-type">ID</span> = <span class="ts-type">number</span> | <span class="ts-type">string</span>;
+
+<span class="cm">// Alias pour un objet (similaire à interface)</span>
+<span class="kw">type</span> <span class="ts-type">Point</span> = {
+  x: <span class="ts-type">number</span>;
+  y: <span class="ts-type">number</span>;
+};
+
+<span class="cm">// Alias pour une fonction</span>
+<span class="kw">type</span> <span class="ts-type">Callback</span> = (err: <span class="ts-type">Error</span> | <span class="kw">null</span>, data?: <span class="ts-type">string</span>) => <span class="ts-type">void</span>;
+
+<span class="cm">// Alias pour un tuple</span>
+<span class="kw">type</span> <span class="ts-type">Coords</span> = [<span class="ts-type">number</span>, <span class="ts-type">number</span>];</pre>
+
+    <table class="ts-table" style="margin-top:1rem">
+      <thead><tr><th>Interface</th><th>Type Alias</th></tr></thead>
+      <tbody>
+        <tr><td>Extensible (declaration merging)</td><td>Non extensible après déclaration</td></tr>
+        <tr><td>Héritage avec <code>extends</code></td><td>Intersection avec <code>&amp;</code></td></tr>
+        <tr><td>Recommandé pour les objets/classes</td><td>Recommandé pour unions, tuples, fonctions</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔀 Union Types &amp; Intersection</h2>
+    <pre class="code-block"><span class="cm">// Union : l'une OU l'autre des valeurs</span>
+<span class="kw">type</span> <span class="ts-type">Status</span> = <span class="st">"pending"</span> | <span class="st">"active"</span> | <span class="st">"inactive"</span>;
+<span class="kw">type</span> <span class="ts-type">ID</span> = <span class="ts-type">number</span> | <span class="ts-type">string</span>;
+
+<span class="kw">function</span> <span class="fn">format</span>(id: <span class="ts-type">ID</span>): <span class="ts-type">string</span> {
+  <span class="kw">if</span> (<span class="kw">typeof</span> id === <span class="st">"number"</span>) <span class="kw">return</span> <span class="st">`#${id.toString().padStart(6, "0")}`</span>;
+  <span class="kw">return</span> id;
+}
+
+<span class="cm">// Intersection : TOUTES les propriétés combinées</span>
+<span class="kw">type</span> <span class="ts-type">Named</span>  = { name: <span class="ts-type">string</span> };
+<span class="kw">type</span> <span class="ts-type">Aged</span>   = { age: <span class="ts-type">number</span> };
+<span class="kw">type</span> <span class="ts-type">Person</span> = <span class="ts-type">Named</span> &amp; <span class="ts-type">Aged</span>;  <span class="cm">// { name: string; age: number }</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🏷️ Literal Types &amp; Discriminated Unions</h2>
+    <pre class="code-block"><span class="cm">// Types littéraux — valeurs exactes</span>
+<span class="kw">type</span> <span class="ts-type">Direction</span> = <span class="st">"north"</span> | <span class="st">"south"</span> | <span class="st">"east"</span> | <span class="st">"west"</span>;
+<span class="kw">type</span> <span class="ts-type">HttpMethod</span> = <span class="st">"GET"</span> | <span class="st">"POST"</span> | <span class="st">"PUT"</span> | <span class="st">"DELETE"</span>;
+
+<span class="cm">// Discriminated union — champ discriminant commun</span>
+<span class="kw">type</span> <span class="ts-type">Shape</span> =
+  | { kind: <span class="st">"circle"</span>;    radius: <span class="ts-type">number</span> }
+  | { kind: <span class="st">"rectangle"</span>; width: <span class="ts-type">number</span>; height: <span class="ts-type">number</span> }
+  | { kind: <span class="st">"triangle"</span>;  base: <span class="ts-type">number</span>;  height: <span class="ts-type">number</span> };
+
+<span class="kw">function</span> <span class="fn">area</span>(shape: <span class="ts-type">Shape</span>): <span class="ts-type">number</span> {
+  <span class="kw">switch</span> (shape.kind) {
+    <span class="kw">case</span> <span class="st">"circle"</span>:    <span class="kw">return</span> Math.PI * shape.radius ** <span class="nm">2</span>;
+    <span class="kw">case</span> <span class="st">"rectangle"</span>: <span class="kw">return</span> shape.width * shape.height;
+    <span class="kw">case</span> <span class="st">"triangle"</span>:  <span class="kw">return</span> (shape.base * shape.height) / <span class="nm">2</span>;
+  }
+}</pre>
+    <div class="tip"><strong>Discriminated unions</strong> sont l'un des patterns TypeScript les plus puissants — TS sait exactement quelles propriétés sont disponibles dans chaque branche.</div>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔗 Extension d'interfaces</h2>
+    <pre class="code-block"><span class="cm">// extends — héritage d'interface</span>
+<span class="kw">interface</span> <span class="ts-type">Animal</span> {
+  name:  <span class="ts-type">string</span>;
+  sound(): <span class="ts-type">string</span>;
+}
+
+<span class="kw">interface</span> <span class="ts-type">Dog</span> <span class="kw">extends</span> <span class="ts-type">Animal</span> {
+  breed: <span class="ts-type">string</span>;
+  fetch(): <span class="ts-type">void</span>;
+}
+
+<span class="cm">// Plusieurs extensions</span>
+<span class="kw">interface</span> <span class="ts-type">PoliceDog</span> <span class="kw">extends</span> <span class="ts-type">Dog</span> {
+  badgeNumber: <span class="ts-type">string</span>;
+}
+
+<span class="cm">// Declaration merging — ajout de propriétés à une interface existante</span>
+<span class="kw">interface</span> <span class="ts-type">Window</span> {
+  myCustomProp: <span class="ts-type">string</span>; <span class="cm">// étend l'interface Window globale</span>
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📋 Index Signatures &amp; Record</h2>
+    <pre class="code-block"><span class="cm">// Index signature — objet avec clés dynamiques</span>
+<span class="kw">interface</span> <span class="ts-type">Dictionary</span> {
+  [key: <span class="ts-type">string</span>]: <span class="ts-type">string</span>;
+}
+
+<span class="kw">const</span> dict: <span class="ts-type">Dictionary</span> = {
+  fr: <span class="st">"Bonjour"</span>,
+  en: <span class="st">"Hello"</span>,
+  es: <span class="st">"Hola"</span>
+};
+
+<span class="cm">// Record&lt;K, V&gt; — alternative plus concise</span>
+<span class="kw">const</span> scores: <span class="ts-type">Record</span>&lt;<span class="ts-type">string</span>, <span class="ts-type">number</span>&gt; = {
+  alice: <span class="nm">95</span>, bob: <span class="nm">87</span>
+};
+
+<span class="cm">// Record avec clés littérales</span>
+<span class="kw">type</span> <span class="ts-type">Locale</span> = <span class="st">"fr"</span> | <span class="st">"en"</span> | <span class="st">"es"</span>;
+<span class="kw">const</span> greetings: <span class="ts-type">Record</span>&lt;<span class="ts-type">Locale</span>, <span class="ts-type">string</span>&gt; = {
+  fr: <span class="st">"Bonjour"</span>, en: <span class="st">"Hello"</span>, es: <span class="st">"Hola"</span>
+};</pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T02</a>
+    <a href="../quiz/quiz.html?module=T02" class="btn btn-sec">🎯 QCM T02</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../03-fonctions-generiques/cours.html" class="btn btn-ts">T03 — Génériques →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T02 — Interfaces &amp; Types · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

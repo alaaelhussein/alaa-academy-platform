@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W07 Mini-projet — Assistant Config Serveur</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:980px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+
+    .steps{display:flex;gap:0;margin-bottom:2rem;}
+    .step-btn{flex:1;padding:0.6rem;font-size:0.8rem;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.08);background:rgba(22,27,34,0.5);color:#8b949e;transition:all 0.2s;}
+    .step-btn:first-child{border-radius:10px 0 0 10px;}
+    .step-btn:last-child{border-radius:0 10px 10px 0;}
+    .step-btn.active{background:rgba(139,92,246,0.15);color:#a78bfa;border-color:rgba(139,92,246,0.4);}
+    .step-btn.done{background:rgba(63,185,80,0.08);color:#3fb950;border-color:rgba(63,185,80,0.3);}
+    .step-pane{display:none;}.step-pane.active{display:block;}
+
+    .panel{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.3rem;margin-bottom:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8b5cf6;margin-bottom:1rem;}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem;}
+    @media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+    .form-group{display:flex;flex-direction:column;gap:0.3rem;}
+    .form-group label{font-size:0.75rem;color:#8b949e;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+    .form-group input,.form-group select{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.48rem 0.8rem;color:#e6edf3;font-size:0.85rem;font-family:'Consolas',monospace;outline:none;}
+    .form-group input:focus,.form-group select:focus{border-color:rgba(139,92,246,0.4);}
+    .form-group.full{grid-column:1/-1;}
+
+    .btn-generate{background:linear-gradient(90deg,#6d28d9,#8b5cf6);color:#fff;border:none;border-radius:9px;padding:0.55rem 1.4rem;font-size:0.88rem;font-weight:700;cursor:pointer;margin-top:0.8rem;}
+    .btn-generate:hover{opacity:0.9;}
+
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem 1.2rem;font-family:'Consolas',monospace;font-size:0.81rem;line-height:1.8;white-space:pre;overflow-x:auto;min-height:120px;position:relative;}
+    .code-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;}
+    .code-filename{font-size:0.78rem;color:#8b949e;font-family:monospace;}
+    .btn-copy{background:rgba(139,92,246,0.12);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:7px;padding:0.3rem 0.7rem;font-size:0.78rem;cursor:pointer;}
+    .btn-next{background:rgba(139,92,246,0.15);color:#a78bfa;border:1px solid rgba(139,92,246,0.35);border-radius:9px;padding:0.5rem 1.3rem;font-size:0.85rem;font-weight:700;cursor:pointer;margin-top:0.8rem;}
+
+    .info-box{background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.2);border-radius:9px;padding:0.8rem 1rem;font-size:0.83rem;color:#c4b5fd;margin-bottom:1rem;}
+    .cmd-row{display:flex;align-items:center;gap:0.8rem;padding:0.5rem 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .cmd-row:last-child{border-bottom:none;}
+    .cmd-label{font-size:0.72rem;color:#8b949e;min-width:120px;font-weight:600;}
+    .cmd-code{font-family:'Consolas',monospace;font-size:0.82rem;color:#a5d6ff;flex:1;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W07 Mini-projet — Config Serveur</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W07</a>
+</header>
+<div class="main">
+  <h1>🏠 Assistant de Configuration Serveur</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Renseignez vos informations serveur — l'assistant génère nginx.conf, les commandes PM2 et certbot.</p>
+
+  <div class="steps">
+    <button class="step-btn active" id="step-btn-1" onclick="goStep(1)">1 · Infos serveur</button>
+    <button class="step-btn" id="step-btn-2" onclick="goStep(2)">2 · Nginx config</button>
+    <button class="step-btn" id="step-btn-3" onclick="goStep(3)">3 · PM2 &amp; SSL</button>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="step-pane active" id="step-1">
+    <div class="panel">
+      <div class="panel-title">⚙️ Informations du serveur</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom de domaine</label>
+          <input type="text" id="domain" placeholder="monsite.fr" value="monsite.fr">
+        </div>
+        <div class="form-group">
+          <label>Adresse IP du serveur</label>
+          <input type="text" id="server-ip" placeholder="185.12.34.56" value="185.12.34.56">
+        </div>
+        <div class="form-group">
+          <label>Type d'application</label>
+          <select id="app-type">
+            <option value="static">Site statique (HTML/CSS/JS)</option>
+            <option value="node">Application Node.js (API)</option>
+            <option value="spa">SPA (React/Vue) + API Node</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Port de l'application Node</label>
+          <input type="text" id="app-port" placeholder="3000" value="3000">
+        </div>
+        <div class="form-group">
+          <label>Dossier des fichiers statiques</label>
+          <input type="text" id="static-path" placeholder="/var/www/monsite/dist" value="/var/www/monsite/dist">
+        </div>
+        <div class="form-group">
+          <label>Nom de l'app PM2</label>
+          <input type="text" id="pm2-name" placeholder="monsite-api" value="monsite-api">
+        </div>
+        <div class="form-group full">
+          <label>Fichier d'entrée Node.js (relatif au projet)</label>
+          <input type="text" id="entry-file" placeholder="server.js ou src/index.js" value="server.js">
+        </div>
+      </div>
+      <button class="btn-generate" onclick="genererConfig()">⚡ Générer la configuration →</button>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step-pane" id="step-2">
+    <div class="info-box" id="nginx-info">Configuration Nginx générée pour votre serveur.</div>
+    <div class="panel">
+      <div class="code-header">
+        <span class="code-filename">📄 /etc/nginx/sites-available/<span id="nginx-filename">monsite.fr</span></span>
+        <button class="btn-copy" onclick="copierCode('nginx-output', this)">⎘ Copier</button>
+      </div>
+      <div class="code-block" id="nginx-output"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📋 Commandes d'activation Nginx</div>
+      <div id="nginx-cmds"></div>
+    </div>
+    <button class="btn-next" onclick="goStep(3)">Suivant : PM2 &amp; SSL →</button>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step-pane" id="step-3">
+    <div class="panel">
+      <div class="panel-title">⚡ Commandes PM2</div>
+      <div id="pm2-cmds"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">🔒 Certbot (Let's Encrypt)</div>
+      <div id="certbot-cmds"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📋 Script de déploiement complet</div>
+      <div class="code-header">
+        <span class="code-filename">📄 deploy.sh</span>
+        <button class="btn-copy" onclick="copierCode('deploy-sh', this)">⎘ Copier</button>
+      </div>
+      <div class="code-block" id="deploy-sh"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let CONFIG = {};
+
+function goStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step-' + i).classList.toggle('active', i === n);
+    const btn = document.getElementById('step-btn-' + i);
+    btn.classList.remove('active', 'done');
+    if (i === n) btn.classList.add('active');
+    else if (i < n) btn.classList.add('done');
+  });
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(code) {
+  return code
+    .replace(/^(#.+)/gm, '<span style="color:#8b949e;font-style:italic">$1</span>')
+    .replace(/\b(server|location|listen|server_name|root|index|try_files|proxy_pass|proxy_set_header|add_header|return|include|ssl_certificate|ssl_certificate_key|gzip|gzip_types|expires)\b/g, '<span style="color:#8b5cf6;font-weight:600">$1</span>')
+    .replace(/("[^"]*")/g, '<span style="color:#a5d6ff">$1</span>');
+}
+
+function genererConfig() {
+  const domain = document.getElementById('domain').value.trim() || 'monsite.fr';
+  const ip = document.getElementById('server-ip').value.trim() || '185.x.x.x';
+  const appType = document.getElementById('app-type').value;
+  const port = document.getElementById('app-port').value.trim() || '3000';
+  const staticPath = document.getElementById('static-path').value.trim() || '/var/www/monsite/dist';
+  const pm2Name = document.getElementById('pm2-name').value.trim() || 'monapp';
+  const entryFile = document.getElementById('entry-file').value.trim() || 'server.js';
+
+  CONFIG = { domain, ip, appType, port, staticPath, pm2Name, entryFile };
+
+  // nginx.conf
+  let nginxConf = '';
+  if (appType === 'static') {
+    nginxConf = `server {
+    listen 80;
+    server_name ${domain} www.${domain};
+
+    root ${staticPath};
+    index index.html;
+
+    # SPA fallback
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Cache des assets statiques
+    location ~* \\.(js|css|png|jpg|svg|ico|woff2)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Gzip
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json;
+}`;
+  } else if (appType === 'node') {
+    nginxConf = `server {
+    listen 80;
+    server_name ${domain} www.${domain};
+
+    # Proxy vers l'application Node.js
+    location / {
+        proxy_pass http://localhost:${port};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}`;
+  } else {
+    nginxConf = `server {
+    listen 80;
+    server_name ${domain} www.${domain};
+
+    # Frontend SPA (fichiers statiques)
+    root ${staticPath};
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Cache des assets
+    location ~* \\.(js|css|png|jpg|svg|ico|woff2)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # API — proxy vers Node.js
+    location /api/ {
+        proxy_pass http://localhost:${port};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json;
+}`;
+  }
+
+  document.getElementById('nginx-filename').textContent = domain;
+  document.getElementById('nginx-output').innerHTML = highlight(esc(nginxConf));
+  document.getElementById('nginx-info').textContent =
+    appType === 'static' ? `Site statique avec SPA fallback et cache assets — domaine : ${domain}`
+    : appType === 'node' ? `Reverse proxy Node.js :${port} — domaine : ${domain}`
+    : `SPA + API proxy /api/ vers :${port} — domaine : ${domain}`;
+
+  // Nginx commands
+  document.getElementById('nginx-cmds').innerHTML = [
+    ['Créer le lien symbolique', `sudo ln -s /etc/nginx/sites-available/${domain} /etc/nginx/sites-enabled/`],
+    ['Tester la configuration', 'sudo nginx -t'],
+    ['Recharger Nginx', 'sudo systemctl reload nginx'],
+    ['Statut Nginx', 'sudo systemctl status nginx'],
+  ].map(([label, cmd]) => `<div class="cmd-row"><span class="cmd-label">${label}</span><span class="cmd-code">${esc(cmd)}</span></div>`).join('');
+
+  // PM2 commands
+  const pm2Rows = appType === 'static' ? [
+    ['Info', 'Pas de PM2 nécessaire pour un site statique — Nginx sert directement les fichiers.'],
+  ] : [
+    ['Démarrer l\'app', `pm2 start ${entryFile} --name ${pm2Name}`],
+    ['Voir les logs', `pm2 logs ${pm2Name}`],
+    ['Redémarrer', `pm2 restart ${pm2Name}`],
+    ['Arrêter', `pm2 stop ${pm2Name}`],
+    ['Sauvegarder la liste', 'pm2 save'],
+    ['Démarrage auto au boot', 'pm2 startup'],
+    ['Statut de toutes les apps', 'pm2 list'],
+  ];
+  document.getElementById('pm2-cmds').innerHTML = pm2Rows
+    .map(([label, cmd]) => `<div class="cmd-row"><span class="cmd-label">${label}</span><span class="cmd-code">${esc(cmd)}</span></div>`).join('');
+
+  // Certbot
+  document.getElementById('certbot-cmds').innerHTML = [
+    ['Installer certbot', 'sudo apt install certbot python3-certbot-nginx -y'],
+    ['Obtenir le certificat', `sudo certbot --nginx -d ${domain} -d www.${domain}`],
+    ['Renouvellement auto (test)', 'sudo certbot renew --dry-run'],
+    ['Voir les certificats', 'sudo certbot certificates'],
+  ].map(([label, cmd]) => `<div class="cmd-row"><span class="cmd-label">${label}</span><span class="cmd-code">${esc(cmd)}</span></div>`).join('');
+
+  // deploy.sh
+  let deployScript = `#!/bin/bash
+# Script de déploiement — ${domain}
+set -e
+
+echo "==> Mise à jour du code..."
+cd /var/www/${pm2Name}
+git pull origin main
+
+echo "==> Installation des dépendances..."
+npm ci --production
+`;
+  if (appType !== 'static') {
+    deployScript += `
+echo "==> Redémarrage de l'application..."
+pm2 restart ${pm2Name}
+`;
+  }
+  deployScript += `
+echo "==> Vérification Nginx..."
+sudo nginx -t && sudo systemctl reload nginx
+
+echo "✅ Déploiement terminé — https://${domain}"`;
+
+  document.getElementById('deploy-sh').innerHTML = highlight(esc(deployScript));
+
+  goStep(2);
+  document.getElementById('step-btn-1').classList.remove('active');
+  document.getElementById('step-btn-1').classList.add('done');
+}
+
+function copierCode(id, btn) {
+  const text = document.getElementById(id).innerText;
+  navigator.clipboard?.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copié !';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W03 — Netlify</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W03 — Netlify</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W03 — Netlify</div>
+    <a href="#intro" class="nav-link">1. Présentation</a>
+    <a href="#git" class="nav-link">2. Connexion Git</a>
+    <a href="#cli" class="nav-link">3. Netlify CLI</a>
+    <a href="#toml" class="nav-link">4. netlify.toml</a>
+    <a href="#previews" class="nav-link">5. Branch deploys</a>
+    <a href="#functions" class="nav-link">6. Functions</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W03</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W03" class="nav-link" style="color:#a78bfa">→ QCM W03</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W03</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">Netlify</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">CD depuis Git, netlify.toml, redirects SPA, functions serverless et deploy previews.</p>
+    </div>
+
+    <section class="section" id="intro">
+      <h2>🌿 1. Présentation de Netlify</h2>
+      <p>Netlify est une plateforme de déploiement continu (CD) avec un Edge Network mondial. Le tier gratuit est très généreux pour les projets personnels.</p>
+      <ul>
+        <li>Déploiement continu depuis Git (GitHub, GitLab, Bitbucket)</li>
+        <li>Preview URL automatique pour chaque pull request</li>
+        <li>Serverless Functions (Node.js)</li>
+        <li>Formulaires sans backend</li>
+        <li>Edge Network mondial, CDN intégré</li>
+        <li>SSL/HTTPS automatique via Let's Encrypt</li>
+      </ul>
+    </section>
+
+    <section class="section" id="git">
+      <h2>🔗 2. Connexion Git → Auto-deploy</h2>
+      <p>En liant un dépôt GitHub à Netlify, chaque push déclenche automatiquement un build et un déploiement.</p>
+      <ol>
+        <li>Créer un compte sur netlify.com</li>
+        <li>Cliquer "Add new site" → "Import from Git"</li>
+        <li>Autoriser l'accès à GitHub</li>
+        <li>Sélectionner le dépôt</li>
+        <li>Configurer : Build command (<code>npm run build</code>) + Publish directory (<code>dist</code>)</li>
+      </ol>
+      <div class="tip">Netlify détecte automatiquement les frameworks courants (React, Vue, Vite, Astro). Il configure la commande de build et le dossier de publication sans intervention.</div>
+    </section>
+
+    <section class="section" id="cli">
+      <h2>💻 3. Netlify CLI</h2>
+      <pre><code><span class="deploy-comment"># Installation</span>
+<span class="deploy-cmd">npm install -g netlify-cli</span>
+
+<span class="deploy-comment"># Authentification (ouvre le navigateur)</span>
+<span class="deploy-cmd">netlify login</span>
+
+<span class="deploy-comment"># Lier le dossier courant à un site Netlify</span>
+<span class="deploy-cmd">netlify init</span>
+
+<span class="deploy-comment"># Déploiement preview</span>
+<span class="deploy-cmd">netlify deploy --dir=dist</span>
+
+<span class="deploy-comment"># Déploiement production</span>
+<span class="deploy-cmd">netlify deploy --dir=dist --prod</span>
+
+<span class="deploy-comment"># Ouvrir le site dans le navigateur</span>
+<span class="deploy-cmd">netlify open</span>
+
+<span class="deploy-comment"># Statut du site</span>
+<span class="deploy-cmd">netlify status</span></code></pre>
+    </section>
+
+    <section class="section" id="toml">
+      <h2>⚙️ 4. netlify.toml</h2>
+      <p>Le fichier <code>netlify.toml</code> à la racine du projet configure Netlify de façon déclarative.</p>
+      <pre><code><span class="toml-section">[build]</span>
+  <span class="toml-key">command</span> = <span class="toml-str">"npm run build"</span>
+  <span class="toml-key">publish</span> = <span class="toml-str">"dist"</span>
+  <span class="toml-key">functions</span> = <span class="toml-str">"netlify/functions"</span>
+
+<span class="toml-section">[build.environment]</span>
+  <span class="toml-key">NODE_VERSION</span> = <span class="toml-str">"20"</span>
+
+<span class="deploy-comment"># Redirection SPA — INDISPENSABLE pour React/Vue Router</span>
+<span class="toml-section">[[redirects]]</span>
+  <span class="toml-key">from</span> = <span class="toml-str">"/*"</span>
+  <span class="toml-key">to</span> = <span class="toml-str">"/index.html"</span>
+  <span class="toml-key">status</span> = <span class="toml-str">200</span>
+
+<span class="deploy-comment"># Cache 1 an pour les assets versionnés</span>
+<span class="toml-section">[[headers]]</span>
+  <span class="toml-key">for</span> = <span class="toml-str">"/assets/*"</span>
+    <span class="toml-section">[headers.values]</span>
+    <span class="toml-key">Cache-Control</span> = <span class="toml-str">"public, max-age=31536000, immutable"</span>
+
+<span class="deploy-comment"># Config différente par contexte</span>
+<span class="toml-section">[context.production]</span>
+  <span class="toml-key">command</span> = <span class="toml-str">"npm run build"</span>
+
+<span class="toml-section">[context.deploy-preview]</span>
+  <span class="toml-key">command</span> = <span class="toml-str">"npm run build:staging"</span></code></pre>
+      <div class="warn">La redirection <code>from = "/*"</code> avec <code>status = 200</code> est critique pour les SPA. Sans elle, un rafraîchissement de page sur une route comme <code>/about</code> donnera une erreur 404.</div>
+    </section>
+
+    <section class="section" id="previews">
+      <h2>👁️ 5. Branch Deploys & Deploy Previews</h2>
+      <p>Netlify génère automatiquement une URL unique pour chaque pull request et chaque branche.</p>
+      <ul>
+        <li><strong>Production</strong> : <code>monsite.netlify.app</code> (branche main)</li>
+        <li><strong>Branch deploy</strong> : <code>develop--monsite.netlify.app</code> (branche develop)</li>
+        <li><strong>Deploy preview</strong> : <code>deploy-preview-42--monsite.netlify.app</code> (PR #42)</li>
+      </ul>
+      <div class="tip">Les Deploy Previews permettent de partager un aperçu avec les clients ou l'équipe avant de merger une PR. L'URL est visible directement dans le commentaire GitHub.</div>
+    </section>
+
+    <section class="section" id="functions">
+      <h2>⚡ 6. Netlify Functions</h2>
+      <p>Les Netlify Functions sont des fonctions serverless Node.js hébergées automatiquement.</p>
+      <pre><code><span class="deploy-comment">// netlify/functions/hello.js</span>
+<span class="kw">exports</span>.handler = <span class="kw">async</span> (event, context) => {
+  <span class="kw">return</span> {
+    statusCode: <span class="num">200</span>,
+    body: JSON.stringify({ message: <span class="str">'Hello from Netlify!'</span> })
+  };
+};
+
+<span class="deploy-comment">// URL d'accès : /.netlify/functions/hello</span></code></pre>
+      <pre><code><span class="deploy-comment"># Variables d'environnement via CLI</span>
+<span class="deploy-cmd">netlify env:set API_KEY mon-secret</span>
+<span class="deploy-cmd">netlify env:list</span></code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W03</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../04-vercel/cours.html" class="btn btn-ghost">W04 : Vercel →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W03 Netlify &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W03">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

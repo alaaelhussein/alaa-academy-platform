@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>L03 â€” Agenda &amp; Compte Ã  Rebours | Day.js</title>
+  <style>
+    :root {
+      --bg: #0a0e1a; --bg-2: #0d1117; --bg-3: #161b22;
+      --glass: rgba(22,27,34,0.70);
+      --border: rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.20);
+      --text: #e6edf3; --muted: #8b949e; --faint: #484f58;
+      --yellow: #f0c419; --amber: #f59e0b; --amber-dark: #b45309;
+      --green: #3fb950; --red: #f85149; --blue: #79c0ff; --purple: #d2a8ff;
+      --radius: 12px; --radius-sm: 8px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+      --transition: all 0.22s ease;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,14,26,0.90);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.6rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .header-title { font-size: 0.95rem; font-weight: 700; color: var(--yellow); }
+    .header-sub { font-size: 0.76rem; color: var(--muted); }
+    .back-link {
+      margin-left: auto;
+      display: inline-flex; align-items: center;
+      background: rgba(255,255,255,0.04);
+      color: var(--muted); text-decoration: none;
+      font-size: 0.79rem; padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      transition: var(--transition);
+    }
+    .back-link:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.2rem; }
+    .grid-main { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; }
+    @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+
+    /* Card */
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    /* Live Clock */
+    .live-clock {
+      background: linear-gradient(135deg, rgba(240,196,25,0.08), rgba(180,83,9,0.08));
+      border: 1px solid rgba(240,196,25,0.20);
+      border-radius: var(--radius);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .clock-time {
+      font-size: 3rem; font-weight: 800; color: var(--yellow);
+      font-family: 'Consolas', monospace; letter-spacing: 2px;
+      text-shadow: 0 0 30px rgba(240,196,25,0.4);
+    }
+    .clock-date { font-size: 0.95rem; color: var(--muted); margin-top: 0.3rem; text-transform: capitalize; }
+
+    /* Event card */
+    .event-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.6rem;
+      display: flex; gap: 0.9rem; align-items: flex-start;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .event-item:hover { border-color: rgba(240,196,25,0.25); background: rgba(255,255,255,0.04); }
+    .event-item.today {
+      border-color: rgba(63,185,80,0.40);
+      background: rgba(63,185,80,0.04);
+    }
+    .event-emoji { font-size: 1.6rem; line-height: 1; flex-shrink: 0; padding-top: 0.1rem; }
+    .event-body { flex: 1; min-width: 0; }
+    .event-title { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+    .event-desc { font-size: 0.79rem; color: var(--muted); }
+    .event-date { font-size: 0.75rem; color: var(--faint); margin-top: 0.2rem; }
+    .event-badge {
+      flex-shrink: 0;
+      font-size: 0.70rem; font-weight: 600;
+      padding: 0.2rem 0.55rem; border-radius: 20px;
+      white-space: nowrap;
+    }
+    .badge-past   { background: rgba(139,148,158,0.12); color: var(--muted); border: 1px solid rgba(139,148,158,0.20); }
+    .badge-future { background: rgba(240,196,25,0.10); color: var(--yellow); border: 1px solid rgba(240,196,25,0.22); }
+    .badge-today  { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.25); }
+
+    /* Countdown */
+    .countdown-card {
+      background: linear-gradient(135deg, rgba(240,196,25,0.06), rgba(180,83,9,0.06));
+      border: 1px solid rgba(240,196,25,0.20);
+      border-radius: var(--radius); padding: 1.4rem;
+      margin-bottom: 1.5rem;
+    }
+    .countdown-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 0.5rem; }
+    .countdown-event { font-size: 1rem; font-weight: 700; color: var(--yellow); margin-bottom: 1rem; }
+    .countdown-units { display: flex; gap: 0.8rem; justify-content: center; }
+    .countdown-unit { text-align: center; flex: 1; }
+    .countdown-num {
+      display: block; font-size: 2rem; font-weight: 800;
+      color: var(--yellow); font-family: 'Consolas', monospace;
+      text-shadow: 0 0 20px rgba(240,196,25,0.3);
+      line-height: 1;
+    }
+    .countdown-label { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.2rem; }
+    .countdown-sep { font-size: 1.8rem; color: rgba(240,196,25,0.3); align-self: flex-start; padding-top: 0.2rem; }
+
+    /* Calendar */
+    .calendar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .calendar-month { font-size: 1rem; font-weight: 700; color: var(--yellow); text-transform: capitalize; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .cal-head { text-align: center; font-size: 0.65rem; text-transform: uppercase; color: var(--faint); padding: 0.3rem 0; }
+    .cal-day {
+      text-align: center; padding: 0.4rem 0.2rem;
+      font-size: 0.78rem; color: var(--muted);
+      border-radius: 6px; cursor: default;
+      position: relative;
+    }
+    .cal-day.empty { opacity: 0; pointer-events: none; }
+    .cal-day.today {
+      background: rgba(240,196,25,0.15); color: var(--yellow);
+      font-weight: 700; border: 1px solid rgba(240,196,25,0.35);
+    }
+    .cal-day.has-event::after {
+      content: ''; display: block;
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--amber);
+      margin: 2px auto 0;
+    }
+    .cal-day.has-event { color: var(--text); }
+
+    /* Section header */
+    .section-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--faint); font-weight: 600; margin-bottom: 0.8rem;
+      padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+    }
+
+    /* Btn */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.38rem;
+      font-size: 0.80rem; font-weight: 600;
+      padding: 0.44rem 0.88rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); text-decoration: none; cursor: pointer;
+      transition: var(--transition); background: rgba(255,255,255,0.04);
+      color: var(--muted); line-height: 1;
+    }
+    .btn:hover { background: rgba(255,255,255,0.09); border-color: var(--border-hover); color: var(--text); transform: translateY(-1px); }
+    .btn-yellow { color: var(--yellow); border-color: rgba(240,196,25,0.25); }
+    .btn-yellow:hover { background: rgba(240,196,25,0.10); border-color: rgba(240,196,25,0.55); box-shadow: 0 0 24px rgba(240,196,25,0.18); color: var(--yellow); }
+  </style>
+</head>
+<body>
+<header>
+  <span class="header-title">ðŸ“… Day.js</span>
+  <span class="header-sub">L03 â€” Agenda &amp; Compte Ã  Rebours</span>
+  <a class="back-link" href="../cours.html">â† L03 Cours</a>
+</header>
+
+<div class="container">
+
+  <!-- Intro + Download -->
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
+    <div>
+      <h1 style="font-size:1.4rem;color:var(--yellow);margin-bottom:0.3rem">Agenda &amp; Compte Ã  Rebours</h1>
+      <p style="color:var(--muted);font-size:0.85rem">Day.js Â· locale fr Â· relativeTime plugin Â· Calendrier mensuel</p>
+    </div>
+    <button class="btn btn-yellow" onclick="telechargerApp()">â¬‡ TÃ©lÃ©charger l'application</button>
+  </div>
+
+  <!-- Live Clock -->
+  <div class="live-clock">
+    <div class="clock-time" id="clock-time">--:--:--</div>
+    <div class="clock-date" id="clock-date">Chargement...</div>
+  </div>
+
+  <div class="grid-main">
+    <!-- Left: Events + Countdown -->
+    <div>
+      <!-- Countdown -->
+      <div class="countdown-card" id="countdown-wrap">
+        <div class="countdown-title">Prochain Ã©vÃ©nement</div>
+        <div class="countdown-event" id="countdown-name">â€”</div>
+        <div class="countdown-units">
+          <div class="countdown-unit">
+            <span class="countdown-num" id="cd-days">--</span>
+            <span class="countdown-label">Jours</span>
+          </div>
+          <span class="countdown-sep">:</span>
+          <div class="countdown-unit">
+            <span class="countdown-num" id="cd-hours">--</span>
+            <span class="countdown-label">Heures</span>
+          </div>
+          <span class="countdown-sep">:</span>
+          <div class="countdown-unit">
+            <span class="countdown-num" id="cd-minutes">--</span>
+            <span class="countdown-label">Minutes</span>
+          </div>
+          <span class="countdown-sep">:</span>
+          <div class="countdown-unit">
+            <span class="countdown-num" id="cd-seconds">--</span>
+            <span class="countdown-label">Secondes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Events list -->
+      <div class="card">
+        <div class="section-label">Tous les Ã©vÃ©nements â€” triÃ©s chronologiquement</div>
+        <div id="events-list">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- Right: Calendar -->
+    <div>
+      <div class="card">
+        <div class="calendar-header">
+          <div class="calendar-month" id="cal-month">Chargement...</div>
+          <span style="font-size:0.72rem;color:var(--faint)">Calendrier</span>
+        </div>
+        <div class="calendar-grid" id="cal-grid"></div>
+        <div style="margin-top:1rem;font-size:0.75rem;color:var(--faint)">
+          <span style="display:inline-block;width:10px;height:10px;background:rgba(240,196,25,0.15);border:1px solid rgba(240,196,25,0.35);border-radius:3px;vertical-align:middle;margin-right:4px;"></span>Aujourd'hui
+          &nbsp;&nbsp;
+          <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);vertical-align:middle;margin-right:4px;"></span>Ã‰vÃ©nement
+        </div>
+      </div>
+
+      <!-- Quick stats -->
+      <div class="card" style="margin-top:1rem">
+        <div class="section-label">Statistiques</div>
+        <div id="stats" style="display:flex;flex-direction:column;gap:0.5rem"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/fr.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"></script>
+<script>
+dayjs.locale('fr');
+dayjs.extend(window.dayjs_plugin_relativeTime);
+
+// â”€â”€ DonnÃ©es Ã©vÃ©nements â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const today = dayjs();
+const events = [
+  {
+    emoji: 'ðŸŽ“',
+    title: 'RentrÃ©e universitaire',
+    date: dayjs().subtract(8, 'month').startOf('month').format('YYYY-MM-DD'),
+    description: 'DÃ©but de l\'annÃ©e universitaire, inscription aux modules obligatoires.'
+  },
+  {
+    emoji: 'ðŸ’»',
+    title: 'Hackathon Web Dev',
+    date: dayjs().subtract(3, 'month').add(5, 'day').format('YYYY-MM-DD'),
+    description: '24h de code en Ã©quipe pour crÃ©er une application innovante.'
+  },
+  {
+    emoji: 'ðŸ“',
+    title: 'Partiel JavaScript',
+    date: dayjs().subtract(6, 'week').format('YYYY-MM-DD'),
+    description: 'Ã‰valuation des connaissances en JavaScript ES6+ et Node.js.'
+  },
+  {
+    emoji: 'ðŸŽ‰',
+    title: 'SoirÃ©e de la promo',
+    date: dayjs().subtract(10, 'day').format('YYYY-MM-DD'),
+    description: 'CÃ©lÃ©bration de mi-parcours â€” tout le monde est invitÃ© !'
+  },
+  {
+    emoji: 'ðŸ“…',
+    title: 'RÃ©union de projet',
+    date: dayjs().add(3, 'day').format('YYYY-MM-DD'),
+    description: 'Point d\'avancement du projet de fin d\'annÃ©e avec les encadrants.'
+  },
+  {
+    emoji: 'ðŸš€',
+    title: 'DÃ©mo Projet Final',
+    date: dayjs().add(3, 'week').format('YYYY-MM-DD'),
+    description: 'PrÃ©sentation du projet de fin de formation devant le jury.'
+  },
+  {
+    emoji: 'ðŸŽ“',
+    title: 'Remise des diplÃ´mes',
+    date: dayjs().add(2, 'month').add(10, 'day').format('YYYY-MM-DD'),
+    description: 'CÃ©rÃ©monie officielle de remise des diplÃ´mes Licence Pro.'
+  },
+  {
+    emoji: 'âœˆï¸',
+    title: 'Voyage d\'Ã©tudes Ã  Paris',
+    date: dayjs().add(5, 'week').format('YYYY-MM-DD'),
+    description: 'Visite d\'entreprises tech parisiennes et networking avec des pros du web.'
+  }
+];
+
+// â”€â”€ Trier chronologiquement â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const eventsSorted = [...events].sort((a, b) =>
+  dayjs(a.date).isBefore(dayjs(b.date)) ? -1 : 1
+);
+
+// â”€â”€ Prochain Ã©vÃ©nement futur â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const nextEvent = eventsSorted.find(e => dayjs(e.date).isAfter(today.subtract(1, 'day')));
+
+// â”€â”€ Horloge live â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function updateClock() {
+  const now = dayjs();
+  document.getElementById('clock-time').textContent = now.format('HH:mm:ss');
+  document.getElementById('clock-date').textContent =
+    now.format('dddd D MMMM YYYY');
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// â”€â”€ Compte Ã  rebours â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function updateCountdown() {
+  if (!nextEvent) {
+    document.getElementById('countdown-name').textContent = 'Aucun Ã©vÃ©nement Ã  venir';
+    return;
+  }
+  const target = dayjs(nextEvent.date).endOf('day');
+  const now = dayjs();
+  const totalSeconds = target.diff(now, 'second');
+
+  if (totalSeconds <= 0) {
+    document.getElementById('cd-days').textContent = '0';
+    document.getElementById('cd-hours').textContent = '00';
+    document.getElementById('cd-minutes').textContent = '00';
+    document.getElementById('cd-seconds').textContent = '00';
+    return;
+  }
+
+  const days    = Math.floor(totalSeconds / 86400);
+  const hours   = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  document.getElementById('countdown-name').textContent = nextEvent.emoji + ' ' + nextEvent.title;
+  document.getElementById('cd-days').textContent    = days;
+  document.getElementById('cd-hours').textContent   = String(hours).padStart(2, '0');
+  document.getElementById('cd-minutes').textContent = String(minutes).padStart(2, '0');
+  document.getElementById('cd-seconds').textContent = String(seconds).padStart(2, '0');
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+// â”€â”€ Rendu de la liste d'Ã©vÃ©nements â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderEvents() {
+  const container = document.getElementById('events-list');
+  container.innerHTML = eventsSorted.map(e => {
+    const eDate = dayjs(e.date);
+    const isToday = eDate.isSame(today, 'day');
+    const isPast  = eDate.isBefore(today, 'day');
+    const diff    = eDate.diff(today, 'day');
+
+    let badgeClass, badgeText;
+    if (isToday) {
+      badgeClass = 'badge-today';
+      badgeText  = "Aujourd'hui !";
+    } else if (isPast) {
+      badgeClass = 'badge-past';
+      badgeText  = eDate.fromNow();
+    } else {
+      badgeClass = 'badge-future';
+      badgeText  = 'dans ' + diff + ' j';
+    }
+
+    return `<div class="event-item${isToday ? ' today' : ''}">
+      <span class="event-emoji">${e.emoji}</span>
+      <div class="event-body">
+        <div class="event-title">${e.title}</div>
+        <div class="event-desc">${e.description}</div>
+        <div class="event-date">${eDate.format('dddd D MMMM YYYY')}</div>
+      </div>
+      <span class="event-badge ${badgeClass}">${badgeText}</span>
+    </div>`;
+  }).join('');
+}
+renderEvents();
+
+// â”€â”€ Calendrier mensuel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderCalendar() {
+  const now = dayjs();
+  const firstDay = now.startOf('month');
+  const daysInMonth = now.daysInMonth();
+  // Jour de la semaine du 1er (0=dim, adapter pour lundi=0)
+  let startDow = firstDay.day(); // 0=dim
+  // Convertir : lundi = 0
+  startDow = (startDow + 6) % 7;
+
+  document.getElementById('cal-month').textContent =
+    now.format('MMMM YYYY');
+
+  const eventDays = new Set(
+    events
+      .filter(e => dayjs(e.date).isSame(now, 'month'))
+      .map(e => dayjs(e.date).date())
+  );
+
+  const heads = ['Lu','Ma','Me','Je','Ve','Sa','Di'];
+  let html = heads.map(h => `<div class="cal-head">${h}</div>`).join('');
+
+  // Cellules vides avant le 1er
+  for (let i = 0; i < startDow; i++) {
+    html += `<div class="cal-day empty"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === now.date();
+    const hasEvent = eventDays.has(d);
+    const classes = ['cal-day'];
+    if (isToday)  classes.push('today');
+    if (hasEvent) classes.push('has-event');
+    html += `<div class="${classes.join(' ')}">${d}</div>`;
+  }
+
+  document.getElementById('cal-grid').innerHTML = html;
+}
+renderCalendar();
+
+// â”€â”€ Statistiques â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderStats() {
+  const past   = events.filter(e => dayjs(e.date).isBefore(today, 'day')).length;
+  const future = events.filter(e => dayjs(e.date).isAfter(today, 'day')).length;
+  const onToday = events.filter(e => dayjs(e.date).isSame(today, 'day')).length;
+
+  const nextD = nextEvent ? dayjs(nextEvent.date).diff(today, 'day') : null;
+  const rows = [
+    { label: 'Ã‰vÃ©nements passÃ©s', value: past, color: 'var(--muted)' },
+    { label: 'Ã‰vÃ©nements Ã  venir', value: future, color: 'var(--yellow)' },
+    { label: "Aujourd'hui", value: onToday, color: 'var(--green)' },
+    { label: 'Jours avant prochain', value: nextD !== null ? nextD + ' j' : 'â€”', color: 'var(--amber)' },
+    { label: 'Total Ã©vÃ©nements', value: events.length, color: 'var(--text)' },
+  ];
+
+  document.getElementById('stats').innerHTML = rows.map(r =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.83rem;">
+      <span style="color:var(--muted)">${r.label}</span>
+      <span style="color:${r.color};font-weight:700;">${r.value}</span>
+    </div>`
+  ).join('');
+}
+renderStats();
+
+// â”€â”€ TÃ©lÃ©chargement â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function telechargerApp() {
+  fetch(window.location.href)
+    .then(r => r.text())
+    .then(html => {
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'l03-agenda-countdown.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => alert('Ouvrez avec un serveur local pour tÃ©lÃ©charger.'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 06 — Sécurité &amp; Auth | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 06 — Sécurité &amp; Auth</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 06</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#security">security.yaml</a>
+    <a class="nav-link" href="#users">UserInterface</a>
+    <a class="nav-link" href="#firewalls">Firewalls</a>
+    <a class="nav-link" href="#login">Login Form</a>
+    <a class="nav-link" href="#voters">Voters</a>
+    <a class="nav-link" href="#jwt">JWT Auth</a>
+    <a class="nav-link" href="#roles">Rôles &amp; accès</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF06">🧠 QCM SF06</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Le composant Security Symfony</h2>
+      <div class="info-box">
+        Symfony Security gère en une seule config : <strong>authentification</strong> (qui es-tu ?), <strong>autorisation</strong> (as-tu le droit ?) et <strong>protection</strong> (CSRF, brute-force, remember-me…).
+      </div>
+      <pre><code class="language-bash">composer require symfony/security-bundle
+php bin/console make:user
+php bin/console make:security:form-login
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="security">
+      <h2>security.yaml — configuration complète</h2>
+      <pre><code class="language-yaml"># config/packages/security.yaml
+security:
+    password_hashers:
+        App\Entity\User:
+            algorithm: auto       # bcrypt/argon2id selon PHP
+
+    providers:
+        app_user_provider:
+            entity:
+                class:    App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        api:
+            pattern:    ^/api
+            stateless:  true
+            jwt: ~               # LexikJWTAuthenticationBundle
+
+        main:
+            lazy:    true
+            provider: app_user_provider
+            form_login:
+                login_path:           app_login
+                check_path:           app_login
+                enable_csrf:          true
+                default_target_path:  app_dashboard
+            logout:
+                path: app_logout
+            remember_me:
+                secret:   '%kernel.secret%'
+                lifetime: 604800     # 7 jours
+
+    access_control:
+        - { path: ^/admin,     roles: ROLE_ADMIN }
+        - { path: ^/profile,   roles: ROLE_USER }
+        - { path: ^/api/admin, roles: ROLE_ADMIN }
+
+    role_hierarchy:
+        ROLE_MODERATOR: ROLE_USER
+        ROLE_ADMIN:     [ROLE_MODERATOR, ROLE_USER]
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH]
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="users">
+      <h2>Entité User — UserInterface</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+#[ORM\Entity]
+#[UniqueEntity(fields: ['email'], message: 'Cet email est déjà utilisé')]
+class User implements UserInterface, PasswordAuthenticatedUserInterface
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 180, unique: true)]
+    private string $email = '';
+
+    #[ORM\Column(type: 'json')]
+    private array $roles = [];
+
+    #[ORM\Column]
+    private string $password = '';
+
+    // Interface UserInterface
+    public function getUserIdentifier(): string { return $this-&gt;email; }
+    public function getPassword(): string        { return $this-&gt;password; }
+
+    public function getRoles(): array
+    {
+        $roles = $this-&gt;roles;
+        $roles[] = 'ROLE_USER';  // tous les users ont ce rôle
+        return array_unique($roles);
+    }
+
+    public function eraseCredentials(): void
+    {
+        // efface le mot de passe en clair si stocké temporairement
+    }
+
+    // Getters/setters classiques
+    public function getId(): ?int    { return $this-&gt;id; }
+    public function getEmail(): string { return $this-&gt;email; }
+    public function setEmail(string $e): static { $this-&gt;email = $e; return $this; }
+    public function setPassword(string $p): static { $this-&gt;password = $p; return $this; }
+    public function setRoles(array $r): static { $this-&gt;roles = $r; return $this; }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="firewalls">
+      <h2>Firewalls &amp; Authenticators</h2>
+      <pre><code class="language-php">&lt;?php
+// Authenticator personnalisé (ex: token API header)
+namespace App\Security;
+
+use Symfony\Component\HttpFoundation\{Request, Response, JsonResponse};
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
+use Symfony\Component\Security\Http\Authenticator\Passport\{Passport, SelfValidatingPassport};
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
+
+class ApiTokenAuthenticator extends AbstractAuthenticator
+{
+    public function __construct(private readonly UserRepository $userRepo) {}
+
+    public function supports(Request $request): ?bool
+    {
+        return $request-&gt;headers-&gt;has('X-API-Token');
+    }
+
+    public function authenticate(Request $request): Passport
+    {
+        $token = $request-&gt;headers-&gt;get('X-API-Token');
+
+        return new SelfValidatingPassport(
+            new UserBadge($token, function(string $token) {
+                $user = $this-&gt;userRepo-&gt;findOneBy(['apiToken' =&gt; $token]);
+                if (!$user) throw new AuthenticationException('Token invalide');
+                return $user;
+            })
+        );
+    }
+
+    public function onAuthenticationSuccess(Request $request, $token, string $firewallName): ?Response
+    {
+        return null; // continue la requête
+    }
+
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
+    {
+        return new JsonResponse(['error' =&gt; 'Unauthorized'], 401);
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="login">
+      <h2>Formulaire de connexion</h2>
+      <pre><code class="language-bash">php bin/console make:security:form-login
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+namespace App\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+
+class SecurityController extends AbstractController
+{
+    #[Route('/login', name: 'app_login')]
+    public function login(AuthenticationUtils $utils): Response
+    {
+        if ($this-&gt;getUser()) {
+            return $this-&gt;redirectToRoute('app_dashboard');
+        }
+
+        return $this-&gt;render('security/login.html.twig', [
+            'last_username' =&gt; $utils-&gt;getLastUsername(),
+            'error'         =&gt; $utils-&gt;getLastAuthenticationError(),
+        ]);
+    }
+
+    #[Route('/logout', name: 'app_logout')]
+    public function logout(): never
+    {
+        // intercepté par Symfony — ne jamais atteindre ici
+        throw new \LogicException('This should not be reached.');
+    }
+}
+</code></pre>
+
+      <pre><code class="language-twig">{# templates/security/login.html.twig #}
+{% extends 'base.html.twig' %}
+{% block content %}
+  &lt;form method="post"&gt;
+    {% if error %}&lt;div class="alert alert-danger"&gt;{{ error.messageKey|trans }}&lt;/div&gt;{% endif %}
+    &lt;input type="email" name="email" value="{{ last_username }}" required autofocus&gt;
+    &lt;input type="password" name="password" required&gt;
+    &lt;input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}"&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="_remember_me"&gt; Se souvenir de moi&lt;/label&gt;
+    &lt;button type="submit"&gt;Connexion&lt;/button&gt;
+  &lt;/form&gt;
+{% endblock %}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="voters">
+      <h2>Voters — autorisation fine</h2>
+      <pre><code class="language-bash">php bin/console make:voter PostVoter
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+namespace App\Security\Voter;
+
+use App\Entity\{Post, User};
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+
+class PostVoter extends Voter
+{
+    const VIEW   = 'view';
+    const EDIT   = 'edit';
+    const DELETE = 'delete';
+
+    public function __construct(private readonly Security $security) {}
+
+    protected function supports(string $attribute, mixed $subject): bool
+    {
+        return in_array($attribute, [self::VIEW, self::EDIT, self::DELETE])
+            &amp;&amp; $subject instanceof Post;
+    }
+
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    {
+        /** @var Post $post */
+        $post = $subject;
+        $user = $token-&gt;getUser();
+
+        if ($this-&gt;security-&gt;isGranted('ROLE_ADMIN')) return true;
+        if (!$user instanceof User) return false;
+
+        return match($attribute) {
+            self::VIEW   =&gt; $post-&gt;isPublished() || $post-&gt;getAuthor() === $user,
+            self::EDIT,
+            self::DELETE =&gt; $post-&gt;getAuthor() === $user,
+            default      =&gt; false,
+        };
+    }
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Controller — utilisation du Voter
+#[Route('/post/{id}/edit')]
+public function edit(Post $post): Response
+{
+    $this-&gt;denyAccessUnlessGranted('edit', $post);
+    // … suite du traitement
+}
+</code></pre>
+
+      <pre><code class="language-twig">{# Twig — utilisation du Voter #}
+{% if is_granted('edit', post) %}
+  &lt;a href="{{ path('post_edit', {id: post.id}) }}"&gt;Modifier&lt;/a&gt;
+{% endif %}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="jwt">
+      <h2>JWT Auth avec LexikJWTAuthenticationBundle</h2>
+      <pre><code class="language-bash">composer require lexik/jwt-authentication-bundle
+php bin/console lexik:jwt:generate-keypair
+</code></pre>
+
+      <pre><code class="language-yaml"># config/packages/lexik_jwt_authentication.yaml
+lexik_jwt_authentication:
+    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
+    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
+    pass_phrase: '%env(JWT_PASSPHRASE)%'
+    token_ttl:  3600    # 1 heure
+</code></pre>
+
+      <pre><code class="language-yaml"># security.yaml — firewall API avec JWT
+firewalls:
+    api:
+        pattern:   ^/api
+        stateless: true
+        jwt: ~
+        json_login:
+            check_path:              /api/login
+            username_path:           email
+            password_path:           password
+            success_handler:         lexik_jwt_authentication.handler.authentication_success
+            failure_handler:         lexik_jwt_authentication.handler.authentication_failure
+
+access_control:
+    - { path: ^/api/login, roles: PUBLIC_ACCESS }
+    - { path: ^/api,       roles: IS_AUTHENTICATED_FULLY }
+</code></pre>
+
+      <pre><code class="language-bash"># Obtenir un token JWT
+curl -X POST https://api.example.com/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"secret"}'
+
+# Réponse : {"token":"eyJ0eXAiOiJKV1QiLCJhbGci..."}
+
+# Appel authentifié
+curl -X GET https://api.example.com/api/me \
+  -H "Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGci..."
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="roles">
+      <h2>Rôles &amp; contrôle d'accès</h2>
+      <pre><code class="language-php">&lt;?php
+// Attribut sur la méthode ou le controller
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_ADMIN')]
+class AdminController extends AbstractController { /* … */ }
+
+#[IsGranted('ROLE_USER')]
+#[Route('/profile')]
+public function profile(): Response { /* … */ }
+
+// IsGranted avec message
+#[IsGranted('ROLE_ADMIN', message: 'Accès réservé aux administrateurs', statusCode: 403)]
+public function sensitiveAction(): Response { /* … */ }
+
+// Dans le controller manuellement
+if (!$this-&gt;isGranted('ROLE_ADMIN')) {
+    throw $this-&gt;createAccessDeniedException();
+}
+</code></pre>
+
+      <pre><code class="language-twig">{# Twig #}
+{% if is_granted('ROLE_ADMIN') %}
+  &lt;a href="{{ path('admin_dashboard') }}"&gt;Administration&lt;/a&gt;
+{% endif %}
+
+{% if app.user %}
+  Bonjour {{ app.user.email }} !
+  &lt;a href="{{ path('app_logout') }}"&gt;Déconnexion&lt;/a&gt;
+{% else %}
+  &lt;a href="{{ path('app_login') }}"&gt;Connexion&lt;/a&gt;
+{% endif %}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(240,196,25,0.05);border:1px solid rgba(240,196,25,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF06</a>
+          <a href="../quiz/quiz.html?module=SF06" class="btn">🧠 QCM SF06</a>
+          <a href="../07-api-platform/cours.html" class="btn">Module 07 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

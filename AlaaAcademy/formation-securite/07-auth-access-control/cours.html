@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>S07 — Broken Auth & Access Control | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S07 — Broken Auth & Access Control</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">S07 — Auth & Access</div>
+    <a href="#s1" class="nav-link">1. A07 — Auth Failures</a>
+    <a href="#s2" class="nav-link">2. Brute force & stuffing</a>
+    <a href="#s3" class="nav-link">3. Gestion de sessions</a>
+    <a href="#s4" class="nav-link">4. RBAC & autorisation</a>
+    <a href="#s5" class="nav-link">5. Bonnes pratiques</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=S07" class="nav-link" style="color:var(--purple)">→ QCM S07</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:0.5rem">MODULE S07</div>
+      <h1>Broken Auth & Access Control</h1>
+      <p>A07 (Identification and Authentication Failures) — Les failles d'authentification permettent aux attaquants d'usurper des identités. Différent du A01 (Broken Access Control) qui concerne les autorisations après authentification.</p>
+
+      <h2>1. Identification & Authentication Failures (A07)</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.7rem;margin-top:0.8rem">
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🔨</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--sec)">Brute Force</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Essai de tous les mots de passe possibles, souvent avec dictionnaires</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">♻️</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--yellow)">Credential Stuffing</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Utilisation de paires email/mdp leakées depuis d'autres sites</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">📌</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--blue)">Session Fixation</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Forcer la victime à utiliser un ID de session contrôlé par l'attaquant</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-size:1rem">🔓</div>
+          <div style="font-weight:700;font-size:0.83rem;color:var(--green)">Mot de passe faible</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Absence de politique de complexité, "password123" accepté</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Brute Force & Credential Stuffing</h2>
+
+      <h3>Protection contre le brute force</h3>
+      <pre><code><span class="cm">// Rate limiting avec express-rate-limit</span>
+<span class="kw">const</span> rateLimit = require(<span class="str">'express-rate-limit'</span>);
+
+<span class="kw">const</span> loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,   <span class="cm">// 15 minutes</span>
+  max: 10,                      <span class="cm">// Max 10 tentatives par IP</span>
+  message: { error: <span class="str">'Trop de tentatives, réessayez dans 15 min'</span> },
+  skipSuccessfulRequests: true, <span class="cm">// Ne compte pas les succès</span>
+});
+
+app.post(<span class="str">'/login'</span>, loginLimiter, authenticate);
+
+<span class="cm">// Verrouillage progressif (account lockout)</span>
+<span class="kw">async function</span> checkAttempts(userId) {
+  <span class="kw">const</span> attempts = await redis.incr(<span class="str">`login:attempts:${userId}`</span>);
+  <span class="kw">if</span> (attempts === 1) redis.expire(<span class="str">`login:attempts:${userId}`</span>, 3600);
+  <span class="kw">if</span> (attempts > 5) <span class="kw">throw new</span> Error(<span class="str">'Compte temporairement verrouillé'</span>);
+}</code></pre>
+
+      <h3>Credential Stuffing — détection</h3>
+      <pre><code><span class="cm">// Vérification Have I Been Pwned (API k-anonymity)</span>
+<span class="kw">async function</span> isPwned(password) {
+  <span class="kw">const</span> hash = crypto.createHash(<span class="str">'sha1'</span>).update(password).digest(<span class="str">'hex'</span>).toUpperCase();
+  <span class="kw">const</span> prefix = hash.slice(0, 5);
+  <span class="kw">const</span> suffix = hash.slice(5);
+  <span class="kw">const</span> res = await fetch(<span class="str">`https://api.pwnedpasswords.com/range/${prefix}`</span>);
+  <span class="kw">const</span> text = await res.text();
+  <span class="kw">return</span> text.includes(suffix);  <span class="cm">// true = mot de passe leaké</span>
+}</code></pre>
+
+      <div class="info">
+        <strong>💡 CAPTCHA & 2FA :</strong> CAPTCHA après N échecs ralentit les bots. L'authentification à deux facteurs (2FA/MFA) bloque le credential stuffing — même si le mot de passe est connu, le 2FA empêche la connexion.
+      </div>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Gestion sécurisée des sessions</h2>
+
+      <h3>Session fixation & hijacking</h3>
+      <pre><code><span class="cm">// ❌ Vulnérable — même session ID avant/après login</span>
+<span class="sec-danger">app.post('/login', (req, res) => {
+  req.session.userId = user.id;  // ID fixé avant auth reste le même
+});</span>
+
+<span class="cm">// ✅ Régénérer le session ID après authentification</span>
+<span class="sec-safe">app.post('/login', (req, res) => {
+  req.session.regenerate((err) => {  // Nouvel ID de session
+    req.session.userId = user.id;
+    res.redirect('/dashboard');
+  });
+});</span>
+
+<span class="cm">// Configuration session sécurisée (express-session)</span>
+<span class="sec-safe">app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,    // Inaccessible via JS
+    secure: true,      // HTTPS seulement
+    sameSite: 'strict', // Anti-CSRF
+    maxAge: 3600000,   // 1 heure
+  }
+}));</span></code></pre>
+
+      <h3>Logout sécurisé</h3>
+      <pre><code><span class="cm">// Détruire la session et invalider le cookie</span>
+<span class="sec-safe">app.post('/logout', (req, res) => {
+  req.session.destroy((err) => {
+    res.clearCookie('connect.sid');
+    res.redirect('/login');
+  });
+});</span>
+
+<span class="cm">// JWT — token blacklist (redis)</span>
+<span class="sec-safe">app.post('/logout', authenticate, async (req, res) => {
+  const { jti, exp } = req.user;
+  const ttl = exp - Math.floor(Date.now() / 1000);
+  await redis.setex(`blacklist:${jti}`, ttl, '1');
+  res.json({ success: true });
+});</span></code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. RBAC — Role-Based Access Control</h2>
+
+      <h3>Implémentation RBAC</h3>
+      <pre><code><span class="cm">// Définir les permissions par rôle</span>
+<span class="kw">const</span> PERMISSIONS = {
+  user:      [<span class="str">'read:own-profile'</span>, <span class="str">'write:own-profile'</span>],
+  moderator: [<span class="str">'read:own-profile'</span>, <span class="str">'write:own-profile'</span>, <span class="str">'read:users'</span>, <span class="str">'delete:comments'</span>],
+  admin:     [<span class="str">'*'</span>],  <span class="cm">// Toutes les permissions</span>
+};
+
+<span class="cm">// Middleware d'autorisation</span>
+<span class="kw">function</span> authorize(permission) {
+  <span class="kw">return</span> (req, res, next) => {
+    <span class="kw">const</span> userPerms = PERMISSIONS[req.user.role] || [];
+    <span class="kw">if</span> (!userPerms.includes(permission) && !userPerms.includes(<span class="str">'*'</span>)) {
+      <span class="kw">return</span> res.status(403).json({ error: <span class="str">'Forbidden'</span> });
+    }
+    next();
+  };
+}
+
+<span class="cm">// Usage sur les routes</span>
+app.delete(<span class="str">'/admin/user/:id'</span>, authenticate, authorize(<span class="str">'admin:delete-user'</span>), deleteUser);
+app.get(<span class="str">'/users'</span>, authenticate, authorize(<span class="str">'read:users'</span>), listUsers);</code></pre>
+
+      <h3>Principe de moindre privilège</h3>
+      <ul>
+        <li>Chaque utilisateur a uniquement les droits nécessaires à sa fonction</li>
+        <li>Les droits temporaires (sudo) sont révoqués après usage</li>
+        <li>Les comptes de service ont des droits minimaux (DB en lecture seule si possible)</li>
+        <li>Audit régulier des permissions : qui a accès à quoi ?</li>
+      </ul>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Bonnes pratiques d'authentification</h2>
+
+      <h3>Politique de mots de passe (NIST 2024)</h3>
+      <pre><code><span class="cm">// NIST SP 800-63B — nouvelles recommandations</span>
+<span class="cm">// ✅ Exiger longueur minimale (12+ chars) mais PAS de complexité obligatoire</span>
+<span class="cm">// ✅ Vérifier contre les mots de passe leakés (HIBP)</span>
+<span class="cm">// ✅ Permettre les phrases de passe longues (64+ chars)</span>
+<span class="cm">// ✅ Pas de rotation forcée (sauf compromission)</span>
+<span class="cm">// ❌ Ne PAS exiger changement périodique obligatoire (ça pousse à "mdp1" → "mdp2")</span>
+<span class="cm">// ❌ Ne PAS interdire coller des mots de passe (anti-password manager)</span>
+
+<span class="kw">const</span> passwordSchema = z.string()
+  .min(12, <span class="str">'Minimum 12 caractères'</span>)
+  .max(128, <span class="str">'Maximum 128 caractères'</span>);
+  <span class="cm">// Pas de regex "complex" selon NIST</span></code></pre>
+
+      <h3>Multi-Factor Authentication (MFA)</h3>
+      <pre><code><span class="cm">// TOTP (Time-based OTP) avec otplib</span>
+<span class="kw">const</span> { authenticator } = require(<span class="str">'otplib'</span>);
+
+<span class="cm">// Génération du secret (une fois lors de l'activation)</span>
+<span class="kw">const</span> secret = authenticator.generateSecret();
+
+<span class="cm">// Vérification du code à 6 chiffres</span>
+<span class="kw">const</span> isValid = authenticator.verify({
+  token: req.body.totpCode,
+  secret: user.totpSecret
+});
+
+<span class="cm">// QR code pour app Authenticator</span>
+<span class="kw">const</span> otpauth = authenticator.keyuri(user.email, <span class="str">'MonApp'</span>, secret);</code></pre>
+
+      <h3>Checklist Auth</h3>
+      <ul>
+        <li>Mots de passe hashés avec bcrypt/argon2 (jamais MD5, SHA1)</li>
+        <li>Rate limiting sur les endpoints de connexion</li>
+        <li>2FA obligatoire pour les comptes admin</li>
+        <li>Sessions régénérées après connexion et sur le logout</li>
+        <li>Cookie de session : HttpOnly + Secure + SameSite=Strict</li>
+        <li>Masquer si l'email existe (pas "email inconnu" → énumération)</li>
+        <li>Logs des connexions (succès, échec, IP, user-agent)</li>
+      </ul>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔑 Auth Simulator</a>
+        <a href="../quiz/quiz.html?module=S07" class="btn btn-blue">📝 QCM S07</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S07 — Broken Auth & Access Control</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

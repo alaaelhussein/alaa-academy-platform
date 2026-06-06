@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet B01 — Layout Blog Responsive</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.81rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(121,82,179,0.07); border: 1px solid rgba(121,82,179,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(121,82,179,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours B01</a>
+  <div>
+    <div class="header-title">🔨 Mini-projet — Layout Blog Responsive</div>
+    <div class="header-sub">Module B01 · Système de Grille</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — Créer un layout de blog responsive</h3>
+    <ol>
+      <li>Créer un header avec <code>.container</code> et une navbar Bootstrap simple</li>
+      <li>Layout 2 colonnes sur desktop : articles <code>.col-lg-8</code> + sidebar <code>.col-lg-4</code></li>
+      <li>Les articles doivent s'empiler sur mobile (comportement par défaut)</li>
+      <li>Grille d'articles : <code>row-cols-1 row-cols-md-2</code> avec <code>g-4</code></li>
+      <li>BONUS : ajouter un <code>.col-12</code> hero en haut pleine largeur avec un dégradé</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ HTML — Construire le layout</span></div>
+    <textarea class="code-editor" id="htmlEditor" oninput="updatePreview()"><!-- Layout Blog avec grille Bootstrap -->
+<div class="container mt-4">
+  <div class="row">
+    <!-- Zone principale : 8/12 sur lg -->
+    <div class="col-lg-8">
+      <h2 class="mb-4">Articles récents</h2>
+
+      <!-- Grille d'articles : 2 colonnes sur md+ -->
+      <div class="row row-cols-1 row-cols-md-2 g-4">
+        <div class="col">
+          <!-- Article 1 -->
+        </div>
+        <div class="col">
+          <!-- Article 2 -->
+        </div>
+        <div class="col">
+          <!-- Article 3 -->
+        </div>
+        <div class="col">
+          <!-- Article 4 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar : 4/12 sur lg -->
+    <div class="col-lg-4">
+      <h4>Sidebar</h4>
+    </div>
+  </div>
+</div></textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Rendu Bootstrap</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const BSHead = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<style>
+  body { font-family: system-ui, sans-serif; }
+  .hero-section { background: linear-gradient(135deg, #7952b3, #6610f2); color: white; padding: 3rem 0; margin-bottom: 2rem; }
+  .article-card { transition: transform 0.2s; cursor: pointer; }
+  .article-card:hover { transform: translateY(-4px); }
+  .sidebar-card { position: sticky; top: 1rem; }
+</style>`;
+
+function updatePreview() {
+  const html = document.getElementById('htmlEditor').value;
+  document.getElementById('previewFrame').srcdoc = `<!DOCTYPE html><html><head>${BSHead}</head><body>${html}</body></html>`;
+}
+
+function showSolution() {
+  document.getElementById('htmlEditor').value = `<!-- ✅ Layout Blog complet avec Bootstrap Grid -->
+<div class="hero-section">
+  <div class="container">
+    <div class="row">
+      <div class="col-12 col-lg-8 offset-lg-2 text-center">
+        <h1 class="display-5 fw-bold mb-2">Mon Blog</h1>
+        <p class="lead opacity-75">Articles sur le développement web</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="row g-4">
+    <!-- Zone principale : 8/12 sur lg -->
+    <div class="col-lg-8">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Articles récents</h2>
+        <span class="badge bg-primary rounded-pill">12 articles</span>
+      </div>
+
+      <!-- Grille 2 colonnes sur md+ -->
+      <div class="row row-cols-1 row-cols-md-2 g-4">
+        <div class="col">
+          <div class="card h-100 article-card border-0 shadow-sm">
+            <div style="height:120px;background:linear-gradient(135deg,#7952b3,#6610f2)" class="card-img-top"></div>
+            <div class="card-body">
+              <span class="badge bg-primary mb-2">CSS</span>
+              <h5 class="card-title">Grille Bootstrap 5</h5>
+              <p class="card-text text-muted small">Maîtriser le système de grille en 10 minutes.</p>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-between">
+              <small class="text-muted">27 mai 2026</small>
+              <a href="#" class="btn btn-sm btn-outline-primary">Lire →</a>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card h-100 article-card border-0 shadow-sm">
+            <div style="height:120px;background:linear-gradient(135deg,#0077b6,#0dcaf0)" class="card-img-top"></div>
+            <div class="card-body">
+              <span class="badge bg-info text-dark mb-2">JS</span>
+              <h5 class="card-title">Flexbox vs Grid</h5>
+              <p class="card-text text-muted small">Choisir la bonne technique de layout.</p>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-between">
+              <small class="text-muted">25 mai 2026</small>
+              <a href="#" class="btn btn-sm btn-outline-info">Lire →</a>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card h-100 article-card border-0 shadow-sm">
+            <div style="height:120px;background:linear-gradient(135deg,#198754,#20c997)" class="card-img-top"></div>
+            <div class="card-body">
+              <span class="badge bg-success mb-2">Perf</span>
+              <h5 class="card-title">Optimiser son CSS</h5>
+              <p class="card-text text-muted small">Réduire la taille et améliorer les performances.</p>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-between">
+              <small class="text-muted">22 mai 2026</small>
+              <a href="#" class="btn btn-sm btn-outline-success">Lire →</a>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card h-100 article-card border-0 shadow-sm">
+            <div style="height:120px;background:linear-gradient(135deg,#dc3545,#fd7e14)" class="card-img-top"></div>
+            <div class="card-body">
+              <span class="badge bg-danger mb-2">React</span>
+              <h5 class="card-title">React & Bootstrap</h5>
+              <p class="card-text text-muted small">Intégrer Bootstrap dans un projet React.</p>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-between">
+              <small class="text-muted">20 mai 2026</small>
+              <a href="#" class="btn btn-sm btn-outline-danger">Lire →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav aria-label="Pagination" class="mt-5">
+        <ul class="pagination justify-content-center">
+          <li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>
+          <li class="page-item active"><a class="page-link" href="#">1</a></li>
+          <li class="page-item"><a class="page-link" href="#">2</a></li>
+          <li class="page-item"><a class="page-link" href="#">3</a></li>
+          <li class="page-item"><a class="page-link" href="#">&raquo;</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <!-- Sidebar collante : 4/12 sur lg -->
+    <div class="col-lg-4">
+      <div class="sidebar-card">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h5 class="card-title">📂 Catégories</h5>
+            <ul class="list-group list-group-flush">
+              <li class="list-group-item d-flex justify-content-between px-0">
+                CSS <span class="badge bg-primary rounded-pill">8</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between px-0">
+                JavaScript <span class="badge bg-warning text-dark rounded-pill">5</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between px-0">
+                Bootstrap <span class="badge bg-success rounded-pill">3</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">📧 Newsletter</h5>
+            <p class="card-text text-muted small">Recevez les derniers articles.</p>
+            <div class="input-group">
+              <input type="email" class="form-control form-control-sm" placeholder="email@...">
+              <button class="btn btn-primary btn-sm">OK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

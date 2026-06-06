@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QCM — Formation Backend & BDD</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .quiz-header { background: linear-gradient(135deg, var(--pg) 0%, var(--mongo) 50%, var(--redis) 100%); color: #fff; padding: 2.5rem 2rem 2rem; text-align: center; }
+    .quiz-header h1 { margin: 0 0 .4rem; font-size: 2rem; }
+    .quiz-header p { margin: 0; opacity: .85; }
+    .back-link { display: inline-block; margin: 1.2rem 1.5rem; color: var(--pg); text-decoration: none; font-size: .9rem; }
+    .back-link:hover { text-decoration: underline; }
+    .container { max-width: 900px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+    .section-title { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 1rem; display: flex; align-items: center; gap: .5rem; }
+    .section-title::after { content: ''; flex: 1; height: 2px; background: currentColor; opacity: .15; border-radius: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+    .quiz-card { background: var(--surface); border-radius: 12px; padding: 1.2rem; border: 2px solid transparent; text-decoration: none; color: var(--text); transition: transform .18s, box-shadow .18s, border-color .18s; cursor: pointer; display: block; }
+    .quiz-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    .quiz-card .card-top { display: flex; align-items: center; gap: .6rem; margin-bottom: .7rem; }
+    .quiz-card .emoji { font-size: 1.6rem; }
+    .quiz-card .card-id { font-size: .7rem; font-weight: 700; background: var(--accent); color: #fff; border-radius: 4px; padding: .1rem .4rem; }
+    .quiz-card h3 { margin: 0 0 .3rem; font-size: .95rem; }
+    .quiz-card p { margin: 0; font-size: .8rem; opacity: .65; }
+    .quiz-card .status-row { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; font-size: .78rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+    .dot.passed { background: #22c55e; }
+    .dot.failed { background: #ef4444; }
+    .final-card { background: linear-gradient(135deg, #1a1a2e, #16213e); color: #fff; border: 2px solid #f78166; border-radius: 16px; padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-decoration: none; margin-top: 2.5rem; transition: transform .18s, box-shadow .18s; }
+    .final-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(247,129,102,.25); }
+    .final-card .fc-left h2 { margin: 0 0 .3rem; font-size: 1.3rem; }
+    .final-card .fc-left p { margin: 0; opacity: .8; font-size: .9rem; }
+    .final-card .fc-right { font-size: 2.5rem; }
+    .progress-summary { background: var(--surface); border-radius: 12px; padding: 1.2rem 1.5rem; margin: 1.5rem 0; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+    .progress-summary .prog-bar-wrap { flex: 1; min-width: 160px; }
+    .prog-bar-track { background: rgba(255,255,255,.1); border-radius: 99px; height: 8px; overflow: hidden; }
+    .prog-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--pg), var(--mongo), var(--redis)); transition: width .6s ease; }
+    .prog-text { font-size: .8rem; opacity: .7; margin-top: .4rem; }
+    .prog-count { font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .quiz-header { padding: 1.8rem 1rem 1.5rem; }
+      .quiz-header h1 { font-size: 1.5rem; }
+      .quiz-header p { font-size: .82rem; }
+      .container { padding: .8rem 1rem 2.5rem; }
+      .grid { grid-template-columns: 1fr; }
+      .final-card { flex-direction: column; text-align: center; gap: .5rem; padding: 1.2rem 1.2rem; }
+      .final-card .fc-right { font-size: 2rem; }
+      .progress-summary { gap: .8rem; padding: 1rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-header">
+    <h1>🗄️ QCM — Backend & BDD</h1>
+    <p>110 questions · PostgreSQL · MongoDB · Redis · Prisma · Architecture</p>
+  </div>
+
+  <a href="../index.html" class="back-link">← Retour à la formation</a>
+
+  <div class="container">
+
+    <div class="progress-summary">
+      <div class="prog-count" id="prog-count">0 / 10</div>
+      <div class="prog-bar-wrap">
+        <div class="prog-bar-track"><div class="prog-bar-fill" id="prog-bar" style="width:0%"></div></div>
+        <div class="prog-text" id="prog-text">modules validés</div>
+      </div>
+    </div>
+
+    <!-- PostgreSQL -->
+    <div class="section-title" style="color:var(--pg)">🐘 PostgreSQL</div>
+    <div class="grid" id="grid-postgresql"></div>
+
+    <!-- MongoDB -->
+    <div class="section-title" style="color:var(--mongo)">🍃 MongoDB</div>
+    <div class="grid" id="grid-mongodb"></div>
+
+    <!-- Redis & Architecture -->
+    <div class="section-title" style="color:var(--redis)">🔴 Redis & Architecture</div>
+    <div class="grid" id="grid-redis-archi"></div>
+
+    <!-- Final -->
+    <a href="quiz.html?module=BDFINAL" class="final-card" id="final-card">
+      <div class="fc-left">
+        <h2>🏆 QCM Final BDD</h2>
+        <p>11 questions · Tous les modules · Passage requis : 80 %</p>
+      </div>
+      <div class="fc-right">🏅</div>
+    </a>
+
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+  (function() {
+    var STORAGE_PREFIX = 'bdd-quiz-result-';
+    var sections = {
+      'grid-postgresql': ['BD01','BD02','BD03'],
+      'grid-mongodb':    ['BD04','BD05','BD06'],
+      'grid-redis-archi':['BD07','BD08','BD09','BD10']
+    };
+    var modules = ['BD01','BD02','BD03','BD04','BD05','BD06','BD07','BD08','BD09','BD10'];
+
+    function getResult(id) {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + id)); } catch(e) { return null; }
+    }
+
+    function buildCard(id) {
+      var data = QUIZ_DATA_BDD[id];
+      var result = getResult(id);
+      var card = document.createElement('a');
+      card.href = 'quiz.html?module=' + id;
+      card.className = 'quiz-card';
+      card.style.borderColor = data.color;
+      var statusHTML = '';
+      if (result) {
+        var pct = Math.round(result.score / result.total * 100);
+        var cls = result.passed ? 'passed' : 'failed';
+        var label = result.passed ? '✓ Validé — ' + pct + '%' : '✗ ' + pct + '% (recommencer)';
+        statusHTML = '<div class="status-row"><span class="dot ' + cls + '"></span><span>' + label + '</span></div>';
+      } else {
+        statusHTML = '<div class="status-row"><span class="dot"></span><span>Non commencé</span></div>';
+      }
+      card.innerHTML = '<div class="card-top">' +
+        '<span class="emoji">' + data.emoji + '</span>' +
+        '<span class="card-id" style="background:' + data.color + '">' + id + '</span>' +
+        '</div>' +
+        '<h3>' + data.title + '</h3>' +
+        '<p>' + data.questions.length + ' questions</p>' +
+        statusHTML;
+      return card;
+    }
+
+    Object.keys(sections).forEach(function(gridId) {
+      var grid = document.getElementById(gridId);
+      sections[gridId].forEach(function(id) { grid.appendChild(buildCard(id)); });
+    });
+
+    // Progress
+    var validated = modules.filter(function(m) {
+      var r = getResult(m); return r && r.passed;
+    }).length;
+    document.getElementById('prog-count').textContent = validated + ' / ' + modules.length;
+    document.getElementById('prog-bar').style.width = (validated / modules.length * 100) + '%';
+    document.getElementById('prog-text').textContent = 'modules validés sur ' + modules.length;
+
+    // Final card status
+    var finalResult = getResult('BDFINAL');
+    if (finalResult) {
+      var pct = Math.round(finalResult.score / finalResult.total * 100);
+      document.querySelector('.final-card .fc-left p').textContent =
+        finalResult.passed ? '✓ Validé — ' + pct + '%' : '✗ ' + pct + '% — recommencer';
+    }
+  })();
+  </script>
+<script src="../../js/quiz-lock.js" defer></script>
+</body>
+</html>

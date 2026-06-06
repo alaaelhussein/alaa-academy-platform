@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R10 — Mini-projet : SPA Router | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+    #root { min-height: 100vh; }
+    footer { font-size: 0.78rem; color: #555; text-align: center; padding: 1rem; }
+    .dl-btn { display: inline-block; margin: 1rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger (.html)</button></div>
+<footer>Formation React — R10 React Router — Mini-projet SPA</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useContext, createContext, useCallback, useMemo } = React;
+
+// ===== SIMULATED ROUTER (no react-router-dom in CDN) =====
+const RouterContext = createContext(null);
+
+function Router({ children }) {
+  const [route, setRoute] = useState({ path: '/', params: {} });
+
+  const navigate = useCallback((path) => {
+    // Parse path + params
+    const parts = path.split('/').filter(Boolean);
+    setRoute({ path, parts });
+  }, []);
+
+  return (
+    <RouterContext.Provider value={{ route, navigate }}>
+      {children}
+    </RouterContext.Provider>
+  );
+}
+
+function useRouter() { return useContext(RouterContext); }
+function useNavigate() { return useContext(RouterContext).navigate; }
+function useRoute() { return useContext(RouterContext).route; }
+
+function matchRoute(pattern, path) {
+  const patternParts = pattern.split('/').filter(Boolean);
+  const pathParts = path.split('/').filter(Boolean);
+  if (patternParts.length !== pathParts.length) return null;
+  const params = {};
+  for (let i = 0; i < patternParts.length; i++) {
+    if (patternParts[i].startsWith(':')) {
+      params[patternParts[i].slice(1)] = pathParts[i];
+    } else if (patternParts[i] !== pathParts[i]) {
+      return null;
+    }
+  }
+  return params;
+}
+
+function Routes({ routes }) {
+  const { route } = useRouter();
+  for (const { path, element } of routes) {
+    if (path === '*') continue;
+    const params = path === '/' ? (route.path === '/' ? {} : null) : matchRoute(path, route.path);
+    if (params !== null) return React.cloneElement(element, { params });
+  }
+  const notFound = routes.find(r => r.path === '*');
+  return notFound ? notFound.element : null;
+}
+
+function Link({ to, children, style, className }) {
+  const navigate = useNavigate();
+  return (
+    <a href="#" onClick={e => { e.preventDefault(); navigate(to); }} style={style} className={className}>
+      {children}
+    </a>
+  );
+}
+
+function NavLink({ to, children, activeStyle, baseStyle }) {
+  const { route } = useRouter();
+  const navigate = useNavigate();
+  const isActive = route.path === to || (to !== '/' && route.path.startsWith(to));
+  const style = isActive ? { ...baseStyle, ...activeStyle } : baseStyle;
+  return (
+    <a href="#" onClick={e => { e.preventDefault(); navigate(to); }} style={style}>
+      {children}
+    </a>
+  );
+}
+
+// ===== AUTH =====
+const AuthContext = createContext(null);
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const login  = useCallback((email, pass) => {
+    if (email && pass.length >= 4) { setUser({ email, name: email.split('@')[0] }); return true; }
+    return false;
+  }, []);
+  const logout = useCallback(() => setUser(null), []);
+  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+}
+function useAuth() { return useContext(AuthContext); }
+
+// ===== DATA =====
+const PRODUITS = [
+  { id: 1, nom: 'React Masterclass', cat: 'cours', prix: 49, note: 4.8, desc: 'Maîtrisez React de A à Z avec des projets pratiques.' },
+  { id: 2, nom: 'Node.js API Pro', cat: 'cours', prix: 39, note: 4.6, desc: 'Construisez des APIs REST robustes avec Node et Express.' },
+  { id: 3, nom: 'TypeScript Avancé', cat: 'cours', prix: 44, note: 4.7, desc: 'Typez votre code JavaScript avec TypeScript.' },
+  { id: 4, nom: 'Docker & DevOps', cat: 'outil', prix: 29, note: 4.5, desc: 'Déployez vos applications avec Docker et CI/CD.' },
+  { id: 5, nom: 'Next.js Full-Stack', cat: 'cours', prix: 54, note: 4.9, desc: 'Développez des applications full-stack avec Next.js 14.' },
+  { id: 6, nom: 'GraphQL API', cat: 'outil', prix: 34, note: 4.4, desc: 'Créez des APIs flexibles avec GraphQL et Apollo.' },
+];
+
+const BLOG_POSTS = [
+  { slug: 'hooks-react', titre: 'Maîtriser les Hooks React', cat: 'react', date: '2024-01-15', extrait: 'useState, useEffect, useReducer... Tout ce que vous devez savoir.' },
+  { slug: 'typescript-tips', titre: '10 astuces TypeScript', cat: 'typescript', date: '2024-02-01', extrait: 'Améliorez votre productivité avec ces patterns TypeScript avancés.' },
+  { slug: 'performance', titre: 'Optimiser les performances React', cat: 'react', date: '2024-02-20', extrait: 'useMemo, useCallback, React.memo : quand et comment les utiliser.' },
+  { slug: 'nextjs-13', titre: 'Next.js 14 App Router', cat: 'nextjs', date: '2024-03-10', extrait: 'Le nouveau paradigme de routing avec les Server Components.' },
+];
+
+// ===== LAYOUT =====
+function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { route } = useRouter();
+
+  const navStyle = { color: '#61dafb', textDecoration: 'none', padding: '0.3rem 0', fontWeight: '500', fontSize: '0.88rem' };
+  const activeNavStyle = { ...navStyle, color: '#fff', borderBottom: '2px solid #61dafb', paddingBottom: '1px' };
+
+  return (
+    <nav style={{ background: 'rgba(22,27,34,0.95)', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0.75rem 2rem', display: 'flex', alignItems: 'center', gap: '1.5rem', position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(8px)' }}>
+      <NavLink to="/" baseStyle={{ color: '#61dafb', fontWeight: '700', fontSize: '1rem', textDecoration: 'none' }} activeStyle={{}}>⚛️ ReactShop</NavLink>
+      <NavLink to="/produits" baseStyle={navStyle} activeStyle={{ color: '#fff', borderBottom: '2px solid #61dafb' }}>Catalogue</NavLink>
+      <NavLink to="/blog" baseStyle={navStyle} activeStyle={{ color: '#fff', borderBottom: '2px solid #61dafb' }}>Blog</NavLink>
+      <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        {user ? (
+          <>
+            <NavLink to="/dashboard" baseStyle={{ ...navStyle, color: '#3fb950' }} activeStyle={{ color: '#3fb950', fontWeight: '700' }}>Dashboard</NavLink>
+            <span style={{ fontSize: '0.82rem', color: '#8b949e' }}>👤 {user.name}</span>
+            <button onClick={logout} style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.2)', borderRadius: '6px', color: '#f85149', padding: '0.3rem 0.75rem', cursor: 'pointer', fontSize: '0.78rem' }}>Déconnexion</button>
+          </>
+        ) : (
+          <NavLink to="/login" baseStyle={{ background: 'rgba(97,218,251,0.1)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '6px', color: '#61dafb', padding: '0.3rem 0.9rem', textDecoration: 'none', fontSize: '0.83rem' }} activeStyle={{}}>Connexion</NavLink>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+// ===== PAGES =====
+function Home() {
+  const navigate = useNavigate();
+  return (
+    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '3rem 1rem' }}>
+      <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+        <h1 style={{ fontSize: '2.5rem', color: '#61dafb', marginBottom: '1rem' }}>⚛️ ReactShop</h1>
+        <p style={{ fontSize: '1.1rem', color: '#8b949e', maxWidth: '500px', margin: '0 auto 2rem' }}>
+          Les meilleures formations React, TypeScript et Node.js pour progresser rapidement.
+        </p>
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button onClick={() => navigate('/produits')} style={{ background: 'rgba(97,218,251,0.15)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '10px', color: '#61dafb', padding: '0.75rem 1.75rem', cursor: 'pointer', fontSize: '0.95rem', fontWeight: '600' }}>
+            Voir le catalogue →
+          </button>
+          <button onClick={() => navigate('/blog')} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#e6edf3', padding: '0.75rem 1.75rem', cursor: 'pointer', fontSize: '0.95rem' }}>
+            Lire le blog
+          </button>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: '1rem' }}>
+        {PRODUITS.slice(0, 3).map(p => (
+          <div key={p.id} onClick={() => navigate('/produits/' + p.id)} style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1.25rem', cursor: 'pointer' }}>
+            <div style={{ fontSize: '0.75rem', color: '#61dafb', marginBottom: '0.5rem' }}>{p.cat.toUpperCase()}</div>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>{p.nom}</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1rem' }}>
+              <span style={{ color: '#3fb950', fontWeight: '600' }}>{p.prix}€</span>
+              <span style={{ color: '#ffa657', fontSize: '0.82rem' }}>★ {p.note}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProduitList() {
+  const navigate = useNavigate();
+  const [cat, setCat] = useState('tous');
+  const [tri, setTri] = useState('nom');
+
+  const filtres = useMemo(() => {
+    let r = cat === 'tous' ? PRODUITS : PRODUITS.filter(p => p.cat === cat);
+    if (tri === 'prix-asc') return [...r].sort((a,b) => a.prix - b.prix);
+    if (tri === 'prix-desc') return [...r].sort((a,b) => b.prix - a.prix);
+    if (tri === 'note') return [...r].sort((a,b) => b.note - a.note);
+    return [...r].sort((a,b) => a.nom.localeCompare(b.nom));
+  }, [cat, tri]);
+
+  const inp = { background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#e6edf3', padding: '0.4rem 0.8rem', fontSize: '0.83rem', cursor: 'pointer' };
+
+  return (
+    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <h1 style={{ color: '#61dafb', fontSize: '1.3rem' }}>📚 Catalogue ({filtres.length})</h1>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <select value={cat} onChange={e => setCat(e.target.value)} style={inp}>
+            <option value="tous">Toutes catégories</option>
+            <option value="cours">Cours</option>
+            <option value="outil">Outils</option>
+          </select>
+          <select value={tri} onChange={e => setTri(e.target.value)} style={inp}>
+            <option value="nom">Trier : Nom</option>
+            <option value="prix-asc">Prix ↑</option>
+            <option value="prix-desc">Prix ↓</option>
+            <option value="note">Note ↓</option>
+          </select>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: '1rem' }}>
+        {filtres.map(p => (
+          <div key={p.id} onClick={() => navigate('/produits/' + p.id)} style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1.25rem', cursor: 'pointer', transition: 'border-color 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(97,218,251,0.3)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '0.72rem', background: 'rgba(97,218,251,0.1)', color: '#61dafb', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{p.cat}</span>
+              <span style={{ color: '#ffa657', fontSize: '0.8rem' }}>★ {p.note}</span>
+            </div>
+            <h3 style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>{p.nom}</h3>
+            <p style={{ fontSize: '0.78rem', color: '#8b949e', marginBottom: '1rem' }}>{p.desc}</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ color: '#3fb950', fontWeight: '700', fontSize: '1.1rem' }}>{p.prix}€</span>
+              <span style={{ fontSize: '0.78rem', color: '#61dafb' }}>Voir →</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProduitDetail({ params }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const produit = PRODUITS.find(p => p.id === parseInt(params?.id));
+  const [added, setAdded] = useState(false);
+
+  if (!produit) return (
+    <div style={{ maxWidth: '600px', margin: '4rem auto', textAlign: 'center' }}>
+      <p style={{ color: '#f85149', fontSize: '1.2rem' }}>Produit introuvable</p>
+      <button onClick={() => navigate('/produits')} style={{ marginTop: '1rem', background: 'rgba(97,218,251,0.1)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', color: '#61dafb', padding: '0.5rem 1.2rem', cursor: 'pointer' }}>← Retour</button>
+    </div>
+  );
+
+  return (
+    <div style={{ maxWidth: '700px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <button onClick={() => navigate('/produits')} style={{ background: 'none', border: 'none', color: '#61dafb', cursor: 'pointer', marginBottom: '1.5rem', fontSize: '0.88rem' }}>← Retour au catalogue</button>
+      <div style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <span style={{ background: 'rgba(97,218,251,0.1)', color: '#61dafb', padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.78rem' }}>{produit.cat}</span>
+          <span style={{ color: '#ffa657' }}>★★★★★ {produit.note}/5</span>
+        </div>
+        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>{produit.nom}</h1>
+        <p style={{ color: '#8b949e', marginBottom: '2rem', lineHeight: '1.6' }}>{produit.desc}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ color: '#3fb950', fontWeight: '700', fontSize: '1.75rem' }}>{produit.prix}€</span>
+          <button
+            onClick={() => { if (!user) { navigate('/login'); return; } setAdded(true); }}
+            style={{ background: added ? 'rgba(63,185,80,0.15)' : 'rgba(97,218,251,0.15)', border: '1px solid ' + (added ? 'rgba(63,185,80,0.3)' : 'rgba(97,218,251,0.3)'), borderRadius: '10px', color: added ? '#3fb950' : '#61dafb', padding: '0.65rem 1.5rem', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' }}
+          >
+            {added ? '✅ Ajouté au panier' : (user ? '🛒 Ajouter au panier' : '🔒 Se connecter pour acheter')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BlogList() {
+  const navigate = useNavigate();
+  const [cat, setCat] = useState('tous');
+  const filtres = cat === 'tous' ? BLOG_POSTS : BLOG_POSTS.filter(p => p.cat === cat);
+  return (
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <h1 style={{ color: '#61dafb', fontSize: '1.3rem' }}>📝 Blog ({filtres.length})</h1>
+        <select value={cat} onChange={e => setCat(e.target.value)} style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#e6edf3', padding: '0.4rem 0.8rem', fontSize: '0.83rem' }}>
+          <option value="tous">Tous</option>
+          <option value="react">React</option>
+          <option value="typescript">TypeScript</option>
+          <option value="nextjs">Next.js</option>
+        </select>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {filtres.map(p => (
+          <div key={p.slug} onClick={() => navigate('/blog/' + p.slug)} style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1.25rem', cursor: 'pointer', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(97,218,251,0.3)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                <span style={{ fontSize: '0.72rem', background: 'rgba(210,168,255,0.1)', color: '#d2a8ff', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>{p.cat}</span>
+                <span style={{ fontSize: '0.72rem', color: '#8b949e' }}>{p.date}</span>
+              </div>
+              <h3 style={{ fontSize: '0.95rem', marginBottom: '0.3rem' }}>{p.titre}</h3>
+              <p style={{ fontSize: '0.8rem', color: '#8b949e' }}>{p.extrait}</p>
+            </div>
+            <span style={{ color: '#61dafb', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>Lire →</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BlogDetail({ params }) {
+  const navigate = useNavigate();
+  const post = BLOG_POSTS.find(p => p.slug === params?.id);
+  if (!post) return <div style={{ padding: '2rem', textAlign: 'center' }}><p style={{ color: '#f85149' }}>Article introuvable</p></div>;
+  return (
+    <div style={{ maxWidth: '700px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <button onClick={() => navigate('/blog')} style={{ background: 'none', border: 'none', color: '#61dafb', cursor: 'pointer', marginBottom: '1.5rem', fontSize: '0.88rem' }}>← Retour au blog</button>
+      <div style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '2rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+          <span style={{ background: 'rgba(210,168,255,0.1)', color: '#d2a8ff', padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.78rem' }}>{post.cat}</span>
+          <span style={{ color: '#8b949e', fontSize: '0.82rem' }}>{post.date}</span>
+        </div>
+        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>{post.titre}</h1>
+        <p style={{ color: '#8b949e', lineHeight: '1.7' }}>{post.extrait}</p>
+        <p style={{ color: '#8b949e', lineHeight: '1.7', marginTop: '1rem' }}>Lorem ipsum dolor sit amet, consectetur adipiscing elit. React est une bibliothèque JavaScript pour construire des interfaces utilisateurs. Hooks permettent d'utiliser l'état et d'autres fonctionnalités de React sans classes.</p>
+      </div>
+    </div>
+  );
+}
+
+function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (login(email, pass)) navigate('/dashboard');
+    else setErr('Email ou mot de passe invalide (min 4 car.)');
+  }
+
+  const inp = { background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#e6edf3', padding: '0.6rem 0.9rem', width: '100%', fontSize: '0.9rem', outline: 'none' };
+  return (
+    <div style={{ maxWidth: '380px', margin: '4rem auto', padding: '0 1rem' }}>
+      <div style={{ background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '2rem' }}>
+        <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', color: '#61dafb' }}>Connexion</h2>
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ fontSize: '0.8rem', color: '#8b949e', display: 'block', marginBottom: '0.3rem' }}>Email</label>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} style={inp} placeholder="alice@example.com" />
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ fontSize: '0.8rem', color: '#8b949e', display: 'block', marginBottom: '0.3rem' }}>Mot de passe</label>
+            <input type="password" value={pass} onChange={e => setPass(e.target.value)} style={inp} placeholder="••••" />
+          </div>
+          {err && <p style={{ color: '#f85149', fontSize: '0.8rem', marginBottom: '0.75rem' }}>{err}</p>}
+          <button type="submit" style={{ width: '100%', padding: '0.65rem', background: 'rgba(97,218,251,0.15)', color: '#61dafb', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', cursor: 'pointer', fontWeight: '700' }}>Se connecter</button>
+        </form>
+        <p style={{ marginTop: '1rem', fontSize: '0.75rem', color: '#8b949e', textAlign: 'center' }}>Email : alice@example.com · Mot de passe : react123</p>
+      </div>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  if (!user) { navigate('/login'); return null; }
+  return (
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem 1rem' }}>
+      <h1 style={{ color: '#3fb950', marginBottom: '1.5rem' }}>Dashboard — {user.name}</h1>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '1rem' }}>
+        {[['📚', 'Mes formations', '3 en cours'], ['⭐', 'Mes favoris', '7 formations'], ['📜', 'Certificats', '2 obtenus'], ['💬', 'Forum', '12 réponses']].map(([icon, titre, val]) => (
+          <div key={titre} style={{ background: 'rgba(63,185,80,0.06)', border: '1px solid rgba(63,185,80,0.15)', borderRadius: '12px', padding: '1.25rem', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.5rem', marginBottom: '0.4rem' }}>{icon}</div>
+            <div style={{ fontWeight: '600', fontSize: '0.88rem', marginBottom: '0.2rem' }}>{titre}</div>
+            <div style={{ color: '#3fb950', fontSize: '0.82rem' }}>{val}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NotFound() {
+  const navigate = useNavigate();
+  return (
+    <div style={{ textAlign: 'center', padding: '5rem 1rem' }}>
+      <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🔍</div>
+      <h1 style={{ color: '#f85149', fontSize: '1.5rem', marginBottom: '0.5rem' }}>404 — Page introuvable</h1>
+      <p style={{ color: '#8b949e', marginBottom: '1.5rem' }}>Cette page n'existe pas.</p>
+      <button onClick={() => navigate('/')} style={{ background: 'rgba(97,218,251,0.1)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '10px', color: '#61dafb', padding: '0.65rem 1.5rem', cursor: 'pointer', fontWeight: '600' }}>← Retour à l'accueil</button>
+    </div>
+  );
+}
+
+// ===== APP =====
+function App() {
+  const ROUTES = [
+    { path: '/', element: <Home /> },
+    { path: '/produits', element: <ProduitList /> },
+    { path: '/produits/:id', element: <ProduitDetail /> },
+    { path: '/blog', element: <BlogList /> },
+    { path: '/blog/:id', element: <BlogDetail /> },
+    { path: '/login', element: <Login /> },
+    { path: '/dashboard', element: <Dashboard /> },
+    { path: '*', element: <NotFound /> },
+  ];
+
+  return (
+    <Router>
+      <AuthProvider>
+        <div style={{ minHeight: '100vh' }}>
+          <Navbar />
+          <Routes routes={ROUTES} />
+        </div>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r10-spa-router.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

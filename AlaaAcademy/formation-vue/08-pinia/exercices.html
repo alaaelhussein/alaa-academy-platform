@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V08 — Exercices Pinia | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V08 — Exercices Pinia</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V08 — Exercices</div>
+    <a href="#ex1"  class="nav-link">EX1 — defineStore basique</a>
+    <a href="#ex2"  class="nav-link">EX2 — State réactif</a>
+    <a href="#ex3"  class="nav-link">EX3 — Getter computed</a>
+    <a href="#ex4"  class="nav-link">EX4 — Action mutation</a>
+    <a href="#ex5"  class="nav-link">EX5 — Action async</a>
+    <a href="#ex6"  class="nav-link">EX6 — storeToRefs</a>
+    <a href="#ex7"  class="nav-link">EX7 — Store composition</a>
+    <a href="#ex8"  class="nav-link">EX8 — Plusieurs stores</a>
+    <a href="#ex9"  class="nav-link">EX9 — Store persisté</a>
+    <a href="#ex10" class="nav-link">EX10 — Store complet</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="cours.html" class="nav-link">← Cours V08</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">▶ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=V08" class="nav-link" style="color:var(--purple)">🧠 QCM V08</a>
+    </div>
+  </nav>
+
+  <main class="content">
+    <div class="section reveal">
+      <div style="font-size:0.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--vue);margin-bottom:0.5rem">MODULE V08 — EXERCICES</div>
+      <h1 style="font-size:clamp(1.4rem,4vw,2.2rem);font-weight:700;margin-bottom:0.5rem">Exercices Pinia</h1>
+      <p style="color:var(--muted)">10 exercices progressifs pour maîtriser le state management avec Pinia.</p>
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1rem">
+        <span style="font-size:0.78rem;background:rgba(66,184,131,0.1);color:var(--vue);border:1px solid rgba(66,184,131,0.25);padding:0.25rem 0.6rem;border-radius:20px">10 exercices</span>
+        <span style="font-size:0.78rem;background:rgba(66,184,131,0.1);color:var(--vue);border:1px solid rgba(66,184,131,0.25);padding:0.25rem 0.6rem;border-radius:20px">Validation automatique</span>
+        <span style="font-size:0.78rem;background:rgba(66,184,131,0.1);color:var(--vue);border:1px solid rgba(66,184,131,0.25);padding:0.25rem 0.6rem;border-radius:20px">Solutions téléchargeables (.js)</span>
+      </div>
+    </div>
+
+    <!-- EX 1 -->
+    <div class="exo-card" id="ex1">
+      <div class="exo-header"><span class="exo-num">EX 1</span><h3>defineStore basique</h3></div>
+      <p><strong>Tâche :</strong> Créez un store Pinia nommé <code>'counter'</code> avec <code>defineStore</code>. Ajoutez un state avec <code>count: 0</code> et <code>titre: 'Mon compteur'</code>. Branchez Pinia sur une app Vue.</p>
+      <textarea class="editor-area" id="ed1" rows="12" spellcheck="false">const { createPinia, defineStore } = Pinia;
+const { createApp } = Vue;
+
+// Créez le store ici
+
+// Créez et branchez Pinia sur l'app</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(1)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(1)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(1)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out1"></div>
+    </div>
+
+    <!-- EX 2 -->
+    <div class="exo-card" id="ex2">
+      <div class="exo-header"><span class="exo-num">EX 2</span><h3>State réactif — modifier depuis l'app</h3></div>
+      <p><strong>Tâche :</strong> Créez un store avec <code>theme</code>, <code>langue</code> et <code>notifications</code>. Dans un composant, modifiez directement ces propriétés via <code>store.theme = 'light'</code> (mutation directe Pinia).</p>
+      <textarea class="editor-area" id="ed2" rows="16" spellcheck="false">const usePrefsStore = defineStore('prefs', {
+  state: () => ({
+    theme: 'dark',
+    langue: 'fr',
+    notifications: true,
+  }),
+});
+
+const MonComposant = {
+  setup() {
+    const prefs = usePrefsStore();
+    // Modifiez prefs.theme directement dans une fonction
+
+    return { prefs };
+  },
+};</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(2)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(2)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(2)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out2"></div>
+    </div>
+
+    <!-- EX 3 -->
+    <div class="exo-card" id="ex3">
+      <div class="exo-header"><span class="exo-num">EX 3</span><h3>Getter computed — total à partir du state</h3></div>
+      <p><strong>Tâche :</strong> Créez un store <code>cart</code> avec <code>items</code> (tableau de <code>{ nom, prix, qte }</code>). Ajoutez un getter <code>totalHT</code> qui calcule la somme de <code>prix * qte</code>.</p>
+      <textarea class="editor-area" id="ed3" rows="16" spellcheck="false">const useCartStore = defineStore('cart', {
+  state: () => ({
+    items: [
+      { nom: 'T-shirt', prix: 25, qte: 2 },
+      { nom: 'Jean',    prix: 60, qte: 1 },
+    ],
+  }),
+  // Ajoutez le getter totalHT ici
+  getters: {
+    // totalHT: ...
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(3)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(3)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(3)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out3"></div>
+    </div>
+
+    <!-- EX 4 -->
+    <div class="exo-card" id="ex4">
+      <div class="exo-header"><span class="exo-num">EX 4</span><h3>Action mutation — modifier state via action</h3></div>
+      <p><strong>Tâche :</strong> Ajoutez des actions <code>increment()</code>, <code>decrement()</code> et <code>reset()</code> au store compteur. Dans les actions, utilisez <code>this.count</code> pour modifier l'état.</p>
+      <textarea class="editor-area" id="ed4" rows="16" spellcheck="false">const useCounterStore = defineStore('counter', {
+  state: () => ({ count: 0 }),
+  // Ajoutez les actions ici
+  actions: {
+    // increment, decrement, reset
+    // Utiliser this.count dans chaque action
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(4)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(4)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(4)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out4"></div>
+    </div>
+
+    <!-- EX 5 -->
+    <div class="exo-card" id="ex5">
+      <div class="exo-header"><span class="exo-num">EX 5</span><h3>Action async — fetch simulé</h3></div>
+      <p><strong>Tâche :</strong> Créez un store <code>posts</code> avec <code>posts</code>, <code>loading</code> et <code>error</code>. Ajoutez une action <code>async fetchPosts()</code> qui simule un délai avec <code>await new Promise(...)</code> puis remplit les posts.</p>
+      <textarea class="editor-area" id="ed5" rows="18" spellcheck="false">const usePostsStore = defineStore('posts', {
+  state: () => ({
+    posts: [],
+    loading: false,
+    error: null,
+  }),
+  actions: {
+    async fetchPosts() {
+      this.loading = true;
+      // Simuler un délai réseau avec await new Promise(...)
+      // Remplir this.posts avec des données fictives
+      // Gérer les erreurs avec try/catch
+    },
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(5)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(5)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(5)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out5"></div>
+    </div>
+
+    <!-- EX 6 -->
+    <div class="exo-card" id="ex6">
+      <div class="exo-header"><span class="exo-num">EX 6</span><h3>storeToRefs — déstructurer sans perdre la réactivité</h3></div>
+      <p><strong>Tâche :</strong> Dans un composant, utilisez <code>storeToRefs(store)</code> pour déstructurer <code>count</code> et <code>double</code> depuis le store. Déstructurez les actions <code>increment</code> et <code>reset</code> directement depuis <code>store</code> (pas storeToRefs).</p>
+      <textarea class="editor-area" id="ed6" rows="16" spellcheck="false">const { storeToRefs } = Pinia;
+
+const MonComposant = {
+  setup() {
+    const counterStore = useCounterStore();
+
+    // ❌ Ceci perd la réactivité :
+    const { count, double } = counterStore;
+
+    // ✅ Utilisez storeToRefs pour count et double
+    // ✅ Déstructurez les actions directement depuis counterStore
+
+    return { /* ... */ };
+  },
+};</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(6)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(6)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(6)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out6"></div>
+    </div>
+
+    <!-- EX 7 -->
+    <div class="exo-card" id="ex7">
+      <div class="exo-header"><span class="exo-num">EX 7</span><h3>Store composition — un store depuis un autre</h3></div>
+      <p><strong>Tâche :</strong> Créez <code>useAuthStore</code> et <code>useProfileStore</code>. Dans une action de <code>useProfileStore</code>, appelez <code>useAuthStore()</code> pour vérifier si l'utilisateur est connecté avant de charger le profil.</p>
+      <textarea class="editor-area" id="ed7" rows="20" spellcheck="false">const useAuthStore = defineStore('auth', {
+  state: () => ({ token: null, userId: null }),
+  getters: { estConnecte: (state) => !!state.token },
+});
+
+const useProfileStore = defineStore('profile', {
+  state: () => ({ nom: '', avatar: '' }),
+  actions: {
+    async chargerProfil() {
+      // Utiliser useAuthStore() ici pour vérifier estConnecte
+      // Si connecté, charger le profil
+    },
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(7)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(7)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(7)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out7"></div>
+    </div>
+
+    <!-- EX 8 -->
+    <div class="exo-card" id="ex8">
+      <div class="exo-header"><span class="exo-num">EX 8</span><h3>Plusieurs stores — counterStore + userStore</h3></div>
+      <p><strong>Tâche :</strong> Créez deux stores séparés : <code>useCounterStore</code> (state: count, actions: increment/reset) et <code>useUserStore</code> (state: nom/email, getter: affichage). Utilisez les deux dans un même composant <code>App</code>.</p>
+      <textarea class="editor-area" id="ed8" rows="20" spellcheck="false">// Store 1 — Counter
+const useCounterStore = defineStore('counter', {
+  // ...
+});
+
+// Store 2 — User
+const useUserStore = defineStore('user', {
+  // ...
+});
+
+// Utiliser les deux dans App
+const App = {
+  setup() {
+    // ...
+  },
+};</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(8)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(8)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(8)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out8"></div>
+    </div>
+
+    <!-- EX 9 -->
+    <div class="exo-card" id="ex9">
+      <div class="exo-header"><span class="exo-num">EX 9</span><h3>Store persisté — save/load localStorage</h3></div>
+      <p><strong>Tâche :</strong> Créez un store avec des actions <code>sauvegarder()</code> et <code>charger()</code>. Utilisez <code>localStorage.setItem()</code> avec <code>JSON.stringify()</code> pour sauvegarder, et <code>JSON.parse()</code> pour restaurer au chargement.</p>
+      <textarea class="editor-area" id="ed9" rows="20" spellcheck="false">const STORAGE_KEY = 'pinia-liste';
+
+const useListeStore = defineStore('liste', {
+  state: () => ({
+    items: [],
+  }),
+  actions: {
+    ajouter(item) {
+      this.items.push(item);
+      // Sauvegarder après modification
+    },
+    sauvegarder() {
+      // localStorage.setItem avec JSON.stringify
+    },
+    charger() {
+      // Restaurer depuis localStorage avec JSON.parse
+    },
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(9)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(9)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(9)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out9"></div>
+    </div>
+
+    <!-- EX 10 -->
+    <div class="exo-card" id="ex10">
+      <div class="exo-header"><span class="exo-num">EX 10</span><h3>Store complet — state + getters + actions + persistence</h3></div>
+      <p><strong>Tâche :</strong> Créez un store Todo complet : state (<code>todos</code>, <code>filtre</code>), getters (<code>todosFiltres</code>, <code>nbRestants</code>), actions (<code>ajouter</code>, <code>basculer</code>, <code>supprimer</code>) et persistance localStorage.</p>
+      <textarea class="editor-area" id="ed10" rows="22" spellcheck="false">const useTodoStore = defineStore('todos', {
+  state: () => ({
+    todos: [],
+    filtre: 'all',
+  }),
+  getters: {
+    // todosFiltres, nbRestants
+  },
+  actions: {
+    // ajouter(texte), basculer(id), supprimer(id)
+    // sauvegarder() et charger() avec localStorage
+  },
+});</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-vue btn-sm" onclick="valider(10)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(10)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(10)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out10"></div>
+    </div>
+
+    <div class="info" style="margin-top:2rem">
+      🧠 <strong>Prêt pour le QCM ?</strong> Testez vos connaissances sur Pinia — 10 questions.
+      <br><a href="../quiz/quiz.html?module=V08" class="btn btn-vue btn-sm" style="margin-top:0.75rem;display:inline-block">Passer le QCM V08</a>
+    </div>
+
+    <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+      <a href="cours.html" class="btn btn-ghost">← Cours V08</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet : Panier</a>
+      <a href="../09-composables/cours.html" class="btn btn-vue">Suivant : Composables →</a>
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — Exercices V08 Pinia</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

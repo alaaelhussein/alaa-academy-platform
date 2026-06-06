@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 02 — SELECT & Filtres | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar {
+      width: 220px; flex-shrink: 0; position: sticky; top: 56px;
+      height: calc(100vh - 56px); overflow-y: auto;
+      border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2);
+    }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; color: var(--text); }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 02 — SELECT &amp; Filtres</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#select-base">SELECT de base</a>
+  <a class="nav-link" href="#where">WHERE & Filtres</a>
+  <a class="nav-link" href="#operateurs">Opérateurs</a>
+  <a class="nav-link" href="#like">LIKE & Patterns</a>
+  <a class="nav-link" href="#tri-limite">ORDER BY & LIMIT</a>
+  <a class="nav-link" href="#distinct">DISTINCT</a>
+  <a class="nav-link" href="#fonctions">Fonctions utiles</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL02">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../01-introduction/cours.html">← 01 Intro</a>
+  <a class="nav-link" href="../03-jointures/cours.html">03 JOINs →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="select-base">
+    <h2>🔍 SELECT — Interroger les données</h2>
+    <p>Le <code>SELECT</code> est la commande la plus utilisée en SQL. Elle permet de lire des données depuis une ou plusieurs tables.</p>
+
+    <pre><code class="language-sql">-- Toutes les colonnes (déconseillé en production)
+SELECT * FROM produits;
+
+-- Colonnes spécifiques
+SELECT nom, prix FROM produits;
+
+-- Colonne calculée avec alias
+SELECT nom, prix, ROUND(prix * 1.2, 2) AS prix_ttc FROM produits;
+
+-- Alias de table
+SELECT p.nom, p.prix FROM produits p;
+
+-- Constante et expression
+SELECT 'Bonjour' AS message, 2 + 2 AS calcul;</code></pre>
+
+    <div class="tip">En production, évitez <code>SELECT *</code> : cela charge des données inutiles, rend le code fragile aux changements de schéma et empêche l'optimiseur de n'utiliser que les colonnes nécessaires.</div>
+  </div>
+
+  <div class="section reveal" id="where">
+    <h2>🎯 WHERE — Filtrer les lignes</h2>
+    <p>La clause <code>WHERE</code> filtre les lignes <strong>avant</strong> tout traitement. Elle s'évalue ligne par ligne.</p>
+
+    <pre><code class="language-sql">-- Égalité
+SELECT * FROM produits WHERE categorie_id = 1;
+
+-- Comparaison
+SELECT * FROM produits WHERE prix > 100;
+SELECT * FROM produits WHERE stock <= 10;
+SELECT * FROM produits WHERE prix != 0;   -- ou <>
+
+-- NULL : toujours avec IS NULL / IS NOT NULL
+SELECT * FROM produits WHERE categorie_id IS NULL;
+SELECT * FROM clients   WHERE ville IS NOT NULL;</code></pre>
+
+    <div class="warn"><code>WHERE col = NULL</code> ne retourne <strong>jamais</strong> de résultat en SQL — NULL n'est pas une valeur ordinaire, c'est une absence de valeur. Utilisez toujours <code>IS NULL</code>.</div>
+  </div>
+
+  <div class="section reveal" id="operateurs">
+    <h2>⚙️ Opérateurs logiques et de plage</h2>
+
+    <h3>AND, OR, NOT</h3>
+    <pre><code class="language-sql">-- AND : les deux conditions doivent être vraies
+SELECT * FROM produits WHERE prix > 50 AND stock > 10;
+
+-- OR : au moins une condition vraie
+SELECT * FROM clients WHERE ville = 'Paris' OR ville = 'Lyon';
+
+-- NOT : inverse la condition
+SELECT * FROM produits WHERE NOT categorie_id = 1;
+
+-- Parenthèses pour clarifier l'ordre d'évaluation
+SELECT * FROM produits
+WHERE (prix < 20 OR prix > 500) AND stock > 0;</code></pre>
+
+    <h3>BETWEEN</h3>
+    <pre><code class="language-sql">-- BETWEEN inclut les deux bornes (équivalent à >= ET <=)
+SELECT * FROM produits WHERE prix BETWEEN 20 AND 200;
+
+-- Fonctionne aussi sur les dates
+SELECT * FROM commandes
+WHERE date_commande BETWEEN '2024-01-01' AND '2024-12-31';</code></pre>
+
+    <h3>IN</h3>
+    <pre><code class="language-sql">-- IN : remplace plusieurs OR
+SELECT * FROM commandes
+WHERE statut IN ('livree', 'expediee');
+
+-- NOT IN
+SELECT * FROM clients WHERE id NOT IN (1, 3, 5);</code></pre>
+  </div>
+
+  <div class="section reveal" id="like">
+    <h2>🔎 LIKE — Recherche par pattern</h2>
+    <p>LIKE permet des recherches avec des caractères génériques.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pattern</th><th>Signification</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>%</code></td><td>0 ou plusieurs caractères</td><td><code>LIKE 'A%'</code> → commence par A</td></tr>
+          <tr><td><code>_</code></td><td>Exactement 1 caractère</td><td><code>LIKE 'A_ic'</code> → Alice, Alic...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre><code class="language-sql">-- Commence par
+SELECT * FROM clients WHERE nom LIKE 'A%';
+
+-- Se termine par
+SELECT * FROM clients WHERE email LIKE '%@gmail.com';
+
+-- Contient
+SELECT * FROM produits WHERE nom LIKE '%Pro%';
+
+-- Exactement 5 caractères
+SELECT * FROM produits WHERE nom LIKE '_____';
+
+-- Insensible à la casse (avec collation _ci)
+SELECT * FROM produits WHERE LOWER(nom) LIKE '%pro%';</code></pre>
+  </div>
+
+  <div class="section reveal" id="tri-limite">
+    <h2>📊 ORDER BY &amp; LIMIT</h2>
+
+    <h3>ORDER BY</h3>
+    <pre><code class="language-sql">-- Tri croissant (défaut)
+SELECT * FROM produits ORDER BY prix ASC;
+SELECT * FROM produits ORDER BY prix;       -- identique
+
+-- Tri décroissant
+SELECT * FROM produits ORDER BY prix DESC;
+
+-- Tri multi-colonnes
+SELECT * FROM clients ORDER BY ville ASC, nom ASC;
+
+-- Tri sur colonne calculée
+SELECT nom, prix * 1.2 AS prix_ttc
+FROM produits
+ORDER BY prix_ttc DESC;</code></pre>
+
+    <h3>LIMIT et OFFSET (pagination)</h3>
+    <pre><code class="language-sql">-- Les 5 premiers résultats
+SELECT * FROM produits ORDER BY prix DESC LIMIT 5;
+
+-- Page 2 (10 par page) : sauter les 10 premiers
+SELECT * FROM produits ORDER BY id LIMIT 10 OFFSET 10;
+-- Syntaxe courte équivalente :
+SELECT * FROM produits ORDER BY id LIMIT 10, 10;
+
+-- Formule générale pour la page n (base 1) :
+-- LIMIT nb_par_page OFFSET (n - 1) * nb_par_page</code></pre>
+  </div>
+
+  <div class="section reveal" id="distinct">
+    <h2>✂️ DISTINCT</h2>
+    <p><code>DISTINCT</code> élimine les doublons dans les résultats.</p>
+
+    <pre><code class="language-sql">-- Villes uniques
+SELECT DISTINCT ville FROM clients;
+
+-- Combinaisons uniques
+SELECT DISTINCT ville, statut FROM commandes
+JOIN clients ON commandes.client_id = clients.id;</code></pre>
+  </div>
+
+  <div class="section reveal" id="fonctions">
+    <h2>🧮 Fonctions scalaires utiles</h2>
+
+    <pre><code class="language-sql">-- Mathématiques
+SELECT ROUND(3.14159, 2);     -- 3.14
+SELECT CEIL(4.1);             -- 5
+SELECT FLOOR(4.9);            -- 4
+SELECT ABS(-15);              -- 15
+
+-- Chaînes
+SELECT UPPER('hello');        -- HELLO
+SELECT LOWER('HELLO');        -- hello
+SELECT LENGTH('MySQL');       -- 5
+SELECT SUBSTRING('MySQL', 1, 3); -- MyS
+SELECT CONCAT('a', 'b');     -- ab
+SELECT TRIM('  espace  ');   -- 'espace'
+
+-- Dates
+SELECT NOW();                 -- 2024-01-15 10:30:00
+SELECT CURDATE();             -- 2024-01-15
+SELECT YEAR(NOW());           -- 2024
+SELECT DATE_FORMAT(NOW(), '%d/%m/%Y'); -- 15/01/2024
+
+-- Conditionnelle
+SELECT IF(prix > 100, 'cher', 'abordable') AS gamme
+FROM produits;
+
+SELECT COALESCE(ville, 'Non renseignée') AS ville
+FROM clients;</code></pre>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  Formation MySQL · Module 02 · <a href="../index.html">Accueil</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

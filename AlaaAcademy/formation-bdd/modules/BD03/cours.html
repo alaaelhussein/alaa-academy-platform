@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD03 — PostgreSQL & Node.js</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(91,163,201,.2); color: #5ba3c9; }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid #5ba3c9; padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: #5ba3c9; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD03</h3>
+    <a href="#setup" class="nav-link">Setup pg</a>
+    <a href="#pool" class="nav-link">Pool de connexions</a>
+    <a href="#queries" class="nav-link">Requêtes paramétrées</a>
+    <a href="#transactions" class="nav-link">Transactions Node</a>
+    <a href="#streaming" class="nav-link">Curseurs & Streaming</a>
+    <a href="#listen" class="nav-link">LISTEN/NOTIFY</a>
+    <a href="#security" class="nav-link">Sécurité</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:#5ba3c9;text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🔌 BD03 — PostgreSQL & Node.js</h1>
+    <div class="module-meta">
+      <span class="badge badge-pg">pg (node-postgres)</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Node.js 20+</span>
+    </div>
+
+    <section id="setup" class="reveal">
+      <h2>1. Installation et configuration</h2>
+      <pre><code class="language-bash">npm install pg
+npm install --save-dev @types/pg  # TypeScript</code></pre>
+      <pre><code class="language-javascript">// db.js
+const { Pool } = require('pg');
+
+const pool = new Pool({
+  host:     process.env.PG_HOST     || 'localhost',
+  port:     parseInt(process.env.PG_PORT || '5432'),
+  database: process.env.PG_DATABASE || 'myapp',
+  user:     process.env.PG_USER     || 'myuser',
+  password: process.env.PG_PASSWORD,
+  max:      20,           // connexions max dans le pool
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle client', err);
+  process.exit(-1);
+});
+
+module.exports = pool;</code></pre>
+    </section>
+
+    <section id="pool" class="reveal">
+      <h2>2. Pool de connexions</h2>
+      <pre><code class="language-javascript">const pool = require('./db');
+
+// Requête simple via le pool (connexion auto-release)
+async function getUsers() {
+  const result = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
+  return result.rows;
+}
+
+// Connexion dédiée (transactions, verrous)
+async function withClient(fn) {
+  const client = await pool.connect();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}</code></pre>
+    </section>
+
+    <section id="queries" class="reveal">
+      <h2>3. Requêtes paramétrées</h2>
+      <div class="warn-box"><strong>Important :</strong> Toujours utiliser des paramètres (<code>$1, $2</code>) — jamais de concaténation de chaînes. Cela prévient les injections SQL.</div>
+      <pre><code class="language-javascript">// ✅ Correct — paramètres positionnels
+async function getUserByEmail(email) {
+  const { rows } = await pool.query(
+    'SELECT id, email, role FROM users WHERE email = $1 AND active = true',
+    [email]
+  );
+  return rows[0] || null;
+}
+
+// ❌ Dangereux — injection SQL possible
+// pool.query(`SELECT * FROM users WHERE email = '${email}'`);
+
+// INSERT avec RETURNING
+async function createUser(email, passwordHash) {
+  const { rows } = await pool.query(
+    `INSERT INTO users (email, password_hash, created_at)
+     VALUES ($1, $2, NOW())
+     RETURNING id, email, created_at`,
+    [email, passwordHash]
+  );
+  return rows[0];
+}
+
+// UPDATE avec plusieurs paramètres
+async function updateProduct(id, name, price) {
+  const { rowCount } = await pool.query(
+    'UPDATE products SET name = $1, price = $2 WHERE id = $3',
+    [name, price, id]
+  );
+  return rowCount > 0;
+}
+
+// Prepared statement (réutilisation du plan de requête)
+await pool.query({
+  name: 'fetch-user',
+  text: 'SELECT * FROM users WHERE id = $1',
+  values: [42]
+});</code></pre>
+    </section>
+
+    <section id="transactions" class="reveal">
+      <h2>4. Transactions en Node.js</h2>
+      <pre><code class="language-javascript">async function transferMoney(fromId, toId, amount) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows } = await client.query(
+      'SELECT balance FROM accounts WHERE id = $1 FOR UPDATE',
+      [fromId]
+    );
+    if (!rows[0] || rows[0].balance < amount) {
+      throw new Error('Solde insuffisant');
+    }
+
+    await client.query(
+      'UPDATE accounts SET balance = balance - $1 WHERE id = $2',
+      [amount, fromId]
+    );
+    await client.query(
+      'UPDATE accounts SET balance = balance + $1 WHERE id = $2',
+      [amount, toId]
+    );
+
+    await client.query('COMMIT');
+    return { success: true };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// Helper générique de transaction
+async function withTransaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}</code></pre>
+    </section>
+
+    <section id="streaming" class="reveal">
+      <h2>5. Curseurs & Streaming</h2>
+      <pre><code class="language-javascript">const { QueryStream } = require('pg-query-stream');
+// npm install pg-query-stream
+
+// Streaming de millions de lignes sans saturer la RAM
+async function exportLargeDataset(res) {
+  const client = await pool.connect();
+  try {
+    const query = new QueryStream(
+      'SELECT id, email, created_at FROM users ORDER BY id',
+      [],
+      { highWaterMark: 100 }
+    );
+    const stream = client.query(query);
+    stream.on('data', (row) => {
+      res.write(JSON.stringify(row) + '\n');
+    });
+    stream.on('end', () => {
+      res.end();
+      client.release();
+    });
+    stream.on('error', (err) => {
+      client.release();
+      throw err;
+    });
+  } catch (err) {
+    client.release();
+    throw err;
+  }
+}</code></pre>
+    </section>
+
+    <section id="listen" class="reveal">
+      <h2>6. LISTEN / NOTIFY</h2>
+      <pre><code class="language-javascript">// PostgreSQL → Node.js via notification asynchrone
+const client = await pool.connect();
+await client.query('LISTEN new_order');
+
+client.on('notification', (msg) => {
+  const payload = JSON.parse(msg.payload);
+  console.log('Nouvelle commande :', payload);
+  // Déclencher traitement asynchrone, WebSocket, email...
+});
+
+// Dans PostgreSQL (trigger ou application)
+await pool.query(
+  "SELECT pg_notify('new_order', $1)",
+  [JSON.stringify({ order_id: 42, total: 99.99 })]
+);</code></pre>
+    </section>
+
+    <section id="security" class="reveal">
+      <h2>7. Bonnes pratiques de sécurité</h2>
+      <ul>
+        <li>Utiliser un utilisateur PostgreSQL dédié avec les droits minimum nécessaires</li>
+        <li>Stocker les credentials dans des variables d'environnement (jamais en dur)</li>
+        <li>Toujours utiliser des requêtes paramétrées (<code>$1, $2</code>)</li>
+        <li>Limiter les connexions : <code>max</code> dans le pool + <code>max_connections</code> PG</li>
+        <li>Activer SSL : <code>ssl: { rejectUnauthorized: true, ca: fs.readFileSync('ca.pem') }</code></li>
+        <li>Valider les entrées utilisateur avant tout passage en base</li>
+      </ul>
+      <pre><code class="language-javascript">// Pool avec SSL
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.NODE_ENV === 'production'
+    ? { rejectUnauthorized: false }  // Heroku, Railway
+    : false
+});</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD02/cours.html" class="btn-nav-page">← BD02</a>
+        <a href="../../quiz/quiz.html?module=BD03" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD03</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD03 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

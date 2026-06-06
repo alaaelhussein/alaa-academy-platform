@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 06 — Task Manager API | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 06 — Task Manager API REST</span>
+  <a class="back-link" href="../cours.html">← Module 06</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#endpoints">Endpoints</a>
+    <a class="nav-link" href="#consignes">Consignes</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Construire une <strong>API REST complète</strong> de gestion de tâches avec resources, form requests, pagination, filtres, et gestion centralisée des erreurs.</p>
+      <table>
+        <thead><tr><th>Concept</th><th>Mis en pratique</th></tr></thead>
+        <tbody>
+          <tr><td>API Resource</td><td><code>TaskResource</code> avec <code>whenLoaded()</code></td></tr>
+          <tr><td>Form Request</td><td><code>StoreTaskRequest</code> / <code>UpdateTaskRequest</code></td></tr>
+          <tr><td>Pagination</td><td><code>cursorPaginate()</code> sur grandes listes</td></tr>
+          <tr><td>Filtres</td><td><code>?status=todo&amp;priority=high&amp;project_id=1</code></td></tr>
+          <tr><td>Versioning</td><td>Préfixe <code>/api/v1/</code> sur toutes les routes</td></tr>
+          <tr><td>Erreurs JSON</td><td>Centralisé dans <code>bootstrap/app.php</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="endpoints">
+      <h2>Endpoints de l'API</h2>
+      <table>
+        <thead><tr><th>Méthode</th><th>URL</th><th>Auth</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>—</td><td>Obtenir un token</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/tasks</code></td><td>Bearer</td><td>Lister (paginé, filtrable)</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/tasks</code></td><td>Bearer + write</td><td>Créer une tâche</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/tasks/{id}</code></td><td>Bearer</td><td>Détail avec relations</td></tr>
+          <tr><td>PUT</td><td><code>/api/v1/tasks/{id}</code></td><td>Bearer + write</td><td>Modifier</td></tr>
+          <tr><td>DELETE</td><td><code>/api/v1/tasks/{id}</code></td><td>Bearer + write</td><td>Supprimer (204)</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/projects/{id}/tasks</code></td><td>Bearer</td><td>Tâches d'un projet</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code class="language-bash"># Exemples curl
+# Login
+curl -X POST http://localhost/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@test.com","password":"password"}'
+
+# Lister avec filtres
+curl http://localhost/api/v1/tasks?status=todo&amp;priority=high&amp;per_page=5 \
+  -H "Authorization: Bearer {token}"
+
+# Créer
+curl -X POST http://localhost/api/v1/tasks \
+  -H "Authorization: Bearer {token}" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Implement OAuth","status":"todo","priority":"high","due_date":"2025-12-31"}'</code></pre>
+    </div>
+
+    <div class="section" id="consignes">
+      <h2>Consignes</h2>
+      <ol>
+        <li>Créer la migration <code>tasks</code> : title, body, status (enum), priority (enum), due_date, user_id, project_id</li>
+        <li>Créer <code>TaskResource</code> avec <code>whenLoaded('project')</code> et calcul <code>is_overdue</code></li>
+        <li>Créer <code>StoreTaskRequest</code> avec authorize() + rules() + failedValidation()</li>
+        <li>Implémenter les filtres dans <code>index()</code> avec <code>when($request->status, ...)</code></li>
+        <li>Utiliser <code>cursorPaginate()</code> pour la liste</li>
+        <li>Centraliser les erreurs 401/403/404/422 dans <code>bootstrap/app.php</code></li>
+      </ol>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-php">// app/Http/Resources/TaskResource.php
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class TaskResource extends JsonResource
+{
+    public function toArray(Request $request): array {
+        return [
+            'id'          => $this->id,
+            'title'       => $this->title,
+            'body'        => $this->body,
+            'status'      => $this->status,
+            'priority'    => $this->priority,
+            'due_date'    => $this->due_date?->toDateString(),
+            'is_overdue'  => $this->due_date?->isPast() && $this->status !== 'done',
+            'created_at'  => $this->created_at->toIso8601String(),
+            'project'     => new ProjectResource($this->whenLoaded('project')),
+            'assignee'    => new UserResource($this->whenLoaded('assignee')),
+        ];
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// app/Http/Requests/StoreTaskRequest.php
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Http\Exceptions\HttpResponseException;
+
+class StoreTaskRequest extends FormRequest
+{
+    public function authorize(): bool { return true; }
+
+    public function rules(): array {
+        return [
+            'title'      => 'required|string|max:255',
+            'body'       => 'nullable|string',
+            'status'     => 'in:todo,in_progress,done',
+            'priority'   => 'in:low,medium,high',
+            'due_date'   => 'nullable|date|after:today',
+            'project_id' => 'nullable|exists:projects,id',
+        ];
+    }
+
+    protected function failedValidation(Validator $validator): void {
+        throw new HttpResponseException(
+            response()->json([
+                'message' => 'Données invalides.',
+                'errors'  => $validator->errors(),
+            ], 422)
+        );
+    }
+}
+
+// app/Http/Controllers/Api/TaskController.php
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Resources\TaskResource;
+use App\Models\Task;
+use Illuminate\Http\Request;
+
+class TaskController extends Controller
+{
+    public function index(Request $request) {
+        $tasks = Task::with(['project', 'assignee'])
+            ->where('user_id', $request->user()->id)
+            ->when($request->status,   fn($q) => $q->where('status', $request->status))
+            ->when($request->priority, fn($q) => $q->where('priority', $request->priority))
+            ->when($request->project_id, fn($q) => $q->where('project_id', $request->project_id))
+            ->when($request->search, fn($q) => $q->where('title', 'like', "%{$request->search}%"))
+            ->latest()
+            ->cursorPaginate($request->per_page ?? 15);
+
+        return TaskResource::collection($tasks);
+    }
+
+    public function store(StoreTaskRequest $request) {
+        $task = Task::create([
+            ...$request->validated(),
+            'user_id' => $request->user()->id,
+        ]);
+        return (new TaskResource($task))->response()->setStatusCode(201);
+    }
+
+    public function show(Task $task) {
+        $this->authorize('view', $task);
+        $task->load('project', 'assignee');
+        return new TaskResource($task);
+    }
+
+    public function update(StoreTaskRequest $request, Task $task) {
+        $this->authorize('update', $task);
+        $task->update($request->validated());
+        return new TaskResource($task);
+    }
+
+    public function destroy(Task $task) {
+        $this->authorize('delete', $task);
+        $task->delete();
+        return response()->noContent();
+    }
+}</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 06</a>
+        <a href="../../quiz/quiz.html?module=LA06" class="btn btn-php">🧠 QCM</a>
+        <a href="../../07-tests-phpunit/cours.html" class="btn">Module 07 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

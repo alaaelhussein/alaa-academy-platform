@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projet Final — Analytics Dashboard BDD</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .hero { background: linear-gradient(135deg, var(--pg) 0%, var(--mongo) 50%, var(--redis) 100%); color: #fff; padding: 3rem 2rem 2.5rem; text-align: center; }
+    .hero h1 { font-size: 2.2rem; margin: 0 0 .5rem; }
+    .hero p { opacity: .85; font-size: 1.05rem; margin: 0; }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    .section-card { background: var(--surface); border-radius: 14px; padding: 1.8rem 2rem; margin: 1.5rem 0; }
+    .section-card h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+    .section-card h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; }
+    .tech-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+    .badge { padding: .25rem .8rem; border-radius: 99px; font-size: .78rem; font-weight: 700; }
+    .stack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .stack-item { background: rgba(255,255,255,.04); border-radius: 10px; padding: 1rem; border-left: 3px solid; }
+    .stack-item h4 { margin: 0 0 .4rem; font-size: .95rem; }
+    .stack-item p { margin: 0; font-size: .8rem; opacity: .7; line-height: 1.5; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .87rem; }
+    th, td { border: 1px solid rgba(255,255,255,.08); padding: .5rem .8rem; text-align: left; }
+    th { background: rgba(255,255,255,.05); }
+    .steps { counter-reset: step; }
+    .step-item { counter-increment: step; display: flex; gap: 1rem; margin: .8rem 0; }
+    .step-item::before { content: counter(step); background: linear-gradient(135deg, var(--pg), var(--mongo)); color: #fff; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; flex-shrink: 0; margin-top: 2px; }
+    .step-item p { margin: 0; line-height: 1.6; }
+    .checklist li { margin: .4rem 0; }
+    .nav-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; gap: 1rem; }
+    .btn { padding: .6rem 1.3rem; border-radius: 8px; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn:hover { opacity: .85; }
+    .btn-pg { background: var(--pg); }
+    .btn-quiz { background: linear-gradient(135deg, var(--pg), var(--redis)); }
+    @media (max-width: 900px) {
+      .stack-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 2rem 1rem 1.8rem; }
+      .hero h1 { font-size: 1.5rem; }
+      .hero p { font-size: .88rem; }
+      .container { padding: 1.2rem .9rem 2.5rem; }
+      .section-card { padding: 1.2rem 1rem; }
+      .stack-grid { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+      .nav-footer { flex-direction: column; gap: .6rem; }
+      .btn { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div style="font-size:3rem;margin-bottom:.5rem">🏆</div>
+    <h1>Projet Final — Analytics Dashboard API</h1>
+    <p>PostgreSQL · MongoDB · Redis · Prisma · CQRS · Cache multi-couche · Change Streams</p>
+  </div>
+
+  <div class="container">
+    <a href="../index.html" data-home style="color:rgba(255,255,255,.7);text-decoration:none;font-size:.85rem;display:inline-block;margin-bottom:1.5rem">← Formation BDD</a>
+
+    <!-- Contexte -->
+    <div class="section-card">
+      <h2>🎯 Contexte & Objectif</h2>
+      <p>Vous êtes développeur backend dans une startup e-commerce. L'équipe a besoin d'un <strong>Analytics Dashboard API</strong> capable d'agréger des données de sources hétérogènes en temps réel.</p>
+      <p>Ce projet met en pratique tous les modules de la formation : PostgreSQL (transactions, full-text), MongoDB (agrégations, Change Streams), Redis (cache multi-couche, Pub/Sub, sessions), Prisma ORM, et les patterns d'architecture avancés.</p>
+      <div class="tech-badges">
+        <span class="badge badge-pg">PostgreSQL 16</span>
+        <span class="badge badge-mongo">MongoDB 7</span>
+        <span class="badge badge-redis">Redis 7</span>
+        <span class="badge badge-prisma">Prisma 5</span>
+        <span class="badge" style="background:rgba(255,255,255,.1)">Node.js 20+</span>
+        <span class="badge" style="background:rgba(255,255,255,.1)">Express 5</span>
+        <span class="badge" style="background:rgba(255,255,255,.1)">Socket.io</span>
+        <span class="badge" style="background:rgba(255,255,255,.1)">Jest</span>
+      </div>
+    </div>
+
+    <!-- Stack -->
+    <div class="section-card">
+      <h2>🗄️ Architecture Polyglot Persistence</h2>
+      <div class="stack-grid">
+        <div class="stack-item" style="border-color:var(--pg)">
+          <h4>🐘 PostgreSQL</h4>
+          <p>Users, Orders, Payments — source de vérité ACID. Prisma ORM + réplication read/write.</p>
+        </div>
+        <div class="stack-item" style="border-color:var(--mongo)">
+          <h4>🍃 MongoDB</h4>
+          <p>Catalogue produits (attributs flexibles), Events log (append-only), Reviews. Change Streams → Redis.</p>
+        </div>
+        <div class="stack-item" style="border-color:var(--redis)">
+          <h4>🔴 Redis</h4>
+          <p>Cache L2 (5min), Sessions JWT, Rate limiting, KPIs temps réel, Pub/Sub Change Streams.</p>
+        </div>
+        <div class="stack-item" style="border-color:var(--prisma)">
+          <h4>🔷 CQRS</h4>
+          <p>Commands → PG write. Queries → Redis cache + PG replica. Projections MongoDB Change Streams.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Endpoints -->
+    <div class="section-card">
+      <h2>📡 Endpoints API</h2>
+      <table>
+        <thead><tr><th>Méthode</th><th>Endpoint</th><th>Description</th><th>DB</th></tr></thead>
+        <tbody>
+          <tr><td>POST</td><td>/auth/register</td><td>Inscription utilisateur</td><td>PG</td></tr>
+          <tr><td>POST</td><td>/auth/login</td><td>Login + session Redis</td><td>PG + Redis</td></tr>
+          <tr><td>GET</td><td>/products</td><td>Catalogue paginé (cache 5min)</td><td>Mongo + Redis</td></tr>
+          <tr><td>GET</td><td>/products/search?q=</td><td>Full-text + filtres attributs</td><td>Mongo</td></tr>
+          <tr><td>POST</td><td>/orders</td><td>Créer commande (transaction PG + décr. stock Mongo)</td><td>PG + Mongo</td></tr>
+          <tr><td>GET</td><td>/orders/:id</td><td>Détail commande + produits</td><td>PG + Mongo + Redis</td></tr>
+          <tr><td>GET</td><td>/analytics/kpis</td><td>CA, MAU, panier moyen (cache 1min)</td><td>PG + Redis</td></tr>
+          <tr><td>GET</td><td>/analytics/products</td><td>Top 10 produits (pipeline Mongo)</td><td>Mongo + Redis</td></tr>
+          <tr><td>GET</td><td>/analytics/realtime</td><td>Stream KPIs temps réel (SSE)</td><td>Redis</td></tr>
+          <tr><td>GET</td><td>/leaderboard</td><td>Top clients par CA</td><td>Redis ZSet</td></tr>
+          <tr><td>GET</td><td>/health</td><td>Statut PG + Mongo + Redis + latences</td><td>All</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Flux technique -->
+    <div class="section-card">
+      <h2>🔄 Flux de commande</h2>
+      <pre><code class="language-javascript">// POST /orders — flux complet
+async function createOrder(userId, items) {
+  // 1. Vérifier stock dans MongoDB (lecture rapide)
+  for (const item of items) {
+    const product = await mongoDb.collection('products').findOne(
+      { _id: item.productId, stock: { $gte: item.qty } }
+    );
+    if (!product) throw new Error(`Stock insuffisant: ${item.productId}`);
+  }
+
+  // 2. Créer la commande dans PostgreSQL (ACID)
+  const order = await prisma.$transaction(async (tx) => {
+    const o = await tx.order.create({
+      data: { userId, status: 'confirmed',
+        items: { createMany: { data: items } },
+        total: items.reduce((s, i) => s + i.price * i.qty, 0) }
+    });
+    await tx.payment.create({ data: { orderId: o.id, status: 'pending' } });
+    return o;
+  });
+
+  // 3. Décrémenter le stock dans MongoDB
+  for (const item of items) {
+    await mongoDb.collection('products').updateOne(
+      { _id: item.productId },
+      { $inc: { stock: -item.qty } }
+    );
+  }
+
+  // 4. Publier event Redis pour projections
+  await redis.publish('order:created', JSON.stringify({
+    orderId: order.id, userId, total: order.total
+  }));
+
+  // 5. Mettre à jour le leaderboard Redis
+  await redis.zincrby('leaderboard:revenue', order.total, `user:${userId}`);
+
+  return order;
+}</code></pre>
+    </div>
+
+    <!-- Change Streams -->
+    <div class="section-card">
+      <h2>📡 Change Streams → Redis Pub/Sub</h2>
+      <pre><code class="language-javascript">// Listener Change Streams MongoDB → Redis
+async function startChangeStreamBridge(mongoDb, redis) {
+  const stream = mongoDb.collection('orders').watch(
+    [{ $match: { operationType: { $in: ['insert','update'] } } }],
+    { fullDocument: 'updateLookup' }
+  );
+
+  stream.on('change', async (change) => {
+    const doc = change.fullDocument;
+    if (!doc) return;
+
+    // Invalider le cache analytics
+    await redis.del('cache:analytics:kpis');
+    await redis.del('cache:analytics:products');
+
+    // Publier pour SSE temps réel
+    await redis.publish('realtime:kpis', JSON.stringify({
+      event: change.operationType,
+      orderId: doc._id,
+      total: doc.total,
+      ts: Date.now()
+    }));
+  });
+
+  return stream;
+}</code></pre>
+    </div>
+
+    <!-- SSE temps réel -->
+    <div class="section-card">
+      <h2>⚡ Analytics en temps réel (SSE)</h2>
+      <pre><code class="language-javascript">// GET /analytics/realtime — Server-Sent Events
+app.get('/analytics/realtime', authMiddleware, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  const sub = new Redis(process.env.REDIS_URL);
+  sub.subscribe('realtime:kpis');
+
+  sub.on('message', (channel, msg) => {
+    res.write(`data: ${msg}\n\n`);
+  });
+
+  // Heartbeat toutes les 30s
+  const heartbeat = setInterval(() => res.write(':ping\n\n'), 30000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    sub.unsubscribe();
+    sub.quit();
+  });
+});</code></pre>
+    </div>
+
+    <!-- Réalisation -->
+    <div class="section-card">
+      <h2>🗺️ Étapes de réalisation</h2>
+      <div class="steps">
+        <div class="step-item"><p><strong>Infrastructure :</strong> Docker Compose avec PostgreSQL 16, MongoDB 7, Redis 7. Variables d'environnement.</p></div>
+        <div class="step-item"><p><strong>Schema Prisma :</strong> User, Order, OrderItem, Payment, AuditLog. Migration initiale.</p></div>
+        <div class="step-item"><p><strong>Collection MongoDB :</strong> products (variants, stock, reviews). Seed script avec 50 produits.</p></div>
+        <div class="step-item"><p><strong>Couche Redis :</strong> Client ioredis, helper cache-aside, rate limiter, leaderboard.</p></div>
+        <div class="step-item"><p><strong>Auth :</strong> Register/login, JWT + session Redis, middleware authMiddleware.</p></div>
+        <div class="step-item"><p><strong>Routes produits :</strong> GET catalogue (cache), search MongoDB full-text.</p></div>
+        <div class="step-item"><p><strong>Routes commandes :</strong> POST /orders (flux complet PG + Mongo + Redis).</p></div>
+        <div class="step-item"><p><strong>Analytics :</strong> KPIs (PG aggregates + Redis cache), top produits (Mongo pipeline).</p></div>
+        <div class="step-item"><p><strong>Change Streams :</strong> Bridge MongoDB → Redis Pub/Sub → SSE.</p></div>
+        <div class="step-item"><p><strong>Tests :</strong> Jest — unit repositories, integration avec vraie DB de test.</p></div>
+      </div>
+    </div>
+
+    <!-- Docker Compose -->
+    <div class="section-card">
+      <h2>🐳 Infrastructure Docker</h2>
+      <pre><code class="language-yaml"># docker-compose.yml
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+    ports: ["5432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+
+  mongodb:
+    image: mongo:7
+    ports: ["27017:27017"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: secret
+    volumes: [mongo_data:/data/db]
+    command: --replSet rs0  # pour Change Streams
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    command: redis-server --save 60 1 --loglevel warning
+
+volumes:
+  pg_data:
+  mongo_data:</code></pre>
+    </div>
+
+    <!-- Critères -->
+    <div class="section-card">
+      <h2>✅ Critères de validation</h2>
+      <ul class="checklist">
+        <li>☐ POST /orders : rollback PG si décrémentation Mongo échoue</li>
+        <li>☐ GET /products : cache Redis + header X-Cache: HIT/MISS</li>
+        <li>☐ GET /analytics/kpis : données fraîches en < 100ms (via cache)</li>
+        <li>☐ Change Stream invalide le cache à chaque nouvelle commande</li>
+        <li>☐ SSE /analytics/realtime reçoit les événements en temps réel</li>
+        <li>☐ Rate limiter bloque > 100 req/min par IP</li>
+        <li>☐ Leaderboard Redis mis à jour à chaque commande confirmée</li>
+        <li>☐ GET /health retourne latence des 3 bases (< 50ms chacune)</li>
+        <li>☐ Tests Jest : couverture ≥ 70% sur les services critiques</li>
+        <li>☐ Aucune requête SQL non paramétrée</li>
+      </ul>
+    </div>
+
+    <!-- Bonus -->
+    <div class="section-card">
+      <h2>🌟 Bonus</h2>
+      <ul>
+        <li>Réplication PostgreSQL : pool read/write séparés avec fallback</li>
+        <li>Distributed lock (Redlock) pour les commandes concurrentes</li>
+        <li>Redis Streams pour l'event sourcing des commandes</li>
+        <li>Prisma soft delete + audit log middleware</li>
+        <li>Dashboard HTML simple consommant l'API (vanilla JS)</li>
+      </ul>
+    </div>
+
+    <div class="nav-footer">
+      <a href="../index.html" class="btn btn-pg">← Accueil Formation</a>
+      <a href="../quiz/index.html" class="btn btn-quiz">🏆 Passer le QCM Final</a>
+    </div>
+  </div>
+  <script src="../shared.js"></script>
+</body>
+</html>

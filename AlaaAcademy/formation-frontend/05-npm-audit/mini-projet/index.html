@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>npm Audit Simulator · F05 Mini-Projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .audit-wrap{max-width:920px;margin:0 auto;padding:1.5rem 1rem;}
+    .tab-bar{display:flex;gap:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;flex-wrap:wrap;}
+    .tab-btn{padding:0.55rem 1rem;font-size:0.82rem;font-weight:600;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.18s;}
+    .tab-btn.active{color:var(--sec);border-bottom-color:var(--sec);}
+    .tab-panel{display:none;} .tab-panel.active{display:block;}
+    .terminal{background:rgba(7,11,20,0.95);border:1px solid rgba(139,92,246,0.20);border-radius:var(--radius-sm);padding:1.2rem;font-family:monospace;font-size:0.82rem;line-height:1.8;color:#c9d1d9;min-height:200px;}
+    .t-prompt{color:#86efac;}
+    .t-cmd{color:#c4b5fd;font-weight:600;}
+    .t-out{color:#c9d1d9;}
+    .t-crit{color:#f87171;font-weight:600;}
+    .t-high{color:#f78166;font-weight:600;}
+    .t-mod{color:#f0c419;}
+    .t-low{color:#79c0ff;}
+    .t-ok{color:#86efac;}
+    .t-info{color:#8b949e;}
+    .vuln-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;margin-bottom:0.7rem;}
+    .vuln-header{display:flex;align-items:center;gap:0.7rem;margin-bottom:0.5rem;flex-wrap:wrap;}
+    .vuln-pkg{font-size:0.88rem;font-weight:700;font-family:monospace;}
+    .vuln-sev{font-size:0.7rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:4px;}
+    .vuln-sev.critical{background:rgba(248,113,113,0.15);color:#f87171;border:1px solid rgba(248,113,113,0.35);}
+    .vuln-sev.high{background:rgba(247,129,102,0.15);color:#f78166;border:1px solid rgba(247,129,102,0.35);}
+    .vuln-sev.moderate{background:rgba(240,196,25,0.15);color:#f0c419;border:1px solid rgba(240,196,25,0.35);}
+    .vuln-sev.low{background:rgba(121,192,255,0.12);color:#79c0ff;border:1px solid rgba(121,192,255,0.30);}
+    .vuln-title{font-size:0.82rem;color:var(--muted);}
+    .vuln-cve{font-size:0.72rem;font-family:monospace;color:var(--sec);}
+    .vuln-fix{font-size:0.75rem;color:#3fb950;margin-top:0.4rem;}
+    .pkg-table th,td{font-size:0.79rem;}
+    .pkg-outdated{color:#f0c419;}
+    .pkg-ok{color:#3fb950;}
+    .summary-bar{display:flex;gap:1.5rem;flex-wrap:wrap;padding:0.9rem 1.1rem;background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:1rem;}
+    .sum-item{text-align:center;}
+    .sum-val{font-size:1.4rem;font-weight:800;line-height:1;}
+    .sum-lbl{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+    .project-select{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0.6rem;margin-bottom:1.2rem;}
+    .proj-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;cursor:pointer;transition:border-color 0.18s;}
+    .proj-card:hover{border-color:rgba(139,92,246,0.4);}
+    .proj-card.selected{border-color:var(--sec);}
+    .proj-name{font-size:0.85rem;font-weight:700;}
+    .proj-desc{font-size:0.71rem;color:var(--muted);margin-top:0.2rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F05 — npm Audit Simulator</span>
+  <a class="back-link" href="../cours.html">← F05 Cours</a>
+</header>
+
+<div class="audit-wrap">
+  <div style="margin-bottom:1.2rem;">
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:0.3rem;">📦 npm Audit Simulator</h2>
+    <p style="font-size:0.84rem;color:var(--muted);">Simulez l'analyse de sécurité des dépendances npm sur des projets exemple. Identifiez les CVE, comprenez les niveaux de sévérité et les actions recommandées.</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('audit')">🔍 npm audit</button>
+    <button class="tab-btn" onclick="switchTab('outdated')">📋 npm outdated</button>
+    <button class="tab-btn" onclick="switchTab('supply')">⛓️ Supply Chain</button>
+  </div>
+
+  <!-- TAB 1: Audit -->
+  <div class="tab-panel active" id="tab-audit">
+    <div style="font-size:0.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Sélectionner un projet</div>
+    <div class="project-select" id="project-select"></div>
+
+    <div style="display:flex;gap:0.6rem;margin-bottom:1rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="runAudit()">▶ npm audit</button>
+      <button class="btn btn-sec" onclick="runAuditFix()">🔧 npm audit fix</button>
+      <button class="btn" onclick="runAuditJSON()">📄 --json</button>
+    </div>
+
+    <div class="terminal" id="terminal">
+      <span class="t-prompt">~/project $</span> <span style="color:var(--muted);font-style:italic;">Sélectionnez un projet et lancez npm audit…</span>
+    </div>
+
+    <div id="vuln-details" style="display:none;margin-top:1rem;">
+      <div class="summary-bar" id="vuln-summary"></div>
+      <div id="vuln-list"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Outdated -->
+  <div class="tab-panel" id="tab-outdated">
+    <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Simulez npm outdated pour voir les packages obsolètes et les mises à jour disponibles.</p>
+    <button class="btn btn-primary" onclick="runOutdated()" style="margin-bottom:1rem;">▶ npm outdated</button>
+    <div class="terminal" id="terminal-outdated" style="min-height:120px;">
+      <span class="t-prompt">~/project $</span> <span style="color:var(--muted);font-style:italic;">Lancez npm outdated…</span>
+    </div>
+  </div>
+
+  <!-- TAB 3: Supply Chain -->
+  <div class="tab-panel" id="tab-supply">
+    <p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Comprenez les vecteurs d'attaque sur la chaîne d'approvisionnement npm.</p>
+    <div id="supply-list"></div>
+  </div>
+</div>
+
+<footer class="site-footer">F05 — npm Audit Simulator · Sécurité Frontend S05</footer>
+<script src="../../shared.js" defer></script>
+<script>
+const PROJECTS = [
+  { name: 'E-Commerce App', desc: '2 vulnérabilités critiques', id: 'ecommerce' },
+  { name: 'Blog React', desc: 'Dépendances obsolètes', id: 'blog' },
+  { name: 'API Node.js', desc: 'Supply chain risk', id: 'api' },
+  { name: 'App sécurisée', desc: 'Aucune vulnérabilité', id: 'secure' },
+];
+
+const VULNS = {
+  ecommerce: [
+    { pkg:'lodash', version:'4.17.4', fixedIn:'4.17.21', severity:'critical', cve:'CVE-2019-10744', title:'Prototype Pollution', cvss:'9.1', fix:'npm audit fix' },
+    { pkg:'axios', version:'0.18.0', fixedIn:'0.21.2', severity:'high', cve:'CVE-2020-28168', title:'Server-Side Request Forgery (SSRF)', cvss:'7.5', fix:'npm install axios@latest' },
+    { pkg:'node-fetch', version:'2.6.0', fixedIn:'2.6.7', severity:'high', cve:'CVE-2022-0235', title:'Exposure of Sensitive Information to Unauthorized Actor', cvss:'8.2', fix:'npm audit fix' },
+    { pkg:'minimist', version:'1.2.3', fixedIn:'1.2.6', severity:'moderate', cve:'CVE-2021-44906', title:'Prototype Pollution', cvss:'5.6', fix:'npm audit fix' },
+  ],
+  blog: [
+    { pkg:'serialize-javascript', version:'2.1.2', fixedIn:'3.1.0', severity:'high', cve:'CVE-2020-7660', title:'Cross-site Scripting (XSS)', cvss:'8.1', fix:'npm audit fix' },
+    { pkg:'elliptic', version:'6.5.2', fixedIn:'6.5.4', severity:'moderate', cve:'CVE-2020-28498', title:'Cryptographic Timing Vulnerability', cvss:'5.9', fix:'npm update elliptic' },
+  ],
+  api: [
+    { pkg:'jsonwebtoken', version:'8.5.0', fixedIn:'9.0.0', severity:'critical', cve:'CVE-2022-23529', title:'Remote Code Execution via insecure algorithm', cvss:'9.8', fix:'npm install jsonwebtoken@latest' },
+    { pkg:'qs', version:'6.5.2', fixedIn:'6.9.7', severity:'high', cve:'CVE-2022-24999', title:'Prototype Pollution Leading to RCE', cvss:'9.8', fix:'npm audit fix' },
+    { pkg:'express', version:'4.17.1', fixedIn:'4.18.2', severity:'moderate', cve:'CVE-2022-24999', title:'Open Redirect', cvss:'6.1', fix:'npm install express@latest' },
+  ],
+  secure: [],
+};
+
+const OUTDATED = [
+  { name:'react', current:'17.0.2', wanted:'18.2.0', latest:'18.2.0', type:'dependencies' },
+  { name:'typescript', current:'4.5.5', wanted:'4.5.5', latest:'5.3.2', type:'devDependencies' },
+  { name:'webpack', current:'5.60.0', wanted:'5.60.0', latest:'5.89.0', type:'devDependencies' },
+  { name:'eslint', current:'8.2.0', wanted:'8.56.0', latest:'8.56.0', type:'devDependencies' },
+  { name:'lodash', current:'4.17.4', wanted:'4.17.21', latest:'4.17.21', type:'dependencies', vuln:true },
+];
+
+let selectedProject = 'ecommerce';
+
+function renderProjectSelect() {
+  document.getElementById('project-select').innerHTML = PROJECTS.map(p => `
+    <div class="proj-card ${p.id === selectedProject ? 'selected' : ''}" onclick="selectProject('${p.id}')">
+      <div class="proj-name">${p.name}</div>
+      <div class="proj-desc">${p.desc}</div>
+    </div>`).join('');
+}
+
+function selectProject(id) {
+  selectedProject = id;
+  renderProjectSelect();
+  document.getElementById('vuln-details').style.display = 'none';
+  document.getElementById('terminal').innerHTML = `<span class="t-prompt">~/project $</span> <span style="color:var(--muted);font-style:italic;">Projet sélectionné : ${id}. Lancez npm audit…</span>`;
+}
+
+function runAudit() {
+  const vulns = VULNS[selectedProject] || [];
+  const critical = vulns.filter(v => v.severity === 'critical').length;
+  const high = vulns.filter(v => v.severity === 'high').length;
+  const moderate = vulns.filter(v => v.severity === 'moderate').length;
+  const low = vulns.filter(v => v.severity === 'low').length;
+  const total = vulns.length;
+
+  let output = `<span class="t-prompt">~/project $</span> <span class="t-cmd">npm audit</span>\n\n`;
+
+  if (total === 0) {
+    output += `<span class="t-ok">found 0 vulnerabilities</span>\n\n<span class="t-ok">✓ All packages are up to date and secure</span>`;
+  } else {
+    vulns.forEach(v => {
+      const col = v.severity === 'critical' ? 't-crit' : v.severity === 'high' ? 't-high' : 't-mod';
+      output += `  <span class="${col}">${v.pkg}</span>  &lt;${v.fixedIn}\n`;
+      output += `  Severity: <span class="${col}">${v.severity}</span>\n`;
+      output += `  ${v.title} — ${v.cve}\n`;
+      output += `  <span class="t-ok">fix available via ${v.fix}</span>\n\n`;
+    });
+    output += `<span class="t-info">─────────────────────────────────────────</span>\n`;
+    output += `<span class="t-out">found <span class="t-crit">${total} vulnerabilit${total>1?'ies':'y'}</span>`;
+    if (critical) output += ` (<span class="t-crit">${critical} critical</span>`;
+    if (high) output += `${critical?',':' ('}<span class="t-high">${high} high</span>`;
+    if (moderate) output += `${(critical||high)?',':' ('}<span class="t-mod">${moderate} moderate</span>`;
+    output += `)</span>`;
+  }
+
+  document.getElementById('terminal').innerHTML = output;
+
+  if (total > 0) {
+    document.getElementById('vuln-summary').innerHTML = [
+      { val: total, lbl: 'Total', color: '#8b5cf6' },
+      { val: critical, lbl: 'Critical', color: '#f87171' },
+      { val: high, lbl: 'High', color: '#f78166' },
+      { val: moderate, lbl: 'Moderate', color: '#f0c419' },
+      { val: low, lbl: 'Low', color: '#79c0ff' },
+    ].map(s => `<div class="sum-item"><div class="sum-val" style="color:${s.color}">${s.val}</div><div class="sum-lbl">${s.lbl}</div></div>`).join('');
+
+    document.getElementById('vuln-list').innerHTML = vulns.map(v => `
+      <div class="vuln-card">
+        <div class="vuln-header">
+          <span class="vuln-pkg">${v.pkg}@${v.version}</span>
+          <span class="vuln-sev ${v.severity}">${v.severity.toUpperCase()} — CVSS ${v.cvss}</span>
+          <span class="vuln-cve">${v.cve}</span>
+        </div>
+        <div class="vuln-title">${v.title}</div>
+        <div class="vuln-fix">✓ Correction : mettre à jour vers ${v.pkg}@${v.fixedIn} via <code>${v.fix}</code></div>
+      </div>`).join('');
+
+    document.getElementById('vuln-details').style.display = 'block';
+  }
+}
+
+function runAuditFix() {
+  const vulns = VULNS[selectedProject] || [];
+  const fixable = vulns.filter(v => v.fix.includes('audit fix'));
+  let output = `<span class="t-prompt">~/project $</span> <span class="t-cmd">npm audit fix</span>\n\n`;
+
+  if (fixable.length === 0) {
+    output += `<span class="t-ok">up to date, audited 312 packages in 3.2s\n\nfound 0 vulnerabilities</span>`;
+  } else {
+    output += `<span class="t-out">added 2 packages, changed ${fixable.length} packages, and audited 312 packages in 4.1s\n\n</span>`;
+    fixable.forEach(v => {
+      output += `<span class="t-ok">fixed</span>   ${v.pkg} ${v.version} → ${v.fixedIn}\n`;
+    });
+    const remaining = vulns.filter(v => !v.fix.includes('audit fix'));
+    if (remaining.length) {
+      output += `\n<span class="t-warn">${remaining.length} vulnerability(ies) require manual review:</span>\n`;
+      remaining.forEach(v => {
+        output += `  <span class="t-high">${v.pkg}@${v.version}</span> — requires manual update (breaking changes)\n`;
+      });
+      output += `\n<span class="t-info">Run \`npm audit fix --force\` to install breaking changes (⚠ test thoroughly)</span>`;
+    } else {
+      output += `\n<span class="t-ok">found 0 vulnerabilities</span>`;
+    }
+  }
+  document.getElementById('terminal').innerHTML = output;
+}
+
+function runAuditJSON() {
+  const vulns = VULNS[selectedProject] || [];
+  const json = JSON.stringify({
+    auditReportVersion: 2,
+    vulnerabilities: Object.fromEntries(vulns.map(v => [v.pkg, {
+      name: v.pkg, severity: v.severity, isDirect: true,
+      via: [{ name: v.title, source: v.cve, cvss: { score: parseFloat(v.cvss) } }],
+      fixAvailable: v.fix
+    }])),
+    metadata: {
+      vulnerabilities: { critical: vulns.filter(x=>x.severity==='critical').length, high: vulns.filter(x=>x.severity==='high').length, moderate: vulns.filter(x=>x.severity==='moderate').length, low: 0, info: 0, total: vulns.length },
+      totalDependencies: 312
+    }
+  }, null, 2);
+
+  document.getElementById('terminal').innerHTML = `<span class="t-prompt">~/project $</span> <span class="t-cmd">npm audit --json</span>\n\n<span style="color:#a5d6ff;">${json.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`;
+}
+
+function runOutdated() {
+  let output = `<span class="t-prompt">~/project $</span> <span class="t-cmd">npm outdated</span>\n\n`;
+  output += `<span class="t-info">Package        Current  Wanted   Latest   Location</span>\n`;
+  output += `<span class="t-info">──────────────────────────────────────────────────</span>\n`;
+  OUTDATED.forEach(p => {
+    const col = p.vuln ? 't-crit' : p.current !== p.latest ? 't-mod' : 't-ok';
+    const pad = (s, n) => s.padEnd(n);
+    output += `<span class="${col}">${pad(p.name, 15)}</span>${pad(p.current, 9)}${pad(p.wanted, 9)}${pad(p.latest, 9)} ${p.type}${p.vuln ? ' <span class="t-crit">⚠ VULNÉRABLE</span>' : ''}\n`;
+  });
+  output += `\n<span class="t-info">Packages en rouge : vulnérabilités connues · Packages en jaune : mises à jour disponibles</span>`;
+  document.getElementById('terminal-outdated').innerHTML = output;
+}
+
+function renderSupplyChain() {
+  const attacks = [
+    { name: 'Typosquatting', icon: '🔤', risk: 'HIGH', desc: 'Publication d\'un package avec un nom proche du légitime pour intercepter les fautes de frappe.', examples: ['lodaash (lodash)', 'expres (express)', 'reqest (request)'], mitigation: 'Vérifier attentivement le nom avant npm install, utiliser npm pack --dry-run' },
+    { name: 'Dependency Confusion', icon: '🔀', risk: 'CRITICAL', desc: 'Publication d\'un package public portant le même nom qu\'un package privé interne avec une version supérieure.', examples: ['Incident 2021 — Alex Birsan', '35+ entreprises affectées dont Microsoft, Apple, PayPal'], mitigation: 'Configurer .npmrc pour les scoped packages, utiliser un registre privé dédié' },
+    { name: 'Compromission maintainer', icon: '👤', risk: 'CRITICAL', desc: 'Prise de contrôle du compte d\'un mainteneur populaire pour publier une version malveillante.', examples: ['event-stream 2018', 'ua-parser-js 2021', 'colors.js 2022'], mitigation: 'Activer 2FA sur npmjs.com, verrouiller les versions exactes, npm audit régulier' },
+    { name: 'Script postinstall', icon: '⚙️', risk: 'HIGH', desc: 'Exécution automatique de code malveillant lors de npm install via les scripts postinstall du package.', examples: ['Exfiltration de variables d\'env', 'Vol de clés SSH', 'Installation de backdoor'], mitigation: 'npm install --ignore-scripts (puis build séparé), audit des scripts avant installation' },
+    { name: 'Lockfile Tampering', icon: '🔒', risk: 'MODERATE', desc: 'Modification du package-lock.json pour pointer vers une version malveillante ou un URL de registre compromis.', examples: ['Redirection vers registre privé malveillant', 'Injection de hash SRI falsifié'], mitigation: 'Toujours commiter le lockfile, utiliser npm ci en CI/CD, vérifier les diffs du lockfile' },
+  ];
+
+  document.getElementById('supply-list').innerHTML = attacks.map(a => `
+    <div class="vuln-card">
+      <div class="vuln-header">
+        <span style="font-size:1.3rem;">${a.icon}</span>
+        <span class="vuln-pkg">${a.name}</span>
+        <span class="vuln-sev ${a.risk.toLowerCase()}">${a.risk}</span>
+      </div>
+      <div class="vuln-title">${a.desc}</div>
+      <div style="margin-top:0.5rem;font-size:0.75rem;">
+        <div style="color:var(--muted);">Exemples : ${a.examples.join(' · ')}</div>
+        <div class="vuln-fix" style="margin-top:0.3rem;">✓ Mitigation : ${a.mitigation}</div>
+      </div>
+    </div>`).join('');
+}
+
+function switchTab(name) {
+  const tabs = ['audit','outdated','supply'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', tabs[i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+renderProjectSelect();
+renderSupplyChain();
+</script>
+</body>
+</html>

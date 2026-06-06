@@ -1,0 +1,290 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>App de Notes — Module 04</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      gap: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: #161b22;
+      border-right: 1px solid #30363d;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .sidebar-header {
+      padding: 1.2rem;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-header h1 { font-size: 1rem; font-weight: 700; color: #f0c419; }
+    .btn-nouvelle {
+      background: #f0c419;
+      color: #0d1117;
+      border: none;
+      border-radius: 6px;
+      padding: 0.35rem 0.7rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-nouvelle:hover { opacity: 0.85; }
+
+    .notes-liste {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+
+    .note-item {
+      padding: 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 0.3rem;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .note-item:hover { background: #21262d; }
+    .note-item.active {
+      background: #21262d;
+      border-color: #f0c419;
+    }
+    .note-item-titre {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e6edf3;
+      margin-bottom: 0.2rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .note-item-apercu {
+      font-size: 0.75rem;
+      color: #8b949e;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .note-item-date {
+      font-size: 0.68rem;
+      color: #484f58;
+      margin-top: 0.3rem;
+    }
+
+    /* Zone d'édition */
+    .editor {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .editor-toolbar {
+      padding: 0.8rem 1.2rem;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #note-titre-input {
+      background: none;
+      border: none;
+      color: #e6edf3;
+      font-size: 1.1rem;
+      font-weight: 700;
+      outline: none;
+      flex: 1;
+    }
+    #note-titre-input::placeholder { color: #484f58; }
+    .btn-supprimer {
+      background: none;
+      border: none;
+      color: #f85149;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+    }
+    .btn-supprimer:hover { background: #1a0f0f; }
+
+    #note-contenu {
+      flex: 1;
+      background: none;
+      border: none;
+      color: #e6edf3;
+      padding: 1.5rem;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+    #note-contenu::placeholder { color: #484f58; }
+
+    .editor-footer {
+      padding: 0.6rem 1.2rem;
+      border-top: 1px solid #30363d;
+      font-size: 0.75rem;
+      color: #484f58;
+      display: flex;
+      gap: 1rem;
+    }
+
+    .vide-msg {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #484f58;
+      font-size: 0.9rem;
+    }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <h1>📝 Notes</h1>
+    <button class="btn-nouvelle" onclick="nouvelleNote()">+ Nouvelle</button>
+  </div>
+  <div class="notes-liste" id="notes-liste"></div>
+</div>
+
+<div class="editor" id="editor">
+  <div class="vide-msg" id="vide-msg">Sélectionne une note ou crée-en une nouvelle</div>
+</div>
+
+<script>
+  // ÉTAPE 1 : données — tableau d'objets en localStorage
+  let notes = JSON.parse(localStorage.getItem('notes-mod04') || '[]');
+  let noteActive = null;
+
+  // ÉTAPE 2 : sauvegarder dans localStorage
+  function sauvegarder() {
+    localStorage.setItem('notes-mod04', JSON.stringify(notes));
+  }
+
+  // ÉTAPE 3 : créer une nouvelle note
+  function nouvelleNote() {
+    const note = {
+      id: Date.now(),
+      titre: "Sans titre",
+      contenu: "",
+      modifie: new Date().toLocaleString('fr-FR'),
+    };
+    notes.unshift(note); // ajoute au début du tableau
+    sauvegarder();
+    afficherListe();
+    ouvrirNote(note.id);
+  }
+
+  // ÉTAPE 4 : ouvrir une note dans l'éditeur
+  function ouvrirNote(id) {
+    noteActive = notes.find(n => n.id === id);
+    if (!noteActive) return;
+
+    const editor = document.getElementById('editor');
+    // Structure HTML sans données utilisateur (pas de XSS possible sur les attributs)
+    editor.innerHTML = `
+      <div class="editor-toolbar">
+        <input id="note-titre-input" type="text" placeholder="Titre de la note">
+        <button class="btn-supprimer" id="btn-del-note">🗑 Supprimer</button>
+      </div>
+      <textarea id="note-contenu" placeholder="Écris ta note ici..."></textarea>
+      <div class="editor-footer">
+        <span id="modif-date">Modifié : ${htmlEscape(noteActive.modifie)}</span>
+        <span id="nb-mots">0 mots</span>
+      </div>
+    `;
+    // Assignation sécurisée via .value (pas d'injection possible)
+    document.getElementById('note-titre-input').value = noteActive.titre;
+    document.getElementById('note-contenu').value = noteActive.contenu;
+    document.getElementById('btn-del-note').addEventListener('click', () => supprimerNote(id));
+
+    // Écouter les changements en temps réel
+    const titreInput   = document.getElementById('note-titre-input');
+    const contenuInput = document.getElementById('note-contenu');
+
+    titreInput.addEventListener('input', () => {
+      noteActive.titre = titreInput.value || "Sans titre";
+      noteActive.modifie = new Date().toLocaleString('fr-FR');
+      document.getElementById('modif-date').textContent = `Modifié : ${noteActive.modifie}`;
+      sauvegarder();
+      afficherListe();
+    });
+
+    contenuInput.addEventListener('input', () => {
+      noteActive.contenu = contenuInput.value;
+      noteActive.modifie = new Date().toLocaleString('fr-FR');
+      document.getElementById('modif-date').textContent = `Modifié : ${noteActive.modifie}`;
+      // Compter les mots
+      const mots = contenuInput.value.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById('nb-mots').textContent = `${mots} mot${mots > 1 ? 's' : ''}`;
+      sauvegarder();
+      afficherListe();
+    });
+
+    // Compter les mots initiaux
+    const motsInit = noteActive.contenu.trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById('nb-mots').textContent = `${motsInit} mot${motsInit > 1 ? 's' : ''}`;
+
+    afficherListe();
+  }
+
+  // ÉTAPE 5 : supprimer une note (filter !)
+  function supprimerNote(id) {
+    notes = notes.filter(n => n.id !== id);
+    noteActive = null;
+    sauvegarder();
+    afficherListe();
+
+    const editor = document.getElementById('editor');
+    editor.innerHTML = '<div class="vide-msg">Sélectionne une note ou crée-en une nouvelle</div>';
+  }
+
+  // ÉTAPE 6 : afficher la liste (map + DOM)
+  function afficherListe() {
+    const liste = document.getElementById('notes-liste');
+    if (notes.length === 0) {
+      liste.innerHTML = '<div style="padding:1rem;color:#484f58;font-size:0.8rem;">Aucune note.</div>';
+      return;
+    }
+
+    liste.innerHTML = notes.map(note => `
+      <div class="note-item ${noteActive && noteActive.id === note.id ? 'active' : ''}"
+           data-note-id="${note.id}">
+        <div class="note-item-titre">${htmlEscape(note.titre)}</div>
+        <div class="note-item-apercu">${htmlEscape(note.contenu || 'Note vide')}</div>
+        <div class="note-item-date">${htmlEscape(note.modifie)}</div>
+      </div>
+    `).join('');
+    // Attacher les handlers via addEventListener (pas d'onclick inline)
+    liste.querySelectorAll('[data-note-id]').forEach(el => {
+      el.addEventListener('click', () => ouvrirNote(Number(el.dataset.noteId)));
+    });
+  }
+
+  // Initialisation
+  afficherListe();
+  if (notes.length > 0) ouvrirNote(notes[0].id);
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA04 — Fonctions CSS Avancées | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+
+    .premium-banner {
+      background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25);
+      border-radius: var(--radius); padding: 1rem 1.2rem;
+      display: flex; align-items: center; gap: 0.8rem; margin-bottom: 2rem;
+      font-size: 0.85rem; color: var(--yellow);
+    }
+
+    .fn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .fn-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem; }
+    .fn-name { font-family: 'Consolas', monospace; font-size: 0.83rem; color: var(--css); font-weight: 700; margin-bottom: 0.28rem; }
+    .fn-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+
+    .color-demos { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 1rem 0; }
+    .color-swatch { width: 90px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: flex-end; padding: 0.3rem 0.4rem; font-size: 0.65rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA04 — Fonctions CSS Avancées</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA04 · Fonctions CSS</span>
+  <a class="nav-link" href="#intro">Vue d'ensemble</a>
+  <a class="nav-link" href="#calc">calc()</a>
+  <a class="nav-link" href="#clamp">min() max() clamp()</a>
+  <a class="nav-link" href="#env">env() attr()</a>
+  <a class="nav-link" href="#couleurs">Fonctions de couleur</a>
+  <a class="nav-link" href="#sizing">fit-content & co.</a>
+  <a class="nav-link" href="#gradients">Gradients avancés</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../03-transforms/cours.html">← CA03</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA04">🎯 QCM CA04</a>
+  <a class="nav-link" href="../05-architecture/cours.html">CA05 →</a>
+</nav>
+
+<main class="content">
+  <div class="premium-banner">⭐ <span><strong>Module Premium</strong> — Ce contenu est réservé aux abonnés AlaaAcademy.</span></div>
+
+  <div class="section" id="intro">
+    <h2 class="section-title"><span class="module-num">CA04</span> Fonctions CSS Avancées</h2>
+    <p style="margin-bottom:1rem">Le CSS moderne offre des <strong>fonctions mathématiques et colorimétrique</strong> puissantes qui permettent de créer des layouts fluides sans media queries et des palettes de couleurs sophistiquées.</p>
+    <div class="fn-grid">
+      <div class="fn-card"><div class="fn-name">calc()</div><div class="fn-desc">Arithmétique avec unités mixtes</div></div>
+      <div class="fn-card"><div class="fn-name">min() / max()</div><div class="fn-desc">Valeur minimale ou maximale</div></div>
+      <div class="fn-card"><div class="fn-name">clamp()</div><div class="fn-desc">Valeur fluide contrainte</div></div>
+      <div class="fn-card"><div class="fn-name">env()</div><div class="fn-desc">Variables d'environnement (safe-area)</div></div>
+      <div class="fn-card"><div class="fn-name">attr()</div><div class="fn-desc">Valeur d'attribut HTML en CSS</div></div>
+      <div class="fn-card"><div class="fn-name">color-mix()</div><div class="fn-desc">Mélanger deux couleurs</div></div>
+      <div class="fn-card"><div class="fn-name">oklch()</div><div class="fn-desc">Espace colorimétrique perceptuel</div></div>
+      <div class="fn-card"><div class="fn-name">fit-content()</div><div class="fn-desc">Taille s'adaptant au contenu</div></div>
+    </div>
+  </div>
+
+  <div class="section" id="calc">
+    <h2 class="section-title">calc() — Arithmétique CSS</h2>
+    <p style="margin-bottom:1rem"><code>calc()</code> permet de <strong>mélanger des unités</strong> dans un calcul — impossible autrement.</p>
+    <pre><code><span class="cm">/* Mélange d'unités */</span>
+<span class="sel">.sidebar</span> { <span class="prop">width</span>: <span class="fn">calc</span>(<span class="val">100% - 240px</span>); }
+
+<span class="cm">/* Espacement intérieur */</span>
+<span class="sel">.hero</span> {
+  <span class="prop">padding</span>: <span class="fn">calc</span>(<span class="val">2rem + 2vw</span>) <span class="fn">calc</span>(<span class="val">1rem + 3vw</span>);
+}
+
+<span class="cm">/* Grille avec gap */</span>
+<span class="sel">.col</span> { <span class="prop">width</span>: <span class="fn">calc</span>(<span class="val">(100% - 2 * 1rem) / 3</span>); }
+
+<span class="cm">/* Variables CSS + calc */</span>
+<span class="sel">:root</span> { <span class="prop">--space</span>: <span class="val">1rem</span>; }
+<span class="sel">.card</span> { <span class="prop">padding</span>: <span class="fn">calc</span>(<span class="val">var(--space) * 1.5</span>); }</code></pre>
+    <div class="tip">Opérateurs supportés : <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>. Les espaces autour de <code>+</code> et <code>-</code> sont <strong>obligatoires</strong>.</div>
+  </div>
+
+  <div class="section" id="clamp">
+    <h2 class="section-title">min(), max(), clamp()</h2>
+    <pre><code><span class="cm">/* min() : retourne la plus petite valeur */</span>
+<span class="sel">.box</span> { <span class="prop">width</span>: <span class="fn">min</span>(<span class="val">50%, 300px</span>); }
+<span class="cm">/* 50% si le viewport est petit, 300px sinon */</span>
+
+<span class="cm">/* max() : retourne la plus grande valeur */</span>
+<span class="sel">.btn</span> { <span class="prop">min-width</span>: <span class="fn">max</span>(<span class="val">120px, 20%</span>); }
+
+<span class="cm">/* clamp(min, idéal, max) : valeur fluide contrainte */</span>
+<span class="sel">h1</span> { <span class="prop">font-size</span>: <span class="fn">clamp</span>(<span class="val">1.4rem, 4vw, 2.8rem</span>); }
+<span class="sel">.container</span> { <span class="prop">padding</span>: <span class="fn">clamp</span>(<span class="val">1rem, 5vw, 3rem</span>); }
+
+<span class="cm">/* clamp pour les largeurs responsives */</span>
+<span class="sel">.content</span> { <span class="prop">width</span>: <span class="fn">clamp</span>(<span class="val">320px, 90%, 860px</span>); <span class="prop">margin</span>: <span class="val">0 auto</span>; }</code></pre>
+    <div class="info"><code>clamp(MIN, IDÉAL, MAX)</code> : si IDÉAL est entre MIN et MAX, il est utilisé. Sinon, les bornes limitent. Zéro media query nécessaire pour la typographie fluide.</div>
+  </div>
+
+  <div class="section" id="env">
+    <h2 class="section-title">env() et attr()</h2>
+    <pre><code><span class="cm">/* env() : variables d'environnement du navigateur */</span>
+<span class="cm">/* Utile pour la safe-area sur iPhone (notch, Dynamic Island) */</span>
+<span class="sel">.footer-fixed</span> {
+  <span class="prop">padding-bottom</span>: <span class="fn">env</span>(<span class="val">safe-area-inset-bottom</span>, <span class="val">1rem</span>);
+}
+<span class="sel">.header</span> {
+  <span class="prop">padding-top</span>: <span class="fn">env</span>(<span class="val">safe-area-inset-top</span>, <span class="val">0px</span>);
+}
+
+<span class="cm">/* attr() : lire un attribut HTML */</span>
+<span class="cm">/* Cas d'usage : tooltips purement CSS */</span>
+<span class="sel">[data-tooltip]::after</span> {
+  <span class="prop">content</span>: <span class="fn">attr</span>(<span class="val">data-tooltip</span>);
+  <span class="prop">position</span>: <span class="val">absolute</span>;
+  <span class="cm">/* ... */</span>
+}
+<span class="cm">/* &lt;button data-tooltip="Supprimer"&gt;🗑&lt;/button&gt; */</span>
+
+<span class="cm">/* attr() pour un compteur ou badge */</span>
+<span class="sel">[data-badge]::before</span> {
+  <span class="prop">content</span>: <span class="fn">attr</span>(<span class="val">data-badge</span>);
+}</code></pre>
+  </div>
+
+  <div class="section" id="couleurs">
+    <h2 class="section-title">Fonctions de couleur modernes</h2>
+    <div class="color-demos">
+      <div class="color-swatch" style="background:color-mix(in srgb, #a855f7 60%, #3b82f6 40%);color:#fff">color-mix</div>
+      <div class="color-swatch" style="background:oklch(0.65 0.22 290);color:#fff">oklch</div>
+      <div class="color-swatch" style="background:oklch(0.55 0.28 290);color:#fff">oklch 2</div>
+      <div class="color-swatch" style="background:hsl(280 80% 65%);color:#fff">hsl</div>
+    </div>
+    <pre><code><span class="cm">/* color-mix() — Mélanger deux couleurs */</span>
+<span class="prop">background</span>: <span class="fn">color-mix</span>(<span class="val">in srgb, #a855f7 60%, #3b82f6 40%</span>);
+<span class="prop">background</span>: <span class="fn">color-mix</span>(<span class="val">in oklch, purple 50%, blue</span>);
+
+<span class="cm">/* oklch(L C H) — Perceptually uniform */</span>
+<span class="cm">/* L=lightness 0-1, C=chroma 0-0.4, H=hue 0-360 */</span>
+<span class="prop">color</span>: <span class="fn">oklch</span>(<span class="val">0.65 0.22 290</span>);       <span class="cm">/* violet clair */</span>
+<span class="prop">color</span>: <span class="fn">oklch</span>(<span class="val">0.40 0.28 290</span>);       <span class="cm">/* violet foncé */</span>
+
+<span class="cm">/* Palettes harmonieuses avec oklch */</span>
+<span class="sel">:root</span> {
+  <span class="prop">--hue</span>: <span class="val">290</span>;
+  <span class="prop">--color-100</span>: <span class="fn">oklch</span>(<span class="val">0.95 0.05 var(--hue)</span>);
+  <span class="prop">--color-500</span>: <span class="fn">oklch</span>(<span class="val">0.65 0.20 var(--hue)</span>);
+  <span class="prop">--color-900</span>: <span class="fn">oklch</span>(<span class="val">0.30 0.15 var(--hue)</span>);
+}
+
+<span class="cm">/* light-dark() — Thème automatique selon préférence système */</span>
+<span class="sel">:root</span> { <span class="prop">color-scheme</span>: <span class="val">light dark</span>; }
+<span class="sel">body</span> { <span class="prop">background</span>: <span class="fn">light-dark</span>(<span class="val">#ffffff, #0a0e1a</span>); }</code></pre>
+    <div class="tip">oklch offre une meilleure uniformité perceptuelle que sRGB : deux couleurs au même L semblent réellement aussi lumineuses, contrairement à HSL.</div>
+  </div>
+
+  <div class="section" id="sizing">
+    <h2 class="section-title">fit-content, min-content, max-content</h2>
+    <pre><code><span class="cm">/* min-content : taille minimale pour ne pas déborder */</span>
+<span class="sel">.tag</span> { <span class="prop">width</span>: <span class="val">min-content</span>; }
+
+<span class="cm">/* max-content : taille pour tenir tout le contenu */</span>
+<span class="sel">.badge</span> { <span class="prop">width</span>: <span class="val">max-content</span>; <span class="prop">white-space</span>: <span class="val">nowrap</span>; }
+
+<span class="cm">/* fit-content() : idéal pour colonnes de grille */</span>
+<span class="sel">.grid</span> {
+  <span class="prop">grid-template-columns</span>: <span class="fn">fit-content</span>(<span class="val">200px</span>) <span class="val">1fr</span>;
+}
+<span class="cm">/* 1ère colonne : max-content mais pas plus de 200px */</span>
+
+<span class="cm">/* Dans une grille */</span>
+<span class="sel">.auto-grid</span> {
+  <span class="prop">grid-template-columns</span>: <span class="fn">repeat</span>(<span class="val">auto-fill</span>, <span class="fn">minmax</span>(<span class="val">min-content</span>, <span class="val">1fr</span>));
+}</code></pre>
+  </div>
+
+  <div class="section" id="gradients">
+    <h2 class="section-title">Gradients avancés</h2>
+    <pre><code><span class="cm">/* Gradient répétitif */</span>
+<span class="prop">background</span>: <span class="fn">repeating-linear-gradient</span>(
+  <span class="val">45deg,
+  transparent 0px,
+  transparent 10px,
+  rgba(168,85,247,0.08) 10px,
+  rgba(168,85,247,0.08) 20px</span>
+); <span class="cm">/* Rayures diagonales */</span>
+
+<span class="cm">/* Conic gradient — Camembert / Color wheel */</span>
+<span class="prop">background</span>: <span class="fn">conic-gradient</span>(
+  <span class="val">#a855f7 0% 30%, #3b82f6 30% 60%, #10b981 60% 100%</span>
+);
+
+<span class="cm">/* Gradient sur le texte */</span>
+<span class="sel">h1</span> {
+  <span class="prop">background</span>: <span class="fn">linear-gradient</span>(<span class="val">135deg, #a855f7, #e879f9</span>);
+  <span class="prop">-webkit-background-clip</span>: <span class="val">text</span>;
+  <span class="prop">-webkit-text-fill-color</span>: <span class="val">transparent</span>;
+  <span class="prop">background-clip</span>: <span class="val">text</span>;
+}</code></pre>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:0.8rem">
+      <div style="width:80px;height:50px;border-radius:var(--radius-sm);background:repeating-linear-gradient(45deg,transparent 0,transparent 6px,rgba(168,85,247,0.2) 6px,rgba(168,85,247,0.2) 12px)"></div>
+      <div style="width:80px;height:50px;border-radius:50%;background:conic-gradient(#a855f7 0 30%,#3b82f6 30% 60%,#10b981 60% 100%)"></div>
+    </div>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA04</h2>
+    <table>
+      <thead><tr><th>Fonction</th><th>Usage principal</th></tr></thead>
+      <tbody>
+        <tr><td><code>calc(a + b)</code></td><td>Mélanger px, %, rem, vw…</td></tr>
+        <tr><td><code>clamp(min, idéal, max)</code></td><td>Typographie / layouts fluides</td></tr>
+        <tr><td><code>min(a, b)</code> / <code>max(a, b)</code></td><td>Contraindre une valeur</td></tr>
+        <tr><td><code>env(safe-area-inset-*)</code></td><td>Support notch iOS</td></tr>
+        <tr><td><code>attr(data-x)</code></td><td>Lire les attributs HTML (tooltips)</td></tr>
+        <tr><td><code>color-mix(in srgb, c1 50%, c2)</code></td><td>Mélanger deux couleurs</td></tr>
+        <tr><td><code>oklch(L C H)</code></td><td>Couleurs perceptuellement uniformes</td></tr>
+        <tr><td><code>light-dark(clair, sombre)</code></td><td>Thème automatique système</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA04</a>
+      <a href="../quiz/quiz.html?module=CA04" class="btn btn-css">🎯 QCM CA04</a>
+      <a href="../05-architecture/cours.html" class="btn">CA05 — Architecture CSS →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

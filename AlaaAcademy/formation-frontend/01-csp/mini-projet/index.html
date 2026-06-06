@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>CSP Policy Builder · F01 Mini-Projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .builder-wrap{max-width:960px;margin:0 auto;padding:1.5rem 1rem;}
+    .builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+    @media(max-width:700px){.builder-grid{grid-template-columns:1fr;}}
+    .panel{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem;}
+    .panel-title{font-size:0.78rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;}
+    .directive-row{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.85rem;}
+    .directive-label{font-size:0.8rem;font-weight:600;color:var(--sec);font-family:monospace;}
+    .directive-desc{font-size:0.71rem;color:var(--muted);}
+    .directive-ctrl{display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.3rem;}
+    .src-chip{font-size:0.71rem;padding:0.18rem 0.5rem;border-radius:4px;border:1px solid var(--border);cursor:pointer;transition:all 0.15s;background:rgba(255,255,255,0.03);color:var(--muted);}
+    .src-chip:hover{border-color:rgba(139,92,246,0.4);color:var(--sec);}
+    .src-chip.active{border-color:var(--sec);background:rgba(139,92,246,0.12);color:var(--sec);}
+    .src-chip.danger.active{border-color:#f87171;background:rgba(248,113,113,0.10);color:#f87171;}
+    .output-box{background:rgba(7,11,20,0.90);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;font-family:monospace;font-size:0.8rem;line-height:1.8;word-break:break-all;min-height:120px;color:#c9d1d9;position:relative;}
+    .output-copy{position:absolute;top:0.5rem;right:0.5rem;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:5px;color:var(--muted);font-size:0.8rem;padding:0.2rem 0.5rem;cursor:pointer;transition:all 0.15s;}
+    .output-copy:hover{background:rgba(255,255,255,0.12);color:var(--text);}
+    .score-bar{display:flex;gap:0.5rem;align-items:center;margin:0.8rem 0;}
+    .score-label{font-size:0.75rem;color:var(--muted);min-width:80px;}
+    .score-track{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+    .score-fill{height:100%;border-radius:3px;transition:width 0.5s ease;}
+    .warn-list{list-style:none;font-size:0.78rem;}
+    .warn-list li{padding:0.28rem 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:flex-start;gap:0.5rem;}
+    .w-danger{color:#f87171;} .w-ok{color:#86efac;} .w-info{color:#79c0ff;}
+    .preset-btns{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+    .preset-btn{font-size:0.72rem;padding:0.3rem 0.7rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+    .preset-btn:hover{border-color:rgba(139,92,246,0.4);color:var(--sec);}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F01 — CSP Policy Builder</span>
+  <a class="back-link" href="../cours.html">← F01 Cours</a>
+</header>
+
+<div class="builder-wrap">
+  <div style="margin-bottom:1.2rem;">
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:0.3rem;">🔒 CSP Policy Builder</h2>
+    <p style="font-size:0.84rem;color:var(--muted);">Construisez interactivement votre politique CSP en sélectionnant les sources autorisées pour chaque directive.</p>
+  </div>
+
+  <div style="margin-bottom:1rem;">
+    <div class="panel-title">Présets rapides</div>
+    <div class="preset-btns">
+      <button class="preset-btn" onclick="applyPreset('strict')">🔒 Strict (SPA)</button>
+      <button class="preset-btn" onclick="applyPreset('static')">📄 Site statique</button>
+      <button class="preset-btn" onclick="applyPreset('legacy')">⚠️ Legacy (unsafe)</button>
+      <button class="preset-btn" onclick="applyPreset('api')">🔌 API + CDN</button>
+      <button class="preset-btn" onclick="clearAll()">🗑️ Effacer tout</button>
+    </div>
+  </div>
+
+  <div class="builder-grid">
+    <div class="panel" id="directives-panel">
+      <div class="panel-title">Directives</div>
+
+      <div class="directive-row">
+        <span class="directive-label">default-src</span>
+        <span class="directive-desc">Fallback pour toutes les ressources non définies</span>
+        <div class="directive-ctrl" id="ctrl-default-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">script-src</span>
+        <span class="directive-desc">Scripts JavaScript</span>
+        <div class="directive-ctrl" id="ctrl-script-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">style-src</span>
+        <span class="directive-desc">Feuilles CSS</span>
+        <div class="directive-ctrl" id="ctrl-style-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">img-src</span>
+        <span class="directive-desc">Images</span>
+        <div class="directive-ctrl" id="ctrl-img-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">font-src</span>
+        <span class="directive-desc">Polices de caractères</span>
+        <div class="directive-ctrl" id="ctrl-font-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">connect-src</span>
+        <span class="directive-desc">XHR / Fetch / WebSocket</span>
+        <div class="directive-ctrl" id="ctrl-connect-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">frame-src</span>
+        <span class="directive-desc">Iframes chargées dans la page</span>
+        <div class="directive-ctrl" id="ctrl-frame-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">object-src</span>
+        <span class="directive-desc">Plugins (Flash, PDF…)</span>
+        <div class="directive-ctrl" id="ctrl-object-src"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">frame-ancestors</span>
+        <span class="directive-desc">Qui peut embarquer CETTE page</span>
+        <div class="directive-ctrl" id="ctrl-frame-ancestors"></div>
+      </div>
+      <div class="directive-row">
+        <span class="directive-label">base-uri</span>
+        <span class="directive-desc">Valeur autorisée pour &lt;base href&gt;</span>
+        <div class="directive-ctrl" id="ctrl-base-uri"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-title">Politique générée</div>
+        <div class="output-box" id="csp-output">
+          <em style="color:var(--muted);">Sélectionnez des sources ci-contre…</em>
+          <button class="output-copy" onclick="copyCSP()">⎘ Copier</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-title">Score de sécurité</div>
+        <div class="score-bar">
+          <span class="score-label">Global</span>
+          <div class="score-track"><div class="score-fill" id="score-fill" style="width:0%;background:#8b5cf6;"></div></div>
+          <span id="score-pct" style="font-size:0.8rem;font-weight:700;color:var(--sec);min-width:38px;text-align:right;">0%</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Analyse & avertissements</div>
+        <ul class="warn-list" id="warn-list">
+          <li><span class="w-info">ℹ</span> <span>Commencez par sélectionner des sources pour chaque directive.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">F01 — CSP Policy Builder · Sécurité Frontend S05</footer>
+<script src="../../shared.js" defer></script>
+<script>
+const DIRECTIVES = [
+  'default-src','script-src','style-src','img-src','font-src',
+  'connect-src','frame-src','object-src','frame-ancestors','base-uri'
+];
+
+const SOURCES = {
+  standard: ["'self'","'none'","https:","data:","blob:"],
+  dangerous: ["'unsafe-inline'","'unsafe-eval'","*"],
+  special: ["'nonce-…'","'sha256-…'","'strict-dynamic'","'unsafe-hashes'"]
+};
+
+const state = {};
+DIRECTIVES.forEach(d => state[d] = new Set());
+
+function buildChips(directiveId) {
+  const el = document.getElementById('ctrl-' + directiveId);
+  if (!el) return;
+  el.innerHTML = '';
+  [...SOURCES.standard, ...SOURCES.dangerous, ...SOURCES.special].forEach(src => {
+    const chip = document.createElement('span');
+    chip.className = 'src-chip' + (SOURCES.dangerous.includes(src) ? ' danger' : '');
+    chip.textContent = src;
+    if (state[directiveId].has(src)) chip.classList.add('active');
+    chip.onclick = () => toggleSource(directiveId, src, chip);
+    el.appendChild(chip);
+  });
+}
+
+function toggleSource(dir, src, chip) {
+  if (state[dir].has(src)) { state[dir].delete(src); chip.classList.remove('active'); }
+  else { state[dir].add(src); chip.classList.add('active'); }
+  render();
+}
+
+function render() {
+  let lines = [];
+  DIRECTIVES.forEach(d => {
+    const srcs = [...state[d]];
+    if (srcs.length) lines.push(d + ' ' + srcs.join(' '));
+  });
+
+  const out = document.getElementById('csp-output');
+  if (!lines.length) {
+    out.innerHTML = '<em style="color:var(--muted);">Sélectionnez des sources ci-contre…</em><button class="output-copy" onclick="copyCSP()">⎘ Copier</button>';
+  } else {
+    const escaped = lines.map(l => '<span style="color:#c4b5fd;">' + l.split(' ')[0] + '</span> ' +
+      l.split(' ').slice(1).map(s => {
+        if (s === "'none'") return '<span style="color:#86efac;">' + s + '</span>';
+        if (["'unsafe-inline'","'unsafe-eval'","*"].includes(s)) return '<span style="color:#f87171;">' + s + '</span>';
+        if (s === "'self'") return '<span style="color:#a5d6ff;">' + s + '</span>';
+        return '<span style="color:#d2a8ff;">' + s + '</span>';
+      }).join(' ')
+    ).join(';\n');
+    out.innerHTML = escaped + ';<button class="output-copy" onclick="copyCSP()">⎘ Copier</button>';
+  }
+  analyzePolicy(lines);
+}
+
+function analyzePolicy(lines) {
+  const warnings = [];
+  let score = 0;
+  const totalChecks = 7;
+
+  const scriptSrc = [...state['script-src']];
+  const hasUnsafeInline = scriptSrc.includes("'unsafe-inline'");
+  const hasUnsafeEval = scriptSrc.includes("'unsafe-eval'");
+  const hasNonce = scriptSrc.some(s => s.includes('nonce') || s.includes('sha'));
+  const hasWildcard = scriptSrc.includes('*');
+
+  if (hasUnsafeInline && !hasNonce) warnings.push({t:'danger', msg:"⚠️ 'unsafe-inline' dans script-src neutralise la protection XSS."});
+  else if (!hasUnsafeInline) { score++; warnings.push({t:'ok', msg:"✓ Pas d''unsafe-inline' dans script-src."}); }
+
+  if (hasUnsafeEval) warnings.push({t:'danger', msg:"⚠️ 'unsafe-eval' autorise eval() et Function() — risque d'exécution de code arbitraire."});
+  else { score++; warnings.push({t:'ok', msg:"✓ eval() non autorisé (pas d''unsafe-eval')."}); }
+
+  if (hasWildcard) warnings.push({t:'danger', msg:"⚠️ Wildcard * dans script-src rend la CSP inefficace."});
+  else if (scriptSrc.length) { score++; warnings.push({t:'ok', msg:"✓ script-src sans wildcard."}); }
+
+  const objectSrcs = [...state['object-src']];
+  if (objectSrcs.includes("'none'")) { score++; warnings.push({t:'ok', msg:"✓ object-src 'none' — plugins bloqués."}); }
+  else warnings.push({t:'danger', msg:"⚠️ object-src non défini ou non restrictif — risque via plugins Flash/PDF."});
+
+  const frameAnc = [...state['frame-ancestors']];
+  if (frameAnc.includes("'none'") || frameAnc.includes("'self'")) { score++; warnings.push({t:'ok', msg:"✓ frame-ancestors défini — anti-clickjacking activé."}); }
+  else warnings.push({t:'info', msg:"ℹ️ frame-ancestors non défini — la page peut être embarquée dans n'importe quelle iframe."});
+
+  const baseUri = [...state['base-uri']];
+  if (baseUri.includes("'self'") || baseUri.includes("'none'")) { score++; warnings.push({t:'ok', msg:"✓ base-uri restreint — injection de <base href> bloquée."}); }
+  else warnings.push({t:'info', msg:"ℹ️ base-uri non défini — injection de <base href> possible."});
+
+  const hasDefault = [...state['default-src']].length > 0;
+  if (hasDefault) { score++; warnings.push({t:'ok', msg:"✓ default-src défini — fallback en place."}); }
+  else warnings.push({t:'info', msg:"ℹ️ default-src non défini — toutes les directives non listées sont ouvertes."});
+
+  const pct = Math.round((score / totalChecks) * 100);
+  document.getElementById('score-fill').style.width = pct + '%';
+  document.getElementById('score-fill').style.background = pct >= 80 ? '#3fb950' : pct >= 50 ? '#8b5cf6' : '#f87171';
+  document.getElementById('score-pct').textContent = pct + '%';
+
+  const wl = document.getElementById('warn-list');
+  wl.innerHTML = warnings.map(w => `<li><span class="${w.t==='danger'?'w-danger':w.t==='ok'?'w-ok':'w-info'}">${w.msg}</span></li>`).join('');
+}
+
+function copyCSP() {
+  const lines = DIRECTIVES.map(d => {
+    const srcs = [...state[d]];
+    return srcs.length ? d + ' ' + srcs.join(' ') : null;
+  }).filter(Boolean);
+  if (!lines.length) return;
+  const text = 'Content-Security-Policy: ' + lines.join('; ');
+  navigator.clipboard?.writeText(text).then(() => {
+    const btn = document.querySelector('.output-copy');
+    if (btn) { btn.textContent = '✓ Copié !'; setTimeout(() => btn.textContent = '⎘ Copier', 1600); }
+  });
+}
+
+function applyPreset(name) {
+  clearAll();
+  const presets = {
+    strict: { 'default-src':["'self'"], 'script-src':["'self'","'nonce-…'"], 'style-src':["'self'"], 'img-src':["'self'","data:"], 'font-src':["'self'"], 'connect-src':["'self'"], 'frame-src':["'none'"], 'object-src':["'none'"], 'frame-ancestors':["'none'"], 'base-uri':["'self'"] },
+    static: { 'default-src':["'none'"], 'script-src':["'self'"], 'style-src':["'self'"], 'img-src':["'self'"], 'font-src':["'self'"], 'object-src':["'none'"], 'frame-ancestors':["'none'"], 'base-uri':["'self'"] },
+    legacy: { 'default-src':["'self'"], 'script-src':["'self'","'unsafe-inline'","'unsafe-eval'"], 'style-src':["'self'","'unsafe-inline'"], 'img-src':["'self'","https:","data:"] },
+    api: { 'default-src':["'self'"], 'script-src':["'self'","'nonce-…'","https:"], 'style-src':["'self'","'unsafe-inline'"], 'img-src':["'self'","https:","data:"], 'connect-src':["'self'","https:"], 'frame-src':["'none'"], 'object-src':["'none'"], 'frame-ancestors':["'none'"], 'base-uri':["'self'"] }
+  };
+  const p = presets[name];
+  if (!p) return;
+  Object.entries(p).forEach(([d, srcs]) => { srcs.forEach(s => state[d].add(s)); });
+  DIRECTIVES.forEach(buildChips);
+  render();
+}
+
+function clearAll() {
+  DIRECTIVES.forEach(d => state[d].clear());
+  DIRECTIVES.forEach(buildChips);
+  render();
+}
+
+DIRECTIVES.forEach(buildChips);
+render();
+</script>
+</body>
+</html>

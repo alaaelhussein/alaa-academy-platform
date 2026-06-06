@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B06 — Exercices Logging</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    .ex-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;margin-bottom:1.2rem;}
+    .ex-header{display:flex;align-items:center;gap:0.7rem;margin-bottom:0.8rem;}
+    .ex-num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:5px;}
+    .ex-title{font-weight:700;font-size:0.92rem;}
+    .ex-desc{color:#8b949e;font-size:0.83rem;line-height:1.6;margin-bottom:1rem;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1rem 1.2rem;overflow-x:auto;margin:0.6rem 0;}
+    .code-block pre{margin:0;font-size:0.8rem;line-height:1.65;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;}
+    .options{display:flex;flex-direction:column;gap:0.45rem;margin:0.8rem 0;}
+    .opt-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.65rem 1rem;color:#c9d1d9;font-size:0.84rem;cursor:pointer;text-align:left;transition:all 0.15s;}
+    .opt-btn:hover:not(:disabled){background:rgba(251,146,60,0.08);border-color:rgba(251,146,60,0.3);}
+    .opt-btn.correct{background:rgba(63,185,80,0.12);border-color:#3fb950;color:#3fb950;font-weight:600;}
+    .opt-btn.incorrect{background:rgba(248,81,73,0.12);border-color:#f85149;color:#f85149;}
+    .opt-btn.neutral{opacity:0.4;}
+    .feedback{border-radius:8px;padding:0.7rem 1rem;font-size:0.82rem;margin-top:0.6rem;display:none;}
+    .feedback.visible{display:block;}
+    .feedback.ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);color:#3fb950;}
+    .feedback.ko{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);color:#f85149;}
+    .score-bar{background:rgba(22,27,34,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;text-align:center;margin-bottom:1.5rem;}
+    .score-val{font-size:2rem;font-weight:700;color:#fb923c;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B06 — Exercices</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">B06 — Logging</div>
+    <a class="sidebar-link" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link active" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B06">📝 QCM B06</a>
+  </div>
+  <main class="main-content">
+    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.3rem;">Exercices <span style="color:#fb923c">B06</span></h1>
+    <p style="color:#8b949e;margin-bottom:1.5rem;">Logging sécurisé & Audit — 10 exercices pratiques</p>
+    <div class="score-bar">Score : <span class="score-val" id="score">0</span> / <span id="total">10</span></div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX1</span><span class="ex-title">OWASP A09</span></div>
+      <div class="ex-desc">Quel est le nom de la vulnérabilité OWASP 2021 liée à l'absence de logging ?</div>
+      <div class="options" id="ex1-opts">
+        <button class="opt-btn" onclick="check(1,0,'ex1')">A. A06 — Vulnerable and Outdated Components</button>
+        <button class="opt-btn" onclick="check(1,1,'ex1')">B. A07 — Identification and Authentication Failures</button>
+        <button class="opt-btn" onclick="check(1,2,'ex1')">C. A09 — Security Logging and Monitoring Failures</button>
+        <button class="opt-btn" onclick="check(1,3,'ex1')">D. A10 — Server-Side Request Forgery</button>
+      </div>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX2</span><span class="ex-title">Ce qu'il faut logger</span></div>
+      <div class="ex-desc">Lors d'un login réussi, quelles données faut-il logger ?</div>
+      <div class="options" id="ex2-opts">
+        <button class="opt-btn" onclick="check(2,0,'ex2')">A. userId, email, password hashé, IP</button>
+        <button class="opt-btn" onclick="check(2,1,'ex2')">B. userId, action, IP, user-agent, timestamp</button>
+        <button class="opt-btn" onclick="check(2,2,'ex2')">C. Tout req.body pour avoir toutes les informations</button>
+        <button class="opt-btn" onclick="check(2,3,'ex2')">D. Seulement le timestamp — le reste est de la PII</button>
+      </div>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX3</span><span class="ex-title">Niveau de log approprié</span></div>
+      <div class="ex-desc">Quel niveau pino/winston utiliser pour une tentative de connexion échouée ?</div>
+      <div class="options" id="ex3-opts">
+        <button class="opt-btn" onclick="check(3,0,'ex3')">A. warn</button>
+        <button class="opt-btn" onclick="check(3,1,'ex3')">B. error</button>
+        <button class="opt-btn" onclick="check(3,2,'ex3')">C. info</button>
+        <button class="opt-btn" onclick="check(3,3,'ex3')">D. debug</button>
+      </div>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX4</span><span class="ex-title">Redaction automatique</span></div>
+      <div class="ex-desc">Quelle fonctionnalité de pino permet de supprimer automatiquement les champs sensibles des logs ?</div>
+      <div class="options" id="ex4-opts">
+        <button class="opt-btn" onclick="check(4,0,'ex4')">A. <code>pino.filter()</code></button>
+        <button class="opt-btn" onclick="check(4,1,'ex4')">B. <code>pino.redact</code> — liste de chemins à masquer</button>
+        <button class="opt-btn" onclick="check(4,2,'ex4')">C. <code>pino.sanitize()</code></button>
+        <button class="opt-btn" onclick="check(4,3,'ex4')">D. Il faut le faire manuellement dans chaque log</button>
+      </div>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX5</span><span class="ex-title">Détection brute force</span></div>
+      <div class="ex-desc">Quel pattern de logs indique une attaque brute force sur <code>/auth/login</code> ?</div>
+      <div class="options" id="ex5-opts">
+        <button class="opt-btn" onclick="check(5,0,'ex5')">A. Une seule requête 404 depuis une IP</button>
+        <button class="opt-btn" onclick="check(5,1,'ex5')">B. 5+ réponses 401 depuis la même IP ou email en 15 minutes</button>
+        <button class="opt-btn" onclick="check(5,2,'ex5')">C. Des requêtes OPTIONS fréquentes</button>
+        <button class="opt-btn" onclick="check(5,3,'ex5')">D. Un grand payload JSON sur POST /login</button>
+      </div>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX6</span><span class="ex-title">Rétention des logs de sécurité</span></div>
+      <div class="ex-desc">Quelle est la durée minimale de conservation recommandée pour les logs d'authentification (conformité PCI-DSS) ?</div>
+      <div class="options" id="ex6-opts">
+        <button class="opt-btn" onclick="check(6,0,'ex6')">A. 7 jours</button>
+        <button class="opt-btn" onclick="check(6,1,'ex6')">B. 30 jours</button>
+        <button class="opt-btn" onclick="check(6,2,'ex6')">C. 6 mois</button>
+        <button class="opt-btn" onclick="check(6,3,'ex6')">D. 12 mois</button>
+      </div>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX7</span><span class="ex-title">Log Injection</span></div>
+      <div class="ex-desc">Qu'est-ce que l'injection de logs (Log Injection) ?</div>
+      <div class="options" id="ex7-opts">
+        <button class="opt-btn" onclick="check(7,0,'ex7')">A. Un attaquant injecte des newlines dans ses inputs pour créer de faux logs ou masquer des évènements</button>
+        <button class="opt-btn" onclick="check(7,1,'ex7')">B. Envoyer trop de logs pour saturer le système de stockage</button>
+        <button class="opt-btn" onclick="check(7,2,'ex7')">C. Modifier les logs existants en base de données</button>
+        <button class="opt-btn" onclick="check(7,3,'ex7')">D. Exfiltrer les logs via une injection SQL</button>
+      </div>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX8</span><span class="ex-title">Logs centralisés</span></div>
+      <div class="ex-desc">Pourquoi les logs de sécurité doivent-ils être envoyés vers un système centralisé séparé ?</div>
+      <div class="options" id="ex8-opts">
+        <button class="opt-btn" onclick="check(8,0,'ex8')">A. Pour améliorer les performances du serveur principal</button>
+        <button class="opt-btn" onclick="check(8,1,'ex8')">B. Pour économiser l'espace disque local</button>
+        <button class="opt-btn" onclick="check(8,2,'ex8')">C. Pour empêcher un attaquant qui compromet le serveur de modifier/effacer les logs</button>
+        <button class="opt-btn" onclick="check(8,3,'ex8')">D. Pour respecter le RGPD</button>
+      </div>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX9</span><span class="ex-title">Stack ELK</span></div>
+      <div class="ex-desc">Que signifient les lettres de la stack ELK ?</div>
+      <div class="options" id="ex9-opts">
+        <button class="opt-btn" onclick="check(9,0,'ex9')">A. Express + Logrus + Kibana</button>
+        <button class="opt-btn" onclick="check(9,1,'ex9')">B. Elasticsearch + Logstash + Kibana</button>
+        <button class="opt-btn" onclick="check(9,2,'ex9')">C. Express + Loki + Kafka</button>
+        <button class="opt-btn" onclick="check(9,3,'ex9')">D. Elasticsearch + Lambda + Kubernetes</button>
+      </div>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-header"><span class="ex-num">EX10</span><span class="ex-title">Log d'audit complet</span></div>
+      <div class="ex-desc">Un administrateur supprime un utilisateur. Quelles informations MINIMALES doit contenir le log d'audit ?</div>
+      <div class="options" id="ex10-opts">
+        <button class="opt-btn" onclick="check(10,0,'ex10')">A. Seulement le timestamp et l'action</button>
+        <button class="opt-btn" onclick="check(10,1,'ex10')">B. L'action et l'ID de l'utilisateur supprimé</button>
+        <button class="opt-btn" onclick="check(10,2,'ex10')">C. Le timestamp, l'admin (acteur), l'action, la ressource et son état avant</button>
+        <button class="opt-btn" onclick="check(10,3,'ex10')">D. Qui (adminId), quoi (action + userId supprimé + données avant), quand (timestamp), d'où (IP)</button>
+      </div>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;margin-top:1.5rem;flex-wrap:wrap;">
+      <a href="cours.html" class="btn btn-sec">← Cours B06</a>
+      <a href="mini-projet/index.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">📋 Log Analyzer</a>
+      <a href="../quiz/index.html" class="btn btn-sec">📝 QCM Final →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B06 — Exercices</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

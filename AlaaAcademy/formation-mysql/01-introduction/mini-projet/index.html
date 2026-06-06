@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 01 — Schéma Bibliothèque | Formation MySQL</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .hero-projet { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .hero-projet h1 { font-size: 1.6rem; font-weight: 800; color: var(--mysql); margin-bottom: 0.4rem; }
+    .hero-projet p { color: var(--muted); font-size: 0.92rem; }
+    .schema-box { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.8rem; line-height: 1.7;
+      color: var(--text); overflow-x: auto; margin: 1rem 0; }
+    h2 { font-size: 1.1rem; font-weight: 700; color: var(--text); margin: 2rem 0 0.8rem;
+      padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    p, li { font-size: 0.90rem; line-height: 1.65; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { margin-bottom: 0.3rem; }
+    .btn-group { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Mini-projet 01</span>
+  <a class="back-link" href="../cours.html">← Cours</a>
+</header>
+<main>
+  <div class="hero-projet">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;">
+      <span class="module-num">01</span>
+      <h1>Schéma Bibliothèque</h1>
+    </div>
+    <p>Modélisez et créez une base de données complète pour gérer une bibliothèque municipale : livres, auteurs, adhérents et emprunts.</p>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.8rem;">
+      <span class="badge badge-mysql">CREATE TABLE</span>
+      <span class="badge badge-mysql">FOREIGN KEY</span>
+      <span class="badge badge-mysql">Types de données</span>
+      <span class="badge badge-tip">Débutant</span>
+    </div>
+  </div>
+
+  <h2>📐 Schéma entité-relation</h2>
+  <div class="schema-box">
+genres         auteurs
+  id ─────────── id
+  nom            nom, prenom
+                 nationalite, naissance
+                      │
+                      │ (1,n)
+                      ▼
+                   livres
+                   id, titre, isbn
+                   annee, nb_pages
+                   disponible
+                   auteur_id ──→ auteurs.id
+                   genre_id  ──→ genres.id
+                      │
+                      │ (1,n)
+                      ▼
+                  emprunts
+                  id, date_emprunt
+                  date_retour_prevue
+                  date_retour_effective
+                  livre_id    ──→ livres.id
+                  adherent_id ──→ adherents.id
+                      ▲
+                      │ (1,n)
+                      │
+                  adherents
+                  id, nom, email
+                  telephone
+                  date_inscription
+                  actif
+  </div>
+
+  <h2>🎯 Objectifs</h2>
+  <ol>
+    <li>Créer la base de données <code>bibliotheque</code> avec les 5 tables ci-dessus</li>
+    <li>Définir les clés primaires, clés étrangères, contraintes NOT NULL et UNIQUE</li>
+    <li>Choisir les types de données appropriés pour chaque colonne</li>
+    <li>Insérer des données de test (5 auteurs, 7 livres, 4 adhérents, 4 emprunts)</li>
+    <li>Vérifier l'intégrité référentielle en tentant des opérations interdites</li>
+  </ol>
+
+  <h2>📋 Instructions</h2>
+  <ol>
+    <li>Démarrez MySQL (XAMPP, WAMP, ou service MySQL)</li>
+    <li>Exécutez le script solution via CLI ou phpMyAdmin :</li>
+  </ol>
+  <pre><code class="language-bash">mysql -u root -p < solution.sql
+# ou via phpMyAdmin : Importer → Choisir le fichier → Exécuter</code></pre>
+
+  <h2>🧪 Requêtes à tester</h2>
+  <pre><code class="language-sql">-- 1. Liste de tous les livres avec auteur et genre
+SELECT l.titre, CONCAT(a.prenom, ' ', a.nom) AS auteur, g.nom AS genre
+FROM livres l
+JOIN auteurs a ON l.auteur_id = a.id
+LEFT JOIN genres g ON l.genre_id = g.id;
+
+-- 2. Livres actuellement empruntés
+SELECT l.titre, ad.nom AS adherent, e.date_retour_prevue
+FROM emprunts e
+JOIN livres l ON e.livre_id = l.id
+JOIN adherents ad ON e.adherent_id = ad.id
+WHERE e.date_retour_effective IS NULL;
+
+-- 3. Nombre de livres par auteur
+SELECT CONCAT(a.prenom, ' ', a.nom) AS auteur, COUNT(*) AS nb_livres
+FROM livres l
+JOIN auteurs a ON l.auteur_id = a.id
+GROUP BY a.id, a.nom, a.prenom;</code></pre>
+
+  <h2>✅ Critères de validation</h2>
+  <ul>
+    <li>Toutes les FK sont correctement définies avec ON DELETE approprié</li>
+    <li><code>email</code> des adhérents est UNIQUE</li>
+    <li><code>isbn</code> est UNIQUE mais nullable</li>
+    <li>Les données de test s'insèrent sans erreur</li>
+    <li>Impossible de supprimer un auteur ayant des livres (ON DELETE RESTRICT)</li>
+  </ul>
+
+  <div class="btn-group">
+    <a href="solution.sql" class="btn btn-mysql" download>⬇ Télécharger solution.sql</a>
+    <a href="../cours.html" class="btn">📖 Revoir le cours</a>
+    <a href="../../quiz/quiz.html?module=SQL01" class="btn btn-yellow">🧠 QCM</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

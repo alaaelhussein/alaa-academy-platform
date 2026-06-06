@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Auth Simulator | S07</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(239,68,68,0.08), transparent 60%); }
+    .lab-wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.4rem 3rem; }
+    .lab-banner { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1.2rem; }
+    .sim-tabs { display: flex; gap: 0.3rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .tab-btn { padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.03); cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--muted); transition: all 0.18s; }
+    .tab-btn.active { border-color: var(--sec); background: rgba(239,68,68,0.1); color: var(--sec); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .form-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
+    .form-row { margin-bottom: 0.8rem; }
+    .form-row label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+    .form-input { width: 100%; padding: 0.45rem 0.7rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.85rem; outline: none; box-sizing: border-box; }
+    .form-input:focus { border-color: var(--sec); }
+    .attempt-counter { font-size: 0.75rem; padding: 0.3rem 0.7rem; border-radius: 6px; margin-top: 0.4rem; display: none; }
+    .event-log { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; padding: 0.7rem; font-family: monospace; font-size: 0.72rem; max-height: 160px; overflow-y: auto; margin-top: 0.8rem; }
+    .log-line { padding: 0.1rem 0; }
+    .log-line.ok { color: var(--green); }
+    .log-line.fail { color: var(--sec); }
+    .log-line.warn { color: var(--yellow); }
+    .log-line.info { color: var(--muted); }
+    .session-display { font-family: monospace; font-size: 0.72rem; padding: 0.4rem 0.7rem; background: rgba(0,0,0,0.3); border-radius: 6px; word-break: break-all; }
+    .password-strength { height: 4px; border-radius: 2px; margin-top: 0.3rem; transition: all 0.3s; }
+    .rbac-matrix { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .rbac-matrix th { background: rgba(239,68,68,0.1); color: var(--sec); padding: 0.4rem 0.6rem; text-align: center; }
+    .rbac-matrix td { padding: 0.35rem 0.6rem; border: 1px solid var(--border); text-align: center; }
+    .perm-yes { color: var(--green); font-size: 1rem; }
+    .perm-no  { color: var(--sec); font-size: 1rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S07 — Auth Simulator</span>
+  <a class="back-link" href="../cours.html">← Cours S07</a>
+</header>
+
+<div class="lab-wrap">
+  <div class="lab-banner">
+    <div style="font-size:2.5rem;flex-shrink:0">🔑</div>
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:700;color:var(--sec);margin-bottom:0.3rem">Auth Simulator</h2>
+      <p style="font-size:0.83rem;color:var(--muted)">Simulez brute force + rate limiting, analysez la force des mots de passe, et visualisez le RBAC en action.</p>
+    </div>
+  </div>
+
+  <div class="sim-tabs">
+    <button class="tab-btn active" onclick="switchTab('bruteforce')">Brute Force</button>
+    <button class="tab-btn" onclick="switchTab('password')">Analyse MDP</button>
+    <button class="tab-btn" onclick="switchTab('rbac')">RBAC Matrix</button>
+    <button class="tab-btn" onclick="switchTab('session')">Sessions</button>
+  </div>
+
+  <!-- Brute Force -->
+  <div class="tab-content active" id="tab-bruteforce">
+    <div class="form-card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--sec);margin-bottom:0.8rem">Sans rate limiting</div>
+          <div class="form-row">
+            <label>Email</label>
+            <input class="form-input" id="bf-email1" value="admin@corp.com" readonly>
+          </div>
+          <div class="form-row">
+            <label>Mot de passe (tentative)</label>
+            <input class="form-input" id="bf-pass1" placeholder="password123">
+          </div>
+          <button class="btn btn-sec" onclick="tryLogin(1)">Tenter connexion</button>
+          <div style="margin-top:0.5rem">
+            <button class="btn" onclick="autoAttack(1)" style="font-size:0.73rem">🤖 Lancer brute force auto</button>
+          </div>
+          <div class="attempt-counter" id="counter1"></div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--green);margin-bottom:0.8rem">Avec rate limiting (5 max / 15 min)</div>
+          <div class="form-row">
+            <label>Email</label>
+            <input class="form-input" id="bf-email2" value="admin@corp.com" readonly>
+          </div>
+          <div class="form-row">
+            <label>Mot de passe (tentative)</label>
+            <input class="form-input" id="bf-pass2" placeholder="password123">
+          </div>
+          <button class="btn btn-sec" onclick="tryLogin(2)">Tenter connexion</button>
+          <div style="margin-top:0.5rem">
+            <button class="btn" onclick="autoAttack(2)" style="font-size:0.73rem">🤖 Lancer brute force auto</button>
+          </div>
+          <div class="attempt-counter" id="counter2"></div>
+        </div>
+      </div>
+    </div>
+    <div class="event-log" id="bf-log"><span style="color:var(--faint)">Log des tentatives...</span></div>
+  </div>
+
+  <!-- Password Strength -->
+  <div class="tab-content" id="tab-password">
+    <div class="form-card">
+      <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.8rem">Analyseur de mot de passe</div>
+      <div class="form-row">
+        <label>Testez votre mot de passe :</label>
+        <input class="form-input" id="pwd-test" type="text" placeholder="Entrez un mot de passe..." oninput="analyzePassword()">
+        <div class="password-strength" id="pwd-bar" style="width:0%;background:var(--sec)"></div>
+      </div>
+      <div id="pwd-result" style="font-size:0.8rem;margin-top:0.6rem"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.6rem;margin-top:0.8rem">
+      <div class="card" style="cursor:pointer;gap:0.3rem" onclick="testPwd('password123')">
+        <div style="font-family:monospace;font-weight:700;color:var(--sec)">password123</div>
+        <div style="font-size:0.73rem;color:var(--muted)">Mot de passe très commun</div>
+      </div>
+      <div class="card" style="cursor:pointer;gap:0.3rem" onclick="testPwd('P@ssw0rd!')">
+        <div style="font-family:monospace;font-weight:700;color:var(--yellow)">P@ssw0rd!</div>
+        <div style="font-size:0.73rem;color:var(--muted)">Complexe mais prévisible</div>
+      </div>
+      <div class="card" style="cursor:pointer;gap:0.3rem" onclick="testPwd('correct-horse-battery-staple')">
+        <div style="font-family:monospace;font-weight:700;color:var(--green)">correct-horse-battery-staple</div>
+        <div style="font-size:0.73rem;color:var(--muted)">Phrase de passe (NIST)</div>
+      </div>
+      <div class="card" style="cursor:pointer;gap:0.3rem" onclick="testPwd('x9K#mP2$vL8@nQ5!')">
+        <div style="font-family:monospace;font-weight:700;color:var(--green)">x9K#mP2$vL8@nQ5!</div>
+        <div style="font-size:0.73rem;color:var(--muted)">Aléatoire fort</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RBAC -->
+  <div class="tab-content" id="tab-rbac">
+    <div style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem">Matrice des permissions par rôle. Sélectionnez un rôle pour tester les accès :</div>
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem">
+      <button class="tab-btn active" id="role-user" onclick="selectRole('user')">user</button>
+      <button class="tab-btn" id="role-mod" onclick="selectRole('moderator')">moderator</button>
+      <button class="tab-btn" id="role-admin" onclick="selectRole('admin')">admin</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="rbac-matrix">
+        <thead>
+          <tr>
+            <th style="text-align:left">Permission</th>
+            <th>user</th>
+            <th>moderator</th>
+            <th>admin</th>
+            <th>Accès actuel</th>
+          </tr>
+        </thead>
+        <tbody id="rbac-body"></tbody>
+      </table>
+    </div>
+    <div id="rbac-info" style="margin-top:1rem;font-size:0.82rem;padding:0.8rem;background:rgba(0,0,0,0.2);border-radius:8px;display:none"></div>
+  </div>
+
+  <!-- Sessions -->
+  <div class="tab-content" id="tab-session">
+    <div class="form-card">
+      <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.8rem">Cycle de vie d'une session sécurisée</div>
+      <div id="session-state" style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem">État : Non connecté</div>
+      <div id="session-id-display" style="margin-bottom:0.8rem;display:none">
+        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.2rem">Session ID actuel :</div>
+        <div class="session-display" id="session-id-val">—</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-sec" onclick="simLogin()" id="btn-login">Se connecter</button>
+        <button class="btn" onclick="simLogout()" id="btn-logout" style="display:none">Se déconnecter</button>
+        <button class="btn" onclick="simRefresh()" id="btn-refresh" style="display:none">Actualiser la page</button>
+      </div>
+    </div>
+    <div class="event-log" id="session-log"><span style="color:var(--faint)">Log des événements de session...</span></div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+// Brute force simulation
+const CORRECT_PASSWORD = 'Tr0ub4dor&3';
+let attempts1 = 0, attempts2 = 0;
+let sessionId = null;
+
+function switchTab(name) {
+  const names = ['bruteforce','password','rbac','session'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', names[i] === name));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function addLog(id, msg, type) {
+  const log = document.getElementById(id);
+  if (log.querySelector('span')) log.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'log-line ' + (type||'info');
+  d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  log.prepend(d);
+}
+
+function tryLogin(n) {
+  const pass = document.getElementById('bf-pass' + n).value;
+  const counter = document.getElementById('counter' + n);
+
+  if (n === 1) {
+    attempts1++;
+    counter.style.display = 'block';
+    counter.style.cssText = 'display:block;background:rgba(239,68,68,0.1);color:var(--sec);padding:0.3rem 0.7rem;border-radius:6px;font-size:0.75rem;margin-top:0.4rem';
+    counter.textContent = attempts1 + ' tentatives — aucune limite !';
+    if (pass === CORRECT_PASSWORD) {
+      addLog('bf-log', '✅ Connexion réussie après ' + attempts1 + ' tentatives !', 'ok');
+      counter.textContent = '🚨 ACCÈS OBTENU après ' + attempts1 + ' tentative(s) !';
+    } else {
+      addLog('bf-log', 'Tentative #' + attempts1 + ' : "' + pass + '" → Échec', 'fail');
+    }
+  } else {
+    attempts2++;
+    counter.style.display = 'block';
+    if (attempts2 > 5) {
+      counter.style.cssText = 'display:block;background:rgba(63,185,80,0.1);color:var(--green);padding:0.3rem 0.7rem;border-radius:6px;font-size:0.75rem;margin-top:0.4rem';
+      counter.textContent = '🛡️ Compte verrouillé — trop de tentatives. Réessayez dans 15 min.';
+      addLog('bf-log', '🛡️ Rate limit atteint (' + attempts2 + ' tentatives) → BLOQUÉ', 'warn');
+      document.querySelector('#tab-bruteforce .btn:last-of-type').disabled = true;
+    } else {
+      counter.style.cssText = 'display:block;background:rgba(251,191,36,0.1);color:var(--yellow);padding:0.3rem 0.7rem;border-radius:6px;font-size:0.75rem;margin-top:0.4rem';
+      counter.textContent = attempts2 + '/5 tentatives — ' + (5-attempts2) + ' restantes';
+      if (pass === CORRECT_PASSWORD) {
+        addLog('bf-log', '✅ Connexion réussie (rate limiting actif)', 'ok');
+      } else {
+        addLog('bf-log', 'Tentative #' + attempts2 + ' (avec RL) : "' + pass + '" → Échec', 'fail');
+      }
+    }
+  }
+}
+
+function autoAttack(n) {
+  const wordlist = ['admin','password','123456','password123','qwerty','abc123','letmein',CORRECT_PASSWORD,'master','dragon'];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= wordlist.length) { clearInterval(interval); return; }
+    document.getElementById('bf-pass' + n).value = wordlist[i++];
+    tryLogin(n);
+    if (n === 2 && attempts2 > 5) clearInterval(interval);
+  }, 400);
+}
+
+// Password strength
+function testPwd(val) {
+  document.getElementById('pwd-test').value = val;
+  analyzePassword();
+}
+
+function analyzePassword() {
+  const pwd = document.getElementById('pwd-test').value;
+  const bar = document.getElementById('pwd-bar');
+  const result = document.getElementById('pwd-result');
+  if (!pwd) { bar.style.width = '0%'; result.innerHTML = ''; return; }
+
+  let score = 0;
+  const checks = [
+    { test: pwd.length >= 8,  label: '≥ 8 caractères', weight: 10 },
+    { test: pwd.length >= 12, label: '≥ 12 caractères', weight: 15 },
+    { test: pwd.length >= 16, label: '≥ 16 caractères', weight: 15 },
+    { test: /[a-z]/.test(pwd), label: 'Minuscule', weight: 10 },
+    { test: /[A-Z]/.test(pwd), label: 'Majuscule', weight: 10 },
+    { test: /[0-9]/.test(pwd), label: 'Chiffre', weight: 10 },
+    { test: /[^a-zA-Z0-9]/.test(pwd), label: 'Caractère spécial', weight: 15 },
+    { test: !/^(password|123456|qwerty|abc123|admin|letmein|master)/i.test(pwd), label: 'Non dans les 1000 pires', weight: 15 },
+  ];
+
+  checks.forEach(c => { if (c.test) score += c.weight; });
+  const pct = Math.min(score, 100);
+  const color = pct >= 70 ? 'var(--green)' : pct >= 40 ? 'var(--yellow)' : 'var(--sec)';
+  const label = pct >= 70 ? 'Fort' : pct >= 40 ? 'Moyen' : 'Faible';
+
+  bar.style.width = pct + '%';
+  bar.style.background = color;
+
+  const checksHtml = checks.map(c => `<span style="color:${c.test?'var(--green)':'var(--sec)'};margin-right:0.8rem">${c.test?'✅':'❌'} ${c.label}</span>`).join('');
+  result.innerHTML = `<div style="font-weight:700;color:${color};margin-bottom:0.5rem">${label} (${pct}/100)</div><div style="display:flex;flex-wrap:wrap;gap:0.2rem;font-size:0.73rem">${checksHtml}</div>`;
+}
+
+// RBAC
+const PERMS = {
+  user:      { 'read:own-profile':true, 'write:own-profile':true, 'read:public':true, 'read:users':false, 'delete:comments':false, 'admin:panel':false },
+  moderator: { 'read:own-profile':true, 'write:own-profile':true, 'read:public':true, 'read:users':true,  'delete:comments':true,  'admin:panel':false },
+  admin:     { 'read:own-profile':true, 'write:own-profile':true, 'read:public':true, 'read:users':true,  'delete:comments':true,  'admin:panel':true  },
+};
+let currentRole = 'user';
+
+function selectRole(role) {
+  currentRole = role;
+  ['user','mod','admin'].forEach(r => document.getElementById('role-' + r).classList.remove('active'));
+  document.getElementById('role-' + (role === 'moderator' ? 'mod' : role)).classList.add('active');
+  renderRbac();
+}
+
+function renderRbac() {
+  const perms = Object.keys(PERMS.user);
+  const tbody = document.getElementById('rbac-body');
+  tbody.innerHTML = perms.map(p => {
+    const allowed = PERMS[currentRole][p];
+    return `<tr>
+      <td style="text-align:left;font-family:monospace;font-size:0.75rem">${p}</td>
+      <td>${PERMS.user[p] ? '<span class="perm-yes">✓</span>' : '<span class="perm-no">✗</span>'}</td>
+      <td>${PERMS.moderator[p] ? '<span class="perm-yes">✓</span>' : '<span class="perm-no">✗</span>'}</td>
+      <td>${PERMS.admin[p] ? '<span class="perm-yes">✓</span>' : '<span class="perm-no">✗</span>'}</td>
+      <td style="font-weight:700;color:${allowed?'var(--green)':'var(--sec)'}">${allowed ? '✅ Autorisé' : '❌ Refusé'}</td>
+    </tr>`;
+  }).join('');
+
+  const info = document.getElementById('rbac-info');
+  info.style.display = 'block';
+  const denied = perms.filter(p => !PERMS[currentRole][p]);
+  info.innerHTML = `<strong>Rôle actuel : ${currentRole}</strong><br>Permissions refusées : ${denied.length === 0 ? 'Aucune (admin)' : denied.join(', ')}`;
+}
+
+renderRbac();
+
+// Session lifecycle
+function genId() { return 'sess_' + Math.random().toString(36).slice(2,18); }
+
+function simLogin() {
+  sessionId = genId();
+  document.getElementById('session-state').textContent = 'État : Connecté (Alice)';
+  document.getElementById('session-state').style.color = 'var(--green)';
+  document.getElementById('session-id-display').style.display = 'block';
+  document.getElementById('session-id-val').textContent = sessionId;
+  document.getElementById('btn-login').style.display = 'none';
+  document.getElementById('btn-logout').style.display = 'inline';
+  document.getElementById('btn-refresh').style.display = 'inline';
+  addLog('session-log', 'Connexion réussie → session ID régénéré : ' + sessionId.slice(0,16) + '...', 'ok');
+}
+
+function simLogout() {
+  addLog('session-log', 'Déconnexion → session ' + (sessionId||'').slice(0,16) + '... invalidée côté serveur', 'warn');
+  sessionId = null;
+  document.getElementById('session-state').textContent = 'État : Non connecté';
+  document.getElementById('session-state').style.color = '';
+  document.getElementById('session-id-display').style.display = 'none';
+  document.getElementById('btn-login').style.display = 'inline';
+  document.getElementById('btn-logout').style.display = 'none';
+  document.getElementById('btn-refresh').style.display = 'none';
+  addLog('session-log', 'Cookie de session effacé. L\'ancien token est blacklisté.', 'info');
+}
+
+function simRefresh() {
+  const oldId = sessionId;
+  sessionId = genId();
+  document.getElementById('session-id-val').textContent = sessionId;
+  addLog('session-log', 'Actualisation → même session conservée : ' + sessionId.slice(0,16) + '...', 'info');
+  addLog('session-log', 'Note : le session ID n\'est régénéré qu\'à la reconnexion', 'info');
+}
+</script>
+</body>
+</html>

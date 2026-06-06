@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 06 — API REST &amp; Sanctum | Formation Laravel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Module 06 — API REST &amp; Sanctum</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 06</span>
+    <a class="nav-link active" href="#architecture">Architecture REST</a>
+    <a class="nav-link" href="#resources">API Resources</a>
+    <a class="nav-link" href="#requests">Form Requests</a>
+    <a class="nav-link" href="#pagination">Pagination</a>
+    <a class="nav-link" href="#sanctum">Sanctum avancé</a>
+    <a class="nav-link" href="#versioning">Versioning</a>
+    <a class="nav-link" href="#errors">Gestion d'erreurs</a>
+    <a class="nav-link" href="#docs">Documentation</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=LA06">🧠 QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="architecture">
+      <h2>Architecture REST</h2>
+      <table>
+        <thead><tr><th>Méthode</th><th>URL</th><th>Action</th><th>Code succès</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td><code>/api/v1/tasks</code></td><td>Lister (paginé)</td><td>200</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/tasks</code></td><td>Créer</td><td>201</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/tasks/{id}</code></td><td>Détail</td><td>200</td></tr>
+          <tr><td>PUT/PATCH</td><td><code>/api/v1/tasks/{id}</code></td><td>Modifier</td><td>200</td></tr>
+          <tr><td>DELETE</td><td><code>/api/v1/tasks/{id}</code></td><td>Supprimer</td><td>204</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code class="language-php">// routes/api.php — versioning
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function() {
+    // Public
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login',    [AuthController::class, 'login']);
+
+    // Protégé Sanctum
+    Route::middleware('auth:sanctum')->group(function() {
+        Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        Route::apiResource('tasks',    TaskController::class);
+        Route::apiResource('projects', ProjectController::class);
+
+        // Nested resource
+        Route::apiResource('projects.tasks', ProjectTaskController::class)
+            ->shallow();
+    });
+});</code></pre>
+    </div>
+
+    <div class="section" id="resources">
+      <h2>API Resources</h2>
+      <pre><code class="language-bash">php artisan make:resource TaskResource
+php artisan make:resource TaskCollection  # collection avec méta</code></pre>
+
+      <pre><code class="language-php">// app/Http/Resources/TaskResource.php
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class TaskResource extends JsonResource
+{
+    public function toArray(Request $request): array {
+        return [
+            'id'          => $this->id,
+            'title'       => $this->title,
+            'status'      => $this->status,
+            'priority'    => $this->priority,
+            'is_overdue'  => $this->when($this->isOverdue(), true),
+            'created_at'  => $this->created_at->toIso8601String(),
+
+            // Relation incluse seulement si eager-loadée
+            'project'     => new ProjectResource($this->whenLoaded('project')),
+            'assignee'    => new UserResource($this->whenLoaded('assignee')),
+            'comments_count' => $this->when(
+                $this->relationLoaded('comments'),
+                fn() => $this->comments->count()
+            ),
+        ];
+    }
+}
+
+// Collection avec méta custom
+class TaskCollection extends ResourceCollection
+{
+    public function toArray(Request $request): array {
+        return [
+            'data' => $this->collection,
+            'meta' => [
+                'total'      => $this->total(),
+                'per_page'   => $this->perPage(),
+                'last_page'  => $this->lastPage(),
+                'filters'    => $request->only(['status', 'priority']),
+            ],
+        ];
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// Utilisation dans le controller
+public function index(Request $request): AnonymousResourceCollection {
+    $tasks = Task::with(['project', 'assignee'])
+        ->when($request->status, fn($q) => $q->where('status', $request->status))
+        ->paginate($request->per_page ?? 15);
+
+    return TaskResource::collection($tasks);
+}
+
+public function store(StoreTaskRequest $request): TaskResource {
+    $task = Task::create($request->validated());
+    return (new TaskResource($task))->response()->setStatusCode(201);
+}
+
+public function show(Task $task): TaskResource {
+    $task->load('project', 'assignee', 'comments');
+    return new TaskResource($task);
+}</code></pre>
+    </div>
+
+    <div class="section" id="requests">
+      <h2>Form Requests</h2>
+      <pre><code class="language-bash">php artisan make:request StoreTaskRequest
+php artisan make:request UpdateTaskRequest</code></pre>
+
+      <pre><code class="language-php">// app/Http/Requests/StoreTaskRequest.php
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Http\Exceptions\HttpResponseException;
+
+class StoreTaskRequest extends FormRequest
+{
+    public function authorize(): bool {
+        // Vérifier que l'utilisateur peut créer une tâche dans ce projet
+        $project = $this->route('project');
+        return $project === null || $this->user()->can('update', $project);
+    }
+
+    public function rules(): array {
+        return [
+            'title'       => 'required|string|max:255',
+            'body'        => 'nullable|string',
+            'status'      => 'in:todo,in_progress,done',
+            'priority'    => 'in:low,medium,high',
+            'due_date'    => 'nullable|date|after:today',
+            'assignee_id' => 'nullable|exists:users,id',
+            'tags'        => 'array',
+            'tags.*'      => 'string|max:50',
+        ];
+    }
+
+    public function messages(): array {
+        return [
+            'title.required'     => 'Le titre est obligatoire.',
+            'title.max'          => 'Le titre ne doit pas dépasser 255 caractères.',
+            'due_date.after'     => 'La date d\'échéance doit être dans le futur.',
+            'assignee_id.exists' => 'L\'utilisateur assigné n\'existe pas.',
+        ];
+    }
+
+    public function attributes(): array {
+        return [
+            'title'       => 'titre',
+            'body'        => 'description',
+            'due_date'    => 'date d\'échéance',
+            'assignee_id' => 'assigné',
+        ];
+    }
+
+    // Personnaliser la réponse 422 (pour une API)
+    protected function failedValidation(Validator $validator): void {
+        throw new HttpResponseException(
+            response()->json([
+                'message' => 'Données invalides.',
+                'errors'  => $validator->errors(),
+            ], 422)
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="section" id="pagination">
+      <h2>Pagination</h2>
+      <pre><code class="language-php">// Pagination standard — retourne total, last_page, links
+$tasks = Task::paginate(15);
+// → {"data":[...],"links":{...},"meta":{"total":100,"last_page":7,...}}
+
+// Simple — pas de total (plus performant)
+$tasks = Task::simplePaginate(15);
+
+// Cursor — performant sur grandes tables, pas de page arbitraire
+$tasks = Task::latest()->cursorPaginate(15);
+
+// Pagination custom
+$tasks = Task::paginate(
+    perPage: $request->per_page ?? 15,
+    page: $request->page ?? 1,
+);
+
+// Via Resource — les méta sont ajoutées automatiquement
+return TaskResource::collection($tasks);
+// {
+//   "data": [...],
+//   "links": {"first":"...","last":"...","prev":null,"next":"..."},
+//   "meta": {"current_page":1,"last_page":7,"total":100,"per_page":15}
+// }</code></pre>
+    </div>
+
+    <div class="section" id="sanctum">
+      <h2>Sanctum — Token abilities</h2>
+      <pre><code class="language-php">// Créer un token avec abilities (scopes)
+$token = $user->createToken('mobile-app', ['tasks:read', 'tasks:write']);
+
+// Vérifier une ability
+$request->user()->tokenCan('tasks:write');
+
+// Définir les abilities dans les routes
+Route::middleware(['auth:sanctum', 'abilities:tasks:read'])->group(function() {
+    Route::get('/tasks', [TaskController::class, 'index']);
+});
+
+Route::middleware(['auth:sanctum', 'ability:tasks:write'])->group(function() {
+    Route::post('/tasks', [TaskController::class, 'store']);
+});
+
+// Révoquer
+$user->currentAccessToken()->delete();  // token courant
+$user->tokens()->where('name', 'mobile-app')->delete();  // par nom
+$user->tokens()->delete();              // tous</code></pre>
+    </div>
+
+    <div class="section" id="versioning">
+      <h2>Versioning API</h2>
+      <pre><code class="language-php">// bootstrap/app.php
+->withRouting(
+    api:        __DIR__.'/../routes/api.php',     // /api/v1
+    health:     '/up',
+)
+
+// routes/api.php
+Route::prefix('v1')->name('api.v1.')->group(base_path('routes/api_v1.php'));
+Route::prefix('v2')->name('api.v2.')->group(base_path('routes/api_v2.php'));</code></pre>
+    </div>
+
+    <div class="section" id="errors">
+      <h2>Gestion d'erreurs JSON</h2>
+      <pre><code class="language-php">// bootstrap/app.php — centraliser les erreurs
+->withExceptions(function (Exceptions $exceptions) {
+
+    $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Non authentifié.'], 401);
+        }
+    });
+
+    $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e, Request $request) {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+    });
+
+    $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, Request $request) {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Ressource introuvable.',
+                'model'   => class_basename($e->getModel()),
+            ], 404);
+        }
+    });
+
+    $exceptions->render(function (\Illuminate\Validation\ValidationException $e, Request $request) {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Données invalides.',
+                'errors'  => $e->errors(),
+            ], 422);
+        }
+    });
+})</code></pre>
+    </div>
+
+    <div class="section" id="docs">
+      <h2>Documentation API</h2>
+      <pre><code class="language-bash"># Option 1 : Scramble (plus simple, auto-génération)
+composer require dedoc/scramble
+# → /docs/api automatiquement
+
+# Option 2 : L5-Swagger (annotations OpenAPI)
+composer require darkaonline/l5-swagger
+php artisan l5-swagger:generate</code></pre>
+
+      <pre><code class="language-php">// Scramble — configuration dans config/scramble.php
+return [
+    'api_path'      => 'api/v1',
+    'info' => [
+        'version' => '1.0.0',
+        'title'   => 'TaskManager API',
+    ],
+];</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../05-middleware-auth/cours.html" class="btn">← Module 05</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=LA06" class="btn btn-php">🧠 QCM</a>
+        <a href="../07-tests-phpunit/cours.html" class="btn">Module 07 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

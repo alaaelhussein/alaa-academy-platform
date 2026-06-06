@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W01 — Fondamentaux du déploiement</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W01 — Fondamentaux</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W01 — Fondamentaux</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que déployer ?</a>
+    <a href="#types" class="nav-link">2. Types d'hébergement</a>
+    <a href="#build" class="nav-link">3. Processus de build</a>
+    <a href="#env" class="nav-link">4. Variables d'environnement</a>
+    <a href="#cli" class="nav-link">5. CLI des plateformes</a>
+    <a href="#pratiques" class="nav-link">6. Bonnes pratiques</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W01</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W01" class="nav-link" style="color:#a78bfa">→ QCM W01</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W01</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">Fondamentaux du Déploiement Web</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">Comprendre ce que signifie déployer, les types d'hébergement, et les outils CLI essentiels.</p>
+    </div>
+
+    <section class="section" id="intro">
+      <h2>🚀 1. Qu'est-ce que déployer ?</h2>
+      <p>Déployer une application, c'est la rendre accessible sur Internet. Pendant le développement, votre app tourne sur <code>localhost</code>. Le déploiement consiste à la placer sur un serveur accessible publiquement.</p>
+      <h3>Les environnements</h3>
+      <ul>
+        <li><strong>Development (local)</strong> — votre machine, <code>npm run dev</code>, hot reload</li>
+        <li><strong>Staging / Preview</strong> — copie de production pour tester avant publication</li>
+        <li><strong>Production (prod)</strong> — le vrai site accessible aux utilisateurs</li>
+      </ul>
+      <h3>Le cycle de déploiement</h3>
+      <pre><code><span class="yaml-comment"># Cycle typique</span>
+<span class="yaml-key">Source code</span> → <span class="yaml-key">Build</span> → <span class="yaml-key">Test</span> → <span class="yaml-key">Deploy</span> → <span class="yaml-key">Monitor</span>
+
+git push → npm run build → npm test → vercel --prod</code></pre>
+      <div class="tip">Le <strong>build</strong> transforme vos fichiers source (JSX, TypeScript, SCSS) en fichiers optimisés pour le navigateur (HTML, JS minifié, CSS). Le dossier résultant (<code>dist/</code> ou <code>build/</code>) est ce qu'on déploie.</div>
+    </section>
+
+    <section class="section" id="types">
+      <h2>🏠 2. Types d'hébergement</h2>
+      <table>
+        <thead><tr><th>Type</th><th>Exemples</th><th>Usage</th><th>Prix</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Statique</strong></td><td>GitHub Pages, Netlify, Vercel</td><td>SPA, sites statiques, SSG</td><td>Gratuit</td></tr>
+          <tr><td><strong>Mutualisé</strong></td><td>Hostinger Shared</td><td>PHP, WordPress, sites simples</td><td>~3€/mois</td></tr>
+          <tr><td><strong>VPS</strong></td><td>Hostinger VPS, DigitalOcean</td><td>Apps Node.js, API, contrôle total</td><td>5-20€/mois</td></tr>
+          <tr><td><strong>PaaS</strong></td><td>Railway, Heroku, Render</td><td>Apps Node.js sans serveur à gérer</td><td>Gratuit+</td></tr>
+        </tbody>
+      </table>
+      <h3>SSG vs SPA vs SSR</h3>
+      <ul>
+        <li><strong>SSG</strong> (Static Site Generation) — pages générées au build, ultra-rapide (Astro, Next.js statique)</li>
+        <li><strong>SPA</strong> (Single Page App) — JS côté client, une seule page HTML (React, Vue)</li>
+        <li><strong>SSR</strong> (Server Side Rendering) — pages générées à la demande côté serveur (Next.js, Nuxt)</li>
+      </ul>
+      <div class="info">Pour un projet React/Vite standard, vous déployez une <strong>SPA</strong> : un seul <code>index.html</code> + des assets JS/CSS. Tout hébergement statique suffit.</div>
+    </section>
+
+    <section class="section" id="build">
+      <h2>⚙️ 3. Processus de build</h2>
+      <p>Avant de déployer, il faut construire votre application en mode production.</p>
+      <pre><code><span class="deploy-comment"># Générer le dossier de production</span>
+<span class="deploy-cmd">npm run build</span>
+
+<span class="deploy-comment"># Pour un projet Vite — génère dist/</span>
+<span class="deploy-comment"># Pour Create React App — génère build/</span>
+
+<span class="deploy-comment"># Vérifier le résultat</span>
+ls dist/
+<span class="deploy-comment"># → index.html, assets/ (JS, CSS avec hash)</span></code></pre>
+      <h3>Ce que fait le build Vite</h3>
+      <ul>
+        <li>Compile TypeScript / JSX → JavaScript standard</li>
+        <li>Bundle tous les imports en quelques fichiers optimisés</li>
+        <li>Minifie le JS et le CSS</li>
+        <li>Ajoute des hash dans les noms de fichiers pour le cache (<code>main.abc123.js</code>)</li>
+        <li>Génère un <code>index.html</code> avec les bonnes références</li>
+      </ul>
+      <div class="warn">Ne commitez jamais le dossier <code>dist/</code> dans Git ! Ajoutez-le dans <code>.gitignore</code>. Les plateformes de déploiement rebuild à chaque push.</div>
+    </section>
+
+    <section class="section" id="env">
+      <h2>🔑 4. Variables d'environnement</h2>
+      <p>Les variables d'environnement permettent de configurer votre app différemment selon l'environnement (dev, prod) sans modifier le code.</p>
+      <pre><code><span class="deploy-comment"># .env (développement)</span>
+<span class="deploy-arg">VITE_API_URL</span>=http://localhost:3000
+<span class="deploy-arg">VITE_APP_NAME</span>=Mon App Dev
+
+<span class="deploy-comment"># .env.production (production)</span>
+<span class="deploy-arg">VITE_API_URL</span>=https://api.monsite.fr
+<span class="deploy-arg">VITE_APP_NAME</span>=Mon App</code></pre>
+      <div class="warn"><strong>Sécurité :</strong> Ajoutez <code>.env</code> et <code>.env.local</code> dans <code>.gitignore</code> ! Ne commitez jamais de secrets. Créez un <code>.env.example</code> avec les clés vides pour guider les autres développeurs.</div>
+    </section>
+
+    <section class="section" id="cli">
+      <h2>💻 5. CLI des plateformes</h2>
+      <h3>Vercel CLI</h3>
+      <pre><code><span class="deploy-comment"># Installation globale</span>
+<span class="deploy-cmd">npm install -g vercel</span>
+
+<span class="deploy-comment"># Authentification</span>
+<span class="deploy-cmd">vercel login</span>
+
+<span class="deploy-comment"># Déploiement preview</span>
+<span class="deploy-cmd">vercel</span>
+
+<span class="deploy-comment"># Déploiement production</span>
+<span class="deploy-cmd">vercel --prod</span>
+
+<span class="deploy-comment"># Lister les déploiements</span>
+<span class="deploy-cmd">vercel ls</span></code></pre>
+      <h3>Netlify CLI</h3>
+      <pre><code><span class="deploy-comment"># Installation globale</span>
+<span class="deploy-cmd">npm install -g netlify-cli</span>
+
+<span class="deploy-comment"># Authentification</span>
+<span class="deploy-cmd">netlify login</span>
+
+<span class="deploy-comment"># Déploiement preview</span>
+<span class="deploy-cmd">netlify deploy --dir=dist</span>
+
+<span class="deploy-comment"># Déploiement production</span>
+<span class="deploy-cmd">netlify deploy --dir=dist --prod</span></code></pre>
+      <h3>gh-pages (GitHub Pages via npm)</h3>
+      <pre><code><span class="deploy-comment"># Installation locale</span>
+<span class="deploy-cmd">npm install -D gh-pages</span>
+
+<span class="deploy-comment"># package.json scripts</span>
+<span class="deploy-arg">"predeploy"</span>: <span class="str">"npm run build"</span>,
+<span class="deploy-arg">"deploy"</span>: <span class="str">"gh-pages -d dist"</span>
+
+<span class="deploy-comment"># Lancer le déploiement</span>
+<span class="deploy-cmd">npm run deploy</span></code></pre>
+    </section>
+
+    <section class="section" id="pratiques">
+      <h2>✅ 6. Bonnes pratiques</h2>
+      <ul>
+        <li><strong>.gitignore</strong> — toujours inclure <code>node_modules/</code>, <code>dist/</code>, <code>.env</code>, <code>.env.local</code></li>
+        <li><strong>.env.example</strong> — committé dans Git avec les clés vides (jamais les valeurs)</li>
+        <li><strong>Scripts npm</strong> — <code>predeploy</code> s'exécute automatiquement avant <code>deploy</code></li>
+        <li><strong>CI/CD</strong> — automatisez les déploiements via GitHub Actions pour éviter les erreurs humaines</li>
+        <li><strong>Preview avant prod</strong> — testez toujours sur une URL de preview avant de pousser en production</li>
+      </ul>
+      <pre><code><span class="deploy-comment"># .gitignore minimal</span>
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local</code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W01</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../02-github-pages/cours.html" class="btn btn-ghost">W02 : GitHub Pages →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W01 Fondamentaux &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W01">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

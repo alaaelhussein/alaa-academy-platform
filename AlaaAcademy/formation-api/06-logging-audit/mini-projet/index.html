@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Security Log Analyzer â€” B06</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:1100px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    .toolbar{display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;}
+    .btn-gen{background:#fb923c;color:#fff;border:none;border-radius:8px;padding:0.5rem 1.1rem;font-weight:700;font-size:0.82rem;cursor:pointer;}
+    .btn-gen:hover{background:#ea580c;}
+    .btn-clear{background:rgba(255,255,255,0.06);color:#8b949e;border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:0.5rem 0.9rem;font-weight:700;font-size:0.82rem;cursor:pointer;}
+    .filter-input{background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:#e6edf3;font-size:0.82rem;padding:0.4rem 0.8rem;width:200px;}
+    .stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:0.7rem;margin-bottom:1.2rem;}
+    @media(max-width:600px){.stats-row{grid-template-columns:1fr 1fr;}}
+    .stat{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.7rem;text-align:center;}
+    .stat .val{font-size:1.3rem;font-weight:700;display:block;}
+    .stat .lbl{font-size:0.65rem;color:#8b949e;}
+    .stat.warn-stat .val{color:#e3b341;}
+    .stat.err-stat .val{color:#f85149;}
+    .stat.ok-stat .val{color:#3fb950;}
+    .stat.total-stat .val{color:#fb923c;}
+    .log-stream{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:0.8rem;height:320px;overflow-y:auto;font-family:'Consolas','Courier New',monospace;font-size:0.76rem;line-height:1.6;}
+    .log-line{padding:0.15rem 0.4rem;border-radius:4px;margin-bottom:2px;cursor:pointer;transition:background 0.1s;}
+    .log-line:hover{background:rgba(255,255,255,0.04);}
+    .log-line.suspicious{background:rgba(248,81,73,0.08);border-left:3px solid #f85149;}
+    .log-line.warn-l{background:rgba(227,179,65,0.06);border-left:3px solid #e3b341;}
+    .log-line.info-l{border-left:3px solid rgba(255,255,255,0.1);}
+    .lv-error{color:#f85149;font-weight:700;}
+    .lv-warn{color:#e3b341;font-weight:700;}
+    .lv-info{color:#3fb950;}
+    .ts{color:#8b949e;}
+    .ip-col{color:#79c0ff;}
+    .msg-col{color:#e6edf3;}
+    .suspect-badge{background:rgba(248,81,73,0.2);color:#f85149;font-size:0.65rem;padding:0.1rem 0.35rem;border-radius:3px;margin-left:4px;}
+    .incidents-panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;margin-top:1.2rem;}
+    .incidents-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:0.8rem;}
+    .incident{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);border-radius:8px;padding:0.8rem 1rem;margin-bottom:0.6rem;}
+    .incident h4{font-size:0.85rem;font-weight:700;color:#f85149;margin-bottom:0.3rem;}
+    .incident p{font-size:0.78rem;color:#c9d1d9;margin:0;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">ðŸ“‹ Security Log Analyzer</div>
+  <div class="page-sub">Analysez un flux de logs simulÃ©s â€” dÃ©tectez les anomalies et gÃ©nÃ©rez un rapport d'incidents â€” B06</div>
+
+  <div class="stats-row">
+    <div class="stat total-stat"><span class="val" id="st-total">0</span><span class="lbl">Total logs</span></div>
+    <div class="stat ok-stat"><span class="val" id="st-info">0</span><span class="lbl">Info</span></div>
+    <div class="stat warn-stat"><span class="val" id="st-warn">0</span><span class="lbl">Warn</span></div>
+    <div class="stat err-stat"><span class="val" id="st-error">0</span><span class="lbl">Error</span></div>
+    <div class="stat err-stat"><span class="val" id="st-suspect">0</span><span class="lbl">Suspects ðŸš¨</span></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-gen" onclick="generateLogs()">â–¶ GÃ©nÃ©rer flux de logs</button>
+    <button class="btn-gen" style="background:#e3b341;color:#0a0e1a;" onclick="addAttack()">âš¡ Simuler attaque</button>
+    <button class="btn-clear" onclick="clearLogs()">âœ• Effacer</button>
+    <input type="text" class="filter-input" id="filter-input" placeholder="Filtrer (IP, action, level...)" oninput="filterLogs()">
+  </div>
+
+  <div class="log-stream" id="log-stream"></div>
+
+  <div class="incidents-panel">
+    <div class="incidents-title">Rapport d'incidents <span id="incident-count" style="color:#fb923c"></span></div>
+    <div id="incidents"></div>
+  </div>
+</div>
+
+<script>
+  const IPS = ['192.168.1.10','10.0.0.25','172.16.0.5','203.0.113.42','198.51.100.7'];
+  const ATTACK_IP = '185.220.101.99';
+  const USERS = ['alice','bob','charlie','diana','admin'];
+  let logs = [];
+  let attackState = { bruteCount: 0, scanCount: 0 };
+
+  function ts() {
+    return new Date().toISOString().substring(11,23);
+  }
+
+  function randEl(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randInt(a,b) { return a + Math.floor(Math.random() * (b-a)); }
+
+  function makeLine(level, event, ip, msg, extra = {}) {
+    return { level, event, ip, msg, ts: ts(), ...extra };
+  }
+
+  const NORMAL_EVENTS = [
+    () => makeLine('info', 'auth.login_success', randEl(IPS), 'Login rÃ©ussi', { userId: randEl(USERS) }),
+    () => makeLine('info', 'api.request', randEl(IPS), `GET /api/products 200`, { duration: randInt(10,200)+'ms' }),
+    () => makeLine('info', 'api.request', randEl(IPS), `POST /api/orders 201`, {}),
+    () => makeLine('warn', 'auth.login_failed', randEl(IPS), 'Login Ã©chouÃ©', { userId: 'unknown@test.com' }),
+    () => makeLine('info', 'api.request', randEl(IPS), `GET /api/users/me 200`, {}),
+    () => makeLine('info', 'rate_limit.ok', randEl(IPS), 'Rate limit OK â€” remaining: 95', {}),
+  ];
+
+  function generateLogs() {
+    for (let i = 0; i < 15; i++) {
+      logs.push(NORMAL_EVENTS[randInt(0, NORMAL_EVENTS.length)]());
+    }
+    renderLogs(logs);
+  }
+
+  function addAttack() {
+    const type = Math.random() < 0.5 ? 'brute' : 'scan';
+    if (type === 'brute') {
+      for (let i = 0; i < 8; i++) {
+        logs.push(makeLine('warn', 'auth.login_failed', ATTACK_IP, 'Login Ã©chouÃ©', { userId: 'admin@company.com', attempt: ++attackState.bruteCount }));
+      }
+      logs.push(makeLine('error', 'security.brute_force', ATTACK_IP, 'BRUTE FORCE DÃ‰TECTÃ‰ â€” IP bloquÃ©e', { attempts: attackState.bruteCount }));
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const paths = ['/admin','/wp-admin','/.env','/config.php','/../etc/passwd','/backup.sql'];
+        logs.push(makeLine('warn', 'http.404', ATTACK_IP, `GET ${randEl(paths)} 404`, { scanner: true }));
+      }
+      logs.push(makeLine('error', 'security.scan_detected', ATTACK_IP, 'SCAN DE ROUTES DÃ‰TECTÃ‰', { count: 12 }));
+    }
+    renderLogs(logs);
+  }
+
+  function clearLogs() {
+    logs = [];
+    attackState = { bruteCount: 0, scanCount: 0 };
+    renderLogs([]);
+    document.getElementById('incidents').innerHTML = '';
+    document.getElementById('incident-count').textContent = '';
+  }
+
+  function filterLogs() {
+    const q = document.getElementById('filter-input').value.toLowerCase();
+    const filtered = q ? logs.filter(l =>
+      l.msg.toLowerCase().includes(q) || l.ip.includes(q) ||
+      l.level.includes(q) || l.event.includes(q)
+    ) : logs;
+    renderLogs(filtered, false);
+  }
+
+  function isSuspicious(log) {
+    return log.ip === ATTACK_IP ||
+      log.event.startsWith('security.') ||
+      (log.event === 'http.404' && log.scanner) ||
+      (log.event === 'auth.login_failed' && log.attempt >= 3);
+  }
+
+  function renderLogs(list, updateStats = true) {
+    const stream = document.getElementById('log-stream');
+    stream.innerHTML = list.slice(-200).map(l => {
+      const suspect = isSuspicious(l);
+      const cls = suspect ? 'suspicious' : (l.level === 'warn' ? 'warn-l' : 'info-l');
+      const lvCls = l.level === 'error' ? 'lv-error' : l.level === 'warn' ? 'lv-warn' : 'lv-info';
+      return `<div class="log-line ${cls}">
+        <span class="ts">${l.ts}</span> <span class="${lvCls}">[${l.level.toUpperCase().padEnd(5)}]</span> <span class="ip-col">${l.ip.padEnd(16)}</span> <span class="msg-col">${esc(l.msg)}</span>${suspect ? '<span class="suspect-badge">ðŸš¨ SUSPECT</span>' : ''}
+      </div>`;
+    }).join('');
+    stream.scrollTop = stream.scrollHeight;
+
+    if (updateStats) {
+      const suspects = logs.filter(isSuspicious);
+      document.getElementById('st-total').textContent = logs.length;
+      document.getElementById('st-info').textContent = logs.filter(l => l.level === 'info').length;
+      document.getElementById('st-warn').textContent = logs.filter(l => l.level === 'warn').length;
+      document.getElementById('st-error').textContent = logs.filter(l => l.level === 'error').length;
+      document.getElementById('st-suspect').textContent = suspects.length;
+      analyzeIncidents();
+    }
+  }
+
+  function analyzeIncidents() {
+    const incidents = [];
+    const byIp = {};
+    logs.forEach(l => {
+      if (!byIp[l.ip]) byIp[l.ip] = { failures: 0, scans: 0, errors: 0 };
+      if (l.event === 'auth.login_failed') byIp[l.ip].failures++;
+      if (l.event === 'http.404') byIp[l.ip].scans++;
+      if (l.level === 'error') byIp[l.ip].errors++;
+    });
+
+    Object.entries(byIp).forEach(([ip, stats]) => {
+      if (stats.failures >= 5) incidents.push({ type: 'Brute Force', ip, detail: `${stats.failures} tentatives de login Ã©chouÃ©es`, action: 'Bloquer IP + alerter SOC' });
+      if (stats.scans >= 8) incidents.push({ type: 'Scan de routes', ip, detail: `${stats.scans} erreurs 404 consÃ©cutives`, action: 'Bloquer IP + analyser les cibles' });
+      if (stats.errors >= 3 && ip === ATTACK_IP) incidents.push({ type: 'IP suspecte', ip, detail: `${stats.errors} erreurs depuis IP externe suspecte`, action: 'VÃ©rifier ACL + geo-block si nÃ©cessaire' });
+    });
+
+    const incEl = document.getElementById('incidents');
+    if (incidents.length === 0) {
+      incEl.innerHTML = '<div style="color:#3fb950;font-size:0.82rem">âœ“ Aucun incident dÃ©tectÃ©</div>';
+      document.getElementById('incident-count').textContent = '';
+    } else {
+      incEl.innerHTML = incidents.map(i => `
+        <div class="incident">
+          <h4>ðŸš¨ ${esc(i.type)} â€” ${esc(i.ip)}</h4>
+          <p>ðŸ“‹ ${esc(i.detail)}<br>ðŸ’¡ Action : ${esc(i.action)}</p>
+        </div>`).join('');
+      document.getElementById('incident-count').textContent = `(${incidents.length} incident${incidents.length > 1 ? 's' : ''})`;
+    }
+  }
+
+  function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  generateLogs();
+</script>
+</body>
+</html>

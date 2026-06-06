@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Kanban Board | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+    #root { min-height: 100vh; }
+    footer { font-size: 0.78rem; color: #555; text-align: center; padding: 1rem; }
+    .dl-btn { display: inline-block; margin: 0.75rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger (.html)</button></div>
+<footer>Formation React — Projet Final : Kanban Board</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useReducer, useContext, createContext, useCallback, useMemo, useRef, useEffect, memo } = React;
+
+// ===== CONSTANTS =====
+const COLUMNS = [
+  { id: 'backlog', label: 'Backlog', color: '#8b949e' },
+  { id: 'todo', label: 'À faire', color: '#61dafb' },
+  { id: 'inprogress', label: 'En cours', color: '#ffa657' },
+  { id: 'review', label: 'Révision', color: '#d2a8ff' },
+  { id: 'done', label: 'Terminé', color: '#3fb950' },
+];
+
+const PRIORITIES = { low: { label: 'Basse', color: '#8b949e' }, medium: { label: 'Moyenne', color: '#ffa657' }, high: { label: 'Haute', color: '#f85149' } };
+const TAGS = ['React', 'CSS', 'API', 'Tests', 'Design', 'Docs', 'Bug', 'Feature'];
+
+const INIT_CARDS = [
+  { id: 1, titre: 'Configurer le projet Vite + TypeScript', col: 'done', priority: 'high', tags: ['React'], assignee: 'Alice', desc: 'npm create vite@latest + configuration ESLint/Prettier' },
+  { id: 2, titre: 'Créer le design system de base', col: 'done', priority: 'high', tags: ['CSS', 'Design'], assignee: 'Bob', desc: 'Tokens CSS, palette couleurs, typographie' },
+  { id: 3, titre: 'Implémenter l\'authentification', col: 'inprogress', priority: 'high', tags: ['API', 'Feature'], assignee: 'Alice', desc: 'JWT + refresh tokens, pages login/register' },
+  { id: 4, titre: 'Dashboard principal', col: 'inprogress', priority: 'medium', tags: ['React', 'Feature'], assignee: 'Charlie', desc: 'Widgets, graphiques, métriques en temps réel' },
+  { id: 5, titre: 'Tests unitaires composants', col: 'todo', priority: 'medium', tags: ['Tests'], assignee: 'Bob', desc: 'Vitest + Testing Library pour les composants critiques' },
+  { id: 6, titre: 'API REST — endpoints CRUD', col: 'todo', priority: 'high', tags: ['API'], assignee: 'Diana', desc: 'Produits, utilisateurs, commandes — documentation Swagger' },
+  { id: 7, titre: 'Optimisation des performances', col: 'todo', priority: 'low', tags: ['React', 'Feature'], assignee: 'Alice', desc: 'React.memo, code splitting, virtualisation des listes' },
+  { id: 8, titre: 'Documentation développeur', col: 'backlog', priority: 'low', tags: ['Docs'], assignee: 'Charlie', desc: 'README, storybook, guides de contribution' },
+  { id: 9, titre: 'Fix : bug calcul totaux', col: 'review', priority: 'high', tags: ['Bug'], assignee: 'Bob', desc: 'Le total du panier ne compte pas les réductions correctement' },
+  { id: 10, titre: 'Internationalisation (i18n)', col: 'backlog', priority: 'medium', tags: ['Feature'], assignee: 'Diana', desc: 'Support FR/EN/DE via react-i18next' },
+];
+
+// ===== CONTEXT =====
+const KanbanContext = createContext(null);
+
+function kanbanReducer(state, action) {
+  switch (action.type) {
+    case 'MOVE_CARD': {
+      const card = state.cards.find(c => c.id === action.id);
+      if (!card) return state;
+      return { ...state, cards: state.cards.map(c => c.id === action.id ? { ...c, col: action.col } : c) };
+    }
+    case 'ADD_CARD': {
+      const id = Date.now();
+      return { ...state, cards: [...state.cards, { ...action.card, id }], showForm: false };
+    }
+    case 'DELETE_CARD':
+      return { ...state, cards: state.cards.filter(c => c.id !== action.id), selected: state.selected === action.id ? null : state.selected };
+    case 'EDIT_CARD':
+      return { ...state, cards: state.cards.map(c => c.id === action.id ? { ...c, ...action.changes } : c) };
+    case 'SELECT_CARD':
+      return { ...state, selected: state.selected === action.id ? null : action.id };
+    case 'SET_FILTER':
+      return { ...state, filter: { ...state.filter, ...action.filter } };
+    case 'TOGGLE_FORM':
+      return { ...state, showForm: !state.showForm, formCol: action.col || 'todo' };
+    case 'CLOSE_FORM':
+      return { ...state, showForm: false };
+    default: return state;
+  }
+}
+
+const INIT_STATE = {
+  cards: INIT_CARDS,
+  selected: null,
+  showForm: false,
+  formCol: 'todo',
+  filter: { query: '', priority: 'all', assignee: 'all', tag: 'all' },
+};
+
+function KanbanProvider({ children }) {
+  const [state, dispatch] = useReducer(kanbanReducer, INIT_STATE);
+  return <KanbanContext.Provider value={{ state, dispatch }}>{children}</KanbanContext.Provider>;
+}
+
+function useKanban() { return useContext(KanbanContext); }
+
+// ===== HOOKS =====
+function useLocalStorageSync(state) {
+  useEffect(() => {
+    try { localStorage.setItem('kanban-cards', JSON.stringify(state.cards)); } catch {}
+  }, [state.cards]);
+}
+
+// ===== CARD COMPONENT =====
+const PRIORITY_BADGE = ({ priority }) => {
+  const p = PRIORITIES[priority] || PRIORITIES.medium;
+  return <span style={{ fontSize: '0.68rem', background: p.color + '22', color: p.color, border: '1px solid ' + p.color + '44', borderRadius: '4px', padding: '0.1rem 0.35rem' }}>{p.label}</span>;
+};
+
+const KanbanCard = memo(function KanbanCard({ card }) {
+  const { state, dispatch } = useKanban();
+  const isSelected = state.selected === card.id;
+  const colIdx = COLUMNS.findIndex(c => c.id === card.col);
+
+  function moveLeft() { if (colIdx > 0) dispatch({ type: 'MOVE_CARD', id: card.id, col: COLUMNS[colIdx - 1].id }); }
+  function moveRight() { if (colIdx < COLUMNS.length - 1) dispatch({ type: 'MOVE_CARD', id: card.id, col: COLUMNS[colIdx + 1].id }); }
+
+  return (
+    <div
+      onClick={() => dispatch({ type: 'SELECT_CARD', id: card.id })}
+      style={{
+        background: isSelected ? 'rgba(97,218,251,0.08)' : 'rgba(22,27,34,0.8)',
+        border: '1px solid ' + (isSelected ? 'rgba(97,218,251,0.4)' : 'rgba(255,255,255,0.07)'),
+        borderRadius: '10px', padding: '0.85rem', cursor: 'pointer',
+        transition: 'border-color 0.15s, background 0.15s',
+        marginBottom: '0.5rem',
+      }}
+      onMouseEnter={e => { if (!isSelected) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; }}
+      onMouseLeave={e => { if (!isSelected) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'; }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+        <PRIORITY_BADGE priority={card.priority} />
+        <button onClick={e => { e.stopPropagation(); dispatch({ type: 'DELETE_CARD', id: card.id }); }}
+          style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: '0.8rem', padding: '0 0.2rem' }}>×</button>
+      </div>
+      <p style={{ fontSize: '0.85rem', fontWeight: '500', marginBottom: '0.4rem', lineHeight: '1.3' }}>{card.titre}</p>
+      {card.tags.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+          {card.tags.map(t => (
+            <span key={t} style={{ fontSize: '0.68rem', background: 'rgba(97,218,251,0.08)', color: '#61dafb', borderRadius: '3px', padding: '0.05rem 0.3rem' }}>{t}</span>
+          ))}
+        </div>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.72rem', color: '#8b949e' }}>👤 {card.assignee}</span>
+        <div style={{ display: 'flex', gap: '0.2rem' }}>
+          <button onClick={e => { e.stopPropagation(); moveLeft(); }} disabled={colIdx === 0}
+            style={{ background: 'none', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '4px', color: '#8b949e', cursor: colIdx > 0 ? 'pointer' : 'default', opacity: colIdx > 0 ? 1 : 0.3, fontSize: '0.65rem', padding: '0.1rem 0.3rem' }}>←</button>
+          <button onClick={e => { e.stopPropagation(); moveRight(); }} disabled={colIdx === COLUMNS.length - 1}
+            style={{ background: 'none', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '4px', color: '#8b949e', cursor: colIdx < COLUMNS.length - 1 ? 'pointer' : 'default', opacity: colIdx < COLUMNS.length - 1 ? 1 : 0.3, fontSize: '0.65rem', padding: '0.1rem 0.3rem' }}>→</button>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// ===== DETAIL PANEL =====
+function CardDetail() {
+  const { state, dispatch } = useKanban();
+  const card = state.cards.find(c => c.id === state.selected);
+  if (!card) return null;
+
+  return (
+    <div style={{ background: 'rgba(22,27,34,0.95)', border: '1px solid rgba(97,218,251,0.2)', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#61dafb', fontSize: '0.95rem' }}>Détail de la carte</h3>
+        <button onClick={() => dispatch({ type: 'SELECT_CARD', id: card.id })} style={{ background: 'none', border: 'none', color: '#8b949e', cursor: 'pointer' }}>✕</button>
+      </div>
+      <p style={{ fontWeight: '600', marginBottom: '0.5rem' }}>{card.titre}</p>
+      <p style={{ color: '#8b949e', fontSize: '0.82rem', marginBottom: '0.75rem', lineHeight: '1.5' }}>{card.desc}</p>
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.78rem', color: '#8b949e' }}>
+        <span>Colonne : <strong style={{ color: COLUMNS.find(c => c.id === card.col)?.color }}>{COLUMNS.find(c => c.id === card.col)?.label}</strong></span>
+        <span>Assigné : <strong style={{ color: '#e6edf3' }}>{card.assignee}</strong></span>
+        <PRIORITY_BADGE priority={card.priority} />
+      </div>
+      <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+        {card.tags.map(t => <span key={t} style={{ fontSize: '0.72rem', background: 'rgba(97,218,251,0.1)', color: '#61dafb', borderRadius: '4px', padding: '0.15rem 0.4rem' }}>{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
+// ===== ADD FORM =====
+function AddCardForm() {
+  const { state, dispatch } = useKanban();
+  const [form, setForm] = useState({ titre: '', desc: '', priority: 'medium', assignee: 'Alice', tags: [], col: state.formCol });
+  const inputRef = useRef(null);
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  function toggle(tag) {
+    setForm(f => ({ ...f, tags: f.tags.includes(tag) ? f.tags.filter(t => t !== tag) : [...f.tags, tag] }));
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    if (!form.titre.trim()) return;
+    dispatch({ type: 'ADD_CARD', card: { ...form, col: state.formCol } });
+  }
+
+  const inp = { background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem 0.75rem', fontSize: '0.85rem', width: '100%', outline: 'none' };
+
+  return (
+    <div style={{ background: 'rgba(22,27,34,0.95)', border: '1px solid rgba(97,218,251,0.2)', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+        <h3 style={{ color: '#61dafb', fontSize: '0.95rem' }}>Nouvelle carte — {COLUMNS.find(c => c.id === state.formCol)?.label}</h3>
+        <button onClick={() => dispatch({ type: 'CLOSE_FORM' })} style={{ background: 'none', border: 'none', color: '#8b949e', cursor: 'pointer' }}>✕</button>
+      </div>
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <input ref={inputRef} value={form.titre} onChange={e => setForm(f => ({ ...f, titre: e.target.value }))} placeholder="Titre de la tâche *" style={inp} required />
+        <textarea value={form.desc} onChange={e => setForm(f => ({ ...f, desc: e.target.value }))} placeholder="Description..." rows="2" style={{ ...inp, resize: 'vertical' }} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          <select value={form.priority} onChange={e => setForm(f => ({ ...f, priority: e.target.value }))} style={inp}>
+            {Object.entries(PRIORITIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          <select value={form.assignee} onChange={e => setForm(f => ({ ...f, assignee: e.target.value }))} style={inp}>
+            {['Alice', 'Bob', 'Charlie', 'Diana'].map(a => <option key={a}>{a}</option>)}
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          {TAGS.map(t => (
+            <button key={t} type="button" onClick={() => toggle(t)} style={{ background: form.tags.includes(t) ? 'rgba(97,218,251,0.15)' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (form.tags.includes(t) ? 'rgba(97,218,251,0.3)' : 'rgba(255,255,255,0.1)'), borderRadius: '5px', color: form.tags.includes(t) ? '#61dafb' : '#8b949e', padding: '0.15rem 0.5rem', fontSize: '0.72rem', cursor: 'pointer' }}>{t}</button>
+          ))}
+        </div>
+        <button type="submit" style={{ background: 'rgba(97,218,251,0.15)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', color: '#61dafb', padding: '0.55rem', cursor: 'pointer', fontWeight: '600', fontSize: '0.88rem' }}>
+          ✚ Créer la carte
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// ===== COLUMN =====
+function Column({ col }) {
+  const { state, dispatch } = useKanban();
+
+  const cards = useMemo(() => {
+    const f = state.filter;
+    return state.cards.filter(c => {
+      if (c.col !== col.id) return false;
+      if (f.query && !c.titre.toLowerCase().includes(f.query.toLowerCase())) return false;
+      if (f.priority !== 'all' && c.priority !== f.priority) return false;
+      if (f.assignee !== 'all' && c.assignee !== f.assignee) return false;
+      if (f.tag !== 'all' && !c.tags.includes(f.tag)) return false;
+      return true;
+    });
+  }, [state.cards, state.filter, col.id]);
+
+  return (
+    <div style={{ flex: '0 0 220px', minWidth: '220px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', padding: '0 0.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: col.color }} />
+          <span style={{ fontWeight: '600', fontSize: '0.85rem', color: col.color }}>{col.label}</span>
+          <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: '10px', padding: '0.1rem 0.4rem', fontSize: '0.72rem', color: '#8b949e' }}>{cards.length}</span>
+        </div>
+        <button onClick={() => dispatch({ type: 'TOGGLE_FORM', col: col.id })} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '5px', color: '#8b949e', cursor: 'pointer', fontSize: '0.8rem', padding: '0.15rem 0.4rem', lineHeight: 1 }} title="Ajouter une carte">+</button>
+      </div>
+      <div style={{ minHeight: '100px' }}>
+        {cards.map(card => <KanbanCard key={card.id} card={card} />)}
+        {cards.length === 0 && <div style={{ border: '1px dashed rgba(255,255,255,0.06)', borderRadius: '8px', padding: '1rem', textAlign: 'center', fontSize: '0.75rem', color: '#555' }}>Vide</div>}
+      </div>
+    </div>
+  );
+}
+
+// ===== STATS =====
+function Stats() {
+  const { state } = useKanban();
+  const stats = useMemo(() => {
+    const total = state.cards.length;
+    const done = state.cards.filter(c => c.col === 'done').length;
+    const inprogress = state.cards.filter(c => c.col === 'inprogress').length;
+    const high = state.cards.filter(c => c.priority === 'high' && c.col !== 'done').length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    return { total, done, inprogress, high, pct };
+  }, [state.cards]);
+
+  return (
+    <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+      {[
+        { label: 'Total', val: stats.total, color: '#61dafb' },
+        { label: 'Terminées', val: stats.done, color: '#3fb950' },
+        { label: 'En cours', val: stats.inprogress, color: '#ffa657' },
+        { label: '🔴 Urgentes', val: stats.high, color: '#f85149' },
+        { label: 'Progression', val: stats.pct + '%', color: '#d2a8ff' },
+      ].map(({ label, val, color }) => (
+        <div key={label} style={{ background: 'rgba(22,27,34,0.7)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.6rem 1rem', minWidth: '90px', textAlign: 'center' }}>
+          <div style={{ color, fontWeight: '700', fontSize: '1.2rem' }}>{val}</div>
+          <div style={{ color: '#8b949e', fontSize: '0.72rem' }}>{label}</div>
+        </div>
+      ))}
+      <div style={{ flex: 1, minWidth: '200px', background: 'rgba(22,27,34,0.7)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.6rem 1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ flex: 1, background: 'rgba(255,255,255,0.06)', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
+          <div style={{ width: stats.pct + '%', height: '100%', background: '#3fb950', transition: 'width 0.5s', borderRadius: '4px' }} />
+        </div>
+        <span style={{ color: '#3fb950', fontSize: '0.85rem', fontWeight: '700', minWidth: '35px' }}>{stats.pct}%</span>
+      </div>
+    </div>
+  );
+}
+
+// ===== FILTERS =====
+function Filters() {
+  const { state, dispatch } = useKanban();
+  const f = state.filter;
+  const set = (filter) => dispatch({ type: 'SET_FILTER', filter });
+  const sel = { background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '7px', color: '#e6edf3', padding: '0.35rem 0.6rem', fontSize: '0.78rem', cursor: 'pointer' };
+  return (
+    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
+      <input value={f.query} onChange={e => set({ query: e.target.value })} placeholder="🔍 Rechercher..." style={{ ...sel, outline: 'none', minWidth: '180px' }} />
+      <select value={f.priority} onChange={e => set({ priority: e.target.value })} style={sel}>
+        <option value="all">Priorité : Toutes</option>
+        {Object.entries(PRIORITIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+      </select>
+      <select value={f.assignee} onChange={e => set({ assignee: e.target.value })} style={sel}>
+        <option value="all">Assigné : Tous</option>
+        {['Alice', 'Bob', 'Charlie', 'Diana'].map(a => <option key={a} value={a}>{a}</option>)}
+      </select>
+      <select value={f.tag} onChange={e => set({ tag: e.target.value })} style={sel}>
+        <option value="all">Tag : Tous</option>
+        {TAGS.map(t => <option key={t} value={t}>{t}</option>)}
+      </select>
+      {(f.query || f.priority !== 'all' || f.assignee !== 'all' || f.tag !== 'all') && (
+        <button onClick={() => dispatch({ type: 'SET_FILTER', filter: { query: '', priority: 'all', assignee: 'all', tag: 'all' } })} style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.2)', borderRadius: '7px', color: '#f85149', padding: '0.35rem 0.7rem', cursor: 'pointer', fontSize: '0.78rem' }}>✕ Réinitialiser</button>
+      )}
+      <button onClick={() => dispatch({ type: 'TOGGLE_FORM', col: 'todo' })} style={{ marginLeft: 'auto', background: 'rgba(97,218,251,0.1)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', color: '#61dafb', padding: '0.4rem 0.9rem', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem' }}>
+        ✚ Nouvelle carte
+      </button>
+    </div>
+  );
+}
+
+// ===== APP =====
+function KanbanApp() {
+  const { state } = useKanban();
+  useLocalStorageSync(state);
+
+  return (
+    <div style={{ padding: '1.5rem 1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div>
+          <h1 style={{ color: '#61dafb', fontSize: '1.3rem', marginBottom: '0.2rem' }}>⚛️ Kanban Board — Formation React</h1>
+          <p style={{ color: '#8b949e', fontSize: '0.8rem' }}>useReducer · useContext · useMemo · useCallback · memo · custom hooks</p>
+        </div>
+        <a href="../index.html" style={{ color: '#8b949e', fontSize: '0.82rem', textDecoration: 'none' }}>← Retour accueil</a>
+      </div>
+      <Stats />
+      <Filters />
+      {state.showForm && <AddCardForm />}
+      {state.selected && <CardDetail />}
+      <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '1rem' }}>
+        {COLUMNS.map(col => <Column key={col.id} col={col} />)}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <KanbanProvider>
+      <KanbanApp />
+    </KanbanProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'react-kanban-board.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

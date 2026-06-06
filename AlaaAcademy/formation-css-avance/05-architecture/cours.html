@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA05 — Architecture CSS | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem; background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem; }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; margin-bottom: 2rem; font-size: 0.85rem; color: var(--yellow); }
+
+    .bem-demo { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+    .bem-block { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem; font-size: 0.78rem; flex: 1; min-width: 180px; }
+    .bem-block code { font-family: 'Consolas', monospace; color: var(--css); }
+
+    .layer-stack { display: flex; flex-direction: column; gap: 0.4rem; margin: 1rem 0; }
+    .layer-item { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.83rem; }
+    .layer-num { width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.20); color: var(--css); font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA05 — Architecture CSS</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA05 · Architecture</span>
+  <a class="nav-link" href="#intro">Introduction</a>
+  <a class="nav-link" href="#bem">BEM</a>
+  <a class="nav-link" href="#layer">@layer</a>
+  <a class="nav-link" href="#scope">@scope</a>
+  <a class="nav-link" href="#itcss">ITCSS</a>
+  <a class="nav-link" href="#utility">Utility vs Component</a>
+  <a class="nav-link" href="#organisation">Organisation fichiers</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../04-fonctions-css/cours.html">← CA04</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA05">🎯 QCM CA05</a>
+  <a class="nav-link" href="../06-css-moderne/cours.html">CA06 →</a>
+</nav>
+
+<main class="content">
+  <div class="premium-banner">⭐ <span><strong>Module Premium</strong> — Ce contenu est réservé aux abonnés AlaaAcademy.</span></div>
+
+  <div class="section" id="intro">
+    <h2 class="section-title"><span class="module-num">CA05</span> Architecture CSS</h2>
+    <p style="margin-bottom:1rem">À mesure qu'un projet grandit, le CSS devient difficile à maintenir sans <strong>méthodologie</strong>. Les architectures CSS définissent des conventions de nommage et d'organisation pour garder le code prévisible et scalable.</p>
+    <div class="info">L'objectif n'est pas d'utiliser <em>toutes</em> les méthodologies, mais de comprendre leurs principes pour faire des choix éclairés selon le projet.</div>
+  </div>
+
+  <div class="section" id="bem">
+    <h2 class="section-title">BEM — Block Element Modifier</h2>
+    <p style="margin-bottom:0.8rem">BEM est la méthodologie la plus répandue. Elle structure le CSS autour de <strong>composants indépendants</strong>.</p>
+    <div class="bem-demo">
+      <div class="bem-block"><strong style="color:var(--css)">Block</strong><br><code>.card</code><br><small style="color:var(--muted)">Composant autonome</small></div>
+      <div class="bem-block"><strong style="color:var(--purple)">Element</strong><br><code>.card__title</code><br><small style="color:var(--muted)">Partie du block (double __)</small></div>
+      <div class="bem-block"><strong style="color:var(--green)">Modifier</strong><br><code>.card--featured</code><br><small style="color:var(--muted)">Variante du block (double --)</small></div>
+    </div>
+    <pre><code><span class="cm">/* Structure HTML BEM */</span>
+<span class="cm">/* &lt;article class="card card--featured"&gt;
+  &lt;img class="card__image"&gt;
+  &lt;div class="card__body"&gt;
+    &lt;h2 class="card__title"&gt;...&lt;/h2&gt;
+    &lt;p class="card__desc"&gt;...&lt;/p&gt;
+    &lt;a class="card__btn card__btn--primary"&gt;...&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/article&gt; */</span>
+
+<span class="cm">/* CSS BEM — spécificité uniforme : toujours une seule classe */</span>
+<span class="sel">.card</span>            { <span class="prop">background</span>: <span class="val">var(--glass)</span>; }
+<span class="sel">.card--featured</span>  { <span class="prop">border-color</span>: <span class="val">var(--css)</span>; }
+<span class="sel">.card__image</span>     { <span class="prop">border-radius</span>: <span class="val">var(--radius) var(--radius) 0 0</span>; }
+<span class="sel">.card__title</span>     { <span class="prop">font-size</span>: <span class="val">1.1rem</span>; <span class="prop">font-weight</span>: <span class="val">700</span>; }
+<span class="sel">.card__btn</span>       { <span class="prop">display</span>: <span class="val">inline-flex</span>; }
+<span class="sel">.card__btn--primary</span> { <span class="prop">background</span>: <span class="val">var(--css)</span>; }</code></pre>
+    <div class="tip">Avantage BEM : la spécificité est toujours égale (1 classe = 0,1,0). Pas de guerres de spécificité, pas de <code>!important</code>.</div>
+  </div>
+
+  <div class="section" id="layer">
+    <h2 class="section-title">@layer — Couches de cascade</h2>
+    <p style="margin-bottom:0.8rem"><code>@layer</code> permet d'organiser la cascade en <strong>couches nommées</strong> avec une priorité définie. Les styles hors couche ont toujours la plus haute priorité.</p>
+    <div class="layer-stack">
+      <div class="layer-item"><div class="layer-num">1</div><span style="color:var(--muted)">reset</span> <span style="font-size:0.75rem;color:var(--faint);margin-left:auto">Priorité la plus basse</span></div>
+      <div class="layer-item"><div class="layer-num">2</div><span style="color:var(--muted)">base</span></div>
+      <div class="layer-item"><div class="layer-num">3</div><span style="color:var(--muted)">components</span></div>
+      <div class="layer-item"><div class="layer-num">4</div><span style="color:var(--muted)">utilities</span></div>
+      <div class="layer-item" style="border-color:rgba(168,85,247,0.35)"><div class="layer-num">5</div><span style="color:var(--css)">non-layered</span> <span style="font-size:0.75rem;color:var(--faint);margin-left:auto">Priorité la plus haute</span></div>
+    </div>
+    <pre><code><span class="cm">/* Déclarer l'ordre des couches en premier */</span>
+<span class="at">@layer</span> <span class="val">reset, base, components, utilities</span>;
+
+<span class="cm">/* Remplir les couches */</span>
+<span class="at">@layer</span> <span class="val">reset</span> {
+  <span class="sel">*, *::before, *::after</span> { <span class="prop">box-sizing</span>: <span class="val">border-box</span>; }
+}
+
+<span class="at">@layer</span> <span class="val">base</span> {
+  <span class="sel">body</span> { <span class="prop">font-family</span>: <span class="val">system-ui, sans-serif</span>; }
+}
+
+<span class="at">@layer</span> <span class="val">components</span> {
+  <span class="sel">.btn</span> { <span class="prop">padding</span>: <span class="val">0.5rem 1rem</span>; }
+  <span class="sel">.card</span> { <span class="prop">border-radius</span>: <span class="val">12px</span>; }
+}
+
+<span class="at">@layer</span> <span class="val">utilities</span> {
+  <span class="sel">.text-center</span> { <span class="prop">text-align</span>: <span class="val">center</span>; }
+  <span class="sel">.hidden</span> { <span class="prop">display</span>: <span class="val">none</span>; }
+}
+
+<span class="cm">/* Importer un fichier dans une couche */</span>
+<span class="at">@import</span> <span class="val">url('reset.css')</span> <span class="val">layer(reset)</span>;
+<span class="at">@import</span> <span class="val">url('components.css')</span> <span class="val">layer(components)</span>;</code></pre>
+    <div class="info">Avantage clé : un style dans <code>utilities</code> prend toujours le dessus sur <code>components</code>, quelle que soit leur spécificité. Fini les <code>!important</code>.</div>
+  </div>
+
+  <div class="section" id="scope">
+    <h2 class="section-title">@scope — Portée limitée</h2>
+    <pre><code><span class="cm">/* @scope limite les sélecteurs à un sous-arbre DOM */</span>
+<span class="at">@scope</span> (<span class="sel">.card</span>) {
+  <span class="sel">h2</span> { <span class="prop">font-size</span>: <span class="val">1.1rem</span>; }
+  <span class="cm">/* Ce h2 ne s'applique QUE dans les éléments .card */</span>
+}
+
+<span class="cm">/* Avec limite d'exclusion */</span>
+<span class="at">@scope</span> (<span class="sel">.article</span>) <span class="kw">to</span> (<span class="sel">.widget</span>) {
+  <span class="sel">p</span> { <span class="prop">color</span>: <span class="val">var(--text)</span>; }
+  <span class="cm">/* Les &lt;p&gt; dans .widget à l'intérieur de .article sont exclus */</span>
+}</code></pre>
+    <div class="warn"><code>@scope</code> est disponible dans Chrome 118+ et Safari 17.4+. Vérifiez la compatibilité avant d'utiliser en production.</div>
+  </div>
+
+  <div class="section" id="itcss">
+    <h2 class="section-title">ITCSS — Triangle inversé</h2>
+    <p style="margin-bottom:0.8rem">ITCSS (Inverted Triangle CSS) organise le CSS du plus générique au plus spécifique :</p>
+    <table>
+      <thead><tr><th>Couche</th><th>Contenu</th><th>Spécificité</th></tr></thead>
+      <tbody>
+        <tr><td>Settings</td><td>Variables, tokens, config</td><td>Nulle</td></tr>
+        <tr><td>Tools</td><td>Mixins, fonctions (Sass)</td><td>Nulle</td></tr>
+        <tr><td>Generic</td><td>Reset, normalize</td><td>Très basse</td></tr>
+        <tr><td>Elements</td><td>Styles des balises HTML</td><td>Basse</td></tr>
+        <tr><td>Objects</td><td>Layouts non stylisés (OOCSS)</td><td>Moyenne</td></tr>
+        <tr><td>Components</td><td>Composants UI stylisés</td><td>Haute</td></tr>
+        <tr><td>Trumps</td><td>Overrides, utilities, !important</td><td>Très haute</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="utility">
+    <h2 class="section-title">Utility-first vs Component-based</h2>
+    <pre><code><span class="cm">/* BEM / Component-based */</span>
+<span class="sel">.card</span> {
+  <span class="prop">padding</span>: <span class="val">1.5rem</span>; <span class="prop">border-radius</span>: <span class="val">12px</span>;
+  <span class="prop">background</span>: <span class="val">white</span>; <span class="prop">box-shadow</span>: <span class="val">0 4px 16px rgba(0,0,0,0.1)</span>;
+}
+
+<span class="cm">/* Utility-first (approche Tailwind) */</span>
+<span class="cm">/* &lt;div class="p-6 rounded-xl bg-white shadow-md"&gt; */</span>
+<span class="sel">.p-6</span>       { <span class="prop">padding</span>: <span class="val">1.5rem</span>; }
+<span class="sel">.rounded-xl</span>{ <span class="prop">border-radius</span>: <span class="val">12px</span>; }
+<span class="sel">.bg-white</span>  { <span class="prop">background</span>: <span class="val">white</span>; }
+<span class="sel">.shadow-md</span> { <span class="prop">box-shadow</span>: <span class="val">0 4px 16px rgba(0,0,0,0.1)</span>; }</code></pre>
+    <table style="margin-top:1rem">
+      <thead><tr><th></th><th>Utility-first</th><th>Component-based (BEM)</th></tr></thead>
+      <tbody>
+        <tr><td>Duplication HTML</td><td style="color:var(--red)">Élevée</td><td style="color:var(--green)">Faible</td></tr>
+        <tr><td>Fichier CSS final</td><td style="color:var(--green)">Petit (avec purge)</td><td style="color:var(--red)">Peut grandir</td></tr>
+        <tr><td>Réutilisabilité</td><td style="color:var(--green)">Très haute</td><td style="color:var(--muted)">Composant complet</td></tr>
+        <tr><td>Lisibilité HTML</td><td style="color:var(--red)">Verbeuse</td><td style="color:var(--green)">Sémantique</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="organisation">
+    <h2 class="section-title">Organisation des fichiers CSS</h2>
+    <pre><code><span class="cm">/* Structure recommandée pour un projet moyen */</span>
+<span class="cm">/*
+styles/
+├── 01-settings/
+│   ├── _variables.css     ← tokens, couleurs, espacement
+│   └── _fonts.css         ← @font-face, imports
+├── 02-generic/
+│   └── _reset.css         ← normalize / reset
+├── 03-base/
+│   ├── _typography.css    ← h1-h6, p, a
+│   └── _forms.css         ← inputs, buttons de base
+├── 04-components/
+│   ├── _card.css
+│   ├── _nav.css
+│   └── _modal.css
+├── 05-utilities/
+│   └── _helpers.css       ← .sr-only, .text-center, .hidden
+└── main.css               ← @import de tout
+*/</span></code></pre>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA05</h2>
+    <table>
+      <thead><tr><th>Concept</th><th>Règle clé</th></tr></thead>
+      <tbody>
+        <tr><td>BEM Block</td><td><code>.nom-block</code></td></tr>
+        <tr><td>BEM Element</td><td><code>.nom-block__element</code></td></tr>
+        <tr><td>BEM Modifier</td><td><code>.nom-block--modifier</code></td></tr>
+        <tr><td>@layer ordre</td><td>Déclarer l'ordre avant de remplir</td></tr>
+        <tr><td>@scope</td><td>Limiter les sélecteurs à un sous-arbre</td></tr>
+        <tr><td>ITCSS</td><td>Du générique (settings) au spécifique (trumps)</td></tr>
+        <tr><td>Utility vs Component</td><td>Tailwind vs BEM — selon la taille du projet</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA05</a>
+      <a href="../quiz/quiz.html?module=CA05" class="btn btn-css">🎯 QCM CA05</a>
+      <a href="../06-css-moderne/cours.html" class="btn">CA06 — CSS Moderne →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

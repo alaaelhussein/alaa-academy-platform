@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V09 — Mini-projet : Dashboard Composables | Formation Vue 3</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .dashboard { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem; }
+    .demo-card {
+      background: rgba(22,27,34,0.85);
+      border: 1px solid rgba(66,184,131,0.18);
+      border-radius: 14px;
+      padding: 1.4rem;
+    }
+    .demo-card h3 { color: #42b883; font-size: 0.9rem; margin-bottom: 0.3rem; }
+    .demo-card .composable-name { font-family: Consolas,monospace; font-size: 0.75rem; color: #8b949e; margin-bottom: 1rem; }
+    .demo-value { font-size: 1.6rem; font-weight: 800; color: #e6edf3; margin: 0.75rem 0; }
+    .demo-input { width: 100%; background: rgba(7,11,20,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #e6edf3; padding: 0.5rem 0.8rem; font-size: 0.88rem; outline: none; margin-bottom: 0.5rem; }
+    .demo-input:focus { border-color: rgba(66,184,131,0.4); }
+    .demo-btn { background: rgba(66,184,131,0.12); border: 1px solid rgba(66,184,131,0.3); color: #42b883; border-radius: 6px; padding: 0.4rem 0.9rem; cursor: pointer; font-size: 0.82rem; }
+    .demo-btn:hover { background: rgba(66,184,131,0.22); }
+    .fetch-item { font-size: 0.78rem; color: #8b949e; padding: 0.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .fetch-item:last-child { border-bottom: none; }
+    .badge-on { display: inline-block; background: rgba(63,185,80,0.15); color: #3fb950; border-radius: 20px; padding: 0.1rem 0.5rem; font-size: 0.75rem; }
+    .badge-off { display: inline-block; background: rgba(248,81,73,0.12); color: #f85149; border-radius: 20px; padding: 0.1rem 0.5rem; font-size: 0.75rem; }
+    .key-display { font-size: 1.2rem; font-family: Consolas,monospace; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 0.3rem 0.8rem; display: inline-block; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V09 — Mini-projet : Dashboard Composables</span>
+  <a class="back-link" href="../cours.html">← V09 Cours</a>
+</header>
+
+<div id="app" class="dashboard"></div>
+
+<div style="text-align:center">
+  <button class="btn btn-vue" onclick="telechargerProjet()" style="margin-top:1rem">⬇ Télécharger (.html)</button>
+</div>
+<footer class="site-footer">Formation Vue 3 — V09 — Mini-projet : Dashboard Composables</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp, ref, computed, watch, onMounted, onUnmounted } = Vue;
+
+// ── useToggle ──────────────────────────────────────────
+function useToggle(initial = false) {
+  const state = ref(initial);
+  const toggle = () => state.value = !state.value;
+  const setOn = () => state.value = true;
+  const setOff = () => state.value = false;
+  return { state, toggle, setOn, setOff };
+}
+
+// ── useLocalStorage ────────────────────────────────────
+function useLocalStorage(key, defaultValue) {
+  const stored = localStorage.getItem(key);
+  const value = ref(stored !== null ? JSON.parse(stored) : defaultValue);
+  watch(value, (v) => localStorage.setItem(key, JSON.stringify(v)), { deep: true });
+  return value;
+}
+
+// ── useFetch ───────────────────────────────────────────
+function useFetch(url) {
+  const data = ref(null);
+  const loading = ref(true);
+  const error = ref(null);
+  const controller = new AbortController();
+  fetch(url, { signal: controller.signal })
+    .then(r => r.json())
+    .then(d => { data.value = d; })
+    .catch(e => { if (e.name !== 'AbortError') error.value = e.message; })
+    .finally(() => { loading.value = false; });
+  onUnmounted(() => controller.abort());
+  return { data, loading, error };
+}
+
+// ── useDebounce ────────────────────────────────────────
+function useDebounce(value, delay = 300) {
+  const debounced = ref(value.value);
+  let timer;
+  watch(value, (v) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { debounced.value = v; }, delay);
+  });
+  return debounced;
+}
+
+// ── useWindowSize ──────────────────────────────────────
+function useWindowSize() {
+  const width = ref(window.innerWidth);
+  const height = ref(window.innerHeight);
+  const handler = () => { width.value = window.innerWidth; height.value = window.innerHeight; };
+  onMounted(() => window.addEventListener('resize', handler));
+  onUnmounted(() => window.removeEventListener('resize', handler));
+  return { width, height };
+}
+
+// ── useKeyPress ────────────────────────────────────────
+function useKeyPress() {
+  const key = ref('—');
+  const handler = (e) => { key.value = e.key; };
+  onMounted(() => window.addEventListener('keydown', handler));
+  onUnmounted(() => window.removeEventListener('keydown', handler));
+  return key;
+}
+
+// ── APP ───────────────────────────────────────────────
+createApp({
+  setup() {
+    // 1. useToggle
+    const { state: isOn, toggle } = useToggle(false);
+
+    // 2. useLocalStorage
+    const counter = useLocalStorage('v09-counter', 0);
+
+    // 3. useFetch
+    const { data: todos, loading, error } = useFetch('https://jsonplaceholder.typicode.com/todos?_limit=5');
+
+    // 4. useDebounce
+    const searchInput = ref('');
+    const debouncedSearch = useDebounce(searchInput, 400);
+    const searchLog = ref([]);
+    watch(debouncedSearch, (v) => {
+      if (v) searchLog.value.unshift(`"${v}" — ${new Date().toLocaleTimeString()}`);
+      if (searchLog.value.length > 4) searchLog.value.pop();
+    });
+
+    // 5. useWindowSize
+    const { width, height } = useWindowSize();
+
+    // 6. useKeyPress
+    const lastKey = useKeyPress();
+
+    return { isOn, toggle, counter, todos, loading, error, searchInput, debouncedSearch, searchLog, width, height, lastKey };
+  },
+  template: `
+    <div>
+      <h1 style="color:#42b883;font-size:1.4rem;margin-bottom:0.4rem">🔌 Dashboard des Composables</h1>
+      <p style="color:#8b949e;font-size:0.85rem;margin-bottom:2rem">6 composables réutilisables démontrés en direct</p>
+      <div class="dash-grid">
+
+        <!-- useToggle -->
+        <div class="demo-card">
+          <h3>1. useToggle</h3>
+          <div class="composable-name">function useToggle(initial)</div>
+          <div class="demo-value">
+            <span :class="isOn ? 'badge-on' : 'badge-off'">{{ isOn ? 'ON 🟢' : 'OFF 🔴' }}</span>
+          </div>
+          <button class="demo-btn" @click="toggle">Toggle</button>
+        </div>
+
+        <!-- useLocalStorage -->
+        <div class="demo-card">
+          <h3>2. useLocalStorage</h3>
+          <div class="composable-name">function useLocalStorage(key, default)</div>
+          <div class="demo-value" style="color:#f0c419">{{ counter }}</div>
+          <div style="display:flex;gap:0.5rem">
+            <button class="demo-btn" @click="counter++">+1</button>
+            <button class="demo-btn" @click="counter--">-1</button>
+            <button class="demo-btn" @click="counter=0">Reset</button>
+          </div>
+          <p style="font-size:0.72rem;color:#8b949e;margin-top:0.5rem">Persiste après rechargement (localStorage)</p>
+        </div>
+
+        <!-- useFetch -->
+        <div class="demo-card">
+          <h3>3. useFetch</h3>
+          <div class="composable-name">function useFetch(url)</div>
+          <div v-if="loading" style="color:#8b949e;font-size:0.85rem;padding:0.5rem 0">⏳ Chargement...</div>
+          <div v-else-if="error" style="color:#f85149;font-size:0.82rem">❌ {{ error }}</div>
+          <div v-else>
+            <div class="fetch-item" v-for="todo in todos" :key="todo.id">
+              <span :style="{ color: todo.completed ? '#3fb950' : '#8b949e' }">{{ todo.completed ? '✅' : '⬜' }}</span>
+              {{ todo.title.slice(0, 35) }}...
+            </div>
+          </div>
+        </div>
+
+        <!-- useDebounce -->
+        <div class="demo-card">
+          <h3>4. useDebounce</h3>
+          <div class="composable-name">function useDebounce(value, 400ms)</div>
+          <input class="demo-input" v-model="searchInput" placeholder="Tapez quelque chose..." />
+          <div style="font-size:0.78rem;color:#8b949e;margin-bottom:0.5rem">
+            Déboucé : <strong style="color:#42b883">{{ debouncedSearch || '—' }}</strong>
+          </div>
+          <div class="fetch-item" v-for="log in searchLog" :key="log" style="font-size:0.72rem">{{ log }}</div>
+        </div>
+
+        <!-- useWindowSize -->
+        <div class="demo-card">
+          <h3>5. useWindowSize</h3>
+          <div class="composable-name">function useWindowSize()</div>
+          <div style="display:flex;gap:1rem;margin:0.75rem 0">
+            <div style="text-align:center">
+              <div style="font-size:0.72rem;color:#8b949e">Largeur</div>
+              <div class="demo-value" style="font-size:1.3rem;color:#79c0ff">{{ width }}px</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:0.72rem;color:#8b949e">Hauteur</div>
+              <div class="demo-value" style="font-size:1.3rem;color:#d2a8ff">{{ height }}px</div>
+            </div>
+          </div>
+          <p style="font-size:0.72rem;color:#8b949e">Redimensionnez la fenêtre pour voir les changements</p>
+        </div>
+
+        <!-- useKeyPress -->
+        <div class="demo-card">
+          <h3>6. useKeyPress</h3>
+          <div class="composable-name">function useKeyPress()</div>
+          <div style="text-align:center;margin:1rem 0">
+            <div style="font-size:0.78rem;color:#8b949e;margin-bottom:0.5rem">Dernière touche pressée :</div>
+            <span class="key-display">{{ lastKey }}</span>
+          </div>
+          <p style="font-size:0.72rem;color:#8b949e">Cliquez ici puis appuyez sur n'importe quelle touche</p>
+        </div>
+
+      </div>
+    </div>
+  `
+}).mount('#app');
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'v09-dashboard-composables.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

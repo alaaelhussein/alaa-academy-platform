@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Forum — AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    :root {
+      --bg:       #0a0e1a;
+      --bg-2:     #0d1117;
+      --bg-3:     #161b22;
+      --glass:    rgba(22, 27, 34, 0.70);
+      --border:   rgba(255, 255, 255, 0.08);
+      --border-h: rgba(255, 255, 255, 0.18);
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --dim:      #484f58;
+      --accent:   #8b5cf6;
+      --success:  #34d399;
+      --warn:     #fbbf24;
+      --danger:   #f87171;
+      --radius:   12px;
+    }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px; line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10, 14, 26, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; gap: 1.2rem;
+    }
+    .portal-logo {
+      display: flex; align-items: center; gap: 0.6rem;
+      font-weight: 800; font-size: 1rem; flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .logo-text { color: var(--text); letter-spacing: -0.01em; }
+    .logo-text em { font-style: normal; color: #a78bfa; }
+    .header-sep { color: var(--dim); font-size: 1.1rem; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+    .header-fill { flex: 1; }
+    .header-nav { display: flex; align-items: center; gap: 1rem; }
+    .header-nav a {
+      font-size: 0.78rem; font-weight: 600; color: var(--muted);
+      padding: 0.3rem 0.8rem; border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    .header-nav a:hover { color: var(--text); background: rgba(255,255,255,0.05); border-color: var(--border); }
+    .nav-active { color: #a78bfa !important; background: rgba(139,92,246,0.1) !important; border-color: rgba(139,92,246,0.25) !important; }
+
+    /* Auth bar */
+    #auth-bar {
+      display: flex; align-items: center; gap: 0.8rem;
+      font-size: 0.8rem;
+    }
+    .auth-name {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-weight: 600; color: var(--text);
+    }
+    .badge-admin {
+      display: inline-flex; align-items: center; gap: 0.2rem;
+      font-size: 0.68rem; font-weight: 700;
+      background: rgba(248,113,113,0.15); color: #f87171;
+      border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 6px; padding: 0.1rem 0.45rem;
+    }
+    .badge-premium {
+      display: inline-flex; align-items: center; gap: 0.2rem;
+      font-size: 0.68rem; font-weight: 700;
+      background: rgba(251,191,36,0.12); color: #fbbf24;
+      border: 1px solid rgba(251,191,36,0.3);
+      border-radius: 6px; padding: 0.1rem 0.45rem;
+    }
+    .btn-logout {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.75rem; font-weight: 600;
+      padding: 0.28rem 0.75rem; border-radius: 7px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: var(--border-h); color: var(--text); }
+    .btn-login {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; font-weight: 600;
+      padding: 0.3rem 0.9rem; border-radius: 8px;
+      border: 1px solid rgba(139,92,246,0.4);
+      background: rgba(139,92,246,0.12);
+      color: #a78bfa; white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .btn-login:hover { background: rgba(139,92,246,0.22); border-color: rgba(139,92,246,0.6); }
+
+    /* ── Hero ────────────────────────────────────────────────────────────── */
+    .hero {
+      padding: 3.5rem 1.6rem 2rem;
+      text-align: center;
+      background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(109,40,217,0.12), transparent 70%);
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: rgba(139,92,246,0.10);
+      border: 1px solid rgba(139,92,246,0.25);
+      border-radius: 20px;
+      font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      color: #a78bfa; padding: 0.3rem 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 800; line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.7rem;
+    }
+    .hero h1 .g {
+      background: linear-gradient(135deg, #8b5cf6 30%, #79c0ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: 0.95rem; color: var(--muted);
+      max-width: 500px; margin: 0 auto; line-height: 1.7;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────────────────── */
+    .page-wrap {
+      max-width: 720px;
+      margin: 2rem auto 6rem;
+      padding: 0 1.2rem;
+    }
+
+    /* ── Create box ──────────────────────────────────────────────────────── */
+    #create-box {
+      margin-bottom: 1.5rem;
+    }
+    .create-form {
+      display: flex; gap: 0.9rem;
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+    }
+    .create-avatar {
+      width: 38px; height: 38px; flex-shrink: 0;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.95rem; color: #fff;
+    }
+    .create-avatar.small { width: 30px; height: 30px; font-size: 0.78rem; }
+    .create-right { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; }
+    .create-right textarea {
+      width: 100%; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 9px; padding: 0.75rem 1rem;
+      color: var(--text); font-size: 0.9rem; font-family: inherit;
+      resize: none; transition: border-color 0.2s;
+    }
+    .create-right textarea:focus { outline: none; border-color: rgba(139,92,246,0.5); }
+    .create-right textarea::placeholder { color: var(--dim); }
+    .create-footer {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .char-count { font-size: 0.75rem; color: var(--dim); }
+    .btn-post {
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 700;
+      padding: 0.45rem 1.2rem; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-post:hover { background: #a78bfa; transform: translateY(-1px); }
+    .btn-post:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .login-cta {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem 1.4rem;
+      text-align: center; font-size: 0.88rem;
+    }
+    .login-cta a { color: #a78bfa; font-weight: 600; }
+    .login-cta a:hover { text-decoration: underline; }
+
+    /* ── Feed ────────────────────────────────────────────────────────────── */
+    #feed { display: flex; flex-direction: column; gap: 1rem; }
+
+    .loading, .empty {
+      text-align: center; color: var(--muted);
+      font-size: 0.9rem; padding: 2.5rem 1rem;
+    }
+
+    /* ── Post card ───────────────────────────────────────────────────────── */
+    .post-card {
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.3rem;
+      transition: border-color 0.2s;
+    }
+    .post-card:hover { border-color: var(--border-h); }
+
+    .post-header {
+      display: flex; align-items: flex-start; gap: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+    .post-avatar {
+      width: 38px; height: 38px; flex-shrink: 0;
+      background: linear-gradient(135deg, #4a1d96, #7c3aed);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.95rem; color: #fff;
+    }
+    .post-meta { flex: 1; }
+    .post-author {
+      display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
+      font-size: 0.88rem; font-weight: 700; color: var(--text);
+      line-height: 1.3;
+    }
+    .post-date { font-size: 0.75rem; color: var(--dim); margin-top: 0.1rem; }
+
+    .btn-more {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--dim); font-size: 1rem;
+      padding: 0.2rem 0.4rem; border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-more:hover { color: var(--danger); background: rgba(248,113,113,0.1); }
+
+    .post-content {
+      font-size: 0.93rem; line-height: 1.65;
+      color: var(--text); margin-bottom: 1rem;
+      word-break: break-word;
+    }
+
+    /* ── Actions ─────────────────────────────────────────────────────────── */
+    .post-actions {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+    .btn-action {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: transparent; border: 1px solid transparent;
+      border-radius: 8px; padding: 0.32rem 0.75rem;
+      font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-action:hover { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--text); }
+
+    .btn-like .like-icon { font-size: 0.95rem; transition: transform 0.15s; }
+    .btn-like:hover .like-icon { transform: scale(1.25); }
+    .btn-like.liked { color: #f87171; border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+    .btn-like.liked .like-icon { color: #f87171; }
+
+    .btn-comment:hover { color: #79c0ff; border-color: rgba(121,192,255,0.3); background: rgba(121,192,255,0.06); }
+    .btn-report:hover { color: var(--warn); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.06); }
+
+    /* ── Comments ────────────────────────────────────────────────────────── */
+    .comments-section {
+      margin-top: 1rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+    .comments-list { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.8rem; }
+
+    .comment {
+      display: flex; align-items: flex-start; gap: 0.7rem;
+      padding: 0.6rem 0.8rem;
+      background: rgba(255,255,255,0.025);
+      border-radius: 9px; border: 1px solid var(--border);
+      position: relative;
+    }
+    .comment-avatar {
+      width: 28px; height: 28px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1d4a7a, #1e6bbf);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.72rem; color: #fff;
+    }
+    .comment-body { flex: 1; min-width: 0; }
+    .comment-author {
+      display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;
+      font-size: 0.8rem; font-weight: 700; color: var(--text);
+    }
+    .comment-date { font-size: 0.7rem; color: var(--dim); font-weight: 400; }
+    .comment-text { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; line-height: 1.55; word-break: break-word; }
+
+    .btn-del-comment {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--dim); font-size: 1.1rem; font-weight: 700;
+      padding: 0.1rem 0.3rem; border-radius: 5px;
+      flex-shrink: 0; line-height: 1;
+      transition: color 0.2s, background 0.2s;
+      align-self: flex-start;
+    }
+    .btn-del-comment:hover { color: var(--danger); background: rgba(248,113,113,0.1); }
+
+    .loading-sm, .no-comments {
+      font-size: 0.82rem; color: var(--dim);
+      text-align: center; padding: 0.8rem 0;
+    }
+
+    /* Comment form */
+    .comment-form {
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .comment-input {
+      flex: 1; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      color: var(--text); font-size: 0.83rem; font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .comment-input:focus { outline: none; border-color: rgba(139,92,246,0.5); }
+    .comment-input::placeholder { color: var(--dim); }
+    .btn-comment-send {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; font-size: 1rem; font-weight: 700;
+      width: 34px; height: 34px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .btn-comment-send:hover { background: #a78bfa; }
+
+    /* ── Sentinel (infinite scroll) ─────────────────────────────────────── */
+    #sentinel { height: 1px; }
+    .load-more-indicator {
+      text-align: center; color: var(--dim);
+      font-size: 0.8rem; padding: 1rem;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--dim); font-size: 0.78rem;
+      border-top: 1px solid var(--border);
+    }
+    .footer a { color: var(--muted); }
+    .footer a:hover { color: var(--text); }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .header-title { display: none; }
+      .header-sep   { display: none; }
+    }
+    @media (max-width: 600px) {
+      .header { padding: 0 0.9rem; gap: 0.5rem; height: 54px; }
+      .logo-text { display: none; }
+      .header-nav { gap: 0.3rem; }
+      .header-nav a { padding: 0.22rem 0.45rem; font-size: 0.68rem; }
+      #auth-bar { gap: 0.35rem; font-size: 0.72rem; flex-shrink: 0; min-width: 0; }
+      .auth-name { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; }
+      .badge-admin, .badge-premium { display: none; }
+      .btn-logout { padding: 0.2rem 0.45rem; font-size: 0.68rem; white-space: nowrap; }
+      .btn-login  { padding: 0.2rem 0.55rem; font-size: 0.7rem; white-space: nowrap; }
+
+      .hero { padding: 2rem 1rem 1.2rem; }
+      .hero h1 { font-size: 1.6rem; }
+      .hero-sub { font-size: 0.85rem; }
+      .hero-badge { font-size: 0.65rem; }
+
+      .page-wrap { padding: 0 0.7rem; margin-top: 1.2rem; }
+
+      .create-form { padding: 0.85rem 0.9rem; gap: 0.65rem; }
+      .create-avatar { width: 32px; height: 32px; font-size: 0.82rem; }
+      .create-right textarea { font-size: 0.85rem; padding: 0.6rem 0.8rem; }
+      .btn-post { font-size: 0.78rem; padding: 0.38rem 1rem; }
+
+      .post-card { padding: 0.9rem; }
+      .post-avatar { width: 32px; height: 32px; font-size: 0.82rem; }
+      .post-author { font-size: 0.82rem; }
+      .post-content { font-size: 0.88rem; }
+      .post-actions { gap: 0.15rem; flex-wrap: wrap; }
+      .btn-action { padding: 0.25rem 0.45rem; font-size: 0.72rem; gap: 0.25rem; }
+
+      .comment { padding: 0.5rem 0.65rem; }
+      .comment-avatar { width: 24px; height: 24px; font-size: 0.65rem; }
+      .comment-text { font-size: 0.8rem; }
+      .comment-input { font-size: 0.78rem; padding: 0.38rem 0.6rem; }
+      .create-avatar.small { width: 26px; height: 26px; font-size: 0.68rem; }
+
+      .footer { padding: 1.5rem 1rem; font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header class="header">
+  <a class="portal-logo" href="/index.html">
+    <div class="logo-icon">🎓</div>
+    <span class="logo-text">Alaa<em>Academy</em></span>
+  </a>
+  <span class="header-sep">/</span>
+  <span class="header-title">Forum</span>
+  <div class="header-fill"></div>
+  <nav class="header-nav">
+    <a href="/index.html">Formations</a>
+    <a href="/forum.html" class="nav-active">Forum</a>
+  </nav>
+  <div id="auth-bar"></div>
+</header>
+
+<!-- ── Hero ────────────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-badge">💬 Communauté</div>
+  <h1>Le <span class="g">Forum</span> AlaaAcademy</h1>
+  <p class="hero-sub">Échange avec la communauté, partage tes avancées, pose tes questions. Tout le monde peut lire — un compte suffit pour poster.</p>
+</section>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────────── -->
+<main class="page-wrap">
+
+  <!-- Zone de création de post -->
+  <div id="create-box"></div>
+
+  <!-- Feed des posts -->
+  <div id="feed">
+    <div class="loading">Chargement…</div>
+  </div>
+
+  <!-- Sentinel pour le scroll infini -->
+  <div id="sentinel"></div>
+
+</main>
+
+<!-- ── Footer ──────────────────────────────────────────────────────────────── -->
+<footer class="footer">
+  <a href="/index.html">← Retour aux formations</a>
+  &nbsp;·&nbsp;
+  <a href="mailto:contact@alaaelhussein.fr">Contact</a>
+  &nbsp;·&nbsp;
+  AlaaAcademy © 2025
+</footer>
+
+<script src="js/forum.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N07 — Mini-Projet : Blog API Modulaire | Formation Node.js</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N07 — Mini-Projet : Blog API Modulaire</span>
+  <a class="back-link" href="../exercices.html">← Exercices</a>
+</header>
+<main style="max-width:900px;margin:2rem auto;padding:0 1.2rem">
+
+  <div style="margin-bottom:2rem">
+    <h1 style="color:var(--node);font-size:1.5rem;margin-bottom:0.4rem">Blog API — Architecture Modulaire</h1>
+    <p style="color:var(--muted);font-size:0.9rem">
+      Une API REST complète organisée avec <code>express.Router()</code> — 3 ressources, 3 fichiers de routes séparés.
+    </p>
+  </div>
+
+  <!-- Endpoints -->
+  <section style="margin-bottom:2rem">
+    <h2 style="color:var(--node);font-size:1.1rem;margin-bottom:1rem">Endpoints disponibles</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Méthode</th><th>URL</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span style="color:var(--green)">GET</span></td><td><code>/api/articles</code></td><td>Liste tous les articles</td><td>200</td></tr>
+          <tr><td><span style="color:var(--green)">GET</span></td><td><code>/api/articles/:id</code></td><td>Un article</td><td>200 / 404</td></tr>
+          <tr><td><span style="color:var(--yellow)">POST</span></td><td><code>/api/articles</code></td><td>Créer un article</td><td>201 / 400</td></tr>
+          <tr><td><span style="color:var(--blue)">PUT</span></td><td><code>/api/articles/:id</code></td><td>Modifier un article</td><td>200 / 404</td></tr>
+          <tr><td><span style="color:var(--red)">DELETE</span></td><td><code>/api/articles/:id</code></td><td>Supprimer un article</td><td>204 / 404</td></tr>
+          <tr><td><span style="color:var(--green)">GET</span></td><td><code>/api/users</code></td><td>Liste tous les utilisateurs</td><td>200</td></tr>
+          <tr><td><span style="color:var(--green)">GET</span></td><td><code>/api/users/:id</code></td><td>Un utilisateur</td><td>200 / 404</td></tr>
+          <tr><td><span style="color:var(--yellow)">POST</span></td><td><code>/api/users</code></td><td>Créer un utilisateur</td><td>201 / 400 / 409</td></tr>
+          <tr><td><span style="color:var(--blue)">PUT</span></td><td><code>/api/users/:id</code></td><td>Modifier un utilisateur</td><td>200 / 404</td></tr>
+          <tr><td><span style="color:var(--red)">DELETE</span></td><td><code>/api/users/:id</code></td><td>Supprimer un utilisateur</td><td>204 / 404</td></tr>
+          <tr><td><span style="color:var(--green)">GET</span></td><td><code>/api/comments</code></td><td>Liste les commentaires (<code>?articleId=</code>)</td><td>200</td></tr>
+          <tr><td><span style="color:var(--yellow)">POST</span></td><td><code>/api/comments</code></td><td>Créer un commentaire</td><td>201 / 400</td></tr>
+          <tr><td><span style="color:var(--red)">DELETE</span></td><td><code>/api/comments/:id</code></td><td>Supprimer un commentaire</td><td>204 / 404</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Instructions -->
+  <section style="margin-bottom:2rem">
+    <h2 style="color:var(--node);font-size:1.1rem;margin-bottom:1rem">Lancer le projet</h2>
+    <pre><code class="language-bash"># 1. Installer les dépendances
+npm install
+
+# 2. Démarrer le serveur
+npm run dev        # Avec rechargement automatique (nodemon)
+# ou
+npm start          # Sans rechargement automatique
+
+# Le serveur démarre sur http://localhost:3000
+
+# 3. Tester avec curl
+curl http://localhost:3000/api/articles
+curl http://localhost:3000/api/users
+curl -X POST http://localhost:3000/api/articles \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Nouveau","content":"Contenu","authorId":1}'</code></pre>
+  </section>
+
+  <!-- Structure du projet -->
+  <section style="margin-bottom:2rem">
+    <h2 style="color:var(--node);font-size:1.1rem;margin-bottom:1rem">Structure du projet</h2>
+    <pre><code class="language-bash">mini-projet/
+├── server.js            ← Point d'entrée — monte les routeurs
+├── package.json
+└── routes/
+    ├── articles.js      ← Routeur articles (CRUD)
+    ├── users.js         ← Routeur utilisateurs (CRUD)
+    └── comments.js      ← Routeur commentaires</code></pre>
+  </section>
+
+  <!-- Code server.js -->
+  <section style="margin-bottom:2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem;flex-wrap:wrap;gap:0.5rem">
+      <h2 style="color:var(--node);font-size:1.1rem;margin:0">server.js — Point d'entrée</h2>
+      <div style="display:flex;gap:0.5rem">
+        <button class="btn btn-node btn-sm" onclick="telechargerFichier('server.js')">⬇ server.js</button>
+        <button class="btn btn-ghost btn-sm" onclick="telechargerFichier('package.json')">⬇ package.json</button>
+      </div>
+    </div>
+    <pre id="code-server"><code class="language-javascript">Chargement...</code></pre>
+  </section>
+
+  <!-- Code routes/articles.js -->
+  <section style="margin-bottom:2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem;flex-wrap:wrap;gap:0.5rem">
+      <h2 style="color:var(--node);font-size:1.1rem;margin:0">routes/articles.js</h2>
+      <button class="btn btn-ghost btn-sm" onclick="telechargerFichier('routes/articles.js')">⬇ Télécharger</button>
+    </div>
+    <pre id="code-articles"><code class="language-javascript">Chargement...</code></pre>
+  </section>
+
+  <!-- Navigation -->
+  <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+    <a href="../exercices.html" class="btn btn-ghost">← Exercices</a>
+    <a href="../../index.html" class="btn btn-node">Accueil →</a>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>
+// Charger et afficher le code source
+async function loadCode(path, elementId) {
+  try {
+    const res  = await fetch(path);
+    const text = await res.text();
+    const el   = document.getElementById(elementId);
+    el.innerHTML = '<code class="language-javascript">' + text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+    hljs.highlightElement(el.querySelector('code'));
+  } catch (e) {
+    document.getElementById(elementId).innerHTML = '<code style="color:var(--muted)">// Fichier non trouvé — lancez le projet localement</code>';
+  }
+}
+
+loadCode('server.js',        'code-server');
+loadCode('routes/articles.js','code-articles');
+
+function telechargerFichier(path) {
+  const a = document.createElement('a');
+  a.href = path;
+  a.download = path.split('/').pop();
+  a.click();
+}
+</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

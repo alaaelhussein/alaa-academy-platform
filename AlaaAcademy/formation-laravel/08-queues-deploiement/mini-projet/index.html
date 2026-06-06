@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 08 — Queues &amp; Deploy | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 08 — Queues &amp; Déploiement Docker</span>
+  <a class="back-link" href="../cours.html">← Module 08</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#architecture">Architecture</a>
+    <a class="nav-link" href="#consignes">Consignes</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Ajouter des <strong>queues, events, notifications et cache</strong> à l'API du blog, puis la <strong>conteneuriser avec Docker</strong> (app + nginx + mysql + redis + queue worker).</p>
+      <table>
+        <thead><tr><th>Concept</th><th>Mis en pratique</th></tr></thead>
+        <tbody>
+          <tr><td>Job</td><td><code>SendWelcomeEmailJob</code> dispatché à l'inscription</td></tr>
+          <tr><td>Event</td><td><code>ArticlePublished</code> → listener <code>NotifySubscribers</code></td></tr>
+          <tr><td>Cache</td><td>Liste articles en page d'accueil, invalidation à la publication</td></tr>
+          <tr><td>Schedule</td><td>Nettoyage articles brouillon de plus de 30 jours</td></tr>
+          <tr><td>Docker</td><td>docker-compose avec 5 services</td></tr>
+          <tr><td>Déploiement</td><td>Script deploy.sh + GitHub Actions CI</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="architecture">
+      <h2>Architecture Docker</h2>
+      <pre><code class="language-text">┌──────────┐    ┌──────────┐    ┌──────────────┐
+│  nginx   │───▶│   app    │───▶│  mysql:8.0   │
+│ :8000    │    │ php-fpm  │    └──────────────┘
+└──────────┘    │          │    ┌──────────────┐
+                │          │───▶│  redis:alpine│
+                └──────────┘    └──────────────┘
+                                       │
+                ┌──────────┐           │
+                │  queue   │───────────┘
+                │  worker  │
+                └──────────┘</code></pre>
+    </div>
+
+    <div class="section" id="consignes">
+      <h2>Consignes</h2>
+      <ol>
+        <li>Créer <code>SendWelcomeEmailJob</code> (queued) dispatché dans <code>AuthController::register()</code></li>
+        <li>Créer l'event <code>ArticlePublished</code> + listener <code>NotifySubscribersListener</code> (queued)</li>
+        <li>Dispatcher l'event quand <code>status</code> passe à 'published' dans l'observer</li>
+        <li>Implémenter le cache de la liste d'articles (tag 'articles', TTL 3600)</li>
+        <li>Invalider le cache au publish (dans le listener ou l'observer)</li>
+        <li>Ajouter une commande Artisan <code>articles:cleanup-drafts --days=30</code></li>
+        <li>Scheduler la commande <code>weekly</code> dans <code>routes/console.php</code></li>
+        <li>Créer le <code>Dockerfile</code> + <code>docker-compose.yml</code></li>
+      </ol>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-php">// app/Jobs/SendWelcomeEmailJob.php
+namespace App\Jobs;
+
+use App\Mail\WelcomeMail;
+use App\Models\User;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+class SendWelcomeEmailJob implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public function __construct(
+        private readonly User $user
+    ) {}
+
+    public function handle(): void {
+        \Mail::to($this->user->email)->send(new WelcomeMail($this->user));
+    }
+
+    public function failed(\Throwable $e): void {
+        \Log::error("Welcome email failed for user {$this->user->id}: {$e->getMessage()}");
+    }
+}
+
+// Dans AuthController::register()
+// SendWelcomeEmailJob::dispatch($user)->onQueue('emails');</code></pre>
+
+      <pre><code class="language-php">// app/Events/ArticlePublished.php
+namespace App\Events;
+
+use App\Models\Article;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Queue\SerializesModels;
+
+class ArticlePublished
+{
+    use Dispatchable, SerializesModels;
+    public function __construct(public readonly Article $article) {}
+}
+
+// app/Listeners/NotifySubscribersListener.php
+namespace App\Listeners;
+
+use App\Events\ArticlePublished;
+use App\Models\User;
+use App\Notifications\NewArticleNotification;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Cache;
+
+class NotifySubscribersListener implements ShouldQueue
+{
+    public string $queue = 'notifications';
+
+    public function handle(ArticlePublished $event): void {
+        // Invalider le cache
+        Cache::tags(['articles'])->flush();
+
+        // Notifier les abonnés (ex: tous les users avec role != guest)
+        User::where('subscribed', true)->each(function (User $user) use ($event) {
+            $user->notify(new NewArticleNotification($event->article));
+        });
+    }
+}
+
+// Dans ArticleObserver::updating()
+// if ($article->isDirty('status') && $article->status === 'published') {
+//     ArticlePublished::dispatch($article);
+// }</code></pre>
+
+      <pre><code class="language-php">// Cache dans ArticleController::index()
+public function index(Request $request) {
+    $cacheKey = 'articles.' . md5(json_encode($request->only(['status', 'page', 'per_page'])));
+
+    $articles = Cache::tags(['articles'])->remember($cacheKey, 3600, function () use ($request) {
+        return Article::with(['author', 'category', 'tags'])
+            ->published()
+            ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
+            ->latest('published_at')
+            ->paginate($request->per_page ?? 15);
+    });
+
+    return ArticleResource::collection($articles);
+}
+
+// routes/console.php (Laravel 11)
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('articles:cleanup-drafts --days=30')->weekly();
+
+// app/Console/Commands/CleanupDraftsCommand.php
+namespace App\Console\Commands;
+
+use App\Models\Article;
+use Illuminate\Console\Command;
+
+class CleanupDraftsCommand extends Command
+{
+    protected $signature = 'articles:cleanup-drafts {--days=30 : Âge minimum en jours}';
+    protected $description = 'Supprime les articles brouillon inactifs';
+
+    public function handle(): int {
+        $days    = (int) $this->option('days');
+        $deleted = Article::where('status', 'draft')
+            ->where('updated_at', '<', now()->subDays($days))
+            ->delete();
+
+        $this->info("{$deleted} articles brouillon supprimés (> {$days} jours).");
+        return self::SUCCESS;
+    }
+}</code></pre>
+
+      <pre><code class="language-yaml"># docker-compose.yml
+services:
+  app:
+    build: .
+    volumes: [.:/var/www/app]
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      CACHE_DRIVER: redis
+    depends_on: [mysql, redis]
+
+  nginx:
+    image: nginx:alpine
+    ports: ['8000:80']
+    volumes:
+      - .:/var/www/app
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on: [app]
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: laravel
+    volumes: [mysql_data:/var/lib/mysql]
+
+  redis:
+    image: redis:alpine
+
+  queue:
+    build: .
+    command: php artisan queue:work redis --queue=emails,notifications,default --tries=3
+    restart: unless-stopped
+    depends_on: [app, redis]
+
+volumes:
+  mysql_data:</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 08</a>
+        <a href="../../quiz/quiz.html?module=LA08" class="btn btn-php">🧠 QCM</a>
+        <a href="../../projet-final/index.html" class="btn btn-laravel">Projet Final →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

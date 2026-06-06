@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 04 — Statistiques Ventes | Formation MySQL</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .hero-projet { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .hero-projet h1 { font-size: 1.6rem; font-weight: 800; color: var(--mysql); margin-bottom: 0.4rem; }
+    h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.8rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    p, li { font-size: 0.90rem; line-height: 1.65; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; } li { margin-bottom: 0.3rem; }
+    .btn-group { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Mini-projet 04</span>
+  <a class="back-link" href="../cours.html">← Cours</a>
+</header>
+<main>
+  <div class="hero-projet">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;">
+      <span class="module-num">04</span>
+      <h1>Statistiques Ventes</h1>
+    </div>
+    <p>Construisez un tableau de bord analytique avec indicateurs clés, évolution mensuelle et segmentation clients.</p>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.8rem;">
+      <span class="badge badge-mysql">GROUP BY</span><span class="badge badge-mysql">HAVING</span>
+      <span class="badge badge-mysql">SUM / AVG</span><span class="badge badge-tip">Intermédiaire</span>
+    </div>
+  </div>
+
+  <h2>🎯 Tableaux de bord</h2>
+  <ol>
+    <li>KPIs globaux : nb clients, commandes, CA total, panier moyen</li>
+    <li>CA ventilé par catégorie de produits</li>
+    <li>Classement clients avec segmentation (VIP / Régulier / Occasionnel)</li>
+    <li>Évolution mensuelle du CA</li>
+    <li>Répartition des commandes par statut (avec %)</li>
+    <li>Produits en stock critique (&lt;50 unités)</li>
+  </ol>
+
+  <h2>💡 Requête clé</h2>
+  <pre><code class="language-sql">-- Segmentation clients avec CASE
+SELECT
+  cl.nom,
+  ROUND(SUM(co.total), 2) AS ca_total,
+  CASE
+    WHEN SUM(co.total) > 1000 THEN 'VIP'
+    WHEN SUM(co.total) > 500  THEN 'Régulier'
+    ELSE 'Occasionnel'
+  END AS segment
+FROM clients cl
+JOIN commandes co ON cl.id = co.client_id
+GROUP BY cl.id, cl.nom
+ORDER BY ca_total DESC;</code></pre>
+
+  <div class="btn-group">
+    <a href="solution.sql" class="btn btn-mysql" download>⬇ Télécharger solution.sql</a>
+    <a href="../cours.html" class="btn">📖 Revoir le cours</a>
+    <a href="../../quiz/quiz.html?module=SQL04" class="btn btn-yellow">🧠 QCM</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T08 — Zod Schema Builder</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --orange: #fb923c; --purple: #c084fc; --red: #f87171; --yellow: #fde047;
+      --zod: #e879f9;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+      background: var(--bg2); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    nav a { color: var(--ts-lite); text-decoration: none; font-size: 0.85rem; padding: 5px 12px; border-radius: 6px; background: rgba(49,120,198,0.12); border: 1px solid rgba(49,120,198,0.25); transition: all 0.2s; }
+    nav a:hover { background: rgba(49,120,198,0.25); }
+    nav .sep { color: var(--text2); font-size: 0.8rem; }
+    nav .title { margin-left: auto; font-weight: 700; color: var(--ts-lite); font-size: 0.9rem; }
+
+    .page-header { text-align: center; padding: 40px 24px 20px; }
+    .page-header h1 { font-size: 1.9rem; margin: 0 0 8px; }
+    .page-header h1 span { color: var(--zod); }
+    .page-header p { color: var(--text2); margin: 0; font-size: 0.95rem; }
+    .badge { display: inline-block; background: rgba(49,120,198,0.15); border: 1px solid rgba(49,120,198,0.4); color: var(--ts-lite); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; }
+
+    /* LAYOUT */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 1200px; margin: 0 auto; padding: 0 24px 40px;
+    }
+    @media (max-width: 860px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--bg3); border-bottom: 1px solid var(--border); }
+    .panel-header h2 { margin: 0; font-size: 0.95rem; font-weight: 700; flex: 1; }
+    .panel-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .panel-body { padding: 16px 18px; overflow-y: auto; max-height: 82vh; }
+
+    label { font-size: 0.82rem; color: var(--text2); display: block; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      background: var(--bg3); border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); border-radius: 7px; padding: 7px 11px;
+      font-size: 0.82rem; font-family: inherit; width: 100%;
+      transition: border-color 0.2s; outline: none;
+    }
+    textarea { resize: vertical; min-height: 50px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--ts); }
+
+    .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--ts); color: #fff; border: none; border-radius: 7px; padding: 7px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s; white-space: nowrap; }
+    .btn:hover { background: #4a90d9; }
+    .btn:active { transform: scale(0.97); }
+    .btn.ghost { background: transparent; border: 1px solid var(--ts); color: var(--ts-lite); }
+    .btn.ghost:hover { background: rgba(49,120,198,0.12); }
+    .btn.danger { background: transparent; border: 1px solid rgba(248,113,113,0.4); color: var(--red); }
+    .btn.danger:hover { background: rgba(248,113,113,0.1); }
+    .btn.zod { background: rgba(232,121,249,0.15); border: 1px solid rgba(232,121,249,0.4); color: var(--zod); }
+    .btn.zod:hover { background: rgba(232,121,249,0.25); }
+
+    /* SCHEMA NAME ROW */
+    .schema-name-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .schema-name-row .fgroup { flex: 1; }
+
+    .section-label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--zod); margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* FIELD ITEM */
+    .field-item {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .field-main {
+      display: grid; grid-template-columns: 2fr 2fr 1fr auto; gap: 8px; align-items: end;
+    }
+    @media (max-width: 500px) { .field-main { grid-template-columns: 1fr 1fr; } }
+    .field-lbl { font-size: 0.72rem; color: var(--text2); margin-bottom: 3px; }
+
+    .constraints-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .constraint-field { display: flex; align-items: center; gap: 5px; }
+    .constraint-field label { margin: 0; white-space: nowrap; font-size: 0.75rem; }
+    .constraint-field input { width: 70px; padding: 4px 7px; font-size: 0.75rem; }
+
+    .toggle { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); border: 1px solid rgba(255,255,255,0.2); border-radius: 18px; cursor: pointer; transition: 0.2s; }
+    .toggle-slider::before { position: absolute; content: ''; height: 12px; width: 12px; left: 2px; bottom: 2px; background: var(--text2); border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: var(--ts); border-color: var(--ts); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: #fff; }
+
+    /* OUTPUT TABS */
+    .output-tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { padding: 10px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; background: transparent; border: none; color: var(--text2); border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+    .tab-btn.active { color: var(--zod); border-bottom-color: var(--zod); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+    .tab-pane { display: none; padding: 14px 16px; }
+    .tab-pane.active { display: block; }
+
+    .code-out {
+      background: #08090f; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+      padding: 14px 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.79rem;
+      line-height: 1.75; overflow-x: auto; white-space: pre; min-height: 250px;
+    }
+
+    /* SYNTAX COLORS */
+    .k { color: #c792ea; }
+    .t { color: var(--ts-lite); }
+    .s { color: var(--green); }
+    .c { color: #3d5a7a; font-style: italic; }
+    .zc { color: var(--zod); }
+    .fn { color: #82aaff; }
+    .num { color: var(--orange); }
+
+    .copy-btn { float: right; background: var(--bg3); border: 1px solid var(--border); color: var(--text2); font-size: 0.75rem; padding: 3px 10px; border-radius: 5px; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+    .copy-btn:hover { border-color: var(--zod); color: var(--zod); }
+
+    /* EXAMPLES */
+    .example-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .ex-chip { padding: 5px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border); background: var(--bg3); cursor: pointer; transition: all 0.2s; color: var(--text2); }
+    .ex-chip:hover { border-color: var(--zod); color: var(--zod); }
+
+    /* TYPE BADGE */
+    .type-badge {
+      display: inline-block; font-family: monospace; font-size: 0.7rem; padding: 1px 7px;
+      border-radius: 4px; font-weight: 700;
+    }
+    .tb-string { background: rgba(74,222,128,0.15); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+    .tb-number { background: rgba(251,146,60,0.15); color: var(--orange); border: 1px solid rgba(251,146,60,0.3); }
+    .tb-boolean { background: rgba(96,165,250,0.15); color: var(--ts-lite); border: 1px solid rgba(96,165,250,0.3); }
+    .tb-enum { background: rgba(192,132,252,0.15); color: var(--purple); border: 1px solid rgba(192,132,252,0.3); }
+    .tb-array { background: rgba(253,224,71,0.15); color: var(--yellow); border: 1px solid rgba(253,224,71,0.3); }
+    .tb-object { background: rgba(232,121,249,0.15); color: var(--zod); border: 1px solid rgba(232,121,249,0.3); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .anim { animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../cours.html">← Cours T08</a>
+  <span class="sep">/</span>
+  <a href="../exercices.html">Exercices →</a>
+  <span class="title">T08 · Zod Schema Builder</span>
+</nav>
+
+<div class="page-header">
+  <div class="badge">Module T08</div>
+  <h1>Zod Schema <span>Builder</span></h1>
+  <p>Construisez des schémas Zod visuellement et obtenez le code TypeScript + Express généré</p>
+</div>
+
+<div style="max-width:1200px; margin: 0 auto; padding: 0 24px 12px;">
+  <div class="example-chips">
+    <span style="font-size:0.8rem; color:var(--text2); align-self:center;">Exemples :</span>
+    <button class="ex-chip" onclick="loadExample('user')">User</button>
+    <button class="ex-chip" onclick="loadExample('product')">Product</button>
+    <button class="ex-chip" onclick="loadExample('login')">LoginBody</button>
+    <button class="ex-chip" onclick="loadExample('post')">BlogPost</button>
+  </div>
+</div>
+
+<div class="workspace">
+
+  <!-- LEFT: BUILDER -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:var(--zod)"></div>
+      <h2>Constructeur de schéma</h2>
+    </div>
+    <div class="panel-body">
+
+      <div class="schema-name-row">
+        <div class="fgroup">
+          <label>Nom du schéma</label>
+          <input type="text" id="schema-name" value="User" oninput="generate()" placeholder="Ex: User, Product, LoginBody..." />
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>Champs</span>
+        <button class="btn ghost" style="font-size:0.75rem;padding:3px 10px" onclick="addField()">+ Ajouter champ</button>
+      </div>
+
+      <div id="fields-list"></div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:var(--ts)"></div>
+      <h2>Code généré</h2>
+    </div>
+    <div class="panel-body" style="padding:0;">
+      <div class="output-tabs">
+        <button class="tab-btn active" onclick="switchTab('schema',this)">Schéma Zod</button>
+        <button class="tab-btn" onclick="switchTab('type',this)">Type TS</button>
+        <button class="tab-btn" onclick="switchTab('validate',this)">Validation</button>
+        <button class="tab-btn" onclick="switchTab('express',this)">Express Route</button>
+        <button class="tab-btn" onclick="switchTab('full',this)">Complet</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-schema">
+        <button class="copy-btn" onclick="copyTab('schema')">Copier</button>
+        <div class="code-out" id="out-schema"></div>
+      </div>
+      <div class="tab-pane" id="tab-type">
+        <button class="copy-btn" onclick="copyTab('type')">Copier</button>
+        <div class="code-out" id="out-type"></div>
+      </div>
+      <div class="tab-pane" id="tab-validate">
+        <button class="copy-btn" onclick="copyTab('validate')">Copier</button>
+        <div class="code-out" id="out-validate"></div>
+      </div>
+      <div class="tab-pane" id="tab-express">
+        <button class="copy-btn" onclick="copyTab('express')">Copier</button>
+        <div class="code-out" id="out-express"></div>
+      </div>
+      <div class="tab-pane" id="tab-full">
+        <button class="copy-btn" onclick="copyTab('full')">Copier</button>
+        <div class="code-out" id="out-full"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let fields = [];
+let fieldId = 0;
+
+const ZOD_TYPES = ['z.string()', 'z.number()', 'z.boolean()', 'z.enum([])', 'z.array()', 'z.object()', 'z.date()', 'z.null()', 'z.literal()'];
+
+const ARRAY_ITEM_TYPES = ['string', 'number', 'boolean', 'object'];
+
+// ============================================================
+// ADD / REMOVE FIELDS
+// ============================================================
+function addField(data) {
+  const id = ++fieldId;
+  fields.push({
+    id,
+    name: data?.name || '',
+    zodType: data?.zodType || 'z.string()',
+    optional: data?.optional || false,
+    // string constraints
+    minLen: data?.minLen || '',
+    maxLen: data?.maxLen || '',
+    email: data?.email || false,
+    url: data?.url || false,
+    regex: data?.regex || '',
+    // number constraints
+    minVal: data?.minVal || '',
+    maxVal: data?.maxVal || '',
+    int: data?.int || false,
+    positive: data?.positive || false,
+    // enum values
+    enumVals: data?.enumVals || '',
+    // array item type
+    arrayItem: data?.arrayItem || 'string',
+    // literal
+    literalVal: data?.literalVal || '',
+  });
+  renderFields();
+  generate();
+}
+
+function removeField(id) {
+  fields = fields.filter(f => f.id !== id);
+  renderFields();
+  generate();
+}
+
+function updateField(id, key, value) {
+  const f = fields.find(f => f.id === id);
+  if (f) { f[key] = value; }
+  renderFields();
+  generate();
+}
+
+// ============================================================
+// RENDER FIELDS
+// ============================================================
+function renderFields() {
+  const container = document.getElementById('fields-list');
+  if (fields.length === 0) {
+    container.innerHTML = '<div style="color:var(--text2);font-size:0.82rem;padding:8px 0;">Aucun champ. Cliquez sur "+ Ajouter champ".</div>';
+    return;
+  }
+
+  container.innerHTML = fields.map(f => {
+    const isString = f.zodType === 'z.string()';
+    const isNumber = f.zodType === 'z.number()';
+    const isEnum = f.zodType === 'z.enum([])';
+    const isArray = f.zodType === 'z.array()';
+    const isLiteral = f.zodType === 'z.literal()';
+
+    const typeClass = isString ? 'tb-string' : isNumber ? 'tb-number' :
+      f.zodType === 'z.boolean()' ? 'tb-boolean' : isEnum ? 'tb-enum' : isArray ? 'tb-array' : 'tb-object';
+
+    let extraRows = '';
+
+    if (isString) {
+      extraRows = `
+        <div class="constraints-row">
+          <div class="constraint-field">
+            <label>minLength</label>
+            <input type="number" value="${esc(f.minLen)}" placeholder="—" oninput="updateField(${f.id},'minLen',this.value)" />
+          </div>
+          <div class="constraint-field">
+            <label>maxLength</label>
+            <input type="number" value="${esc(f.maxLen)}" placeholder="—" oninput="updateField(${f.id},'maxLen',this.value)" />
+          </div>
+          <div class="constraint-field">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${f.email?'checked':''} onchange="updateField(${f.id},'email',this.checked)" />
+              .email()
+            </label>
+          </div>
+          <div class="constraint-field">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${f.url?'checked':''} onchange="updateField(${f.id},'url',this.checked)" />
+              .url()
+            </label>
+          </div>
+          <div class="constraint-field" style="flex:1;min-width:120px">
+            <label>.regex()</label>
+            <input type="text" value="${esc(f.regex)}" placeholder="ex: /^[A-Z]/" oninput="updateField(${f.id},'regex',this.value)" style="font-size:0.75rem;font-family:monospace" />
+          </div>
+        </div>`;
+    } else if (isNumber) {
+      extraRows = `
+        <div class="constraints-row">
+          <div class="constraint-field">
+            <label>min</label>
+            <input type="number" value="${esc(f.minVal)}" placeholder="—" oninput="updateField(${f.id},'minVal',this.value)" />
+          </div>
+          <div class="constraint-field">
+            <label>max</label>
+            <input type="number" value="${esc(f.maxVal)}" placeholder="—" oninput="updateField(${f.id},'maxVal',this.value)" />
+          </div>
+          <div class="constraint-field">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${f.int?'checked':''} onchange="updateField(${f.id},'int',this.checked)" />
+              .int()
+            </label>
+          </div>
+          <div class="constraint-field">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${f.positive?'checked':''} onchange="updateField(${f.id},'positive',this.checked)" />
+              .positive()
+            </label>
+          </div>
+        </div>`;
+    } else if (isEnum) {
+      extraRows = `
+        <div class="constraints-row">
+          <div style="flex:1">
+            <label>Valeurs enum (séparées par des virgules)</label>
+            <input type="text" value="${esc(f.enumVals)}" placeholder="admin, user, guest" oninput="updateField(${f.id},'enumVals',this.value)" style="font-family:monospace;font-size:0.78rem" />
+          </div>
+        </div>`;
+    } else if (isArray) {
+      extraRows = `
+        <div class="constraints-row">
+          <div>
+            <label>Type des éléments</label>
+            <select onchange="updateField(${f.id},'arrayItem',this.value)" style="width:140px">
+              ${ARRAY_ITEM_TYPES.map(t => `<option${t===f.arrayItem?' selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+    } else if (isLiteral) {
+      extraRows = `
+        <div class="constraints-row">
+          <div style="flex:1">
+            <label>Valeur littérale</label>
+            <input type="text" value="${esc(f.literalVal)}" placeholder="'active' ou 42 ou true" oninput="updateField(${f.id},'literalVal',this.value)" style="font-family:monospace;font-size:0.78rem" />
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="field-item anim" id="field-${f.id}">
+        <div class="field-main">
+          <div>
+            <div class="field-lbl">Nom du champ</div>
+            <input type="text" value="${esc(f.name)}" oninput="updateField(${f.id},'name',this.value)" placeholder="fieldName" />
+          </div>
+          <div>
+            <div class="field-lbl">Type Zod</div>
+            <select onchange="updateField(${f.id},'zodType',this.value)">
+              ${ZOD_TYPES.map(t => `<option${t===f.zodType?' selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <div class="field-lbl">Optionnel</div>
+            <div style="padding-top:6px">
+              <label class="toggle"><input type="checkbox" ${f.optional?'checked':''} onchange="updateField(${f.id},'optional',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end;padding-bottom:2px">
+            <button class="btn danger" style="padding:6px 10px" onclick="removeField(${f.id})">✕</button>
+          </div>
+        </div>
+        ${extraRows}
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CODE GENERATION
+// ============================================================
+function buildZodField(f) {
+  let chain = f.zodType;
+
+  if (f.zodType === 'z.string()') {
+    chain = 'z.string()';
+    if (f.minLen) chain += `.min(${f.minLen})`;
+    if (f.maxLen) chain += `.max(${f.maxLen})`;
+    if (f.email) chain += `.email()`;
+    if (f.url) chain += `.url()`;
+    if (f.regex) chain += `.regex(${f.regex})`;
+  } else if (f.zodType === 'z.number()') {
+    chain = 'z.number()';
+    if (f.int) chain += `.int()`;
+    if (f.positive) chain += `.positive()`;
+    if (f.minVal !== '') chain += `.min(${f.minVal})`;
+    if (f.maxVal !== '') chain += `.max(${f.maxVal})`;
+  } else if (f.zodType === 'z.enum([])') {
+    const vals = (f.enumVals || 'value1, value2').split(',').map(v => `'${v.trim()}'`).join(', ');
+    chain = `z.enum([${vals}])`;
+  } else if (f.zodType === 'z.array()') {
+    chain = `z.array(z.${f.arrayItem}())`;
+  } else if (f.zodType === 'z.literal()') {
+    const val = f.literalVal || "'value'";
+    const isNum = !isNaN(Number(val)) && val.trim() !== '';
+    const isBool = val === 'true' || val === 'false';
+    chain = `z.literal(${(isNum || isBool) ? val : (val.startsWith("'") ? val : `'${val}'`)})`;
+  }
+
+  if (f.optional) chain += `.optional()`;
+  return chain;
+}
+
+function zodToTsType(f) {
+  if (f.zodType === 'z.string()') return 'string';
+  if (f.zodType === 'z.number()') return 'number';
+  if (f.zodType === 'z.boolean()') return 'boolean';
+  if (f.zodType === 'z.date()') return 'Date';
+  if (f.zodType === 'z.null()') return 'null';
+  if (f.zodType === 'z.enum([])') {
+    const vals = (f.enumVals || 'value1, value2').split(',').map(v => `'${v.trim()}'`).join(' | ');
+    return vals;
+  }
+  if (f.zodType === 'z.array()') return `${f.arrayItem}[]`;
+  if (f.zodType === 'z.object()') return 'Record<string, unknown>';
+  if (f.zodType === 'z.literal()') return f.literalVal || "'value'";
+  return 'unknown';
+}
+
+function generate() {
+  const rawName = document.getElementById('schema-name').value.trim() || 'Schema';
+  const name = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+  const schemaVar = `${name}Schema`;
+  const typeVar = name;
+
+  // Schema lines
+  const schemaLines = [`const ${schemaVar} = z.object({`];
+  fields.forEach((f, i) => {
+    if (!f.name.trim()) return;
+    const comma = i < fields.length - 1 ? ',' : '';
+    schemaLines.push(`  ${f.name}: ${buildZodField(f)}${comma}`);
+  });
+  schemaLines.push('});');
+
+  // Type
+  const typeLines = [`// Type inféré automatiquement par Zod`, `type ${typeVar} = z.infer<typeof ${schemaVar}>;`];
+
+  // Also show manual equivalent
+  const manualLines = [`// Équivalent TypeScript manuel :`];
+  manualLines.push(`interface ${typeVar}Manual {`);
+  fields.filter(f => f.name.trim()).forEach(f => {
+    const t = zodToTsType(f);
+    manualLines.push(`  ${f.name}${f.optional ? '?' : ''}: ${t};`);
+  });
+  manualLines.push('}');
+
+  // Validation
+  const firstField = fields.find(f => f.name.trim());
+  const exampleData = buildExampleData(fields);
+  const valLines = [
+    `// Validation avec .safeParse() (ne lance pas d'erreur)`,
+    `const rawData: unknown = ${exampleData};`,
+    ``,
+    `const result = ${schemaVar}.safeParse(rawData);`,
+    ``,
+    `if (!result.success) {`,
+    `  console.error('Erreur de validation :');`,
+    `  console.error(result.error.format());`,
+    `} else {`,
+    `  const data: ${typeVar} = result.data;`,
+    `  console.log('Données valides :', data);`,
+    `}`,
+    ``,
+    `// Ou avec .parse() (lance une ZodError si invalide)`,
+    `try {`,
+    `  const data = ${schemaVar}.parse(rawData);`,
+    `  // data est typé ${typeVar}`,
+    `} catch (err) {`,
+    `  if (err instanceof z.ZodError) {`,
+    `    console.error(err.errors);`,
+    `  }`,
+    `}`
+  ];
+
+  // Express route
+  const routePath = `/${rawName.toLowerCase()}s`;
+  const expLines = [
+    `import express, { Request, Response, NextFunction } from 'express';`,
+    `import { z } from 'zod';`,
+    ``,
+    `const router = express.Router();`,
+    ``,
+    `// Middleware de validation générique`,
+    `function validate(schema: z.ZodSchema) {`,
+    `  return (req: Request, res: Response, next: NextFunction) => {`,
+    `    const result = schema.safeParse(req.body);`,
+    `    if (!result.success) {`,
+    `      return res.status(400).json({`,
+    `        error: 'Validation failed',`,
+    `        details: result.error.format()`,
+    `      });`,
+    `    }`,
+    `    req.body = result.data; // données typées`,
+    `    next();`,
+    `  };`,
+    `}`,
+    ``,
+    `// POST ${routePath}`,
+    `router.post('${routePath}',`,
+    `  validate(${schemaVar}),`,
+    `  (req: Request, res: Response) => {`,
+    `    const body: ${typeVar} = req.body; // typé et validé`,
+    `    // ...logique métier`,
+    `    res.status(201).json({ success: true, data: body });`,
+    `  }`,
+    `);`,
+    ``,
+    `export default router;`
+  ];
+
+  // Full
+  const fullLines = [
+    `import { z } from 'zod';`,
+    ``,
+    ...schemaLines,
+    ``,
+    ...typeLines,
+    ``,
+    ...manualLines,
+    ``,
+    `// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `// Validation`,
+    `// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+    ...valLines.slice(0, 11),
+  ];
+
+  function hlZod(code) {
+    return code
+      .replace(/\b(import|from|export|const|type|interface|function|return|if|else|try|catch|new|let|var)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(z)\b\.([\w]+)/g, '<span class="zc">z</span>.<span class="fn">$2</span>')
+      .replace(/\b(z\.ZodError|z\.infer)\b/g, '<span class="zc">$1</span>')
+      .replace(/\b(Request|Response|NextFunction|Router|express)\b/g, '<span class="t">$1</span>')
+      .replace(/(\/\/.+)/g, '<span class="c">$1</span>')
+      .replace(/"([^"]*)"/g, '<span class="s">"$1"</span>')
+      .replace(/'([^']*)'/g, '<span class="s">\'$1\'</span>')
+      .replace(/\b(\d+)\b/g, '<span class="num">$1</span>');
+  }
+
+  const schemaImport = `import { z } from 'zod';\n\n`;
+  document.getElementById('out-schema').innerHTML = hlZod(schemaImport + schemaLines.join('\n'));
+  document.getElementById('out-type').innerHTML = hlZod(schemaImport + schemaLines.join('\n') + '\n\n' + typeLines.join('\n') + '\n\n' + manualLines.join('\n'));
+  document.getElementById('out-validate').innerHTML = hlZod(schemaImport + schemaLines.join('\n') + '\n\n' + typeLines.join('\n') + '\n\n' + valLines.join('\n'));
+  document.getElementById('out-express').innerHTML = hlZod(expLines.join('\n'));
+  document.getElementById('out-full').innerHTML = hlZod(`import { z } from 'zod';\n\n` + fullLines.join('\n'));
+}
+
+function buildExampleData(fields) {
+  if (fields.length === 0) return '{}';
+  const lines = ['{'];
+  fields.filter(f => f.name.trim() && !f.optional).forEach((f, i, arr) => {
+    const comma = i < arr.length - 1 ? ',' : '';
+    let val = '';
+    if (f.zodType === 'z.string()') {
+      if (f.email) val = '"user@example.com"';
+      else if (f.url) val = '"https://example.com"';
+      else val = `"${f.name}Value"`;
+    } else if (f.zodType === 'z.number()') val = f.minVal !== '' ? f.minVal : '42';
+    else if (f.zodType === 'z.boolean()') val = 'true';
+    else if (f.zodType === 'z.enum([])') {
+      const first = (f.enumVals || 'value1').split(',')[0].trim();
+      val = `"${first}"`;
+    }
+    else if (f.zodType === 'z.array()') val = '[]';
+    else if (f.zodType === 'z.date()') val = 'new Date()';
+    else if (f.zodType === 'z.literal()') val = f.literalVal || '"value"';
+    else val = '{}';
+    lines.push(`  ${f.name}: ${val}${comma}`);
+  });
+  lines.push('}');
+  return lines.join('\n');
+}
+
+// ============================================================
+// TAB SWITCH
+// ============================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ============================================================
+// COPY
+// ============================================================
+function copyTab(tab) {
+  const el = document.getElementById('out-' + tab);
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    const btn = el.previousElementSibling;
+    btn.textContent = 'Copié !';
+    setTimeout(() => btn.textContent = 'Copier', 1500);
+  });
+}
+
+// ============================================================
+// EXAMPLES
+// ============================================================
+const examples = {
+  user: {
+    name: 'User',
+    fields: [
+      { name: 'name', zodType: 'z.string()', optional: false, minLen: '2', maxLen: '50' },
+      { name: 'email', zodType: 'z.string()', optional: false, email: true },
+      { name: 'age', zodType: 'z.number()', optional: true, minVal: '0', maxVal: '120', int: true },
+      { name: 'role', zodType: 'z.enum([])', optional: false, enumVals: 'admin, user, guest' },
+      { name: 'active', zodType: 'z.boolean()', optional: true },
+    ]
+  },
+  product: {
+    name: 'Product',
+    fields: [
+      { name: 'name', zodType: 'z.string()', optional: false, minLen: '1', maxLen: '100' },
+      { name: 'price', zodType: 'z.number()', optional: false, positive: true, minVal: '0' },
+      { name: 'category', zodType: 'z.enum([])', optional: false, enumVals: 'electronics, clothing, food, other' },
+      { name: 'tags', zodType: 'z.array()', optional: true, arrayItem: 'string' },
+      { name: 'inStock', zodType: 'z.boolean()', optional: false },
+    ]
+  },
+  login: {
+    name: 'LoginBody',
+    fields: [
+      { name: 'email', zodType: 'z.string()', optional: false, email: true },
+      { name: 'password', zodType: 'z.string()', optional: false, minLen: '8', maxLen: '128' },
+      { name: 'rememberMe', zodType: 'z.boolean()', optional: true },
+    ]
+  },
+  post: {
+    name: 'BlogPost',
+    fields: [
+      { name: 'title', zodType: 'z.string()', optional: false, minLen: '5', maxLen: '200' },
+      { name: 'content', zodType: 'z.string()', optional: false, minLen: '10' },
+      { name: 'status', zodType: 'z.enum([])', optional: false, enumVals: 'draft, published, archived' },
+      { name: 'tags', zodType: 'z.array()', optional: true, arrayItem: 'string' },
+      { name: 'publishedAt', zodType: 'z.date()', optional: true },
+    ]
+  }
+};
+
+function loadExample(key) {
+  const ex = examples[key];
+  fields = []; fieldId = 0;
+  document.getElementById('schema-name').value = ex.name;
+  ex.fields.forEach(f => addField(f));
+}
+
+function esc(s) { return String(s || '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+// INIT
+loadExample('user');
+</script>
+</body>
+</html>

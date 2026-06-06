@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA03 — Transforms | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+
+    .transform-demos { display: flex; gap: 1.2rem; flex-wrap: wrap; margin: 1.2rem 0; align-items: center; }
+    .t-box {
+      width: 70px; height: 70px; border-radius: var(--radius-sm);
+      background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.30);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 700; color: var(--css);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer;
+    }
+    .t-translate:hover { transform: translateX(14px) translateY(-8px); }
+    .t-rotate:hover    { transform: rotate(45deg); }
+    .t-scale:hover     { transform: scale(1.3); }
+    .t-skew:hover      { transform: skewX(15deg); }
+
+    .flip-card { width: 140px; height: 90px; perspective: 600px; cursor: pointer; }
+    .flip-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s ease; }
+    .flip-card:hover .flip-inner { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute; inset: 0; border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; backface-visibility: hidden;
+    }
+    .flip-front { background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.35); color: var(--css); }
+    .flip-back  { background: rgba(63,185,80,0.15); border: 1px solid rgba(63,185,80,0.35); color: var(--green); transform: rotateY(180deg); }
+
+    .origin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 160px; margin: 1rem 0; }
+    .origin-dot {
+      aspect-ratio: 1; background: var(--glass); border: 1px solid var(--border);
+      border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; color: var(--muted); cursor: pointer; transition: 0.2s;
+    }
+    .origin-dot.active { background: rgba(168,85,247,0.2); border-color: var(--css); color: var(--css); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA03 — Transforms 2D & 3D</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA03 · Transforms</span>
+  <a class="nav-link" href="#intro">Introduction</a>
+  <a class="nav-link" href="#2d">Transforms 2D</a>
+  <a class="nav-link" href="#origin">Transform Origin</a>
+  <a class="nav-link" href="#3d">Transforms 3D</a>
+  <a class="nav-link" href="#flip">Flip de carte</a>
+  <a class="nav-link" href="#will-change">will-change</a>
+  <a class="nav-link" href="#perf">Perf vs Position</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../02-animations/cours.html">← CA02</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA03">🎯 QCM CA03</a>
+  <a class="nav-link" href="../04-fonctions-css/cours.html">CA04 →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section" id="intro">
+    <h2 class="section-title"><span class="module-num">CA03</span> Introduction aux Transforms</h2>
+    <p style="margin-bottom:1rem"><code>transform</code> permet de déplacer, faire pivoter, redimensionner ou déformer un élément visuellement — <strong>sans modifier le flux du document</strong>. L'espace occupé reste identique.</p>
+    <div class="transform-demos">
+      <div class="t-box t-translate">translate</div>
+      <div class="t-box t-rotate">rotate</div>
+      <div class="t-box t-scale">scale</div>
+      <div class="t-box t-skew">skew</div>
+    </div>
+    <div class="tip">Survolez les boîtes ci-dessus pour voir les transforms en action.</div>
+  </div>
+
+  <div class="section" id="2d">
+    <h2 class="section-title">Transforms 2D</h2>
+    <table>
+      <thead><tr><th>Fonction</th><th>Exemple</th><th>Effet</th></tr></thead>
+      <tbody>
+        <tr><td><code>translate(x, y)</code></td><td><code>translate(20px, -10px)</code></td><td>Déplace horizontalement et verticalement</td></tr>
+        <tr><td><code>translateX(n)</code></td><td><code>translateX(50%)</code></td><td>Déplace horizontalement seulement</td></tr>
+        <tr><td><code>translateY(n)</code></td><td><code>translateY(-6px)</code></td><td>Déplace verticalement seulement</td></tr>
+        <tr><td><code>rotate(angle)</code></td><td><code>rotate(45deg)</code></td><td>Rotation autour de l'origine</td></tr>
+        <tr><td><code>scale(x, y)</code></td><td><code>scale(1.1)</code></td><td>Redimensionne (1.1 = 110%)</td></tr>
+        <tr><td><code>scaleX(n)</code> / <code>scaleY(n)</code></td><td><code>scaleX(2)</code></td><td>Étire sur un axe</td></tr>
+        <tr><td><code>skewX(angle)</code></td><td><code>skewX(20deg)</code></td><td>Incline horizontalement (parallélogramme)</td></tr>
+        <tr><td><code>skewY(angle)</code></td><td><code>skewY(10deg)</code></td><td>Incline verticalement</td></tr>
+      </tbody>
+    </table>
+    <pre><code><span class="cm">/* Astuce : centrer un élément absolument positionné */</span>
+<span class="sel">.centered</span> {
+  <span class="prop">position</span>: <span class="val">absolute</span>;
+  <span class="prop">top</span>: <span class="val">50%</span>; <span class="prop">left</span>: <span class="val">50%</span>;
+  <span class="prop">transform</span>: <span class="val">translate(-50%, -50%)</span>;
+}
+
+<span class="cm">/* Combiner plusieurs transforms */</span>
+<span class="sel">.card:hover</span> {
+  <span class="prop">transform</span>: <span class="val">translateY(-6px) scale(1.02) rotate(1deg)</span>;
+}</code></pre>
+    <div class="warn">Les transforms se composent de gauche à droite — l'ordre compte ! <code>rotate(45deg) translateX(100px)</code> ≠ <code>translateX(100px) rotate(45deg)</code>.</div>
+  </div>
+
+  <div class="section" id="origin">
+    <h2 class="section-title">transform-origin — Point d'ancrage</h2>
+    <p style="margin-bottom:1rem">Par défaut, les transforms pivotent autour du <strong>centre</strong> de l'élément (<code>50% 50%</code>). Vous pouvez changer ce point :</p>
+    <pre><code><span class="prop">transform-origin</span>: <span class="val">center center</span>;    <span class="cm">/* défaut */</span>
+<span class="prop">transform-origin</span>: <span class="val">top left</span>;          <span class="cm">/* coin supérieur gauche */</span>
+<span class="prop">transform-origin</span>: <span class="val">bottom right</span>;       <span class="cm">/* coin inférieur droit */</span>
+<span class="prop">transform-origin</span>: <span class="val">0% 100%</span>;           <span class="cm">/* même chose en % */</span>
+<span class="prop">transform-origin</span>: <span class="val">20px 80px</span>;         <span class="cm">/* coordonnées absolues */</span>
+
+<span class="cm">/* Exemple : menu déroulant qui s'ouvre depuis le haut */</span>
+<span class="sel">.menu</span> {
+  <span class="prop">transform-origin</span>: <span class="val">top center</span>;
+  <span class="prop">transform</span>: <span class="val">scaleY(0)</span>;
+  <span class="prop">transition</span>: <span class="val">transform 0.2s ease</span>;
+}
+<span class="sel">.menu.open</span> { <span class="prop">transform</span>: <span class="val">scaleY(1)</span>; }</code></pre>
+  </div>
+
+  <div class="section" id="3d">
+    <h2 class="section-title">Transforms 3D</h2>
+    <p style="margin-bottom:1rem">Pour activer le 3D, il faut définir <code>perspective</code> sur le <em>conteneur parent</em> et <code>transform-style: preserve-3d</code> sur l'élément à animer.</p>
+    <table>
+      <thead><tr><th>Fonction / Propriété</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td><code>translateZ(n)</code></td><td>Déplace sur l'axe Z (vers/loin de l'utilisateur)</td></tr>
+        <tr><td><code>rotateX(angle)</code></td><td>Rotation autour de l'axe horizontal</td></tr>
+        <tr><td><code>rotateY(angle)</code></td><td>Rotation autour de l'axe vertical (flip gauche/droite)</td></tr>
+        <tr><td><code>rotateZ(angle)</code></td><td>Équivalent à <code>rotate()</code> en 2D</td></tr>
+        <tr><td><code>perspective: Npx</code></td><td>Distance virtuelle de l'œil à l'écran (sur le parent)</td></tr>
+        <tr><td><code>transform-style: preserve-3d</code></td><td>Les enfants gardent leur contexte 3D</td></tr>
+        <tr><td><code>backface-visibility: hidden</code></td><td>Masque la face arrière d'un élément retourné</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="flip">
+    <h2 class="section-title">Flip de carte 3D</h2>
+    <p style="margin-bottom:1rem">L'effet flip est l'exemple classique des transforms 3D. Survolez la carte :</p>
+    <div style="margin:1.2rem 0">
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">✨ Avant</div>
+          <div class="flip-face flip-back">✅ Arrière</div>
+        </div>
+      </div>
+    </div>
+    <pre><code><span class="cm">/* Structure HTML */</span>
+<span class="cm">/* &lt;div class="flip-card"&gt;
+  &lt;div class="flip-inner"&gt;
+    &lt;div class="flip-front"&gt;Avant&lt;/div&gt;
+    &lt;div class="flip-back"&gt;Arrière&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt; */</span>
+
+<span class="sel">.flip-card</span> {
+  <span class="prop">perspective</span>: <span class="val">600px</span>;
+}
+<span class="sel">.flip-inner</span> {
+  <span class="prop">transform-style</span>: <span class="val">preserve-3d</span>;
+  <span class="prop">transition</span>: <span class="val">transform 0.6s ease</span>;
+}
+<span class="sel">.flip-card:hover .flip-inner</span> {
+  <span class="prop">transform</span>: <span class="val">rotateY(180deg)</span>;
+}
+<span class="sel">.flip-front,
+.flip-back</span> {
+  <span class="prop">backface-visibility</span>: <span class="val">hidden</span>;
+}
+<span class="sel">.flip-back</span> {
+  <span class="prop">transform</span>: <span class="val">rotateY(180deg)</span>;
+  <span class="prop">position</span>: <span class="val">absolute</span>; <span class="prop">inset</span>: <span class="val">0</span>;
+}</code></pre>
+  </div>
+
+  <div class="section" id="will-change">
+    <h2 class="section-title">will-change — Optimisation GPU</h2>
+    <pre><code><span class="cm">/* Prévenir le navigateur d'une animation future */</span>
+<span class="sel">.card</span> { <span class="prop">will-change</span>: <span class="val">transform</span>; }
+
+<span class="cm">/* Retirer après l'animation pour libérer la mémoire GPU */</span>
+<span class="kw">el</span>.addEventListener(<span class="str">'animationend'</span>, () => {
+  <span class="kw">el</span>.style.willChange = <span class="str">'auto'</span>;
+});</code></pre>
+    <div class="warn">N'utilisez pas <code>will-change: all</code> — cela crée trop de layers GPU et peut dégrader les performances. Spécifiez la propriété précise (<code>transform</code>, <code>opacity</code>).</div>
+  </div>
+
+  <div class="section" id="perf">
+    <h2 class="section-title">Transform vs Positionnement</h2>
+    <table>
+      <thead><tr><th></th><th>transform: translate()</th><th>left / top / margin</th></tr></thead>
+      <tbody>
+        <tr><td>Déclenche reflow ?</td><td style="color:var(--green)">Non</td><td style="color:var(--red)">Oui</td></tr>
+        <tr><td>GPU-accelerated ?</td><td style="color:var(--green)">Oui (compositing)</td><td style="color:var(--red)">Non (layout)</td></tr>
+        <tr><td>Flux du document ?</td><td>Inchangé</td><td>Déplacé</td></tr>
+        <tr><td>Performance</td><td style="color:var(--green)">Excellente</td><td style="color:var(--red)">Coûteuse</td></tr>
+      </tbody>
+    </table>
+    <div class="tip">Règle d'or : utilisez toujours <code>transform: translate()</code> pour les animations de position — jamais <code>left</code>/<code>top</code> dans les animations.</div>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA03</h2>
+    <table>
+      <thead><tr><th>Concept</th><th>Syntaxe clé</th></tr></thead>
+      <tbody>
+        <tr><td>Centrer avec transform</td><td><code>translate(-50%, -50%)</code></td></tr>
+        <tr><td>Point d'origine</td><td><code>transform-origin: top left</code></td></tr>
+        <tr><td>Ordre des transforms</td><td>Compose de gauche à droite</td></tr>
+        <tr><td>Activer le 3D</td><td><code>perspective</code> + <code>transform-style: preserve-3d</code></td></tr>
+        <tr><td>Masquer face arrière</td><td><code>backface-visibility: hidden</code></td></tr>
+        <tr><td>Optimisation GPU</td><td><code>will-change: transform</code></td></tr>
+        <tr><td>Performance</td><td>transform > left/top toujours</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA03</a>
+      <a href="../quiz/quiz.html?module=CA03" class="btn btn-css">🎯 QCM CA03</a>
+      <a href="../04-fonctions-css/cours.html" class="btn">CA04 — Fonctions CSS →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 02 — Requêtes Catalogue | Formation MySQL</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .hero-projet { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .hero-projet h1 { font-size: 1.6rem; font-weight: 800; color: var(--mysql); margin-bottom: 0.4rem; }
+    h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.8rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    p, li { font-size: 0.90rem; line-height: 1.65; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; } li { margin-bottom: 0.3rem; }
+    .btn-group { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Mini-projet 02</span>
+  <a class="back-link" href="../cours.html">← Cours</a>
+</header>
+<main>
+  <div class="hero-projet">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;">
+      <span class="module-num">02</span>
+      <h1>Requêtes Catalogue Produits</h1>
+    </div>
+    <p>Écrivez les requêtes SELECT qui alimenteraient un catalogue e-commerce : liste, filtre, tri, pagination et statistiques.</p>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.8rem;">
+      <span class="badge badge-mysql">SELECT</span><span class="badge badge-mysql">WHERE</span>
+      <span class="badge badge-mysql">ORDER BY</span><span class="badge badge-mysql">LIMIT</span>
+      <span class="badge badge-tip">Débutant</span>
+    </div>
+  </div>
+
+  <h2>🎯 Objectifs</h2>
+  <ol>
+    <li>Afficher le catalogue complet avec catégorie et prix TTC calculé</li>
+    <li>Filtrer les produits par plage de prix et stock disponible</li>
+    <li>Rechercher des clients par ville avec <code>IN</code></li>
+    <li>Implémenter la pagination (3 produits par page)</li>
+    <li>Calculer les statistiques globales du catalogue</li>
+    <li>Calculer la valeur du stock par catégorie</li>
+  </ol>
+
+  <h2>📋 Instructions</h2>
+  <pre><code class="language-bash"># Prérequis : avoir exécuté 01-introduction/solutions.sql
+mysql -u root -p formation_mysql < solution.sql</code></pre>
+
+  <h2>💡 Requête clé</h2>
+  <pre><code class="language-sql">-- Catalogue paginé avec prix TTC et catégorie
+SELECT
+  p.nom,
+  p.prix,
+  ROUND(p.prix * 1.20, 2) AS prix_ttc,
+  p.stock,
+  COALESCE(c.nom, 'Sans catégorie') AS categorie
+FROM produits p
+LEFT JOIN categories c ON p.categorie_id = c.id
+WHERE p.stock > 0
+ORDER BY c.nom, p.nom
+LIMIT 5 OFFSET 0;</code></pre>
+
+  <div class="btn-group">
+    <a href="solution.sql" class="btn btn-mysql" download>⬇ Télécharger solution.sql</a>
+    <a href="../cours.html" class="btn">📖 Revoir le cours</a>
+    <a href="../../quiz/quiz.html?module=SQL02" class="btn btn-yellow">🧠 QCM</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

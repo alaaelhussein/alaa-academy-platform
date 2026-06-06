@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>T01 — Utility-First & Bases | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 62px;
+      height: calc(100vh - 62px); overflow-y: auto;
+      border-right: 1px solid var(--border); padding: 1.5rem 1rem;
+      background: rgba(10,14,26,0.60);
+    }
+    nav.sidebar h3 { font-size: 0.70rem; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); margin-bottom: 0.75rem; padding-left: 0.5rem; }
+    .nav-link { display: block; padding: 0.42rem 0.65rem; border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: all 0.18s; margin-bottom: 0.15rem; }
+    .nav-link:hover { background: rgba(6,182,212,0.08); color: var(--text); }
+    .nav-link.active { background: rgba(6,182,212,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; }
+    h1 { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.5rem; }
+    h1 span { color: var(--css); }
+    .lead { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.18rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 0.98rem; font-weight: 700; margin: 1.2rem 0 0.6rem; color: var(--css); }
+    p { color: var(--muted); font-size: 0.90rem; line-height: 1.7; margin-bottom: 0.8rem; }
+    ul, ol { padding-left: 1.4rem; color: var(--muted); font-size: 0.90rem; line-height: 1.8; margin-bottom: 0.8rem; }
+
+    .demo-box {
+      background: rgba(7,11,20,0.5); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1.4rem;
+      margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start;
+    }
+    .tw-demo {
+      font-size: 0.78rem; font-family: 'Consolas', monospace;
+      background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.22);
+      color: #a5f3fc; padding: 0.35rem 0.7rem; border-radius: 6px;
+      white-space: nowrap;
+    }
+    .tw-demo.green { background: rgba(63,185,80,0.08); border-color: rgba(63,185,80,0.22); color: #aff3c4; }
+    .tw-demo.purple { background: rgba(210,168,255,0.08); border-color: rgba(210,168,255,0.22); color: #d2a8ff; }
+    .tw-demo.orange { background: rgba(247,129,102,0.08); border-color: rgba(247,129,102,0.22); color: #f78166; }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    @media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-card { background: rgba(7,11,20,0.5); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+    .compare-card .label { padding: 0.5rem 0.85rem; font-size: 0.73rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .compare-card.old .label { background: rgba(248,81,73,0.08); color: var(--red); border-bottom: 1px solid rgba(248,81,73,0.15); }
+    .compare-card.new .label { background: rgba(6,182,212,0.08); color: var(--css); border-bottom: 1px solid rgba(6,182,212,0.15); }
+    .compare-card pre { margin: 0; border: none; border-radius: 0; background: transparent; padding: 0.8rem 1rem; font-size: 0.78rem; }
+
+    .concept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .concept-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+    .concept-card .icon { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .concept-card h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .concept-card p { font-size: 0.78rem; color: var(--muted); margin: 0; }
+
+    .install-steps { display: flex; flex-direction: column; gap: 0.8rem; margin: 1rem 0; }
+    .install-step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step-num { background: rgba(6,182,212,0.15); color: var(--css); font-weight: 800; font-size: 0.85rem; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(6,182,212,0.30); }
+    .step-content h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .step-content p { font-size: 0.80rem; color: var(--muted); margin: 0; }
+
+    .page-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation Tailwind CSS</div>
+    <div class="header-sub">T01 — Utility-First &amp; Bases</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <h3>T01 — Utility-First</h3>
+    <a href="#intro" class="nav-link">Introduction</a>
+    <a href="#philosophie" class="nav-link">Philosophie Utility-First</a>
+    <a href="#vs-css" class="nav-link">Comparaison CSS classique</a>
+    <a href="#installation" class="nav-link">Installation</a>
+    <a href="#classes-base" class="nav-link">Classes de base</a>
+    <a href="#html-first" class="nav-link">HTML-First workflow</a>
+    <a href="#responsive" class="nav-link">Responsive préfixes</a>
+    <a href="#pratique" class="nav-link">En pratique</a>
+  </nav>
+
+  <div class="content">
+    <h1><span>T01</span> — Utility-First &amp; Bases</h1>
+    <p class="lead">Découvrez la philosophie qui a révolutionné le CSS moderne. Tailwind, c'est du CSS directement dans vos classes HTML.</p>
+
+    <div class="section" id="intro">
+      <h2>Qu'est-ce que Tailwind CSS ?</h2>
+      <p>Tailwind CSS est un framework CSS <strong>"utility-first"</strong> : au lieu de créer des composants prédéfinis (comme Bootstrap avec <code>.btn</code> ou <code>.card</code>), Tailwind fournit des milliers de classes utilitaires de bas niveau que vous combinez directement dans votre HTML.</p>
+      <div class="concept-grid">
+        <div class="concept-card reveal">
+          <div class="icon">🧱</div>
+          <h4>Utility-First</h4>
+          <p>Chaque classe fait <em>une seule chose</em> : <code>text-lg</code>, <code>p-4</code>, <code>flex</code>…</p>
+        </div>
+        <div class="concept-card reveal">
+          <div class="icon">🎨</div>
+          <h4>Design Token</h4>
+          <p>Palette de couleurs, espacements et tailles cohérents par défaut.</p>
+        </div>
+        <div class="concept-card reveal">
+          <div class="icon">📦</div>
+          <h4>Purge / JIT</h4>
+          <p>CSS minimal en production — seules les classes utilisées sont incluses.</p>
+        </div>
+        <div class="concept-card reveal">
+          <div class="icon">⚡</div>
+          <h4>Variantes</h4>
+          <p>hover:, focus:, dark:, sm:, md:… Tout s'écrit dans le HTML.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="philosophie">
+      <h2>Philosophie Utility-First</h2>
+      <p>Avec Tailwind, vous ne nommez plus vos composants. Vous <strong>composez</strong> directement dans le HTML. Cette approche s'appelle "Utility-First" car on part des utilitaires pour construire des composants.</p>
+
+      <h3>Les avantages</h3>
+      <ul>
+        <li><strong>Pas de nommage</strong> — plus de fatigue cognitive pour trouver <code>.card-header-title-text-large</code></li>
+        <li><strong>Pas de CSS custom</strong> — rarement besoin d'écrire du CSS pur pour des layouts courants</li>
+        <li><strong>Maintien facile</strong> — le style est co-localisé avec le HTML, pas dans un fichier distant</li>
+        <li><strong>Cohérence</strong> — la palette et les échelles imposent un design cohérent</li>
+        <li><strong>Build minimal</strong> — JIT compile uniquement les classes utilisées</li>
+      </ul>
+
+      <div class="info">
+        <strong>Analogie :</strong> Tailwind, c'est comme les briques Lego. Bootstrap, c'est comme des sets Lego pré-assemblés. Avec Lego, vous construisez exactement ce que vous voulez ; avec un set, vous avez quelque chose de prêt mais difficile à modifier.
+      </div>
+    </div>
+
+    <div class="section" id="vs-css">
+      <h2>Comparaison avec le CSS classique</h2>
+      <p>Voici le même bouton écrit de deux façons :</p>
+
+      <div class="compare-grid">
+        <div class="compare-card old">
+          <div class="label">CSS Classique</div>
+          <pre><code><span class="cm">/* button.css */</span>
+<span class="sel">.btn-primary</span> {
+  <span class="prop">padding</span>: <span class="num">0.5rem 1rem</span>;
+  <span class="prop">background</span>: <span class="num">#3b82f6</span>;
+  <span class="prop">color</span>: <span class="num">white</span>;
+  <span class="prop">border-radius</span>: <span class="num">0.375rem</span>;
+  <span class="prop">font-weight</span>: <span class="num">600</span>;
+}</code></pre>
+          <pre><code><span class="cm">&lt;!-- HTML --&gt;</span>
+&lt;<span class="kw">button</span> <span class="at">class</span>=<span class="str">"btn-primary"</span>&gt;
+  Envoyer
+&lt;/<span class="kw">button</span>&gt;</code></pre>
+        </div>
+        <div class="compare-card new">
+          <div class="label">Tailwind CSS</div>
+          <pre><code><span class="cm">/* Pas de CSS à écrire ! */</span></code></pre>
+          <pre><code><span class="cm">&lt;!-- HTML --&gt;</span>
+&lt;<span class="kw">button</span> <span class="at">class</span>=<span class="str">"px-4 py-2
+  bg-blue-500 text-white
+  rounded-md font-semibold
+  hover:bg-blue-600"</span>&gt;
+  Envoyer
+&lt;/<span class="kw">button</span>&gt;</code></pre>
+        </div>
+      </div>
+
+      <p>Avec Tailwind, le HTML est plus verbeux mais le CSS est quasi inexistant. Plus besoin de naviguer entre deux fichiers.</p>
+    </div>
+
+    <div class="section" id="installation">
+      <h2>Installation</h2>
+
+      <h3>Via CDN (développement / prototypage)</h3>
+      <pre><code><span class="cm">&lt;!-- Dans le &lt;head&gt; --&gt;</span>
+&lt;<span class="kw">script</span> <span class="at">src</span>=<span class="str">"https://cdn.tailwindcss.com"</span>&gt;&lt;/<span class="kw">script</span>&gt;</code></pre>
+      <div class="warn">Le CDN Tailwind n'est pas optimisé pour la production (3Mo+). Utilisez le CLI ou PostCSS pour les projets réels.</div>
+
+      <h3>Via npm + CLI (recommandé)</h3>
+      <div class="install-steps">
+        <div class="install-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Installer Tailwind</h4>
+            <p>npm install -D tailwindcss</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Initialiser la config</h4>
+            <p>npx tailwindcss init → crée tailwind.config.js</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Configurer les sources</h4>
+            <p>Définir content: ["./src/**/*.{html,js}"] dans tailwind.config.js</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Créer le fichier CSS d'entrée</h4>
+            <p>@tailwind base; @tailwind components; @tailwind utilities;</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Compiler</h4>
+            <p>npx tailwindcss -i ./src/input.css -o ./dist/output.css --watch</p>
+          </div>
+        </div>
+      </div>
+
+      <pre><code><span class="cm">/* src/input.css */</span>
+<span class="at">@tailwind</span> <span class="val">base</span>;
+<span class="at">@tailwind</span> <span class="val">components</span>;
+<span class="at">@tailwind</span> <span class="val">utilities</span>;</code></pre>
+
+      <pre><code><span class="cm">/* tailwind.config.js */</span>
+<span class="kw">module</span>.<span class="fn">exports</span> = {
+  <span class="prop">content</span>: [<span class="str">"./src/**/*.{html,js,jsx,ts,tsx}"</span>],
+  <span class="prop">theme</span>: {
+    <span class="prop">extend</span>: {}
+  },
+  <span class="prop">plugins</span>: []
+}</code></pre>
+    </div>
+
+    <div class="section" id="classes-base">
+      <h2>Classes de base essentielles</h2>
+      <p>Voici les catégories de classes que vous utiliserez le plus souvent :</p>
+
+      <div class="demo-box">
+        <span class="tw-demo">text-sm / text-lg / text-2xl</span>
+        <span class="tw-demo">font-bold / font-semibold</span>
+        <span class="tw-demo green">text-blue-500 / text-red-400</span>
+        <span class="tw-demo green">bg-gray-100 / bg-white</span>
+        <span class="tw-demo purple">p-4 / px-6 / py-2</span>
+        <span class="tw-demo purple">m-4 / mx-auto / mt-8</span>
+        <span class="tw-demo orange">w-full / w-1/2 / w-48</span>
+        <span class="tw-demo orange">h-screen / h-16 / h-auto</span>
+        <span class="tw-demo">flex / grid / block / hidden</span>
+        <span class="tw-demo">rounded / rounded-lg / rounded-full</span>
+        <span class="tw-demo green">border / border-gray-200</span>
+        <span class="tw-demo purple">shadow / shadow-lg / shadow-xl</span>
+      </div>
+
+      <h3>Convention de nommage</h3>
+      <p>Tailwind suit toujours la convention : <code>propriété-valeur</code> ou <code>propriété-côté-valeur</code></p>
+      <pre><code><span class="cm">/* Padding */</span>
+<span class="sel">p-4</span>      <span class="cm">→ padding: 1rem</span>
+<span class="sel">px-4</span>     <span class="cm">→ padding-left: 1rem; padding-right: 1rem</span>
+<span class="sel">pt-2</span>     <span class="cm">→ padding-top: 0.5rem</span>
+<span class="sel">pb-8</span>     <span class="cm">→ padding-bottom: 2rem</span>
+
+<span class="cm">/* Margin */</span>
+<span class="sel">m-auto</span>   <span class="cm">→ margin: auto</span>
+<span class="sel">mx-auto</span>  <span class="cm">→ margin-left: auto; margin-right: auto</span>
+<span class="sel">mt-4</span>     <span class="cm">→ margin-top: 1rem</span>
+<span class="sel">-mt-4</span>    <span class="cm">→ margin-top: -1rem</span>
+
+<span class="cm">/* Tailles */</span>
+<span class="sel">w-full</span>   <span class="cm">→ width: 100%</span>
+<span class="sel">w-1/2</span>    <span class="cm">→ width: 50%</span>
+<span class="sel">w-[350px]</span> <span class="cm">→ width: 350px (valeur arbitraire)</span></code></pre>
+    </div>
+
+    <div class="section" id="html-first">
+      <h2>HTML-First workflow</h2>
+      <p>Avec Tailwind, on "dessine" l'interface directement dans le HTML. Voici un exemple de carte typique :</p>
+
+      <pre><code>&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"bg-white rounded-xl shadow-md overflow-hidden max-w-sm"</span>&gt;
+  &lt;<span class="kw">img</span> <span class="at">src</span>=<span class="str">"photo.jpg"</span> <span class="at">class</span>=<span class="str">"w-full h-48 object-cover"</span>&gt;
+  &lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"p-6"</span>&gt;
+    &lt;<span class="kw">h2</span> <span class="at">class</span>=<span class="str">"text-xl font-bold text-gray-800 mb-2"</span>&gt;
+      Mon article
+    &lt;/<span class="kw">h2</span>&gt;
+    &lt;<span class="kw">p</span> <span class="at">class</span>=<span class="str">"text-gray-500 text-sm"</span>&gt;
+      Description de l'article...
+    &lt;/<span class="kw">p</span>&gt;
+    &lt;<span class="kw">a</span> <span class="at">href</span>=<span class="str">"#"</span> <span class="at">class</span>=<span class="str">"inline-block mt-4 px-4 py-2
+      bg-blue-500 text-white rounded-lg
+      hover:bg-blue-600 transition-colors"</span>&gt;
+      Lire →
+    &lt;/<span class="kw">a</span>&gt;
+  &lt;/<span class="kw">div</span>&gt;
+&lt;/<span class="kw">div</span>&gt;</code></pre>
+      <div class="tip">Remarquez : pas une seule ligne de CSS custom ! Toute la mise en forme est dans les classes HTML.</div>
+    </div>
+
+    <div class="section" id="responsive">
+      <h2>Préfixes responsives</h2>
+      <p>Tailwind utilise une approche <strong>mobile-first</strong>. Les préfixes de breakpoints s'appliquent à partir d'une certaine largeur :</p>
+
+      <table>
+        <thead><tr><th>Préfixe</th><th>CSS généré</th><th>Largeur min</th></tr></thead>
+        <tbody>
+          <tr><td><code>sm:</code></td><td><code>@media (min-width: 640px)</code></td><td>640px</td></tr>
+          <tr><td><code>md:</code></td><td><code>@media (min-width: 768px)</code></td><td>768px</td></tr>
+          <tr><td><code>lg:</code></td><td><code>@media (min-width: 1024px)</code></td><td>1024px</td></tr>
+          <tr><td><code>xl:</code></td><td><code>@media (min-width: 1280px)</code></td><td>1280px</td></tr>
+          <tr><td><code>2xl:</code></td><td><code>@media (min-width: 1536px)</code></td><td>1536px</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code><span class="cm">&lt;!-- Mobile-first : flex en colonne sur mobile, en ligne sur md+ --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"flex flex-col md:flex-row gap-4"</span>&gt;
+  &lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"w-full md:w-1/3"</span>&gt;Sidebar&lt;/<span class="kw">div</span>&gt;
+  &lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"w-full md:w-2/3"</span>&gt;Contenu&lt;/<span class="kw">div</span>&gt;
+&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Texte : petit sur mobile, grand sur desktop --&gt;</span>
+&lt;<span class="kw">h1</span> <span class="at">class</span>=<span class="str">"text-2xl md:text-4xl lg:text-5xl font-bold"</span>&gt;
+  Titre responsive
+&lt;/<span class="kw">h1</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="pratique">
+      <h2>En pratique — Premiers pas</h2>
+
+      <h3>@apply — Extraire des composants</h3>
+      <p>Si une combinaison de classes revient souvent, utilisez <code>@apply</code> dans votre CSS pour créer un composant réutilisable :</p>
+      <pre><code><span class="cm">/* input.css */</span>
+<span class="at">@layer</span> <span class="val">components</span> {
+  <span class="sel">.btn-primary</span> {
+    <span class="at">@apply</span> <span class="val">px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold
+           hover:bg-blue-600 transition-colors focus:outline-none
+           focus:ring-2 focus:ring-blue-400</span>;
+  }
+}</code></pre>
+
+      <h3>Valeurs arbitraires</h3>
+      <p>Pour une valeur qui n'existe pas dans la palette Tailwind, utilisez la notation crochet :</p>
+      <pre><code>&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"w-[350px] bg-[#1a1a2e] text-[13px]"</span>&gt;...&lt;/<span class="kw">div</span>&gt;
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"top-[117px] left-[calc(50%-4rem)]"</span>&gt;...&lt;/<span class="kw">div</span>&gt;</code></pre>
+
+      <div class="page-actions">
+        <a href="mini-projet/index.html" class="btn btn-css">🔨 Mini-projet T01</a>
+        <a href="../quiz/quiz.html?module=T01" class="btn btn-blue">🎯 QCM T01</a>
+        <a href="../02-espacement/cours.html" class="btn btn-green">Module suivant →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

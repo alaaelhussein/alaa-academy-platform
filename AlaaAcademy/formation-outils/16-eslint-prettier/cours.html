@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 16 — ESLint + Prettier</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; }
+    .module-badge { background: #21262d; color: #4B32C3; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #4B32C340; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #4B32C3; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #4B32C3; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #4B32C318; color: #4B32C3; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: #1a3a2a; border-left: 3px solid #3fb950; color: #aff3c4; }
+    .tip .icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg,#4B32C3,#362592); color: #fff; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="site-header">
+    <div><span class="module-badge">16</span></div>
+    <div>
+      <h1>✨ ESLint + Prettier</h1>
+      <p>Qualité du code automatique — linting et formatage sans effort</p>
+    </div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+
+  <main>
+
+  <section id="intro">
+    <h2><span class="num">01</span> Introduction</h2>
+    <p><strong>ESLint</strong> est un linter JavaScript/TypeScript qui analyse ton code pour détecter les erreurs, les anti-patterns, et les violations de conventions. Il aide à éviter les bugs courants et à maintenir un code propre.</p>
+    <p><strong>Prettier</strong> est un formateur de code opinionné qui reformate automatiquement ton code avec des règles cohérentes : indentation, guillemets, virgules, etc. Il supprime les débats de style dans les équipes.</p>
+    <div class="tip"><span class="icon">💡</span><span>La distinction clé : ESLint trouve les problèmes de qualité et de logique. Prettier gère le style visuel. Les deux sont complémentaires et s'utilisent ensemble.</span></div>
+  </section>
+
+  <section id="installation">
+    <h2><span class="num">02</span> Installation &amp; Configuration</h2>
+    <pre><code class="language-bash"># Installer ESLint + Prettier + plugins TypeScript
+npm install -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin
+npm install -D prettier eslint-config-prettier eslint-plugin-prettier
+
+# Générer la config ESLint
+npx eslint --init
+
+# Installer les extensions VS Code
+# → dbaeumer.vscode-eslint
+# → esbenp.prettier-vscode</code></pre>
+    <pre><code class="language-json">// .prettierrc
+{
+  "semi": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "arrowParens": "avoid"
+}</code></pre>
+    <pre><code class="language-javascript">// eslint.config.mjs (ESLint 9 flat config)
+import js from '@eslint/js';
+import tsPlugin from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+import prettier from 'eslint-config-prettier';
+
+export default [
+  js.configs.recommended,
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    languageOptions: { parser: tsParser },
+    plugins: { '@typescript-eslint': tsPlugin },
+    rules: {
+      ...tsPlugin.configs.recommended.rules,
+      '@typescript-eslint/no-unused-vars': 'error',
+      '@typescript-eslint/explicit-function-return-type': 'warn',
+      'no-console': 'warn',
+    },
+  },
+  prettier,
+];</code></pre>
+  </section>
+
+  <section id="fonctionnalites">
+    <h2><span class="num">03</span> Intégration VS Code</h2>
+    <pre><code class="language-json">// .vscode/settings.json — activer le formatage auto à la sauvegarde
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}</code></pre>
+    <p>Avec cette config, chaque fois que tu sauvegardes un fichier (<code>Ctrl+S</code>), Prettier reformate automatiquement et ESLint corrige les erreurs auto-fixables.</p>
+  </section>
+
+  <section id="tips">
+    <h2><span class="num">04</span> Tips &amp; Scripts</h2>
+    <ul>
+      <li>Active <code>formatOnSave</code> dans VS Code — ne pense plus jamais au formatage</li>
+      <li>Utilise Husky + lint-staged pour lint/format avant chaque commit Git</li>
+      <li>Le fichier <code>.eslintignore</code> exclut les dossiers : <code>node_modules</code>, <code>dist</code></li>
+      <li>ESLint peut fixer automatiquement beaucoup d'erreurs avec <code>eslint --fix</code></li>
+      <li>Prettier est opinionné — accepte ses choix plutôt que de personnaliser chaque règle</li>
+    </ul>
+    <pre><code class="language-json">// package.json — scripts utiles
+{
+  "scripts": {
+    "lint": "eslint src/ --ext .ts,.tsx",
+    "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
+    "format": "prettier --write src/",
+    "format:check": "prettier --check src/"
+  }
+}</code></pre>
+  </section>
+
+  <section id="cas-usage">
+    <h2><span class="num">05</span> Husky — lint avant chaque commit</h2>
+    <pre><code class="language-bash"># Installer Husky + lint-staged
+npm install -D husky lint-staged
+
+# Configurer Husky
+npx husky init
+
+# Créer le hook pre-commit
+echo "npx lint-staged" > .husky/pre-commit</code></pre>
+    <pre><code class="language-json">// package.json — config lint-staged
+{
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,css}": [
+      "prettier --write"
+    ]
+  }
+}</code></pre>
+    <div class="tip"><span class="icon">🚀</span><span>Avec Husky, impossible de committer du code mal formaté ou avec des erreurs ESLint — la qualité du code est garantie automatiquement dans toute l'équipe.</span></div>
+  </section>
+
+  <section id="retenir">
+    <h2><span class="num">06</span> À retenir</h2>
+    <ul>
+      <li>ESLint = qualité et logique du code. Prettier = style visuel. Les deux sont indispensables</li>
+      <li>Active <code>formatOnSave</code> dans VS Code — le formatage devient invisible</li>
+      <li>Husky + lint-staged garantissent la qualité à chaque commit</li>
+      <li>Ne personnalise pas trop Prettier — son point fort c'est justement d'être opinionné</li>
+      <li>Configure ESLint une bonne fois dans un projet, puis oublie-le</li>
+    </ul>
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="../quiz/quiz.html?module=16" class="btn-quiz">🧠 Passer le QCM du module 16</a>
+    </div>
+  </section>
+
+  </main>
+
+  <footer>
+    <p>Formation Outils Dev 2026-2027 · <a href="../index.html">Retour à la formation</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

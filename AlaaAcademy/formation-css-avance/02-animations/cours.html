@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA02 — Animations @keyframes | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+
+    .anim-demo { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: flex-end; margin: 1.2rem 0; }
+    .anim-box {
+      width: 56px; height: 56px; border-radius: var(--radius-sm);
+      background: rgba(168,85,247,0.20); border: 1px solid rgba(168,85,247,0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: var(--css);
+    }
+    @keyframes pulse-demo { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.7; } }
+    @keyframes spin-demo { to { transform: rotate(360deg); } }
+    @keyframes slide-demo { from { transform: translateX(-30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .anim-pulse { animation: pulse-demo 1.4s ease-in-out infinite; }
+    .anim-spin  { animation: spin-demo 1.2s linear infinite; }
+    .anim-slide { animation: slide-demo 0.6s ease-out forwards; }
+
+    .props-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .prop-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem; }
+    .prop-name { font-family: 'Consolas', monospace; font-size: 0.82rem; color: var(--css); font-weight: 700; margin-bottom: 0.3rem; }
+    .prop-desc { font-size: 0.78rem; color: var(--muted); }
+
+    .loader-row { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 1.2rem 0; }
+    @keyframes spin-c { to { transform: rotate(360deg); } }
+    @keyframes bounce-c { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+    .loader-spin { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(168,85,247,0.2); border-top-color: var(--css); animation: spin-c 0.85s linear infinite; }
+    .loader-dots { display: flex; gap: 6px; align-items: center; }
+    .loader-dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--css); animation: bounce-c 0.8s ease-in-out infinite; }
+    .loader-dots span:nth-child(2) { animation-delay: 0.12s; }
+    .loader-dots span:nth-child(3) { animation-delay: 0.24s; }
+    @keyframes skel { from { background-position: -200px 0; } to { background-position: 200px 0; } }
+    .skeleton { height: 14px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.05) 75%); background-size: 400px 100%; animation: skel 1.4s infinite; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA02 — Animations @keyframes</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA02 · Animations</span>
+  <a class="nav-link" href="#intro">@keyframes</a>
+  <a class="nav-link" href="#proprietes">Propriétés</a>
+  <a class="nav-link" href="#shorthand">Shorthand</a>
+  <a class="nav-link" href="#fill-mode">Fill Mode</a>
+  <a class="nav-link" href="#play-state">Play State</a>
+  <a class="nav-link" href="#multiples">Animations multiples</a>
+  <a class="nav-link" href="#loaders">Loaders CSS</a>
+  <a class="nav-link" href="#reduced-motion">Reduced Motion</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../01-transitions/cours.html">← CA01</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA02">🎯 QCM CA02</a>
+  <a class="nav-link" href="../03-transforms/cours.html">CA03 →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section" id="intro">
+    <h2 class="section-title"><span class="module-num">CA02</span> @keyframes — Définir une animation</h2>
+    <p style="margin-bottom:1rem">Contrairement aux transitions, les <strong>animations CSS</strong> se déclenchent <em>sans interaction</em>. Elles sont décrites avec <code>@keyframes</code> et attachées via <code>animation</code>.</p>
+    <pre><code><span class="cm">/* Déclarer l'animation */</span>
+<span class="at">@keyframes</span> <span class="val">fadeInUp</span> {
+  <span class="kw">from</span> {
+    <span class="prop">opacity</span>: <span class="val">0</span>;
+    <span class="prop">transform</span>: <span class="val">translateY(20px)</span>;
+  }
+  <span class="kw">to</span> {
+    <span class="prop">opacity</span>: <span class="val">1</span>;
+    <span class="prop">transform</span>: <span class="val">translateY(0)</span>;
+  }
+}
+
+<span class="cm">/* L'utiliser */</span>
+<span class="sel">.hero</span> {
+  <span class="prop">animation</span>: <span class="val">fadeInUp 0.6s ease-out both</span>;
+}</code></pre>
+    <div class="anim-demo">
+      <div class="anim-box anim-pulse">pulse</div>
+      <div class="anim-box anim-spin">spin</div>
+      <div class="anim-box anim-slide">slide</div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--muted)">Vous pouvez utiliser <code>from/to</code> ou des pourcentages (<code>0%</code>, <code>50%</code>, <code>100%</code>) pour des étapes multiples.</p>
+    <pre><code><span class="at">@keyframes</span> <span class="val">colorShift</span> {
+  <span class="val">0%</span>   { <span class="prop">background</span>: <span class="val">#a855f7</span>; }
+  <span class="val">33%</span>  { <span class="prop">background</span>: <span class="val">#3b82f6</span>; }
+  <span class="val">66%</span>  { <span class="prop">background</span>: <span class="val">#10b981</span>; }
+  <span class="val">100%</span> { <span class="prop">background</span>: <span class="val">#a855f7</span>; }
+}</code></pre>
+  </div>
+
+  <div class="section" id="proprietes">
+    <h2 class="section-title">Propriétés d'animation</h2>
+    <div class="props-grid">
+      <div class="prop-card"><div class="prop-name">animation-name</div><div class="prop-desc">Nom du @keyframes à utiliser.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-duration</div><div class="prop-desc">Durée d'un cycle : <code>0.5s</code>, <code>1200ms</code>.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-timing-function</div><div class="prop-desc">Courbe d'accélération (ease, cubic-bezier…).</div></div>
+      <div class="prop-card"><div class="prop-name">animation-delay</div><div class="prop-desc">Délai avant le démarrage. Peut être négatif pour sauter dans l'animation.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-iteration-count</div><div class="prop-desc"><code>1</code>, <code>3</code>, ou <code>infinite</code> pour boucler.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-direction</div><div class="prop-desc"><code>normal</code>, <code>reverse</code>, <code>alternate</code>, <code>alternate-reverse</code>.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-fill-mode</div><div class="prop-desc">Style avant/après l'animation. Voir section suivante.</div></div>
+      <div class="prop-card"><div class="prop-name">animation-play-state</div><div class="prop-desc"><code>running</code> ou <code>paused</code>. Contrôlable en JS.</div></div>
+    </div>
+  </div>
+
+  <div class="section" id="shorthand">
+    <h2 class="section-title">Shorthand animation</h2>
+    <pre><code><span class="cm">/* name | duration | timing | delay | iteration | direction | fill-mode | play-state */</span>
+<span class="prop">animation</span>: <span class="val">slideIn 0.4s ease-out 0s 1 normal both running</span>;
+
+<span class="cm">/* Version courte (ordre important) */</span>
+<span class="prop">animation</span>: <span class="val">fadeInUp 0.6s ease-out both</span>;
+
+<span class="cm">/* Animation infinie */</span>
+<span class="prop">animation</span>: <span class="val">spin 1s linear infinite</span>;
+
+<span class="cm">/* Délai négatif : part au milieu de l'animation */</span>
+<span class="prop">animation</span>: <span class="val">spin 1s linear -0.5s infinite</span>;</code></pre>
+    <div class="tip">L'ordre des valeurs dans le shorthand : la première durée est <code>animation-duration</code>, la seconde est <code>animation-delay</code>.</div>
+  </div>
+
+  <div class="section" id="fill-mode">
+    <h2 class="section-title">animation-fill-mode</h2>
+    <p style="margin-bottom:1rem">Définit comment l'élément se comporte <em>avant</em> le délai et <em>après</em> la fin de l'animation :</p>
+    <table>
+      <thead><tr><th>Valeur</th><th>Avant (delay)</th><th>Après (fin)</th></tr></thead>
+      <tbody>
+        <tr><td><code>none</code> (défaut)</td><td>Style CSS normal</td><td>Style CSS normal</td></tr>
+        <tr><td><code>forwards</code></td><td>Style CSS normal</td><td>Garde le dernier keyframe</td></tr>
+        <tr><td><code>backwards</code></td><td>Applique le premier keyframe</td><td>Style CSS normal</td></tr>
+        <tr><td><code>both</code></td><td>Applique le premier keyframe</td><td>Garde le dernier keyframe</td></tr>
+      </tbody>
+    </table>
+    <pre><code><span class="cm">/* Cas courant : animation d'apparition */</span>
+<span class="sel">.hero</span> {
+  <span class="prop">opacity</span>: <span class="val">0</span>; <span class="cm">/* état initial visible avant l'anim */</span>
+  <span class="prop">animation</span>: <span class="val">fadeIn 0.6s ease forwards</span>;
+  <span class="cm">/* 'both' ou 'forwards' pour rester visible après */</span>
+}</code></pre>
+  </div>
+
+  <div class="section" id="play-state">
+    <h2 class="section-title">animation-play-state — Pause au hover</h2>
+    <pre><code><span class="cm">/* Pause automatique au survol */</span>
+<span class="sel">.spinner</span> { <span class="prop">animation</span>: <span class="val">spin 1s linear infinite</span>; }
+<span class="sel">.spinner:hover</span> { <span class="prop">animation-play-state</span>: <span class="val">paused</span>; }
+
+<span class="cm">/* Contrôle depuis JavaScript */</span>
+<span class="kw">const</span> el = document.querySelector('.anim');
+el.style.animationPlayState = <span class="str">'paused'</span>;
+el.style.animationPlayState = <span class="str">'running'</span>;</code></pre>
+    <div class="info">Pratique pour les carrousels, galeries ou loaders que l'utilisateur peut mettre en pause.</div>
+  </div>
+
+  <div class="section" id="multiples">
+    <h2 class="section-title">Animations multiples</h2>
+    <p style="margin-bottom:1rem">Appliquez plusieurs animations en les séparant par des virgules. Chaque animation a ses propres paramètres :</p>
+    <pre><code><span class="sel">.element</span> {
+  <span class="prop">animation</span>:
+    <span class="val">fadeIn  0.5s ease both</span>,
+    <span class="val">slideUp 0.5s ease-out 0.1s both</span>,
+    <span class="val">glow    2s ease-in-out 0.6s infinite alternate</span>;
+}
+
+<span class="at">@keyframes</span> <span class="val">glow</span> {
+  <span class="kw">from</span> { <span class="prop">box-shadow</span>: <span class="val">0 0 0 rgba(168,85,247,0)</span>; }
+  <span class="kw">to</span>   { <span class="prop">box-shadow</span>: <span class="val">0 0 24px rgba(168,85,247,0.5)</span>; }
+}</code></pre>
+  </div>
+
+  <div class="section" id="loaders">
+    <h2 class="section-title">Loaders et Skeleton Screens CSS</h2>
+    <div class="loader-row">
+      <div class="loader-spin" title="Spinner"></div>
+      <div class="loader-dots" title="Dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+    <div style="max-width:280px;display:flex;flex-direction:column;gap:0.6rem;margin:1rem 0">
+      <div class="skeleton" style="width:60%;height:18px;border-radius:6px"></div>
+      <div class="skeleton" style="width:100%"></div>
+      <div class="skeleton" style="width:85%"></div>
+      <div class="skeleton" style="width:70%"></div>
+    </div>
+    <pre><code><span class="cm">/* Spinner */</span>
+<span class="at">@keyframes</span> <span class="val">spin</span> { <span class="kw">to</span> { <span class="prop">transform</span>: <span class="val">rotate(360deg)</span>; } }
+<span class="sel">.spinner</span> {
+  <span class="prop">border</span>: <span class="val">3px solid rgba(168,85,247,0.2)</span>;
+  <span class="prop">border-top-color</span>: <span class="val">var(--css)</span>;
+  <span class="prop">border-radius</span>: <span class="val">50%</span>;
+  <span class="prop">width</span>: <span class="val">40px</span>; <span class="prop">height</span>: <span class="val">40px</span>;
+  <span class="prop">animation</span>: <span class="val">spin 0.85s linear infinite</span>;
+}
+
+<span class="cm">/* Skeleton */</span>
+<span class="at">@keyframes</span> <span class="val">shimmer</span> {
+  <span class="kw">from</span> { <span class="prop">background-position</span>: <span class="val">-200px 0</span>; }
+  <span class="kw">to</span>   { <span class="prop">background-position</span>: <span class="val"> 200px 0</span>; }
+}
+<span class="sel">.skeleton</span> {
+  <span class="prop">background</span>: <span class="fn">linear-gradient</span>(<span class="val">90deg,
+    rgba(255,255,255,0.05) 25%,
+    rgba(255,255,255,0.10) 50%,
+    rgba(255,255,255,0.05) 75%</span>);
+  <span class="prop">background-size</span>: <span class="val">400px 100%</span>;
+  <span class="prop">animation</span>: <span class="val">shimmer 1.4s infinite</span>;
+}</code></pre>
+  </div>
+
+  <div class="section" id="reduced-motion">
+    <h2 class="section-title">prefers-reduced-motion — Accessibilité</h2>
+    <p style="margin-bottom:1rem">Certains utilisateurs configurent leur système pour <strong>réduire les animations</strong> (épilepsie, vertiges, préférence personnelle). CSS peut détecter ce réglage :</p>
+    <pre><code><span class="cm">/* Animation par défaut */</span>
+<span class="sel">.hero</span> { <span class="prop">animation</span>: <span class="val">fadeInUp 0.6s ease-out both</span>; }
+
+<span class="cm">/* Respecter la préférence système */</span>
+<span class="at">@media</span> (<span class="val">prefers-reduced-motion: reduce</span>) {
+  <span class="sel">*,
+  *::before,
+  *::after</span> {
+    <span class="prop">animation-duration</span>: <span class="val">0.01ms</span> <span class="kw">!important</span>;
+    <span class="prop">animation-iteration-count</span>: <span class="val">1</span> <span class="kw">!important</span>;
+    <span class="prop">transition-duration</span>: <span class="val">0.01ms</span> <span class="kw">!important</span>;
+    <span class="prop">scroll-behavior</span>: <span class="val">auto</span> <span class="kw">!important</span>;
+  }
+}</code></pre>
+    <div class="warn">Inclure ce bloc dans votre CSS est une bonne pratique d'accessibilité. Les animations excessives peuvent déclencher des migraines ou des crises.</div>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA02</h2>
+    <table>
+      <thead><tr><th>Concept</th><th>Syntaxe clé</th></tr></thead>
+      <tbody>
+        <tr><td>Déclarer une animation</td><td><code>@keyframes nom { from {} to {} }</code></td></tr>
+        <tr><td>Appliquer</td><td><code>animation: nom durée timing fill-mode</code></td></tr>
+        <tr><td>Boucle infinie</td><td><code>animation-iteration-count: infinite</code></td></tr>
+        <tr><td>Rester en fin d'anim</td><td><code>animation-fill-mode: forwards</code> ou <code>both</code></td></tr>
+        <tr><td>Pause au hover</td><td><code>animation-play-state: paused</code></td></tr>
+        <tr><td>Plusieurs animations</td><td>Séparées par des virgules</td></tr>
+        <tr><td>Accessibilité</td><td><code>@media (prefers-reduced-motion: reduce)</code></td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA02</a>
+      <a href="../quiz/quiz.html?module=CA02" class="btn btn-css">🎯 QCM CA02</a>
+      <a href="../03-transforms/cours.html" class="btn">CA03 — Transforms →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

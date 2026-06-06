@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Python Backend</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { display:flex; flex-direction:column; min-height:100vh; }
+    main { flex:1; max-width:680px; margin:0 auto; padding:2rem 1.5rem; width:100%; }
+
+    /* ── Ecran chargement / erreur ── */
+    #screen-loading, #screen-error {
+      text-align:center; padding:4rem 1rem;
+    }
+    #screen-error h2 { color: var(--red); margin-bottom: 0.6rem; }
+
+    /* ── Header quiz ── */
+    .quiz-header { margin-bottom:1.8rem; }
+    .quiz-header h1 { font-size:1.4rem; font-weight:800; color:var(--python); margin-bottom:0.3rem; }
+    .quiz-progress-row { display:flex; align-items:center; gap:0.8rem; margin-top:0.6rem; }
+    .quiz-progress-outer { flex:1; height:6px; background:rgba(255,255,255,0.07); border-radius:10px; overflow:hidden; }
+    .quiz-progress-inner { height:100%; background:linear-gradient(90deg,var(--python),var(--python-yellow)); border-radius:10px; transition:width 0.35s ease; }
+    .quiz-counter { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
+
+    /* ── Question ── */
+    #screen-quiz { display:none; }
+    .question-text { font-size:1.02rem; font-weight:600; line-height:1.6; margin-bottom:1.3rem; }
+
+    .choices { display:flex; flex-direction:column; gap:0.55rem; }
+    .choice-btn {
+      background:rgba(255,255,255,0.03); border:1px solid var(--border);
+      border-radius:var(--radius-sm); padding:0.75rem 1rem;
+      font-size:0.88rem; color:var(--text); cursor:pointer;
+      text-align:left; transition:background 0.15s, border-color 0.15s;
+      display:flex; align-items:flex-start; gap:0.65rem;
+    }
+    .choice-btn:hover:not(:disabled) { background:rgba(55,118,171,0.08); border-color:rgba(55,118,171,0.35); }
+    .choice-btn .choice-letter { font-family:'Consolas',monospace; font-size:0.72rem; font-weight:700; color:var(--python); min-width:1.2rem; margin-top:0.05rem; }
+    .choice-btn.correct  { background:rgba(63,185,80,0.12) !important; border-color:rgba(63,185,80,0.5) !important; }
+    .choice-btn.wrong    { background:rgba(248,81,73,0.10) !important; border-color:rgba(248,81,73,0.4) !important; }
+    .choice-btn.missed   { background:rgba(63,185,80,0.06) !important; border-color:rgba(63,185,80,0.28) !important; }
+    .choice-btn:disabled { cursor:default; }
+
+    .expl-box { margin-top:1rem; padding:0.85rem 1rem; border-radius:var(--radius-sm); font-size:0.84rem; line-height:1.6; display:none; }
+    .expl-box.correct { background:rgba(63,185,80,0.08); border:1px solid rgba(63,185,80,0.22); border-left:3px solid var(--green); color:#aff3c4; }
+    .expl-box.wrong   { background:rgba(248,81,73,0.08); border:1px solid rgba(248,81,73,0.22); border-left:3px solid var(--red); color:#ffa198; }
+
+    .quiz-actions { display:flex; justify-content:flex-end; margin-top:1.4rem; }
+
+    /* ── Ecran résultat ── */
+    #screen-result { display:none; text-align:center; }
+    .result-circle {
+      width:120px; height:120px; border-radius:50%;
+      margin:0 auto 1.5rem;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      font-size:2rem; font-weight:900;
+      border:3px solid var(--python);
+      box-shadow: var(--glow-python);
+    }
+    .result-circle .result-pct { font-size:1.1rem; color:var(--muted); font-weight:400; margin-top:0.1rem; }
+    .result-message { font-size:1.05rem; font-weight:700; margin-bottom:0.4rem; }
+    .result-sub { color:var(--muted); font-size:0.88rem; margin-bottom:2rem; }
+    .confetti-container { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:999; overflow:hidden; }
+    .confetto { position:absolute; width:9px; height:9px; top:-12px; animation: confFall linear forwards; border-radius:2px; }
+    @keyframes confFall { to { transform: translateY(110vh) rotate(720deg); opacity:0; } }
+
+    .detail-list { text-align:left; margin:0 0 2rem; display:flex; flex-direction:column; gap:0.45rem; }
+    .detail-item { display:flex; align-items:flex-start; gap:0.65rem; padding:0.6rem 0.8rem; border-radius:var(--radius-sm); font-size:0.83rem; background:rgba(255,255,255,0.02); border:1px solid var(--border); }
+    .detail-item.ok   { border-color:rgba(63,185,80,0.2); }
+    .detail-item.bad  { border-color:rgba(248,81,73,0.18); }
+    .detail-icon { font-size:0.9rem; margin-top:0.05rem; flex-shrink:0; }
+    .detail-q { flex:1; line-height:1.45; }
+    .detail-ans { font-size:0.78rem; color:var(--muted); margin-top:0.2rem; }
+    .detail-ans .ok  { color:var(--green); }
+    .detail-ans .bad { color:var(--red); }
+
+    #screen-quiz, #screen-result { animation: fadeInQ 0.3s ease; }
+    @keyframes fadeInQ { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub" id="header-module-title">QCM</span>
+  <a class="back-link" href="index.html">← Tous les QCM</a>
+</header>
+<main>
+
+  <div id="screen-loading"><p style="color:var(--muted)">Chargement…</p></div>
+  <div id="screen-error" style="display:none">
+    <h2>Module introuvable</h2>
+    <p style="color:var(--muted);margin-bottom:1.2rem;">Le module demandé n'existe pas.</p>
+    <a href="index.html" class="btn btn-python">← Retour aux QCM</a>
+  </div>
+
+  <!-- Quiz -->
+  <div id="screen-quiz">
+    <div class="quiz-header">
+      <h1 id="quiz-title">Quiz</h1>
+      <div class="quiz-progress-row">
+        <div class="quiz-progress-outer"><div class="quiz-progress-inner" id="quiz-progress" style="width:0%"></div></div>
+        <span class="quiz-counter" id="quiz-counter">1 / 10</span>
+      </div>
+    </div>
+
+    <p class="question-text" id="question-text"></p>
+    <div class="choices" id="choices"></div>
+    <div class="expl-box" id="expl-box"></div>
+    <div class="quiz-actions">
+      <button class="btn btn-python" id="btn-next" style="display:none">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- Résultat -->
+  <div id="screen-result">
+    <div class="result-circle" id="result-circle">
+      <span id="result-score-text">0/10</span>
+      <span class="result-pct" id="result-pct">0%</span>
+    </div>
+    <p class="result-message" id="result-message"></p>
+    <p class="result-sub" id="result-sub"></p>
+    <div class="detail-list" id="detail-list"></div>
+    <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-python" id="btn-retry">🔄 Réessayer</button>
+      <a href="index.html" class="btn">← Tous les QCM</a>
+    </div>
+  </div>
+
+</main>
+<div class="confetti-container" id="confetti"></div>
+
+<script src="data.js"></script>
+<script>
+  window.htmlEscape = function(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  };
+
+  var MODULES_VALIDES = new Set(['PY01','PY02','PY03','PY04','PY05','PY06','PY07','PY08','PYFINAL']);
+  var STORAGE_PREFIX  = 'python-quiz-result-';
+  var LETTERS = ['A','B','C','D'];
+  var CONFETTI_COLORS = ['#3776ab','#4b8dc0','#ffd43b','#3fb950','#79c0ff','#f78166'];
+
+  /* ── Parse module ── */
+  var search = window.location.search;
+  var moduleId = '';
+  search.replace(/[?&]module=([^&]+)/, function(_, v) { moduleId = decodeURIComponent(v); });
+
+  var moduleData = null;
+  var questions  = [];
+  var current    = 0;
+  var answers    = [];
+  var answered   = false;
+
+  function init() {
+    if (!moduleId || !MODULES_VALIDES.has(moduleId) || !QUIZ_DATA_PY[moduleId]) {
+      document.getElementById('screen-loading').style.display = 'none';
+      document.getElementById('screen-error').style.display   = 'block';
+      return;
+    }
+    moduleData = QUIZ_DATA_PY[moduleId];
+    questions  = moduleData.questions.slice();
+    document.getElementById('screen-loading').style.display = 'none';
+    document.getElementById('screen-quiz').style.display    = 'block';
+    document.getElementById('header-module-title').textContent = moduleData.titre;
+    document.getElementById('quiz-title').textContent = moduleData.emoji + ' ' + moduleData.titre;
+    showQuestion(0);
+  }
+
+  function showQuestion(idx) {
+    answered = false;
+    var q = questions[idx];
+    document.getElementById('question-text').textContent = q.q;
+    document.getElementById('quiz-counter').textContent  = (idx + 1) + ' / ' + questions.length;
+    document.getElementById('quiz-progress').style.width = Math.round(((idx) / questions.length) * 100) + '%';
+
+    var expl = document.getElementById('expl-box');
+    expl.style.display = 'none'; expl.className = 'expl-box';
+
+    var btnNext = document.getElementById('btn-next');
+    btnNext.style.display = 'none';
+
+    var choicesDiv = document.getElementById('choices');
+    choicesDiv.innerHTML = '';
+    q.choices.forEach(function(choice, i) {
+      var btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="choice-letter">' + LETTERS[i] + '.</span><span>' + window.htmlEscape(choice) + '</span>';
+      btn.addEventListener('click', function() { if (!answered) onAnswer(i, idx); });
+      choicesDiv.appendChild(btn);
+    });
+  }
+
+  function onAnswer(chosen, idx) {
+    answered = true;
+    var q = questions[idx];
+    var correct = q.answer;
+    answers[idx] = { q: q.q, chosen: chosen, correct: correct, choices: q.choices };
+
+    var btns = document.getElementById('choices').querySelectorAll('.choice-btn');
+    btns.forEach(function(btn, i) {
+      btn.disabled = true;
+      if (i === correct)  btn.classList.add('correct');
+      if (i === chosen && chosen !== correct) btn.classList.add('wrong');
+      if (i !== chosen && i === correct && chosen !== correct) btn.classList.add('missed');
+    });
+
+    var expl = document.getElementById('expl-box');
+    expl.textContent = q.expl;
+    expl.className   = 'expl-box ' + (chosen === correct ? 'correct' : 'wrong');
+    expl.style.display = 'block';
+
+    var btnNext = document.getElementById('btn-next');
+    if (idx + 1 < questions.length) {
+      btnNext.textContent = 'Suivant →';
+    } else {
+      btnNext.textContent = 'Voir les résultats';
+    }
+    btnNext.style.display = 'inline-flex';
+  }
+
+  document.getElementById('btn-next').addEventListener('click', function() {
+    current++;
+    if (current < questions.length) {
+      showQuestion(current);
+    } else {
+      showResult();
+    }
+  });
+
+  function showResult() {
+    var score = 0;
+    answers.forEach(function(a) { if (a && a.chosen === a.correct) score++; });
+    var total = questions.length;
+    var pct   = Math.round((score / total) * 100);
+    var passed = pct >= 80;
+
+    localStorage.setItem(STORAGE_PREFIX + moduleId, JSON.stringify({ score: score, total: total, pct: pct, date: Date.now() }));
+
+    document.getElementById('screen-quiz').style.display   = 'none';
+    document.getElementById('screen-result').style.display = 'block';
+
+    var circle = document.getElementById('result-circle');
+    circle.style.borderColor = passed ? 'var(--green)' : (pct >= 50 ? 'var(--python-yellow)' : 'var(--red)');
+    circle.style.boxShadow   = passed ? '0 0 28px rgba(63,185,80,0.30)' : '';
+    document.getElementById('result-score-text').textContent = score + '/' + total;
+    document.getElementById('result-pct').textContent  = pct + '%';
+    document.getElementById('result-message').textContent = passed ? '🎉 Excellent ! Module validé !' : (pct >= 50 ? '👍 Bien, mais encore un effort !' : '📚 Relis le cours et réessaie');
+    document.getElementById('result-sub').textContent  = 'Score : ' + score + ' bonne' + (score > 1 ? 's' : '') + ' réponse' + (score > 1 ? 's' : '') + ' sur ' + total;
+
+    var detailHTML = '';
+    answers.forEach(function(a) {
+      if (!a) return;
+      var ok = a.chosen === a.correct;
+      detailHTML += '<div class="detail-item ' + (ok ? 'ok' : 'bad') + '">'
+        + '<span class="detail-icon">' + (ok ? '✓' : '✗') + '</span>'
+        + '<div class="detail-q">'
+        + '<span>' + window.htmlEscape(a.q) + '</span>'
+        + (ok ? '' : '<div class="detail-ans"><span class="bad">Ta réponse : ' + window.htmlEscape(a.choices[a.chosen]) + '</span> &nbsp; <span class="ok">Correct : ' + window.htmlEscape(a.choices[a.correct]) + '</span></div>')
+        + '</div></div>';
+    });
+    document.getElementById('detail-list').innerHTML = detailHTML;
+
+    document.getElementById('quiz-progress').style.width = '100%';
+
+    if (passed) spawnConfetti();
+  }
+
+  function spawnConfetti() {
+    var container = document.getElementById('confetti');
+    container.innerHTML = '';
+    for (var i = 0; i < 60; i++) {
+      (function(delay) {
+        setTimeout(function() {
+          var el = document.createElement('div');
+          el.className = 'confetto';
+          el.style.left    = Math.random() * 100 + 'vw';
+          el.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+          el.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+          el.style.animationDelay = '0s';
+          el.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+          container.appendChild(el);
+          setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 4000);
+        }, delay);
+      })(i * 35);
+    }
+  }
+
+  document.getElementById('btn-retry').addEventListener('click', function() {
+    current = 0; answers = [];
+    document.getElementById('screen-result').style.display = 'none';
+    document.getElementById('screen-quiz').style.display   = 'block';
+    showQuestion(0);
+  });
+
+  init();
+</script>
+</body>
+</html>

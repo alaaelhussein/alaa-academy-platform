@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R02 — Mini-projet : Card Gallery | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    header { max-width: 900px; margin: 0 auto 2rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    p.desc { color: #8b949e; font-size: 0.85rem; margin-top: 0.3rem; }
+    #root { max-width: 900px; margin: 0 auto; }
+    footer { max-width: 900px; margin: 2rem auto 0; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; text-decoration: none; font-size: 0.82rem; cursor: pointer; }
+    .dl-btn:hover { background: rgba(97,218,251,0.2); }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="../cours.html" class="back-link">← R02 Cours</a>
+  <h1>⚛️ Mini-projet — Card Gallery</h1>
+  <p class="desc">Galerie de profils composée de composants React imbriqués — React 18 via CDN.</p>
+</header>
+
+<div id="root"></div>
+
+<div style="text-align:center">
+  <button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger le projet (.html)</button>
+</div>
+
+<footer>Formation React — R02 Composants &amp; Props — Mini-projet Card Gallery</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+
+const membres = [
+  { id: 1, nom: 'Alice Martin',   role: 'Dev Frontend',   tech: ['React', 'CSS'],       couleur: '#61dafb', actif: true },
+  { id: 2, nom: 'Bob Dupont',     role: 'Dev Backend',    tech: ['Node.js', 'MongoDB'],  couleur: '#3fb950', actif: false },
+  { id: 3, nom: 'Clara Zhou',     role: 'Full-Stack',     tech: ['React', 'Express'],    couleur: '#d2a8ff', actif: true },
+  { id: 4, nom: 'David Leroy',    role: 'DevOps',         tech: ['Docker', 'K8s'],       couleur: '#f0c419', actif: true },
+  { id: 5, nom: 'Emma Blanc',     role: 'UI/UX Designer', tech: ['Figma', 'CSS'],        couleur: '#f85149', actif: false },
+  { id: 6, nom: 'Félix Morel',    role: 'Dev Mobile',     tech: ['React Native', 'TS'], couleur: '#79c0ff', actif: true },
+];
+
+function Avatar({ nom, couleur, taille = 52 }) {
+  return (
+    <div style={{
+      width: taille, height: taille, borderRadius: '50%',
+      background: couleur + '33', border: '2px solid ' + couleur + '88',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: taille * 0.38, fontWeight: '700', color: couleur,
+      flexShrink: 0
+    }}>
+      {nom.split(' ').map(n => n[0]).join('')}
+    </div>
+  );
+}
+
+function Badge({ label, couleur = '#61dafb' }) {
+  return (
+    <span style={{
+      background: couleur + '18', color: couleur,
+      border: '1px solid ' + couleur + '44',
+      borderRadius: '12px', padding: '0.15rem 0.5rem',
+      fontSize: '0.7rem', fontWeight: '700'
+    }}>
+      {label}
+    </span>
+  );
+}
+
+function StatutDot({ actif }) {
+  return (
+    <span style={{
+      width: 10, height: 10, borderRadius: '50%',
+      background: actif ? '#3fb950' : '#555',
+      display: 'inline-block',
+      boxShadow: actif ? '0 0 6px #3fb950' : 'none'
+    }} />
+  );
+}
+
+function MembreCard({ nom, role, tech, couleur, actif }) {
+  return (
+    <div style={{
+      background: 'rgba(22,27,34,0.85)',
+      border: '1px solid ' + couleur + '33',
+      borderRadius: '14px', padding: '1.25rem',
+      display: 'flex', flexDirection: 'column', gap: '0.75rem',
+      transition: 'transform 0.2s, border-color 0.2s'
+    }}
+    onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
+    onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <Avatar nom={nom} couleur={couleur} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: '700', color: '#e6edf3', fontSize: '0.95rem' }}>{nom}</div>
+          <div style={{ fontSize: '0.78rem', color: '#8b949e' }}>{role}</div>
+        </div>
+        <StatutDot actif={actif} />
+      </div>
+      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        {tech.map(t => <Badge key={t} label={t} couleur={couleur} />)}
+      </div>
+    </div>
+  );
+}
+
+function Filtre({ valeur, onChange }) {
+  return (
+    <div style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <span style={{ color: '#8b949e', fontSize: '0.85rem' }}>Filtrer :</span>
+      {['Tous', 'En ligne', 'Hors ligne'].map(f => (
+        <button key={f} onClick={() => onChange(f)}
+          style={{
+            padding: '0.3rem 0.9rem', borderRadius: '20px', border: 'none', cursor: 'pointer',
+            fontSize: '0.8rem', fontWeight: '700',
+            background: valeur === f ? 'rgba(97,218,251,0.15)' : 'rgba(255,255,255,0.05)',
+            color: valeur === f ? '#61dafb' : '#8b949e',
+            border: valeur === f ? '1px solid rgba(97,218,251,0.3)' : '1px solid rgba(255,255,255,0.08)'
+          }}
+        >{f}</button>
+      ))}
+    </div>
+  );
+}
+
+function App() {
+  const [filtre, setFiltre] = React.useState('Tous');
+
+  const membres_filtres = membres.filter(m => {
+    if (filtre === 'En ligne') return m.actif;
+    if (filtre === 'Hors ligne') return !m.actif;
+    return true;
+  });
+
+  return (
+    <div>
+      <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2 style={{ color: '#e6edf3', fontWeight: '700' }}>Équipe de développement</h2>
+          <p style={{ color: '#8b949e', fontSize: '0.82rem' }}>{membres.filter(m => m.actif).length}/{membres.length} membres en ligne</p>
+        </div>
+        <Filtre valeur={filtre} onChange={setFiltre} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: '1rem' }}>
+        {membres_filtres.map(m => (
+          <MembreCard key={m.id} {...m} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<script>
+function telechargerProjet() {
+  fetch(window.location.href)
+    .then(r => r.text())
+    .then(html => {
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'r02-card-gallery.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+}
+</script>
+</body>
+</html>

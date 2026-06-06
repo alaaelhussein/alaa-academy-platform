@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 — SQLAlchemy | Formation Python Backend</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub">Module 04 — SQLAlchemy</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 04</span>
+    <a class="nav-link active" href="#orm">ORM vs SQL pur</a>
+    <a class="nav-link" href="#engine">Engine &amp; Session</a>
+    <a class="nav-link" href="#models">Modèles déclaratifs</a>
+    <a class="nav-link" href="#relations">Relations</a>
+    <a class="nav-link" href="#crud">CRUD style 2.x</a>
+    <a class="nav-link" href="#filtres">Filtres &amp; jointures</a>
+    <a class="nav-link" href="#alembic">Alembic</a>
+    <a class="nav-link" href="#transactions">Transactions</a>
+    <div class="nav-divider"></div>
+    <span class="nav-section">Ressources</span>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=PY04">🧠 QCM</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="../03-fastapi-bases/cours.html">← 03 FastAPI</a>
+    <a class="nav-link" href="../05-api-rest/cours.html">05 API REST →</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="orm">
+      <h2>1. ORM vs SQL pur</h2>
+      <p>SQLAlchemy propose deux approches complémentaires : l'ORM (Object-Relational Mapping) qui travaille avec des objets Python, et Core qui travaille avec des expressions SQL constructibles.</p>
+      <table>
+        <thead><tr><th>Critère</th><th>ORM</th><th>SQL Core / pur</th></tr></thead>
+        <tbody>
+          <tr><td>Niveau d'abstraction</td><td>Haut — objets Python</td><td>Bas — expressions SQL</td></tr>
+          <tr><td>Lisibilité</td><td>Très lisible</td><td>Plus verbeux</td></tr>
+          <tr><td>Performance</td><td>Overhead faible</td><td>Optimal</td></tr>
+          <tr><td>Complexité</td><td>Simple pour le CRUD</td><td>Puissant pour requêtes complexes</td></tr>
+          <tr><td>Migration</td><td>Alembic intégré</td><td>Manuel ou Alembic</td></tr>
+          <tr><td>Recommandé pour</td><td>Applications CRUD</td><td>Reporting, analytics</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-python">from __future__ import annotations
+
+# ── ORM : travailler avec des objets
+from sqlalchemy.orm import Session
+
+def get_user_orm(db: Session, user_id: int):
+    return db.get(User, user_id)   # User = classe Python
+
+# ── Core : construire du SQL programmatiquement
+from sqlalchemy import select, text
+
+def get_user_core(db: Session, user_id: int):
+    stmt = select(User).where(User.id == user_id)
+    return db.execute(stmt).scalar_one_or_none()
+
+# ── SQL brut (quand vraiment nécessaire)
+def count_tasks_raw(db: Session) -> int:
+    result = db.execute(text("SELECT COUNT(*) FROM tasks"))
+    return result.scalar()</code></pre>
+    </div>
+
+    <div class="section" id="engine">
+      <h2>2. Engine &amp; Session</h2>
+      <p>L'<strong>Engine</strong> gère le pool de connexions. La <strong>Session</strong> est l'unité de travail — elle suit les changements et les écrit en DB lors du commit.</p>
+      <pre><code class="language-python">from __future__ import annotations
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
+
+# ── Création de l'engine (SQLite pour le dev, PostgreSQL en prod)
+DATABASE_URL = "sqlite:///./taskapi.db"
+# DATABASE_URL = "postgresql+psycopg2://user:pass@localhost/taskapi"
+
+engine = create_engine(
+    DATABASE_URL,
+    # SQLite seulement : autorise l'accès multi-thread
+    connect_args={"check_same_thread": False},
+    # Pool de connexions (PostgreSQL)
+    # pool_size=5, max_overflow=10
+    echo=False,   # True = affiche les requêtes SQL en console
+)
+
+# ── Factory de sessions
+SessionLocal = sessionmaker(
+    bind=engine,
+    autocommit=False,   # ← toujours False : gérer les commits manuellement
+    autoflush=False,    # ← ne pas écrire avant le commit
+)
+
+# ── Base déclarative (partagée par tous les modèles)
+class Base(DeclarativeBase):
+    pass
+
+# ── Dépendance FastAPI : fournit une session par requête
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db          # la session est disponible dans la route
+    finally:
+        db.close()        # toujours fermée, même en cas d'erreur
+
+# ── Créer les tables (dev uniquement, utiliser Alembic en prod)
+# Base.metadata.create_all(bind=engine)</code></pre>
+    </div>
+
+    <div class="section" id="models">
+      <h2>3. Modèles déclaratifs (style 2.x)</h2>
+      <p>SQLAlchemy 2.x introduit les <code>Mapped</code> annotations pour un typage statique fort et une meilleure intégration avec mypy/pyright.</p>
+      <pre><code class="language-python">from __future__ import annotations
+
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import String, Text, ForeignKey, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+class Base(DeclarativeBase):
+    pass
+
+class User(Base):
+    __tablename__ = "users"
+
+    # Mapped[type] = colonne avec annotation de type
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=func.now())
+
+    # Relation inverse (back_populates)
+    projects: Mapped[list[Project]] = relationship("Project", back_populates="owner")
+    tasks: Mapped[list[Task]] = relationship("Task", back_populates="assignee")
+
+    def __repr__(self) -> str:
+        return f"&lt;User id={self.id} email={self.email!r}&gt;"
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=func.now())
+
+    owner: Mapped[User] = relationship("User", back_populates="projects")
+    tasks: Mapped[list[Task]] = relationship("Task", back_populates="project", cascade="all, delete-orphan")</code></pre>
+    </div>
+
+    <div class="section" id="relations">
+      <h2>4. Relations</h2>
+      <p>SQLAlchemy gère automatiquement les JOIN via <code>relationship()</code>. Choisissez la stratégie de chargement selon vos besoins.</p>
+      <pre><code class="language-python">from __future__ import annotations
+
+from sqlalchemy import Column, ForeignKey, Integer, String, Table
+from sqlalchemy.orm import relationship, selectinload, joinedload
+
+# ── Many-to-Many : table d'association
+task_tags = Table(
+    "task_tags",
+    Base.metadata,
+    Column("task_id", Integer, ForeignKey("tasks.id"), primary_key=True),
+    Column("tag_id", Integer, ForeignKey("tags.id"), primary_key=True),
+)
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    # Lazy loading (défaut) — chargé à la première utilisation
+    project: Mapped[Project] = relationship("Project", back_populates="tasks")
+    assignee: Mapped[User | None] = relationship("User", back_populates="tasks")
+
+    # Many-to-Many via table d'association
+    tags: Mapped[list[Tag]] = relationship("Tag", secondary=task_tags, back_populates="tasks")
+
+# ── Stratégies de chargement (dans les queries)
+from sqlalchemy.orm import Session
+
+def get_tasks_with_project(db: Session):
+    # joinedload : JOIN SQL unique — idéal pour n-à-1
+    return db.execute(
+        select(Task).options(joinedload(Task.project))
+    ).unique().scalars().all()
+
+def get_tasks_with_tags(db: Session):
+    # selectinload : SELECT séparé — idéal pour 1-à-n et n-à-n
+    return db.execute(
+        select(Task).options(selectinload(Task.tags))
+    ).unique().scalars().all()
+
+# ── Cascade : supprimer les tâches quand le projet est supprimé
+# tasks: Mapped[list[Task]] = relationship("Task", cascade="all, delete-orphan")</code></pre>
+      <div class="tip">
+        <strong>N+1 Problem :</strong> Accéder à <code>task.project</code> pour chaque tâche sans <code>joinedload</code> génère N requêtes supplémentaires. Utilisez toujours une stratégie de chargement explicite.
+      </div>
+    </div>
+
+    <div class="section" id="crud">
+      <h2>5. CRUD style 2.x</h2>
+      <p>SQLAlchemy 2.x préfère le style <code>session.execute(select(...))</code> plutôt que l'ancien <code>session.query(Model)</code>.</p>
+      <pre><code class="language-python">from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+# ── CREATE
+def create_user(db: Session, email: str, username: str, hashed_password: str) -> User:
+    user = User(email=email, username=username, hashed_password=hashed_password)
+    db.add(user)
+    db.commit()
+    db.refresh(user)   # recharge l'objet depuis la DB (id, created_at…)
+    return user
+
+# ── READ (un seul)
+def get_user_by_id(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)   # raccourci pour get par PK
+
+def get_user_by_email(db: Session, email: str) -> User | None:
+    stmt = select(User).where(User.email == email)
+    return db.execute(stmt).scalar_one_or_none()
+
+# ── READ (liste)
+def get_users(db: Session, skip: int = 0, limit: int = 100) -> list[User]:
+    stmt = select(User).offset(skip).limit(limit)
+    return list(db.execute(stmt).scalars().all())
+
+# ── UPDATE
+def update_task_status(db: Session, task_id: int, status: str) -> Task | None:
+    task = db.get(Task, task_id)
+    if task is None:
+        return None
+    task.status = status      # modifier l'attribut
+    db.commit()               # écrire en DB
+    db.refresh(task)
+    return task
+
+# ── DELETE
+def delete_task(db: Session, task_id: int) -> bool:
+    task = db.get(Task, task_id)
+    if task is None:
+        return False
+    db.delete(task)
+    db.commit()
+    return True
+
+# ── BULK operations (2.x style)
+from sqlalchemy import update as sa_update, delete as sa_delete
+
+def archive_done_tasks(db: Session) -> int:
+    stmt = (
+        sa_update(Task)
+        .where(Task.status == "done")
+        .values(is_archived=True)
+        .returning(Task.id)
+    )
+    result = db.execute(stmt)
+    db.commit()
+    return result.rowcount</code></pre>
+    </div>
+
+    <div class="section" id="filtres">
+      <h2>6. Filtres &amp; jointures</h2>
+      <pre><code class="language-python">from __future__ import annotations
+
+from sqlalchemy import select, func, and_, or_, desc
+from sqlalchemy.orm import Session, joinedload
+
+def get_tasks_by_project(db: Session, project_id: int, status: str | None = None) -> list[Task]:
+    stmt = (
+        select(Task)
+        .where(Task.project_id == project_id)
+        .options(joinedload(Task.assignee))
+        .order_by(desc(Task.created_at))
+    )
+    if status:
+        stmt = stmt.where(Task.status == status)
+    return list(db.execute(stmt).unique().scalars().all())
+
+# ── Filtres complexes avec AND / OR
+def search_tasks(db: Session, q: str, statuses: list[str]) -> list[Task]:
+    stmt = select(Task).where(
+        and_(
+            Task.title.ilike(f"%{q}%"),   # LIKE insensible à la casse
+            or_(*[Task.status == s for s in statuses]),
+        )
+    )
+    return list(db.execute(stmt).scalars().all())
+
+# ── Agrégations et statistiques
+def get_project_stats(db: Session, project_id: int) -> dict:
+    stmt = (
+        select(
+            func.count(Task.id).label("total"),
+            func.sum(
+                (Task.status == "done").cast(Integer)
+            ).label("done_count"),
+        )
+        .where(Task.project_id == project_id)
+    )
+    row = db.execute(stmt).one()
+    return {
+        "total": row.total or 0,
+        "done": row.done_count or 0,
+        "completion_rate": (row.done_count or 0) / (row.total or 1) * 100,
+    }
+
+# ── Jointure explicite
+def get_tasks_with_owner_email(db: Session) -> list:
+    stmt = (
+        select(Task.id, Task.title, User.email)
+        .join(Task.assignee)      # JOIN sur la relation
+        .where(Task.status != "cancelled")
+    )
+    return [{"id": r.id, "title": r.title, "email": r.email} for r in db.execute(stmt)]</code></pre>
+    </div>
+
+    <div class="section" id="alembic">
+      <h2>7. Alembic</h2>
+      <p>Alembic gère les migrations de schéma de base de données de manière versionnée, comme git pour votre DB.</p>
+      <pre><code class="language-bash"># Installation
+pip install alembic
+
+# Initialiser Alembic dans le projet
+alembic init alembic
+
+# Modifier alembic/env.py pour pointer sur vos modèles
+# target_metadata = Base.metadata</code></pre>
+      <pre><code class="language-python"># alembic/env.py — configuration minimale
+from __future__ import annotations
+
+from models import Base           # ← importer la Base SQLAlchemy
+from database import DATABASE_URL
+
+config.set_main_option("sqlalchemy.url", DATABASE_URL)
+target_metadata = Base.metadata   # ← Alembic inspecte les modèles</code></pre>
+      <pre><code class="language-bash"># Générer une migration automatique (après ajout d'un modèle)
+alembic revision --autogenerate -m "create tasks table"
+
+# Appliquer les migrations
+alembic upgrade head
+
+# Revenir à la version précédente
+alembic downgrade -1
+
+# Voir l'historique
+alembic history --verbose
+
+# Voir la version courante
+alembic current</code></pre>
+      <pre><code class="language-python"># alembic/versions/xxxx_create_tasks_table.py — exemple de migration générée
+from __future__ import annotations
+
+from alembic import op
+import sqlalchemy as sa
+
+def upgrade() -> None:
+    op.create_table(
+        "tasks",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("title", sa.String(200), nullable=False),
+        sa.Column("status", sa.String(50), nullable=False, server_default="todo"),
+        sa.Column("project_id", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(["project_id"], ["projects.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_tasks_project_id", "tasks", ["project_id"])
+
+def downgrade() -> None:
+    op.drop_table("tasks")</code></pre>
+    </div>
+
+    <div class="section" id="transactions">
+      <h2>8. Transactions</h2>
+      <p>Une transaction garantit l'atomicité : soit toutes les opérations réussissent, soit aucune n'est appliquée.</p>
+      <pre><code class="language-python">from __future__ import annotations
+
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
+
+# ── Gestion manuelle des transactions
+def transfer_task(db: Session, task_id: int, new_project_id: int, new_assignee_id: int) -> bool:
+    try:
+        task = db.get(Task, task_id)
+        if task is None:
+            return False
+
+        # Plusieurs opérations dans une même transaction
+        task.project_id = new_project_id
+        task.assignee_id = new_assignee_id
+
+        # Créer un commentaire de transfert
+        comment = Comment(
+            task_id=task_id,
+            content=f"Transféré au projet {new_project_id}",
+        )
+        db.add(comment)
+
+        db.commit()      # ← tout ou rien
+        db.refresh(task)
+        return True
+
+    except SQLAlchemyError as e:
+        db.rollback()    # ← annuler en cas d'erreur
+        print(f"Erreur transaction : {e}")
+        return False
+
+# ── Context manager (savepoint)
+def safe_bulk_create(db: Session, tasks_data: list[dict]) -> list[Task]:
+    created = []
+    for data in tasks_data:
+        try:
+            with db.begin_nested():   # savepoint — rollback partiel possible
+                task = Task(**data)
+                db.add(task)
+                db.flush()            # écrire sans commit (valider les contraintes)
+                created.append(task)
+        except Exception as e:
+            print(f"Tâche ignorée : {e}")
+            # Seulement cette tâche est annulée, les autres continuent
+    db.commit()
+    return created</code></pre>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;">
+      <a href="../03-fastapi-bases/cours.html" class="btn">← Module 03</a>
+      <a href="../05-api-rest/cours.html" class="btn btn-python">Module 05 — API REST &amp; Auth →</a>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

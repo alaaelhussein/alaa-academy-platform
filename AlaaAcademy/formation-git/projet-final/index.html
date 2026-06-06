@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Git Workflow Manager | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+    .app-layout { display: grid; grid-template-columns: 280px 1fr 300px; gap: 0; min-height: calc(100vh - 56px); }
+    @media (max-width: 1100px) { .app-layout { grid-template-columns: 240px 1fr; } }
+    @media (max-width: 767px)  { .app-layout { grid-template-columns: 1fr; } }
+
+    /* ── Panneau gauche : branches ── */
+    .panel-branches {
+      border-right: 1px solid var(--border);
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    .panel-title {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--faint); margin-bottom: 0.8rem;
+      padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+    }
+    .branch-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.42rem 0.6rem; border-radius: 6px; margin-bottom: 0.2rem;
+      cursor: pointer; font-size: 0.82rem; color: var(--muted);
+      transition: background 0.15s, color 0.15s; border: 1px solid transparent;
+    }
+    .branch-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .branch-item.active { background: rgba(240,80,51,0.08); color: var(--git); border-color: rgba(240,80,51,0.2); }
+    .branch-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .branch-commits { font-size: 0.68rem; color: var(--faint); margin-left: auto; }
+
+    .stat-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .stat-chip {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 6px; padding: 0.35rem 0.6rem;
+      font-size: 0.72rem; color: var(--muted); text-align: center; flex: 1;
+    }
+    .stat-chip strong { display: block; font-size: 1.1rem; color: var(--git); }
+
+    /* ── Panneau central : DAG + actions ── */
+    .panel-main { padding: 1.2rem; overflow-y: auto; }
+
+    .dag-container {
+      background: rgba(7,11,20,0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.2rem;
+      overflow-x: auto;
+    }
+    #dag-canvas { display: block; }
+
+    .actions-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.6rem;
+      margin-bottom: 1.2rem;
+    }
+    .action-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+      padding: 0.7rem 0.5rem;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 10px; cursor: pointer; font-size: 0.78rem; color: var(--muted);
+      transition: all 0.15s; text-align: center;
+    }
+    .action-btn:hover { background: rgba(255,255,255,0.07); color: var(--text); border-color: rgba(240,80,51,0.3); }
+    .action-btn .action-icon { font-size: 1.4rem; line-height: 1; }
+    .action-btn.primary { background: rgba(240,80,51,0.08); border-color: rgba(240,80,51,0.25); color: var(--git); }
+    .action-btn.primary:hover { background: rgba(240,80,51,0.15); }
+
+    /* ── Modal commit/PR ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.6rem; width: 480px; max-width: 95vw;
+    }
+    .modal-box h3 { font-size: 1rem; margin-bottom: 1rem; color: var(--text); }
+    .modal-box input, .modal-box textarea, .modal-box select {
+      width: 100%; background: rgba(7,11,20,0.8); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); padding: 0.6rem 0.9rem;
+      font-size: 0.85rem; outline: none; margin-bottom: 0.8rem;
+      font-family: inherit;
+    }
+    .modal-box input:focus, .modal-box textarea:focus, .modal-box select:focus { border-color: rgba(240,80,51,0.4); }
+    .modal-box label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 0.3rem; }
+    .modal-btns { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 0.5rem; }
+
+    /* ── CI Panel ── */
+    .ci-panel {
+      background: rgba(7,11,20,0.5); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.9rem; margin-bottom: 1.2rem;
+    }
+    .ci-panel-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--muted); margin-bottom: 0.7rem; }
+    .ci-jobs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .ci-job {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.78rem;
+    }
+    .ci-job.running { border-color: rgba(240,196,25,0.4); color: var(--yellow); }
+    .ci-job.success { border-color: rgba(63,185,80,0.4); color: var(--green); }
+    .ci-job.failure { border-color: rgba(248,81,73,0.4); color: var(--red); }
+    .ci-job.idle    { color: var(--faint); }
+
+    /* ── Panneau droit : timeline ── */
+    .panel-timeline {
+      border-left: 1px solid var(--border);
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    @media (max-width: 1100px) { .panel-timeline { display: none; } }
+
+    .timeline-item {
+      display: flex; gap: 0.7rem;
+      padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.78rem;
+    }
+    .timeline-icon { font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .timeline-text { color: var(--muted); line-height: 1.4; }
+    .timeline-cmd {
+      font-family: 'Consolas', monospace; font-size: 0.72rem;
+      color: var(--git); background: rgba(240,80,51,0.07);
+      border-radius: 4px; padding: 0.1rem 0.35rem;
+      display: inline-block; margin-top: 0.2rem;
+    }
+    .timeline-time { font-size: 0.68rem; color: var(--faint); white-space: nowrap; margin-left: auto; }
+
+    /* ── Tags release / PR ── */
+    .pr-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .pr-item {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.6rem 0.9rem;
+      display: flex; align-items: center; gap: 0.7rem; font-size: 0.82rem;
+    }
+    .pr-item .pr-status { font-size: 0.7rem; padding: 0.14rem 0.5rem; border-radius: 20px; font-weight: 700; }
+    .pr-item .pr-status.open   { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+    .pr-item .pr-status.merged { background: rgba(210,168,255,0.12); color: var(--purple); border: 1px solid rgba(210,168,255,0.3); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { display: inline-block; animation: spin 1s linear infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+    .pulsing { animation: pulse 1.5s ease infinite; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">Projet Final — Git Workflow Manager</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="app-layout">
+
+  <!-- ══ Panneau gauche : Branches ════════════════ -->
+  <div class="panel-branches">
+    <div class="panel-title">Branches</div>
+
+    <div class="stat-row" id="stats-row">
+      <div class="stat-chip"><strong id="stat-branches">1</strong>branches</div>
+      <div class="stat-chip"><strong id="stat-commits">0</strong>commits</div>
+      <div class="stat-chip"><strong id="stat-prs">0</strong>PRs</div>
+    </div>
+
+    <div id="branches-list"></div>
+
+    <div style="margin-top:1.2rem">
+      <div class="panel-title">Tags de release</div>
+      <div id="tags-list" style="font-size:0.78rem;color:var(--muted)">Aucun tag</div>
+    </div>
+  </div>
+
+  <!-- ══ Panneau central ═══════════════════════════ -->
+  <div class="panel-main">
+
+    <!-- DAG visuel -->
+    <div class="dag-container">
+      <div class="panel-title" style="margin-bottom:0.6rem">Graphe des commits (DAG)</div>
+      <canvas id="dag-canvas" width="600" height="200"></canvas>
+    </div>
+
+    <!-- CI/CD Panel -->
+    <div class="ci-panel">
+      <div class="ci-panel-title">⚡ GitHub Actions CI</div>
+      <div class="ci-jobs" id="ci-jobs">
+        <div class="ci-job idle" id="ci-lint">🔍 lint</div>
+        <div class="ci-job idle" id="ci-test">🧪 test</div>
+        <div class="ci-job idle" id="ci-build">🔨 build</div>
+        <div class="ci-job idle" id="ci-deploy">🚀 deploy</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions-grid">
+      <div class="action-btn primary" onclick="openModal('commit')">
+        <span class="action-icon">📝</span>
+        Nouveau commit
+      </div>
+      <div class="action-btn" onclick="openModal('branch')">
+        <span class="action-icon">🌿</span>
+        Créer branche
+      </div>
+      <div class="action-btn" onclick="openModal('pr')">
+        <span class="action-icon">🔀</span>
+        Ouvrir une PR
+      </div>
+      <div class="action-btn" onclick="openModal('merge')">
+        <span class="action-icon">🔗</span>
+        Merger PR
+      </div>
+      <div class="action-btn" onclick="openModal('hotfix')">
+        <span class="action-icon">🔥</span>
+        Créer hotfix
+      </div>
+      <div class="action-btn" onclick="openModal('tag')">
+        <span class="action-icon">🏷️</span>
+        Taguer release
+      </div>
+      <div class="action-btn" onclick="resetWorkspace()">
+        <span class="action-icon">🗑️</span>
+        Réinitialiser
+      </div>
+    </div>
+
+    <!-- PR ouvertes -->
+    <div class="panel-title">Pull Requests</div>
+    <div class="pr-list" id="pr-list">
+      <div style="color:var(--faint);font-size:0.82rem">Aucune PR ouverte</div>
+    </div>
+
+  </div>
+
+  <!-- ══ Panneau droit : Timeline ════════════════ -->
+  <div class="panel-timeline">
+    <div class="panel-title">Timeline des actions</div>
+    <div id="timeline-list">
+      <div class="timeline-item">
+        <span class="timeline-icon">🌱</span>
+        <div class="timeline-text">
+          Dépôt initialisé
+          <div><span class="timeline-cmd">git init</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ Modals ══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script src="../shared.js" defer></script>
+<script>
+/* ═══════════════════════════════════════════════
+   Git Workflow Manager — Logique principale
+   ═══════════════════════════════════════════════ */
+
+const STORAGE_KEY = 'git-workflow-manager';
+
+/* ── État du workflow ── */
+let state = {
+  branches: [
+    { name: 'main', color: '#79c0ff', commits: [], active: true },
+  ],
+  allCommits: [],
+  prs: [],
+  tags: [],
+  timeline: [{ icon: '🌱', text: 'Dépôt initialisé', cmd: 'git init', time: now() }],
+  currentBranch: 'main',
+  commitCounter: 0,
+};
+
+function now() {
+  return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function shortHash() {
+  return Math.random().toString(16).slice(2, 10);
+}
+
+const BRANCH_COLORS = ['#79c0ff','#3fb950','#f05033','#d2a8ff','#f0c419','#f78166','#a5d6ff'];
+
+/* ── Persistance ── */
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { state = JSON.parse(raw); }
+  } catch {}
+}
+
+/* ── Rendu branches ── */
+function renderBranches() {
+  const list = document.getElementById('branches-list');
+  list.innerHTML = state.branches.map(b => `
+    <div class="branch-item ${b.name === state.currentBranch ? 'active' : ''}"
+         onclick="switchBranch('${b.name}')">
+      <span class="branch-dot" style="background:${b.color}"></span>
+      <span>${b.name}</span>
+      <span class="branch-commits">${b.commits.length} commit${b.commits.length !== 1 ? 's' : ''}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('stat-branches').textContent = state.branches.length;
+  document.getElementById('stat-commits').textContent = state.allCommits.length;
+  document.getElementById('stat-prs').textContent = state.prs.length;
+
+  const tagsEl = document.getElementById('tags-list');
+  if (state.tags.length === 0) {
+    tagsEl.textContent = 'Aucun tag';
+  } else {
+    tagsEl.innerHTML = state.tags.map(t =>
+      `<span style="display:inline-block;background:rgba(240,196,25,0.1);color:var(--yellow);border:1px solid rgba(240,196,25,0.25);border-radius:4px;padding:0.1rem 0.45rem;font-size:0.72rem;margin:0.1rem">${t.name}</span>`
+    ).join(' ');
+  }
+}
+
+/* ── Rendu PRs ── */
+function renderPRs() {
+  const list = document.getElementById('pr-list');
+  if (state.prs.length === 0) {
+    list.innerHTML = '<div style="color:var(--faint);font-size:0.82rem">Aucune PR ouverte</div>';
+    return;
+  }
+  list.innerHTML = state.prs.map((pr, i) => `
+    <div class="pr-item">
+      <span style="color:var(--git);font-size:1rem">🔀</span>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:0.85rem">${pr.title}</div>
+        <div style="font-size:0.72rem;color:var(--muted)">${pr.from} → ${pr.to}</div>
+      </div>
+      <span class="pr-status ${pr.status}">${pr.status === 'open' ? 'Open' : 'Merged'}</span>
+    </div>
+  `).join('');
+}
+
+/* ── Rendu timeline ── */
+function renderTimeline() {
+  const list = document.getElementById('timeline-list');
+  const items = [...state.timeline].reverse().slice(0, 20);
+  list.innerHTML = items.map(item => `
+    <div class="timeline-item">
+      <span class="timeline-icon">${item.icon}</span>
+      <div class="timeline-text">
+        ${item.text}
+        ${item.cmd ? `<div><span class="timeline-cmd">${item.cmd}</span></div>` : ''}
+      </div>
+      <span class="timeline-time">${item.time}</span>
+    </div>
+  `).join('');
+}
+
+/* ── DAG Canvas ── */
+function renderDAG() {
+  const canvas = document.getElementById('dag-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 40;
+  canvas.width = Math.max(W, 400);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const commits = state.allCommits.slice(-12); // derniers 12 commits
+  if (commits.length === 0) {
+    ctx.fillStyle = '#484f58';
+    ctx.font = '13px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aucun commit — commencez par créer un commit', canvas.width / 2, 100);
+    return;
+  }
+
+  const branchNames = [...new Set(commits.map(c => c.branch))];
+  const branchY = {};
+  branchNames.forEach((b, i) => {
+    branchY[b] = 40 + i * 50;
+  });
+  canvas.height = Math.max(120, branchNames.length * 50 + 40);
+
+  const xStep = Math.min(80, (canvas.width - 40) / commits.length);
+  const xStart = 40;
+
+  // Dessiner les lignes de branches
+  branchNames.forEach(b => {
+    const y = branchY[b];
+    const branchCommits = commits.filter(c => c.branch === b);
+    if (branchCommits.length < 2) return;
+    ctx.beginPath();
+    ctx.strokeStyle = state.branches.find(br => br.name === b)?.color || '#f05033';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    branchCommits.forEach((c, i) => {
+      const x = xStart + commits.indexOf(c) * xStep;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+
+  // Dessiner les commits
+  commits.forEach((c, i) => {
+    const x = xStart + i * xStep;
+    const y = branchY[c.branch] || 40;
+    const branchColor = state.branches.find(b => b.name === c.branch)?.color || '#f05033';
+
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = branchColor;
+    ctx.fill();
+
+    if (c.hash === state.branches.find(b => b.name === state.currentBranch)?.commits.slice(-1)[0]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.strokeStyle = '#f05033';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = '9px Consolas';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.hash.slice(0, 5), x, y + 20);
+
+    // Tooltip message
+    if (c.message) {
+      const shortMsg = c.message.length > 16 ? c.message.slice(0, 14) + '…' : c.message;
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '8px Segoe UI';
+      ctx.fillText(shortMsg, x, y - 14);
+    }
+  });
+
+  // Labels branches à gauche
+  branchNames.forEach(b => {
+    const y = branchY[b];
+    const color = state.branches.find(br => br.name === b)?.color || '#f05033';
+    ctx.fillStyle = color;
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'right';
+    ctx.fillText(b, 34, y + 4);
+  });
+}
+
+/* ── Simulation CI ── */
+let ciRunning = false;
+function runCI(triggerMsg) {
+  if (ciRunning) return;
+  ciRunning = true;
+  const jobs = ['ci-lint', 'ci-test', 'ci-build', 'ci-deploy'];
+  const labels = ['🔍 lint', '🧪 test', '🔨 build', '🚀 deploy'];
+
+  addTimeline('⚡', `CI déclenchée — ${triggerMsg}`, 'on: push');
+
+  jobs.forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'ci-job idle';
+    el.textContent = labels[jobs.indexOf(id)];
+  });
+
+  let i = 0;
+  function nextJob() {
+    if (i >= jobs.length) { ciRunning = false; return; }
+    const el = document.getElementById(jobs[i]);
+    el.className = 'ci-job running pulsing';
+    el.innerHTML = `<span class="spinning">⟳</span> ${labels[i].split(' ')[1]}`;
+    setTimeout(() => {
+      el.className = 'ci-job success';
+      el.textContent = '✅ ' + labels[i].split(' ')[1];
+      i++;
+      setTimeout(nextJob, 400);
+    }, 800 + Math.random() * 600);
+  }
+  setTimeout(nextJob, 200);
+}
+
+/* ── Timeline ── */
+function addTimeline(icon, text, cmd) {
+  state.timeline.push({ icon, text, cmd, time: now() });
+  renderTimeline();
+}
+
+/* ── Actions ── */
+function switchBranch(name) {
+  state.currentBranch = name;
+  save();
+  renderBranches();
+  renderDAG();
+  addTimeline('🔄', `Basculé sur la branche "${name}"`, `git switch ${name}`);
+}
+
+function addCommit(message) {
+  const hash = shortHash();
+  state.commitCounter++;
+  const commit = { hash, message, branch: state.currentBranch, time: now() };
+  state.allCommits.push(commit);
+  const branch = state.branches.find(b => b.name === state.currentBranch);
+  if (branch) branch.commits.push(hash);
+  addTimeline('📝', `Commit sur "${state.currentBranch}": ${message}`, `git commit -m "${message}"`);
+  runCI(`push sur ${state.currentBranch}`);
+  save();
+  renderBranches();
+  renderDAG();
+}
+
+function createBranch(name) {
+  if (state.branches.find(b => b.name === name)) return;
+  const colorIdx = state.branches.length % BRANCH_COLORS.length;
+  state.branches.push({ name, color: BRANCH_COLORS[colorIdx], commits: [], active: false });
+  state.currentBranch = name;
+  addTimeline('🌿', `Branche créée: "${name}"`, `git switch -c ${name}`);
+  save();
+  renderBranches();
+  renderDAG();
+}
+
+function openPR(title, from, to) {
+  state.prs.push({ title, from, to, status: 'open', time: now() });
+  addTimeline('🔀', `PR ouverte: "${title}" (${from} → ${to})`, `gh pr create --title "${title}"`);
+  save();
+  renderPRs();
+}
+
+function mergePR(idx) {
+  if (idx < 0 || idx >= state.prs.length) return;
+  const pr = state.prs[idx];
+  pr.status = 'merged';
+  state.prs.splice(idx, 1);
+  addTimeline('✅', `PR mergée: "${pr.title}" dans "${pr.to}"`, `git merge --squash ${pr.from}`);
+  runCI(`merge PR "${pr.title}"`);
+  save();
+  renderPRs();
+}
+
+function createTag(name, message) {
+  state.tags.push({ name, message, time: now() });
+  addTimeline('🏷️', `Release taguée: "${name}"`, `git tag -a ${name} -m "${message}"`);
+  save();
+  renderBranches();
+}
+
+function resetWorkspace() {
+  if (!confirm('Réinitialiser le workspace ? Toutes les données seront perdues.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = {
+    branches: [{ name: 'main', color: '#79c0ff', commits: [], active: true }],
+    allCommits: [],
+    prs: [],
+    tags: [],
+    timeline: [{ icon: '🌱', text: 'Dépôt réinitialisé', cmd: 'git init', time: now() }],
+    currentBranch: 'main',
+    commitCounter: 0,
+  };
+  save();
+  renderAll();
+}
+
+function renderAll() {
+  renderBranches();
+  renderPRs();
+  renderTimeline();
+  renderDAG();
+}
+
+/* ── Modals ── */
+const MODAL_TEMPLATES = {
+  commit: () => `
+    <h3>📝 Nouveau commit</h3>
+    <label>Message (format Conventional Commits recommandé)</label>
+    <input id="m-input" type="text" placeholder="feat(auth): ajouter login OAuth2" value="" autofocus>
+    <div style="font-size:0.73rem;color:var(--muted);margin:-0.4rem 0 0.8rem">
+      Types: feat · fix · docs · style · refactor · test · chore · ci
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-git" onclick="doCommit()">✓ Commit</button>
+    </div>
+  `,
+  branch: () => `
+    <h3>🌿 Créer une branche</h3>
+    <label>Nom de la branche</label>
+    <input id="m-input" type="text" placeholder="feature/ma-fonctionnalite" autofocus>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-git" onclick="doBranch()">✓ Créer</button>
+    </div>
+  `,
+  pr: () => {
+    const opts = state.branches.filter(b => b.name !== 'main').map(b =>
+      `<option value="${b.name}">${b.name}</option>`).join('');
+    return `
+      <h3>🔀 Ouvrir une Pull Request</h3>
+      <label>Titre de la PR</label>
+      <input id="m-input" type="text" placeholder="feat(ui): améliorer le dashboard" autofocus>
+      <label>Branche source</label>
+      <select id="m-from">${opts || '<option>Aucune branche feature</option>'}</select>
+      <label>Branche cible</label>
+      <select id="m-to"><option value="main">main</option></select>
+      <div class="modal-btns">
+        <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+        <button class="btn btn-git" onclick="doPR()">✓ Ouvrir PR</button>
+      </div>
+    `;
+  },
+  merge: () => {
+    const opts = state.prs.filter(p => p.status === 'open').map((p, i) =>
+      `<option value="${i}">${p.title} (${p.from} → ${p.to})</option>`).join('');
+    return `
+      <h3>🔗 Merger une PR</h3>
+      <label>Sélectionner la PR à merger</label>
+      <select id="m-pr">${opts || '<option value="-1">Aucune PR ouverte</option>'}</select>
+      <div class="modal-btns">
+        <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+        <button class="btn btn-git" onclick="doMerge()">✓ Merger</button>
+      </div>
+    `;
+  },
+  hotfix: () => `
+    <h3>🔥 Créer un hotfix</h3>
+    <label>Nom du hotfix</label>
+    <input id="m-input" type="text" placeholder="hotfix/v1.0.1-crash-fix" autofocus>
+    <div style="font-size:0.73rem;color:var(--muted);margin:-0.4rem 0 0.8rem">
+      La branche hotfix sera créée depuis main.
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-git" onclick="doHotfix()">✓ Créer hotfix</button>
+    </div>
+  `,
+  tag: () => `
+    <h3>🏷️ Taguer une release</h3>
+    <label>Version (SemVer)</label>
+    <input id="m-input" type="text" placeholder="v1.0.0" autofocus>
+    <label>Message de release</label>
+    <input id="m-msg" type="text" placeholder="Release version 1.0.0">
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-git" onclick="doTag()">🏷️ Taguer</button>
+    </div>
+  `,
+};
+
+function openModal(type) {
+  const box = document.getElementById('modal-box');
+  box.innerHTML = MODAL_TEMPLATES[type]?.() || '';
+  document.getElementById('modal-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('m-input')?.focus(), 50);
+}
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('show');
+}
+
+function doCommit() {
+  const msg = document.getElementById('m-input')?.value.trim();
+  if (!msg) return;
+  closeModal();
+  addCommit(msg);
+}
+function doBranch() {
+  const name = document.getElementById('m-input')?.value.trim();
+  if (!name) return;
+  closeModal();
+  createBranch(name);
+}
+function doPR() {
+  const title = document.getElementById('m-input')?.value.trim();
+  const from = document.getElementById('m-from')?.value;
+  const to = document.getElementById('m-to')?.value;
+  if (!title || !from) return;
+  closeModal();
+  openPR(title, from, to);
+}
+function doMerge() {
+  const idx = parseInt(document.getElementById('m-pr')?.value);
+  if (isNaN(idx) || idx < 0) return;
+  closeModal();
+  mergePR(idx);
+}
+function doHotfix() {
+  const name = document.getElementById('m-input')?.value.trim();
+  if (!name) return;
+  closeModal();
+  const saved = state.currentBranch;
+  state.currentBranch = 'main';
+  createBranch(name);
+  addTimeline('🔥', `Hotfix depuis main: "${name}"`, `git switch -c ${name} main`);
+}
+function doTag() {
+  const name = document.getElementById('m-input')?.value.trim();
+  const msg = document.getElementById('m-msg')?.value.trim() || name;
+  if (!name) return;
+  closeModal();
+  createTag(name, msg);
+}
+
+/* ── Raccourci Enter sur les modals ── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal({ target: document.getElementById('modal-overlay') });
+  if (e.key === 'Enter' && document.getElementById('modal-overlay').classList.contains('show')) {
+    const box = document.getElementById('modal-box');
+    const btns = box.querySelectorAll('.btn-git');
+    if (btns.length > 0) btns[btns.length - 1].click();
+  }
+});
+
+window.addEventListener('resize', renderDAG);
+
+/* ── Init ── */
+load();
+renderAll();
+
+// Seed initial si dépôt vide
+if (state.allCommits.length === 0) {
+  addCommit('chore: initial commit');
+}
+</script>
+</body>
+</html>

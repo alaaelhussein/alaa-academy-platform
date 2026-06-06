@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N10 — Mini-projet | Formation Node.js</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N10 — Mini-projet : Authentification JWT</span>
+  <a class="back-link" href="../cours.html">← N10 Cours</a>
+</header>
+
+<div style="max-width:860px;margin:2rem auto;padding:0 1.2rem">
+
+  <!-- En-tête projet -->
+  <div style="margin-bottom:2rem">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem">
+      <span class="module-num">N10</span>
+      <h1 style="font-size:1.5rem;color:var(--node)">Système d'Authentification Complet</h1>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;line-height:1.7">
+      Une API REST complète avec inscription, connexion et routes protégées par JWT.
+      Les mots de passe sont hachés avec <code>bcryptjs</code> et les utilisateurs
+      sont persistés dans un fichier <code>users.json</code>.
+    </p>
+  </div>
+
+  <!-- Boutons téléchargement -->
+  <div style="display:flex;gap:0.8rem;margin-bottom:2rem;flex-wrap:wrap">
+    <button class="btn btn-node" onclick="telechargerServeur()">⬇ Télécharger server.js</button>
+    <button class="btn btn-ghost" onclick="telechargerPackage()">⬇ package.json</button>
+  </div>
+
+  <!-- Prérequis -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:1.5rem">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.8rem;color:var(--text)">Installation</h2>
+    <pre><code class="language-bash"># Téléchargez server.js et package.json dans un dossier
+cd mon-dossier
+
+# Installer les dépendances
+npm install
+
+# Lancer le serveur
+npm run dev       # avec nodemon (rechargement auto)
+# ou
+npm start         # sans nodemon</code></pre>
+  </div>
+
+  <!-- Endpoints disponibles -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:1.5rem">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.8rem;color:var(--text)">Endpoints disponibles</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Méthode</th><th>Route</th><th>Auth</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-node">POST</span></td>
+            <td><code>/auth/register</code></td>
+            <td>—</td>
+            <td>Inscription — crée un compte et retourne un token</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-node">POST</span></td>
+            <td><code>/auth/login</code></td>
+            <td>—</td>
+            <td>Connexion — vérifie les identifiants et retourne un token</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-js">GET</span></td>
+            <td><code>/auth/profile</code></td>
+            <td><span class="badge badge-warn">Bearer</span></td>
+            <td>Profil — retourne les infos de l'utilisateur connecté</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tester avec curl -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:1.5rem">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.8rem;color:var(--text)">Tester avec curl</h2>
+    <pre><code class="language-bash"># 1. S'inscrire
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alice","email":"alice@example.com","password":"secret123"}'
+
+# 2. Se connecter (récupérer le token)
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"alice@example.com","password":"secret123"}'
+
+# 3. Accéder au profil protégé (remplacer TOKEN par le token reçu)
+curl http://localhost:3000/auth/profile \
+  -H "Authorization: Bearer TOKEN"</code></pre>
+  </div>
+
+  <!-- Code source -->
+  <div style="background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem">
+      <h2 style="font-size:1rem;font-weight:700;color:var(--text)">Code source — server.js</h2>
+      <span style="color:var(--muted);font-size:0.78rem">Chargé dynamiquement</span>
+    </div>
+    <pre style="margin:0"><code class="language-javascript" id="code-display">// Ouvrir avec Live Server pour charger le code automatiquement
+// Ou téléchargez server.js via le bouton ci-dessus</code></pre>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;justify-content:space-between;padding-top:1.5rem;border-top:1px solid var(--border)">
+    <a href="../exercices.html" class="btn btn-ghost">← Exercices N10</a>
+    <a href="../../11-securite-production/cours.html" class="btn btn-node">N11 — Sécurité &amp; Production →</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>
+  fetch('server.js')
+    .then(r => r.text())
+    .then(code => {
+      const el = document.getElementById('code-display');
+      el.textContent = code;
+      hljs.highlightElement(el);
+    })
+    .catch(() => {
+      document.getElementById('code-display').textContent =
+        '// Ouvrir avec Live Server pour charger le code\n// Ou téléchargez server.js via le bouton ci-dessus';
+    });
+
+  function telechargerServeur() {
+    fetch('server.js')
+      .then(r => r.text())
+      .then(code => {
+        const blob = new Blob([code], { type: 'text/javascript' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'server.js';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch(() => alert('Ouvrez cette page avec Live Server pour télécharger les fichiers.'));
+  }
+
+  function telechargerPackage() {
+    fetch('package.json')
+      .then(r => r.text())
+      .then(code => {
+        const blob = new Blob([code], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'package.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch(() => alert('Ouvrez cette page avec Live Server pour télécharger les fichiers.'));
+  }
+</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

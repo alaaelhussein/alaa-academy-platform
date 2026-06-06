@@ -1,0 +1,339 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 09 — Patterns &amp; Architecture JS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; }
+    .module-badge { background: #21262d; color: #d2a8ff; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #d2a8ff40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #d2a8ff; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    .intro { background: #1a1f2e; border: 1px solid #1f6feb; border-left: 3px solid #d2a8ff; border-radius: 12px; padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; color: #c9d1d9; font-size: 0.92rem; line-height: 1.65; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #d2a8ff; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #d2a8ff18; color: #d2a8ff; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip, .warning { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; }
+    .tip { background: #1a3a2a; border-left: 3px solid #3fb950; color: #aff3c4; }
+    .warning { background: #2a1a1a; border-left: 3px solid #f85149; color: #ffa198; }
+    .tip .icon, .warning .icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .note { background: #1a1f2e; border: 1px solid #1f6feb; border-left: 3px solid #79c0ff; border-radius: 8px; padding: 0.75rem 1rem; margin: 0.8rem 0; font-size: 0.88rem; color: #c9d1d9; }
+    .table-wrap { overflow-x: auto; margin-top: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    thead tr { border-bottom: 1px solid #30363d; }
+    th { text-align: left; color: #8b949e; font-weight: 600; padding: 0.5rem 0.8rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 0.55rem 0.8rem; border-bottom: 1px solid #21262d; color: #c9d1d9; }
+    td code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.83rem; padding: 0.1rem 0.4rem; border-radius: 4px; }
+    tbody tr:last-child td { border-bottom: none; }
+    .download-section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-top: 2rem; }
+    .download-section h2 { font-size: 1.05rem; font-weight: 700; color: #e6edf3; margin-bottom: 0.4rem; }
+    .download-section p { color: #8b949e; font-size: 0.85rem; margin-bottom: 1.2rem; }
+    .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .download-card { background: #21262d; border: 1px solid #30363d; border-radius: 10px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; transition: border-color 0.2s, transform 0.2s; }
+    .download-card:hover { border-color: #58a6ff; transform: translateY(-2px); }
+    .download-card .file-icon { font-size: 1.6rem; }
+    .download-card .file-name { font-family: monospace; font-size: 0.9rem; color: #79c0ff; font-weight: 600; }
+    .download-card .file-desc { font-size: 0.82rem; color: #8b949e; line-height: 1.45; }
+    .download-card .badge-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .download-card .badge { background: #161b22; color: #c9d1d9; font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 20px; border: 1px solid #30363d; }
+    .download-card .badge.green { color: #3fb950; border-color: #3fb95040; }
+    .download-card .badge.yellow { color: #f0c419; border-color: #f0c41940; }
+    .download-card .badge.red { color: #f85149; border-color: #f8514940; }
+    .btn-download { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; background: #1f6feb; color: #fff; font-size: 0.82rem; font-weight: 600; padding: 0.45rem 0.9rem; border-radius: 7px; text-decoration: none; margin-top: auto; transition: background 0.2s; }
+    .btn-download:hover { background: #388bfd; }
+    .btn-download.green { background: #238636; }
+    .btn-download.green:hover { background: #2ea043; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+    footer a { color: #484f58; text-decoration: underline; }
+    footer a:hover { color: #8b949e; }
+    .mini-projet { background: #1a1629; border: 1px solid #d2a8ff30; border-radius: 12px; padding: 1.4rem 1.6rem; margin-bottom: 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .mini-projet-header { display: flex; align-items: center; gap: 0.8rem; }
+    .mp-icon { font-size: 1.8rem; }
+    .mini-projet h2 { font-size: 1rem; font-weight: 700; color: #d2a8ff; margin-bottom: 0.2rem; }
+    .mini-projet p { color: #8b949e; font-size: 0.85rem; margin: 0; }
+    .btn-lancer { display: inline-flex; align-items: center; gap: 0.4rem; background: #6e40c9; color: #fff; font-weight: 700; font-size: 0.85rem; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none; white-space: nowrap; transition: background 0.2s; }
+    .btn-lancer:hover { background: #8957e5; }
+    .mp-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .btn-dl { display: inline-flex; align-items: center; gap: 0.4rem; background: transparent; color: #8b949e; font-weight: 600; font-size: 0.85rem; padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none; white-space: nowrap; border: 1px solid #30363d; transition: all 0.2s; }
+    .btn-dl:hover { color: #e6edf3; border-color: #8b949e; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div><span class="module-badge">09</span></div>
+    <div>
+      <h1>Patterns &amp; Architecture JS</h1>
+      <p>Observer, Factory, Singleton, State Machine, Immutabilité</p>
+    </div>
+    <a class="back-link" href="../index.html">← Accueil</a>
+  </header>
+
+  <div class="intro">
+    <strong>Pourquoi les patterns avant les frameworks</strong><br>
+    React = Observer + Immutabilité. Vue = Proxy + Observer. Redux = Singleton + Observer.
+    <strong>Apprendre les patterns, c'est comprendre CE QUE font les frameworks, pas juste HOW.</strong>
+  </div>
+
+  <section class="reveal">
+    <h2><span class="num">1</span> Observer / EventEmitter</h2>
+    <p>Le pattern le plus utilisé en JS. Un objet notifie des "abonnés" quand il change. C'est exactement <code>addEventListener</code> — mais personnalisé.</p>
+    <pre><code class="language-js">class EventEmitter {
+  #listeners = {};
+
+  on(event, fn) {
+    if (!this.#listeners[event]) this.#listeners[event] = [];
+    this.#listeners[event].push(fn);
+    return this; // chaînable
+  }
+
+  off(event, fn) {
+    if (!this.#listeners[event]) return;
+    this.#listeners[event] = this.#listeners[event].filter(l =&gt; l !== fn);
+  }
+
+  emit(event, ...args) {
+    this.#listeners[event]?.forEach(fn =&gt; fn(...args));
+  }
+}
+
+// Usage
+const bus = new EventEmitter();
+
+bus.on('user:login', user =&gt; console.log(`Bienvenue ${user.nom}`));
+bus.on('user:login', user =&gt; localStorage.setItem('user', JSON.stringify(user)));
+
+bus.emit('user:login', { nom: "Alice", role: "admin" });
+// Bienvenue Alice  +  sauvegarde dans localStorage</code></pre>
+    <div class="note">
+      <strong>React</strong> : <code>useState</code> notifie les composants qui re-rendent.<br>
+      <strong>Vue</strong> : <code>watch()</code> observe les changements réactifs.
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2><span class="num">2</span> Module Pattern (encapsulation)</h2>
+    <p>Créer un espace de noms avec des données privées — sans <code>class</code>.</p>
+    <pre><code class="language-js">const CartManager = (() =&gt; {
+  // Privé — inaccessible de l'extérieur
+  let articles = [];
+
+  function calculerTotal() {
+    return articles.reduce((acc, a) =&gt; acc + a.prix * a.qte, 0);
+  }
+
+  // Public — ce qu'on expose
+  return {
+    ajouter(article) {
+      const existant = articles.find(a =&gt; a.id === article.id);
+      if (existant) existant.qte++;
+      else articles.push({ ...article, qte: 1 });
+    },
+    supprimer(id) {
+      articles = articles.filter(a =&gt; a.id !== id);
+    },
+    get total() { return calculerTotal(); },
+    get items() { return [...articles]; }, // copie — pas la ref interne
+  };
+})(); // IIFE — s'exécute immédiatement
+
+CartManager.ajouter({ id: 1, nom: "Laptop", prix: 899 });
+console.log(CartManager.total); // 899
+// articles → inaccessible directement</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2><span class="num">3</span> Factory Pattern</h2>
+    <p>Une fonction qui crée et retourne des objets — sans <code>new</code>.</p>
+    <pre><code class="language-js">function creerUtilisateur(nom, role = 'user') {
+  if (!nom || nom.length &lt; 2) throw new Error("Nom invalide");
+
+  let _tentativesConnexion = 0;
+
+  return {
+    nom,
+    role,
+    connecter(mdp) {
+      _tentativesConnexion++;
+      if (_tentativesConnexion &gt; 3) throw new Error("Compte bloqué");
+      return mdp === "secret";
+    },
+    get tentatives() { return _tentativesConnexion; },
+  };
+}
+
+const alice = creerUtilisateur("Alice", "admin");
+alice.connecter("mauvais"); // false, tentatives=1
+alice.connecter("secret");  // true,  tentatives=2
+console.log(alice._tentativesConnexion); // undefined — privé !</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2><span class="num">4</span> Singleton</h2>
+    <p>Une seule instance dans toute l'application.</p>
+    <pre><code class="language-js">class ConfigApp {
+  static #instance = null;
+
+  #config = {
+    theme: 'dark',
+    langue: 'fr',
+    apiUrl: 'https://api.example.com',
+  };
+
+  static getInstance() {
+    if (!ConfigApp.#instance) {
+      ConfigApp.#instance = new ConfigApp();
+    }
+    return ConfigApp.#instance;
+  }
+
+  get(cle)      { return this.#config[cle]; }
+  set(cle, val) { this.#config[cle] = val; }
+  getAll()      { return { ...this.#config }; }
+}
+
+const config1 = ConfigApp.getInstance();
+const config2 = ConfigApp.getInstance();
+config1.set('theme', 'light');
+console.log(config2.get('theme')); // "light" — même instance !
+console.log(config1 === config2);  // true</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2><span class="num">5</span> State Machine (machine à états)</h2>
+    <p>Gère les transitions d'état de façon explicite. Essentiel pour les formulaires, les loaders, etc.</p>
+    <pre><code class="language-js">const etats = {
+  IDLE:       { label: 'Prêt',       suivants: ['CHARGEMENT'] },
+  CHARGEMENT: { label: 'Chargement', suivants: ['SUCCES', 'ERREUR'] },
+  SUCCES:     { label: 'Succès',     suivants: ['IDLE'] },
+  ERREUR:     { label: 'Erreur',     suivants: ['IDLE', 'CHARGEMENT'] },
+};
+
+class StateMachine {
+  #etat = 'IDLE';
+
+  get etat() { return this.#etat; }
+
+  transition(nouvelEtat) {
+    const autorise = etats[this.#etat].suivants;
+    if (!autorise.includes(nouvelEtat)) {
+      throw new Error(`Transition ${this.#etat} → ${nouvelEtat} interdite`);
+    }
+    this.#etat = nouvelEtat;
+    return this;
+  }
+}
+
+const machine = new StateMachine();
+machine.transition('CHARGEMENT'); // OK
+machine.transition('SUCCES');     // OK
+machine.transition('SUCCES');     // Error ! SUCCES → SUCCES non autorisé</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2><span class="num">6</span> Immutabilité</h2>
+    <p>Principe fondamental de React et Redux : <strong>ne jamais muter l'état, toujours créer du nouveau</strong>.</p>
+    <pre><code class="language-js">// ❌ Mutation — React ne voit pas le changement
+const etat = { user: null, items: [] };
+etat.items.push("nouveau"); // modifie en place
+
+// ✅ Immutable — crée un nouvel objet
+const nouvelEtat = {
+  ...etat,
+  items: [...etat.items, "nouveau"],
+};
+
+// ✅ Mise à jour d'un item dans un tableau
+const items = [{ id: 1, val: "a" }, { id: 2, val: "b" }];
+const updated = items.map(item =&gt;
+  item.id === 1 ? { ...item, val: "z" } : item
+);
+// items non modifié, updated contient la nouvelle version</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2>Résumé rapide</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pattern</th><th>Quand l'utiliser</th></tr></thead>
+        <tbody>
+          <tr><td>Observer</td><td>Notifier plusieurs parties d'un changement</td></tr>
+          <tr><td>Module</td><td>Encapsuler des données privées dans un namespace</td></tr>
+          <tr><td>Factory</td><td>Créer des objets avec logique de construction</td></tr>
+          <tr><td>Singleton</td><td>Une seule config / store global</td></tr>
+          <tr><td>State Machine</td><td>Contrôler les transitions d'état</td></tr>
+          <tr><td>Immutabilité</td><td>Toujours avec React/Redux/Vue</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="mini-projet">
+    <div class="mini-projet-header">
+      <span class="mp-icon">🧩</span>
+      <div>
+        <h2>Mini-Projet</h2>
+        <p>Implémente Observer, Factory et State Machine dans une mini-application architecturée.</p>
+      </div>
+    </div>
+    <div class="mp-actions">
+      <a href="mini-projet/index.html" target="_blank" class="btn-lancer">▶ Lancer le mini-projet</a>
+      <a href="mini-projet.zip" download class="btn-dl">⬇ Télécharger le ZIP</a>
+    </div>
+  </div>
+
+  <div class="download-section">
+    <h2>Exercices &amp; Solutions</h2>
+    <p>Télécharge les fichiers, ouvre-les dans ton éditeur et travaille directement dedans.</p>
+    <div class="download-grid">
+      <div class="download-card">
+        <span class="file-icon">📝</span>
+        <span class="file-name">exercices.js</span>
+        <p class="file-desc">4 exercices sur EventEmitter, store réactif, Factory avec validation et State Machine.</p>
+        <div class="badge-list">
+          <span class="badge green">🟢 ×1 Facile</span>
+          <span class="badge yellow">🟡 ×2 Moyen</span>
+          <span class="badge red">🔴 ×1 Difficile</span>
+        </div>
+        <a class="btn-download" href="exercices.js" download>⬇ Télécharger</a>
+      </div>
+      <div class="download-card">
+        <span class="file-icon">✅</span>
+        <span class="file-name">solutions.js</span>
+        <p class="file-desc">Corrections complètes. À consulter après avoir essayé.</p>
+        <div class="badge-list">
+          <span class="badge green">Corrigé complet</span>
+          <span class="badge yellow">Best practices</span>
+        </div>
+        <a class="btn-download green" href="solutions.js" download>⬇ Télécharger</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>Module 09 — Formation JS &nbsp;·&nbsp; <a href="../index.html">← Retour à l'accueil</a></footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+  <!-- Bouton QCM -->
+  <div style="padding:1rem 2rem 2rem; text-align:right;">
+    <a href="../quiz/quiz.html?module=09" style="display:inline-flex;align-items:center;gap:0.5rem;background:rgba(210,168,255,0.12);color:#d2a8ff;border:1px solid rgba(210,168,255,0.3);border-radius:8px;padding:0.55rem 1.1rem;font-weight:700;font-size:0.85rem;text-decoration:none;">🧠 Tester mes connaissances</a>
+  </div>
+
+  <script src="../shared.js" defer></script>
+</body>
+</html>
+

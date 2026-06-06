@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 03 — Modélisation : Tables, Relations, Schémas</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #4A90D9; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #4A90D940; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #4A90D9; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #4A90D9; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #4A90D918; color: #4A90D9; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #4A90D9, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">03</span></div>
+    <div><h1>🏗️ Modélisation des Données</h1><p>Tables, relations, schémas</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="types-donnees">
+      <h2><span class="num">01</span> Tables et types de données</h2>
+      <p>Avant de créer une table, il faut choisir le bon <strong>type de donnée</strong> pour chaque colonne. Un mauvais type = perte de performance ou de flexibilité.</p>
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Usage</th><th>Exemple</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>VARCHAR(n)</code></td><td>Texte court, longueur variable</td><td>nom, email, slug</td></tr>
+          <tr><td><code>TEXT</code></td><td>Texte long illimité</td><td>description, contenu article</td></tr>
+          <tr><td><code>INT</code></td><td>Entier (-2M à +2M)</td><td>age, quantité, score</td></tr>
+          <tr><td><code>BIGINT</code></td><td>Grand entier</td><td>timestamps Unix, ID larges</td></tr>
+          <tr><td><code>DECIMAL(p,s)</code></td><td>Nombre décimal précis</td><td>prix, coordonnées GPS</td></tr>
+          <tr><td><code>BOOLEAN</code></td><td>Vrai/Faux</td><td>is_premium, is_active</td></tr>
+          <tr><td><code>DATE</code></td><td>Date (YYYY-MM-DD)</td><td>date de naissance</td></tr>
+          <tr><td><code>TIMESTAMP</code></td><td>Date + heure</td><td>created_at, updated_at</td></tr>
+          <tr><td><code>JSON / JSONB</code></td><td>Données JSON (PostgreSQL)</td><td>settings, meta, tags</td></tr>
+          <tr><td><code>UUID</code></td><td>Identifiant universel unique</td><td>id public exposé en API</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>Utilise <code>DECIMAL(10,2)</code> pour les prix — jamais <code>FLOAT</code> qui a des erreurs d'arrondi. Pour du texte dont la longueur max est connue, <code>VARCHAR(255)</code> est le choix classique.</span></div>
+    </section>
+
+    <section id="primary-key">
+      <h2><span class="num">02</span> Clé primaire — PRIMARY KEY</h2>
+      <p>La <strong>clé primaire</strong> identifie de façon unique chaque ligne d'une table. Elle est obligatoire, non nulle, et unique.</p>
+      <pre><code class="language-sql">-- Option 1 : INT auto-incrémenté (classique MySQL)
+CREATE TABLE users (
+  id    INT PRIMARY KEY AUTO_INCREMENT,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  nom   VARCHAR(100) NOT NULL
+);
+
+-- Option 2 : SERIAL en PostgreSQL (identique à INT AUTO_INCREMENT)
+CREATE TABLE users (
+  id    SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL
+);
+
+-- Option 3 : UUID (meilleur pour les APIs publiques)
+-- PostgreSQL
+CREATE TABLE users (
+  id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE NOT NULL
+);
+
+-- MySQL
+CREATE TABLE users (
+  id    CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+  email VARCHAR(255) UNIQUE NOT NULL
+);</code></pre>
+      <div class="tip">💡 <span><strong>INT vs UUID :</strong> INT auto-increment est plus rapide en lecture/index. UUID est meilleur pour la sécurité (on ne peut pas deviner le prochain ID) et pour la synchronisation entre plusieurs serveurs.</span></div>
+    </section>
+
+    <section id="foreign-key">
+      <h2><span class="num">03</span> Clé étrangère — FOREIGN KEY</h2>
+      <p>Une <strong>clé étrangère</strong> crée un lien entre deux tables. Elle garantit l'intégrité référentielle : on ne peut pas créer un post pour un utilisateur qui n'existe pas.</p>
+      <pre><code class="language-sql">CREATE TABLE posts (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  title      VARCHAR(200) NOT NULL,
+  content    TEXT,
+  user_id    INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  -- La clé étrangère
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ON DELETE CASCADE : si l'utilisateur est supprimé,
+-- tous ses posts le sont aussi automatiquement.
+
+-- ON DELETE SET NULL : met user_id à NULL (user_id doit être nullable)
+-- ON DELETE RESTRICT : bloque la suppression si des posts existent (défaut)</code></pre>
+      <table>
+        <thead>
+          <tr><th>Option ON DELETE</th><th>Comportement</th><th>Quand l'utiliser</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>CASCADE</code></td><td>Supprime les lignes liées</td><td>Posts d'un user, items d'une commande</td></tr>
+          <tr><td><code>SET NULL</code></td><td>Met la FK à NULL</td><td>Commentaires si auteur supprimé</td></tr>
+          <tr><td><code>RESTRICT</code></td><td>Bloque la suppression</td><td>Données critiques financières</td></tr>
+          <tr><td><code>NO ACTION</code></td><td>Identique à RESTRICT</td><td>Comportement par défaut</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="relations">
+      <h2><span class="num">04</span> Les 3 types de relations</h2>
+      <p>Toute la modélisation SQL tourne autour de 3 types de relations entre tables.</p>
+      <ul>
+        <li><strong>1-1</strong> (un à un) : un utilisateur a un seul profil, un profil appartient à un seul utilisateur</li>
+        <li><strong>1-N</strong> (un à plusieurs) : un utilisateur a plusieurs posts, un post appartient à un seul utilisateur</li>
+        <li><strong>N-N</strong> (plusieurs à plusieurs) : un utilisateur s'inscrit à plusieurs cours, un cours a plusieurs inscrits</li>
+      </ul>
+      <pre><code class="language-sql">-- Relation 1-1 : users <-> profiles
+CREATE TABLE profiles (
+  id       INT PRIMARY KEY AUTO_INCREMENT,
+  user_id  INT UNIQUE NOT NULL,  -- UNIQUE force le 1-1
+  bio      TEXT,
+  avatar   VARCHAR(500),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Relation 1-N : users <-> posts
+-- La FK est dans la table "enfant" (posts)
+CREATE TABLE posts (
+  id      INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  title   VARCHAR(200),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Relation N-N via table pivot : users <-> courses
+CREATE TABLE enrollments (
+  user_id    INT,
+  course_id  INT,
+  enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, course_id),   -- clé primaire composite
+  FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+);</code></pre>
+      <div class="tip">💡 <span>La <strong>table pivot</strong> (aussi appelée table de jonction ou table d'association) est la solution standard pour les relations N-N. Elle peut contenir des colonnes supplémentaires (ex: <code>role</code>, <code>completed_at</code>).</span></div>
+    </section>
+
+    <section id="schema-elearning">
+      <h2><span class="num">05</span> Exemple complet — schéma d'une app e-learning</h2>
+      <pre><code class="language-sql">-- Utilisateurs
+CREATE TABLE users (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  email      VARCHAR(255) UNIQUE NOT NULL,
+  nom        VARCHAR(100) NOT NULL,
+  is_premium BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Formations
+CREATE TABLE courses (
+  id          INT PRIMARY KEY AUTO_INCREMENT,
+  title       VARCHAR(200) NOT NULL,
+  slug        VARCHAR(200) UNIQUE NOT NULL,
+  description TEXT,
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Inscriptions (N-N : users <-> courses)
+CREATE TABLE enrollments (
+  user_id     INT,
+  course_id   INT,
+  enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, course_id),
+  FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+);
+
+-- Quiz associés à une formation
+CREATE TABLE quizzes (
+  id        INT PRIMARY KEY AUTO_INCREMENT,
+  course_id INT NOT NULL,
+  title     VARCHAR(200),
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+);
+
+-- Résultats des quiz (1 résultat par user par quiz)
+CREATE TABLE quiz_results (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  user_id    INT NOT NULL,
+  quiz_id    INT NOT NULL,
+  score      DECIMAL(5,2),
+  passed     BOOLEAN,
+  taken_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (user_id, quiz_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
+);</code></pre>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>Choisir le bon type de données est crucial : <code>DECIMAL</code> pour les prix, <code>VARCHAR(255)</code> pour les textes courts</li>
+        <li>Chaque table DOIT avoir une <code>PRIMARY KEY</code> — <code>INT AUTO_INCREMENT</code> ou <code>UUID</code></li>
+        <li>La <code>FOREIGN KEY</code> garantit l'intégrité référentielle entre tables</li>
+        <li><code>ON DELETE CASCADE</code> supprime automatiquement les données liées</li>
+        <li>Relations : 1-1 (FK UNIQUE), 1-N (FK dans l'enfant), N-N (table pivot)</li>
+        <li>Toujours penser à la modélisation AVANT d'écrire le code de l'application</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=03" class="btn-quiz">🧠 Passer le QCM du module 03</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

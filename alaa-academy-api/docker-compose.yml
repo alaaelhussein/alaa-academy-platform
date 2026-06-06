@@ -1,0 +1,32 @@
+# ═══════════════════════════════════════════════════════════════════════════
+#  docker-compose.yml — Environnement de développement local
+#  Lance UNIQUEMENT PostgreSQL en Docker.
+#  L'API tourne en natif (npm run dev) pour un meilleur hot-reload.
+#
+#  Démarrage : docker-compose up -d
+#  Arrêt     : docker-compose down
+#  Reset DB  : docker-compose down -v  (supprime les données)
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: alaa-academy-db
+    environment:
+      POSTGRES_DB: alaa_academy_dev
+      POSTGRES_USER: alaadev
+      POSTGRES_PASSWORD: alaadev123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alaadev -d alaa_academy_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+    name: alaa-academy-postgres-data

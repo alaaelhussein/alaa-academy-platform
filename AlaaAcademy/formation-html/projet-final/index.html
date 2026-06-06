@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Projet Final — CV Builder | Formation HTML</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .page { max-width: 1000px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+    .page-hero {
+      background: linear-gradient(135deg, rgba(227,76,38,0.12), rgba(241,101,41,0.05));
+      border: 1px solid rgba(227,76,38,0.28); border-radius: var(--radius-lg);
+      padding: 2.5rem; margin-bottom: 2.5rem; text-align: center;
+    }
+    .page-hero h1 { font-size: 2rem; font-weight: 900; margin-bottom: 0.5rem; }
+    .page-hero p  { color: var(--muted); font-size: 0.95rem; max-width: 580px; margin: 0 auto 1.5rem; }
+
+    .builder-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 767px) { .builder-layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem;
+    }
+    .panel h2 { font-size: 1rem; font-weight: 700; margin-bottom: 1.2rem; color: var(--html); border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text);
+      padding: 0.6rem 0.9rem; font-size: 0.88rem; outline: none;
+      transition: border-color 0.2s; font-family: inherit;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      border-color: rgba(227,76,38,0.50); box-shadow: 0 0 0 3px rgba(227,76,38,0.08);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    .add-btn {
+      width: 100%; background: rgba(227,76,38,0.08); border: 1px dashed rgba(227,76,38,0.35);
+      border-radius: var(--radius-sm); color: var(--html); padding: 0.6rem;
+      font-size: 0.82rem; cursor: pointer; transition: all 0.2s;
+    }
+    .add-btn:hover { background: rgba(227,76,38,0.16); border-color: var(--html); }
+
+    /* CV Preview */
+    .cv-preview {
+      background: #fff; color: #111; border-radius: var(--radius);
+      padding: 2rem; font-family: 'Segoe UI', sans-serif; font-size: 13px;
+      line-height: 1.5; box-shadow: 0 8px 32px rgba(0,0,0,0.40);
+      min-height: 600px;
+    }
+    .cv-header { border-bottom: 2px solid #e34c26; padding-bottom: 1rem; margin-bottom: 1rem; }
+    .cv-name   { font-size: 1.6rem; font-weight: 800; color: #e34c26; }
+    .cv-titre  { font-size: 0.95rem; color: #555; }
+    .cv-contact{ display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.78rem; color: #666; margin-top: 0.4rem; }
+    .cv-section { margin-bottom: 1.2rem; }
+    .cv-section h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; color: #e34c26; font-weight: 700; border-bottom: 1px solid #e8e8e8; padding-bottom: 0.2rem; margin-bottom: 0.6rem; }
+    .cv-section p  { color: #333; margin: 0; }
+    .cv-exp { margin-bottom: 0.7rem; }
+    .cv-exp-head { display: flex; justify-content: space-between; }
+    .cv-exp-title{ font-weight: 700; }
+    .cv-exp-date { color: #888; font-size: 0.78rem; }
+    .cv-exp-company { color: #555; font-size: 0.82rem; }
+    .cv-skills-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .cv-skill { background: rgba(227,76,38,0.10); color: #e34c26; padding: 0.15rem 0.55rem; border-radius: 20px; font-size: 0.75rem; border: 1px solid rgba(227,76,38,0.25); }
+
+    .actions-bar { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1.5rem; }
+
+    .section-tab { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .tab-btn { font-size: 0.76rem; padding: 0.3rem 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; color: var(--muted); transition: all 0.18s; }
+    .tab-btn.active { background: rgba(227,76,38,0.10); border-color: rgba(227,76,38,0.35); color: var(--html); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation HTML</div>
+    <div class="header-sub">Projet Final — CV Builder</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<main class="page">
+  <div class="page-hero reveal">
+    <h1>🏆 Projet Final — CV Builder</h1>
+    <p>Construisez un CV en ligne complet avec HTML sémantique, accessibilité WCAG AA, et données structurées Schema.org. Prévisualisez en temps réel et exportez en HTML.</p>
+    <div style="display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap">
+      <span class="badge badge-html">HTML Sémantique</span>
+      <span class="badge badge-tip">WCAG AA</span>
+      <span class="badge badge-html">Schema.org</span>
+      <span class="badge badge-tip">Prévisualisation live</span>
+    </div>
+  </div>
+
+  <div class="builder-layout">
+    <!-- Formulaire -->
+    <div class="panel reveal">
+      <h2>✏️ Éditer le CV</h2>
+
+      <div class="section-tab">
+        <button class="tab-btn active" onclick="switchTab('infos')">Infos</button>
+        <button class="tab-btn" onclick="switchTab('experience')">Expériences</button>
+        <button class="tab-btn" onclick="switchTab('formation')">Formation</button>
+        <button class="tab-btn" onclick="switchTab('competences')">Compétences</button>
+      </div>
+
+      <!-- Infos personnelles -->
+      <div class="tab-panel active" id="tab-infos">
+        <div class="form-group">
+          <label for="cv-nom">Nom complet</label>
+          <input type="text" id="cv-nom" placeholder="Alaa EL HUSSEIN" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label for="cv-titre">Titre / Poste</label>
+          <input type="text" id="cv-titre" placeholder="Développeur Web Full-Stack" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label for="cv-email">Email</label>
+          <input type="email" id="cv-email" placeholder="alaa@exemple.fr" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label for="cv-tel">Téléphone</label>
+          <input type="tel" id="cv-tel" placeholder="+33 6 00 00 00 00" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label for="cv-lieu">Ville</label>
+          <input type="text" id="cv-lieu" placeholder="Limoges, France" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label for="cv-profil">Résumé / Profil</label>
+          <textarea id="cv-profil" placeholder="Développeur passionné par le web..." oninput="updatePreview()"></textarea>
+        </div>
+      </div>
+
+      <!-- Expériences -->
+      <div class="tab-panel" id="tab-experience">
+        <div id="exp-list">
+          <div class="exp-entry" data-idx="0">
+            <div class="form-group"><label>Titre du poste</label><input type="text" class="exp-titre" placeholder="Développeur Frontend" oninput="updatePreview()"></div>
+            <div class="form-group"><label>Entreprise</label><input type="text" class="exp-ent" placeholder="AlaaAcademy" oninput="updatePreview()"></div>
+            <div class="form-group"><label>Période</label><input type="text" class="exp-date" placeholder="2024 — 2026" oninput="updatePreview()"></div>
+            <div class="form-group"><label>Description</label><textarea class="exp-desc" placeholder="Développement de formations interactives..." oninput="updatePreview()"></textarea></div>
+            <hr style="border-color: var(--border); margin: 1rem 0;">
+          </div>
+        </div>
+        <button class="add-btn" onclick="addExp()">+ Ajouter une expérience</button>
+      </div>
+
+      <!-- Formation -->
+      <div class="tab-panel" id="tab-formation">
+        <div id="edu-list">
+          <div class="edu-entry">
+            <div class="form-group"><label>Diplôme</label><input type="text" class="edu-diplome" placeholder="Licence Pro Dev Web" oninput="updatePreview()"></div>
+            <div class="form-group"><label>École</label><input type="text" class="edu-ecole" placeholder="Université de Limoges" oninput="updatePreview()"></div>
+            <div class="form-group"><label>Année</label><input type="text" class="edu-annee" placeholder="2025 — 2026" oninput="updatePreview()"></div>
+            <hr style="border-color: var(--border); margin: 1rem 0;">
+          </div>
+        </div>
+        <button class="add-btn" onclick="addEdu()">+ Ajouter une formation</button>
+      </div>
+
+      <!-- Compétences -->
+      <div class="tab-panel" id="tab-competences">
+        <div class="form-group">
+          <label for="cv-skills">Compétences techniques (séparées par des virgules)</label>
+          <textarea id="cv-skills" placeholder="HTML5, CSS3, JavaScript, React, Node.js, Git" oninput="updatePreview()"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="cv-langues">Langues</label>
+          <input type="text" id="cv-langues" placeholder="Français (natif), Arabe (bilingue), Anglais (B2)" oninput="updatePreview()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Prévisualisation CV -->
+    <div>
+      <div class="panel reveal" style="position:sticky; top:70px;">
+        <h2>👁️ Prévisualisation</h2>
+        <div class="cv-preview" id="cvPreview">
+          <div class="cv-header">
+            <div class="cv-name" id="pv-nom">Votre Nom</div>
+            <div class="cv-titre" id="pv-titre">Votre Titre</div>
+            <div class="cv-contact" id="pv-contact"></div>
+          </div>
+          <div id="pv-profil-section" class="cv-section" style="display:none">
+            <h3>Profil</h3>
+            <p id="pv-profil"></p>
+          </div>
+          <div id="pv-exp-section" class="cv-section" style="display:none">
+            <h3>Expériences</h3>
+            <div id="pv-exps"></div>
+          </div>
+          <div id="pv-edu-section" class="cv-section" style="display:none">
+            <h3>Formation</h3>
+            <div id="pv-edus"></div>
+          </div>
+          <div id="pv-skills-section" class="cv-section" style="display:none">
+            <h3>Compétences</h3>
+            <div class="cv-skills-list" id="pv-skills"></div>
+          </div>
+          <div id="pv-langues-section" class="cv-section" style="display:none">
+            <h3>Langues</h3>
+            <p id="pv-langues"></p>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button class="btn btn-html" onclick="exportHTML()">⬇️ Exporter HTML</button>
+          <button class="btn" onclick="window.print()">🖨️ Imprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation HTML · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script>
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function g(id) { return (document.getElementById(id) || {value:''}).value.trim(); }
+  function he(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function updatePreview() {
+    const nom   = g('cv-nom')   || 'Votre Nom';
+    const titre = g('cv-titre') || 'Votre Titre';
+    const email = g('cv-email');
+    const tel   = g('cv-tel');
+    const lieu  = g('cv-lieu');
+    const profil= g('cv-profil');
+
+    document.getElementById('pv-nom').textContent   = nom;
+    document.getElementById('pv-titre').textContent = titre;
+
+    const contact = [];
+    if (email) contact.push(`📧 ${he(email)}`);
+    if (tel)   contact.push(`📞 ${he(tel)}`);
+    if (lieu)  contact.push(`📍 ${he(lieu)}`);
+    document.getElementById('pv-contact').innerHTML = contact.map(c => `<span>${c}</span>`).join('');
+
+    const profilSec = document.getElementById('pv-profil-section');
+    if (profil) { profilSec.style.display=''; document.getElementById('pv-profil').textContent = profil; }
+    else profilSec.style.display = 'none';
+
+    // Expériences
+    const expEntries = document.querySelectorAll('.exp-entry');
+    const expSec = document.getElementById('pv-exp-section');
+    const expsDiv = document.getElementById('pv-exps');
+    let expHTML = '';
+    expEntries.forEach(e => {
+      const t = e.querySelector('.exp-titre').value.trim();
+      const ent = e.querySelector('.exp-ent').value.trim();
+      const d = e.querySelector('.exp-date').value.trim();
+      const desc = e.querySelector('.exp-desc').value.trim();
+      if (t || ent) {
+        expHTML += `<div class="cv-exp">
+          <div class="cv-exp-head"><span class="cv-exp-title">${he(t)}</span><span class="cv-exp-date">${he(d)}</span></div>
+          <div class="cv-exp-company">${he(ent)}</div>
+          ${desc ? `<p style="margin-top:.3rem;color:#444">${he(desc)}</p>` : ''}
+        </div>`;
+      }
+    });
+    if (expHTML) { expSec.style.display=''; expsDiv.innerHTML = expHTML; } else expSec.style.display='none';
+
+    // Formation
+    const eduEntries = document.querySelectorAll('.edu-entry');
+    const eduSec = document.getElementById('pv-edu-section');
+    const edusDiv = document.getElementById('pv-edus');
+    let eduHTML = '';
+    eduEntries.forEach(e => {
+      const d = e.querySelector('.edu-diplome').value.trim();
+      const ec = e.querySelector('.edu-ecole').value.trim();
+      const an = e.querySelector('.edu-annee').value.trim();
+      if (d || ec) {
+        eduHTML += `<div class="cv-exp">
+          <div class="cv-exp-head"><span class="cv-exp-title">${he(d)}</span><span class="cv-exp-date">${he(an)}</span></div>
+          <div class="cv-exp-company">${he(ec)}</div>
+        </div>`;
+      }
+    });
+    if (eduHTML) { eduSec.style.display=''; edusDiv.innerHTML = eduHTML; } else eduSec.style.display='none';
+
+    // Compétences
+    const skills = g('cv-skills').split(',').map(s=>s.trim()).filter(Boolean);
+    const skillsSec = document.getElementById('pv-skills-section');
+    if (skills.length) {
+      skillsSec.style.display='';
+      document.getElementById('pv-skills').innerHTML = skills.map(s => `<span class="cv-skill">${he(s)}</span>`).join('');
+    } else skillsSec.style.display='none';
+
+    // Langues
+    const langues = g('cv-langues');
+    const langSec = document.getElementById('pv-langues-section');
+    if (langues) { langSec.style.display=''; document.getElementById('pv-langues').textContent = langues; }
+    else langSec.style.display='none';
+  }
+
+  function addExp() {
+    const list = document.getElementById('exp-list');
+    const div = document.createElement('div');
+    div.className = 'exp-entry';
+    div.innerHTML = `
+      <div class="form-group"><label>Titre du poste</label><input type="text" class="exp-titre" placeholder="Développeur Frontend" oninput="updatePreview()"></div>
+      <div class="form-group"><label>Entreprise</label><input type="text" class="exp-ent" placeholder="Entreprise" oninput="updatePreview()"></div>
+      <div class="form-group"><label>Période</label><input type="text" class="exp-date" placeholder="2024 — 2026" oninput="updatePreview()"></div>
+      <div class="form-group"><label>Description</label><textarea class="exp-desc" oninput="updatePreview()"></textarea></div>
+      <hr style="border-color: var(--border); margin: 1rem 0;">
+    `;
+    list.appendChild(div);
+  }
+
+  function addEdu() {
+    const list = document.getElementById('edu-list');
+    const div = document.createElement('div');
+    div.className = 'edu-entry';
+    div.innerHTML = `
+      <div class="form-group"><label>Diplôme</label><input type="text" class="edu-diplome" placeholder="Master Informatique" oninput="updatePreview()"></div>
+      <div class="form-group"><label>École</label><input type="text" class="edu-ecole" placeholder="Université" oninput="updatePreview()"></div>
+      <div class="form-group"><label>Année</label><input type="text" class="edu-annee" placeholder="2022 — 2024" oninput="updatePreview()"></div>
+      <hr style="border-color: var(--border); margin: 1rem 0;">
+    `;
+    list.appendChild(div);
+  }
+
+  function exportHTML() {
+    const nom    = document.getElementById('cv-nom').value.trim() || 'CV';
+    const cvHTML = document.getElementById('cvPreview').outerHTML;
+    const full   = `<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1.0">\n<title>CV — ${nom}</title>\n<style>body{font-family:Segoe UI,sans-serif;margin:2rem auto;max-width:700px;color:#111}.cv-name{font-size:1.8rem;font-weight:800;color:#e34c26}.cv-contact{display:flex;gap:1rem;flex-wrap:wrap;color:#666;font-size:.85rem;margin-top:.4rem}.cv-section{margin:1.2rem 0}.cv-section h3{font-size:.8rem;text-transform:uppercase;letter-spacing:1px;color:#e34c26;border-bottom:1px solid #e8e8e8;padding-bottom:.2rem;margin-bottom:.6rem}.cv-exp-head{display:flex;justify-content:space-between}.cv-exp-title{font-weight:700}.cv-exp-date{color:#888;font-size:.8rem}.cv-exp-company{color:#555;font-size:.85rem}.cv-skills-list{display:flex;flex-wrap:wrap;gap:.4rem}.cv-skill{background:rgba(227,76,38,.1);color:#e34c26;padding:.15rem .55rem;border-radius:20px;font-size:.78rem;border:1px solid rgba(227,76,38,.25)}.cv-header{border-bottom:2px solid #e34c26;padding-bottom:1rem;margin-bottom:1rem}.cv-preview{background:#fff;padding:2rem}</style>\n</head>\n<body>\n${cvHTML}\n</body>\n</html>`;
+    const blob = new Blob([full], {type: 'text/html'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `CV-${nom.replace(/\s+/g,'-')}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // Reveal
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>

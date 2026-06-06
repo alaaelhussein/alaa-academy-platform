@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet T01 — Carte Profil Tailwind</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.81rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(6,182,212,0.07); border: 1px solid rgba(6,182,212,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(6,182,212,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours T01</a>
+  <div>
+    <div class="header-title">🔨 Mini-projet — Carte Profil Tailwind</div>
+    <div class="header-sub">Module T01 · Utility-First &amp; Bases</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — Carte profil avec Tailwind CDN</h3>
+    <ol>
+      <li>Créer une carte profil centrée avec <code>max-w-sm mx-auto</code></li>
+      <li>Avatar circulaire avec <code>rounded-full</code> et bordure <code>ring-4</code></li>
+      <li>Nom en <code>text-2xl font-bold</code>, bio en <code>text-gray-500 text-sm</code></li>
+      <li>Badge de compétence avec <code>bg-blue-100 text-blue-800 rounded-full px-3 py-1</code></li>
+      <li>Boutons "Suivre" et "Message" côte à côte avec <code>flex gap-2</code></li>
+      <li>BONUS : Effet hover avec <code>hover:scale-105 transition-transform</code> sur la carte</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ HTML Tailwind</span></div>
+    <textarea class="code-editor" id="htmlEditor" oninput="updatePreview()"><!-- Carte profil Tailwind -->
+<div class="min-h-screen bg-gray-100 flex items-center justify-center p-8">
+
+  <div class="bg-white rounded-2xl shadow-lg max-w-sm w-full p-6 text-center">
+
+    <!-- Avatar -->
+    <div class="flex justify-center mb-4">
+      <div class="w-24 h-24 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-4xl">
+        👩‍💻
+      </div>
+    </div>
+
+    <!-- Nom & bio -->
+    <h2 class="text-2xl font-bold text-gray-800">Alice Martin</h2>
+    <p class="text-gray-500 text-sm mt-1">Développeuse Full-Stack · Paris</p>
+
+    <!-- Badges -->
+    <!-- Ajoutez vos badges ici -->
+
+    <!-- Boutons -->
+    <!-- Ajoutez vos boutons ici -->
+
+  </div>
+
+</div></textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Rendu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const TW = `<script src="https://cdn.tailwindcss.com"><\/script>`;
+
+function updatePreview() {
+  let html = document.getElementById('htmlEditor').value;
+  if (!html.includes('tailwindcss')) {
+    html = `<!DOCTYPE html><html><head>${TW}</head><body>${html}</body></html>`;
+  }
+  document.getElementById('previewFrame').srcdoc = html;
+}
+
+function showSolution() {
+  document.getElementById('htmlEditor').value = `<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 to-blue-50 flex items-center justify-center p-8">
+
+  <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-8 text-center hover:scale-105 transition-transform duration-300 cursor-pointer">
+
+    <!-- Avatar avec ring -->
+    <div class="flex justify-center mb-5">
+      <div class="w-28 h-28 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full flex items-center justify-center text-5xl ring-4 ring-cyan-200 shadow-lg">
+        👩‍💻
+      </div>
+    </div>
+
+    <!-- Nom & titre -->
+    <h2 class="text-2xl font-bold text-gray-800 mb-1">Alice Martin</h2>
+    <p class="text-gray-500 text-sm mb-4">Développeuse Full-Stack · Paris, FR</p>
+
+    <!-- Stats -->
+    <div class="flex justify-center gap-6 mb-5 py-3 border-y border-gray-100">
+      <div>
+        <div class="text-xl font-bold text-gray-800">142</div>
+        <div class="text-xs text-gray-400">Projets</div>
+      </div>
+      <div>
+        <div class="text-xl font-bold text-gray-800">3.2k</div>
+        <div class="text-xs text-gray-400">Abonnés</div>
+      </div>
+      <div>
+        <div class="text-xl font-bold text-gray-800">98%</div>
+        <div class="text-xs text-gray-400">Succès</div>
+      </div>
+    </div>
+
+    <!-- Badges compétences -->
+    <div class="flex flex-wrap justify-center gap-2 mb-6">
+      <span class="bg-blue-100 text-blue-800 text-xs font-semibold rounded-full px-3 py-1">React</span>
+      <span class="bg-green-100 text-green-800 text-xs font-semibold rounded-full px-3 py-1">Node.js</span>
+      <span class="bg-purple-100 text-purple-800 text-xs font-semibold rounded-full px-3 py-1">TypeScript</span>
+      <span class="bg-cyan-100 text-cyan-800 text-xs font-semibold rounded-full px-3 py-1">Tailwind</span>
+    </div>
+
+    <!-- Boutons -->
+    <div class="flex gap-3 justify-center">
+      <button class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-xl transition-colors">
+        Suivre
+      </button>
+      <button class="flex-1 border-2 border-gray-200 hover:border-blue-300 text-gray-700 font-semibold py-2 rounded-xl transition-colors">
+        Message
+      </button>
+    </div>
+
+  </div>
+
+</body>
+</html>`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

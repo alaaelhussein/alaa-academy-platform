@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-projet BD07 — Cache & Sessions Redis</title>
+  <link rel="stylesheet" href="../../../shared.css" />
+  <style>
+    body { background:var(--bg); color:var(--text); font-family:var(--font); margin:0; padding:2rem; max-width:900px; margin:0 auto; }
+    h1 { font-size:1.8rem; }
+    .goal-card { background:var(--surface); border-radius:12px; padding:1.5rem; margin:1.5rem 0; border-left:4px solid var(--redis); }
+    .goal-card h2 { margin:0 0 .8rem; font-size:1.1rem; }
+    .step { background:rgba(220,56,45,.08); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
+    .step-num { font-weight:800; color:var(--redis); }
+    .nav-footer { display:flex; justify-content:space-between; margin-top:3rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,.08); }
+    .btn { padding:.55rem 1.2rem; border-radius:8px; background:var(--redis); color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../exercices.html" style="color:var(--redis);text-decoration:none;font-size:.85rem">← Exercices BD07</a>
+  <h1 style="margin-top:1rem">🔴 Mini-projet BD07</h1>
+  <h2 style="margin:0 0 1.5rem;opacity:.7">Système de cache + sessions + leaderboard Redis</h2>
+
+  <div class="goal-card">
+    <h2>🎯 Objectif</h2>
+    <p>Intégrer Redis dans une API Express : cache-aside pour les requêtes DB lourdes, sessions persistantes, leaderboard en temps réel, et file de tâches asynchrones.</p>
+    <p><strong>Durée estimée :</strong> 3–4 heures</p>
+  </div>
+
+  <div class="goal-card">
+    <h2>📋 Fonctionnalités</h2>
+    <ul>
+      <li>Cache-aside sur GET /products (TTL 5min, invalidation sur PUT/DELETE)</li>
+      <li>Sessions Express via connect-redis (TTL 24h, sliding)</li>
+      <li>Leaderboard de score avec ZADD/ZREVRANGE</li>
+      <li>Compteurs de vues de page (HyperLogLog pour UV)</li>
+      <li>File d'emails avec List LPUSH/BLPOP + dead-letter queue</li>
+      <li>Dashboard Redis : hit rate, mémoire, connexions</li>
+    </ul>
+  </div>
+
+  <div class="goal-card">
+    <h2>🗺️ Étapes</h2>
+    <div class="step"><span class="step-num">1.</span> Config Redis (ioredis) + gestion erreurs + reconnexion</div>
+    <div class="step"><span class="step-num">2.</span> Middleware cache-aside générique</div>
+    <div class="step"><span class="step-num">3.</span> Sessions Express (connect-redis)</div>
+    <div class="step"><span class="step-num">4.</span> Routes leaderboard (score, rank, top N)</div>
+    <div class="step"><span class="step-num">5.</span> Worker email (BLPOP en arrière-plan)</div>
+    <div class="step"><span class="step-num">6.</span> GET /status/redis avec métriques INFO</div>
+  </div>
+
+  <div class="goal-card">
+    <h2>✅ Critères de validation</h2>
+    <ul>
+      <li>☐ Cache retourne X-Cache: HIT ou MISS header</li>
+      <li>☐ Session persiste entre redémarrages Node.js</li>
+      <li>☐ getScoreAround(userId, 3) retourne voisins du classement</li>
+      <li>☐ Worker BLPOP tourne en background sans bloquer l'API</li>
+      <li>☐ GET /status/redis retourne hit_rate, used_memory, connected_clients</li>
+    </ul>
+  </div>
+
+  <div class="nav-footer">
+    <a href="../exercices.html" class="btn">← Exercices BD07</a>
+    <a href="../../BD08/cours.html" class="btn">Module BD08 →</a>
+  </div>
+</body>
+</html>

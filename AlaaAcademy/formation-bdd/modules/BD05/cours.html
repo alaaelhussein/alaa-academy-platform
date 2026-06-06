@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD05 — MongoDB Avancé & Agrégations</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(45,110,46,.2); color: #6dc26e; }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid #6dc26e; padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: #6dc26e; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD05</h3>
+    <a href="#aggregation" class="nav-link">Pipeline agrégation</a>
+    <a href="#stages" class="nav-link">Étapes principales</a>
+    <a href="#lookup" class="nav-link">$lookup (JOIN)</a>
+    <a href="#transactions" class="nav-link">Transactions</a>
+    <a href="#changestreams" class="nav-link">Change Streams</a>
+    <a href="#atlas" class="nav-link">Atlas Search</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:#6dc26e;text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🔍 BD05 — MongoDB Avancé & Agrégations</h1>
+    <div class="module-meta">
+      <span class="badge badge-mongo">MongoDB 7</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Niveau : intermédiaire</span>
+    </div>
+
+    <section id="aggregation" class="reveal">
+      <h2>1. Pipeline d'agrégation</h2>
+      <p>Le pipeline transforme les documents en étapes successives. Chaque étape reçoit le résultat de la précédente.</p>
+      <pre><code class="language-javascript">// Structure générale
+db.collection.aggregate([
+  { $match:   { ... } },   // Filtre (comme find)
+  { $group:   { ... } },   // Groupement
+  { $sort:    { ... } },   // Tri
+  { $project: { ... } },   // Projection / transformation
+  { $limit:   N          },
+  { $skip:    N          },
+  { $lookup:  { ... } },   // JOIN
+  { $unwind:  '...'      } // Décompose un tableau
+]);</code></pre>
+    </section>
+
+    <section id="stages" class="reveal">
+      <h2>2. Étapes principales</h2>
+      <h3>$match et $group</h3>
+      <pre><code class="language-javascript">// CA par catégorie pour le mois courant
+const result = await db.collection('orders').aggregate([
+  {
+    $match: {
+      status: 'completed',
+      createdAt: { $gte: new Date('2024-01-01'), $lt: new Date('2024-02-01') }
+    }
+  },
+  { $unwind: '$items' },
+  {
+    $group: {
+      _id: '$items.category',
+      totalRevenue: { $sum: { $multiply: ['$items.price', '$items.qty'] } },
+      totalOrders:  { $sum: 1 },
+      avgOrderValue: { $avg: '$total' }
+    }
+  },
+  { $sort: { totalRevenue: -1 } },
+  { $limit: 10 }
+]).toArray();</code></pre>
+      <h3>$project et $addFields</h3>
+      <pre><code class="language-javascript">await db.collection('products').aggregate([
+  {
+    $addFields: {
+      discountedPrice: { $multiply: ['$price', 0.9] },
+      fullName: { $concat: ['$brand', ' - ', '$name'] },
+      isExpensive: { $gt: ['$price', 100] }
+    }
+  },
+  {
+    $project: {
+      name: 1, price: 1, discountedPrice: 1, fullName: 1, isExpensive: 1
+    }
+  }
+]).toArray();</code></pre>
+      <h3>$bucket et $bucketAuto</h3>
+      <pre><code class="language-javascript">// Distribution des prix
+await db.collection('products').aggregate([
+  {
+    $bucket: {
+      groupBy: '$price',
+      boundaries: [0, 25, 50, 100, 200, 500, Infinity],
+      default: 'Other',
+      output: {
+        count: { $sum: 1 },
+        avgPrice: { $avg: '$price' }
+      }
+    }
+  }
+]).toArray();</code></pre>
+    </section>
+
+    <section id="lookup" class="reveal">
+      <h2>3. $lookup — Jointures</h2>
+      <pre><code class="language-javascript">// JOIN simple (équivalent SQL LEFT JOIN)
+await db.collection('orders').aggregate([
+  {
+    $lookup: {
+      from: 'users',
+      localField: 'userId',
+      foreignField: '_id',
+      as: 'user'
+    }
+  },
+  { $unwind: { path: '$user', preserveNullAndEmpty: true } },
+  {
+    $project: {
+      orderId: '$_id',
+      userEmail: '$user.email',
+      total: 1,
+      status: 1
+    }
+  }
+]).toArray();
+
+// $lookup avec pipeline (jointure conditionnelle avancée)
+await db.collection('products').aggregate([
+  {
+    $lookup: {
+      from: 'reviews',
+      let: { productId: '$_id', minScore: 4 },
+      pipeline: [
+        { $match: { $expr: { $and: [
+          { $eq: ['$productId', '$$productId'] },
+          { $gte: ['$score', '$$minScore'] }
+        ]}}}
+      ],
+      as: 'goodReviews'
+    }
+  },
+  { $addFields: { goodReviewCount: { $size: '$goodReviews' } } }
+]).toArray();</code></pre>
+    </section>
+
+    <section id="transactions" class="reveal">
+      <h2>4. Transactions multi-documents</h2>
+      <p>Disponibles depuis MongoDB 4.0+ sur replica set (ou Mongos pour sharded cluster).</p>
+      <pre><code class="language-javascript">const { MongoClient } = require('mongodb');
+const client = new MongoClient(process.env.MONGODB_URI);
+await client.connect();
+
+const session = client.startSession();
+try {
+  session.startTransaction({
+    readConcern: { level: 'snapshot' },
+    writeConcern: { w: 'majority' }
+  });
+
+  const orders = client.db('shop').collection('orders');
+  const inventory = client.db('shop').collection('inventory');
+
+  const order = await orders.insertOne(
+    { userId: 'u1', total: 99.99, status: 'pending', createdAt: new Date() },
+    { session }
+  );
+
+  const stock = await inventory.findOne({ productId: 'p1' }, { session });
+  if (!stock || stock.qty < 1) throw new Error('Stock insuffisant');
+
+  await inventory.updateOne(
+    { productId: 'p1' },
+    { $inc: { qty: -1 } },
+    { session }
+  );
+
+  await orders.updateOne(
+    { _id: order.insertedId },
+    { $set: { status: 'confirmed' } },
+    { session }
+  );
+
+  await session.commitTransaction();
+  console.log('Transaction réussie');
+} catch (err) {
+  await session.abortTransaction();
+  throw err;
+} finally {
+  await session.endSession();
+}</code></pre>
+    </section>
+
+    <section id="changestreams" class="reveal">
+      <h2>5. Change Streams</h2>
+      <p>Les Change Streams permettent d'écouter les modifications en temps réel sur une collection, une base ou tout le cluster.</p>
+      <pre><code class="language-javascript">// Écouter les insertions et mises à jour
+const collection = db.collection('orders');
+const changeStream = collection.watch(
+  [{ $match: { operationType: { $in: ['insert', 'update'] } } }],
+  { fullDocument: 'updateLookup' }
+);
+
+changeStream.on('change', (change) => {
+  console.log('Changement détecté :', change.operationType);
+  if (change.operationType === 'insert') {
+    // Notifier via WebSocket, Redis Pub/Sub, etc.
+    notifyNewOrder(change.fullDocument);
+  }
+  if (change.operationType === 'update') {
+    const { updatedFields } = change.updateDescription;
+    if (updatedFields.status === 'shipped') {
+      sendShippingEmail(change.fullDocument);
+    }
+  }
+});
+
+changeStream.on('error', (err) => { /* gestion erreur / reconnexion */ });
+
+// Fermer proprement
+process.on('SIGINT', () => changeStream.close());</code></pre>
+    </section>
+
+    <section id="atlas" class="reveal">
+      <h2>6. Atlas Search (Full-Text)</h2>
+      <pre><code class="language-javascript">// Nécessite MongoDB Atlas avec index de recherche configuré
+const results = await db.collection('articles').aggregate([
+  {
+    $search: {
+      index: 'default',
+      text: {
+        query: 'postgresql performance',
+        path: ['title', 'body'],
+        fuzzy: { maxEdits: 1 }
+      }
+    }
+  },
+  {
+    $project: {
+      title: 1, summary: 1,
+      score: { $meta: 'searchScore' }
+    }
+  },
+  { $sort: { score: -1 } },
+  { $limit: 10 }
+]).toArray();</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD04/cours.html" class="btn-nav-page">← BD04</a>
+        <a href="../../quiz/quiz.html?module=BD05" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD05</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD05 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

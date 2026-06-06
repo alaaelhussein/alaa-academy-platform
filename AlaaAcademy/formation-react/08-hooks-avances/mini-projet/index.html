@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R08 — Mini-projet : Perf Demo | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    header { max-width: 900px; margin: 0 auto 2rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    #root { max-width: 900px; margin: 0 auto; }
+    footer { max-width: 900px; margin: 2rem auto 0; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../cours.html" class="back-link">← R08 Cours</a>
+  <h1>⚛️ Mini-projet — Perf Demo : Hooks Avancés</h1>
+</header>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger (.html)</button></div>
+<footer>Formation React — R08 Hooks Avancés — Mini-projet</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useRef, useMemo, useCallback, memo, useReducer, useEffect, useState } = React;
+
+// ---- Data ----
+const INITIAL_ITEMS = Array.from({ length: 1000 }, (_, i) => ({
+  id: i,
+  nom: 'Item ' + String(i).padStart(4, '0'),
+  cat: ['React', 'Vue', 'Angular', 'Svelte', 'Node'][i % 5],
+  val: parseFloat((Math.random() * 100).toFixed(2)),
+  actif: Math.random() > 0.3,
+}));
+
+// ---- Reducer ----
+const INIT_STATE = { query: '', cat: 'tous', tri: 'nom', showInactif: true };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'query':      return { ...state, query: action.payload };
+    case 'cat':        return { ...state, cat: action.payload };
+    case 'tri':        return { ...state, tri: action.payload };
+    case 'toggleInactif': return { ...state, showInactif: !state.showInactif };
+    case 'reset':      return INIT_STATE;
+    default: return state;
+  }
+}
+
+// ---- Row (mémoïsé) ----
+const Row = memo(function Row({ item, onSelect, selected }) {
+  const style = {
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+    padding: '0.4rem 0.75rem',
+    background: selected ? 'rgba(97,218,251,0.12)' : 'rgba(22,27,34,0.6)',
+    borderRadius: '6px', marginBottom: '2px', cursor: 'pointer',
+    border: selected ? '1px solid rgba(97,218,251,0.3)' : '1px solid transparent',
+    opacity: item.actif ? 1 : 0.45,
+    transition: 'background 0.15s',
+  };
+  return (
+    <div style={style} onClick={() => onSelect(item.id)}>
+      <span style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}>{item.nom}</span>
+      <span style={{ fontSize: '0.75rem', color: '#8b949e' }}>{item.cat}</span>
+      <span style={{ fontSize: '0.82rem', color: '#3fb950', fontFamily: 'monospace' }}>{item.val.toFixed(2)}</span>
+      {!item.actif && <span style={{ fontSize: '0.7rem', color: '#f85149' }}>inactif</span>}
+    </div>
+  );
+});
+
+// ---- Stats (mémoïsé) ----
+const Stats = memo(function Stats({ items }) {
+  const total = items.reduce((s, i) => s + i.val, 0);
+  const cats = [...new Set(items.map(i => i.cat))].length;
+  return (
+    <div style={{ display: 'flex', gap: '1.5rem', padding: '0.75rem 1rem', background: 'rgba(97,218,251,0.06)', borderRadius: '10px', marginBottom: '1rem', flexWrap: 'wrap' }}>
+      <span style={{ fontSize: '0.82rem', color: '#8b949e' }}>
+        <strong style={{ color: '#61dafb' }}>{items.length}</strong> résultats
+      </span>
+      <span style={{ fontSize: '0.82rem', color: '#8b949e' }}>
+        Somme : <strong style={{ color: '#3fb950' }}>{total.toFixed(2)}</strong>
+      </span>
+      <span style={{ fontSize: '0.82rem', color: '#8b949e' }}>
+        Catégories : <strong style={{ color: '#d2a8ff' }}>{cats}</strong>
+      </span>
+      <span style={{ fontSize: '0.82rem', color: '#8b949e' }}>
+        Moyenne : <strong style={{ color: '#ffa657' }}>{items.length ? (total / items.length).toFixed(2) : 0}</strong>
+      </span>
+    </div>
+  );
+});
+
+// ---- RenderCounter ----
+function useRenderCounter(label) {
+  const countRef = useRef(0);
+  countRef.current += 1;
+  return countRef.current;
+}
+
+// ---- Main App ----
+function PerfDemo() {
+  const [state, dispatch] = useReducer(reducer, INIT_STATE);
+  const [selected, setSelected] = useState(null);
+  const inputRef = useRef(null);
+  const renderCount = useRenderCounter('App');
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // useMemo : filtrage + tri sur 1000 items
+  const filtered = useMemo(() => {
+    let result = INITIAL_ITEMS;
+    if (!state.showInactif) result = result.filter(i => i.actif);
+    if (state.cat !== 'tous') result = result.filter(i => i.cat === state.cat);
+    if (state.query) result = result.filter(i =>
+      i.nom.toLowerCase().includes(state.query.toLowerCase())
+    );
+    if (state.tri === 'nom') result = [...result].sort((a, b) => a.nom.localeCompare(b.nom));
+    if (state.tri === 'val-asc') result = [...result].sort((a, b) => a.val - b.val);
+    if (state.tri === 'val-desc') result = [...result].sort((a, b) => b.val - a.val);
+    return result.slice(0, 100);
+  }, [state.query, state.cat, state.tri, state.showInactif]);
+
+  // useCallback : stable entre les renders
+  const handleSelect = useCallback((id) => {
+    setSelected(prev => prev === id ? null : id);
+  }, []);
+
+  const handleQuery = useCallback((e) => {
+    dispatch({ type: 'query', payload: e.target.value });
+  }, []);
+
+  const inp = {
+    background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '8px', color: '#e6edf3', padding: '0.55rem 0.9rem',
+    fontSize: '0.88rem', outline: 'none', width: '100%',
+  };
+  const sel = { ...inp, width: 'auto', cursor: 'pointer' };
+  const badge = (label, color) => (
+    <span style={{ background: color + '22', color, border: '1px solid ' + color + '44', borderRadius: '4px', padding: '0.1rem 0.45rem', fontSize: '0.72rem', fontFamily: 'monospace' }}>
+      {label}
+    </span>
+  );
+
+  return (
+    <div style={{ background: 'rgba(22,27,34,0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '1.5rem' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <h2 style={{ color: '#61dafb', fontSize: '1.1rem' }}>⚡ Perf Demo — 1 000 items</h2>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {badge('useReducer', '#61dafb')}
+          {badge('useMemo', '#3fb950')}
+          {badge('useCallback', '#ffa657')}
+          {badge('memo', '#d2a8ff')}
+          {badge('useRef', '#f0883e')}
+        </div>
+      </div>
+
+      <p style={{ color: '#8b949e', fontSize: '0.8rem', marginBottom: '1rem' }}>
+        App render #{renderCount} — filtrage mémoïsé (useMemo), handlers stables (useCallback), lignes mémoïsées (React.memo)
+      </p>
+
+      {/* Controls */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+        <input ref={inputRef} style={inp} value={state.query} onChange={handleQuery} placeholder="🔍 Rechercher..." />
+        <select style={sel} value={state.cat} onChange={e => dispatch({ type: 'cat', payload: e.target.value })}>
+          <option value="tous">Toutes catégories</option>
+          <option value="React">React</option>
+          <option value="Vue">Vue</option>
+          <option value="Angular">Angular</option>
+          <option value="Svelte">Svelte</option>
+          <option value="Node">Node</option>
+        </select>
+        <select style={sel} value={state.tri} onChange={e => dispatch({ type: 'tri', payload: e.target.value })}>
+          <option value="nom">Tri : Nom A→Z</option>
+          <option value="val-asc">Tri : Valeur ↑</option>
+          <option value="val-desc">Tri : Valeur ↓</option>
+        </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.83rem', color: '#8b949e', cursor: 'pointer' }}>
+          <input type="checkbox" checked={state.showInactif} onChange={() => dispatch({ type: 'toggleInactif' })} style={{ accentColor: '#61dafb' }} />
+          Afficher inactifs
+        </label>
+        <button onClick={() => dispatch({ type: 'reset' })} style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.2)', borderRadius: '8px', color: '#f85149', cursor: 'pointer', padding: '0.5rem', fontSize: '0.82rem' }}>
+          ↺ Réinitialiser
+        </button>
+      </div>
+
+      {/* Stats (mémoïsées) */}
+      <Stats items={filtered} />
+
+      {/* Selected info */}
+      {selected !== null && (() => {
+        const item = INITIAL_ITEMS.find(i => i.id === selected);
+        return item ? (
+          <div style={{ padding: '0.75rem 1rem', background: 'rgba(97,218,251,0.08)', borderRadius: '10px', marginBottom: '1rem', fontSize: '0.82rem', color: '#61dafb', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+            <span>📌 Sélectionné : <strong>{item.nom}</strong></span>
+            <span>Cat : {item.cat}</span>
+            <span>Val : {item.val}</span>
+            <span>Statut : {item.actif ? '✅ actif' : '❌ inactif'}</span>
+            <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: '#8b949e', cursor: 'pointer', fontSize: '0.8rem' }}>✕ Désélectionner</button>
+          </div>
+        ) : null;
+      })()}
+
+      {/* List */}
+      <div style={{ maxHeight: '400px', overflowY: 'auto', paddingRight: '0.25rem' }}>
+        {filtered.length === 0
+          ? <p style={{ color: '#8b949e', textAlign: 'center', padding: '2rem' }}>Aucun résultat</p>
+          : filtered.map(item => (
+              <Row key={item.id} item={item} onSelect={handleSelect} selected={selected === item.id} />
+            ))
+        }
+      </div>
+      <p style={{ color: '#555', fontSize: '0.75rem', marginTop: '0.75rem', textAlign: 'right' }}>
+        Affichage limité à 100 lignes mémoïsées
+      </p>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<PerfDemo />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r08-perf-demo.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

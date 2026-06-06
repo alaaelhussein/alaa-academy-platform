@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>Projet Final — API REST Typée</title>
+<style>
+:root {
+  --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+  --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+  --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --ok: #22c55e; --ko: #ef4444; --warn: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+.nav { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--bg2); flex-wrap: wrap; }
+.nav a { color: var(--ts-lite); text-decoration: none; font-size: .85rem; }
+.nav a:hover { text-decoration: underline; }
+.nav .sep { color: var(--text2); font-size: .75rem; }
+.container { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+h1 { font-size: 1.9rem; font-weight: 800; color: var(--ts-lite); margin-bottom: 8px; }
+.subtitle { color: var(--text2); font-size: 1rem; margin-bottom: 32px; line-height: 1.5; }
+.badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
+.badge { font-size: .75rem; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+.badge-ts { background: rgba(49,120,198,.2); color: var(--ts-lite); }
+.badge-ok { background: rgba(34,197,94,.15); color: var(--ok); }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+@media(max-width:760px) { .layout { grid-template-columns: 1fr; } }
+
+.panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+.panel-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--bg3); }
+.panel-header h3 { font-size: .9rem; font-weight: 700; }
+.panel-tag { font-size: .7rem; padding: 2px 8px; border-radius: 10px; background: rgba(49,120,198,.2); color: var(--ts-lite); }
+.panel-body { padding: 20px; flex: 1; }
+
+/* FORM CONTROLS */
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: .8rem; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+input, select, textarea { width: 100%; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: .9rem; font-family: inherit; transition: border-color .2s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ts); }
+textarea { font-family: 'Consolas', monospace; font-size: .85rem; resize: vertical; }
+select option { background: var(--bg3); }
+
+/* FIELDS ROW */
+.fields-list { display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto; padding-right: 4px; }
+.field-row { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; align-items: center; background: var(--bg3); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); }
+.field-row input, .field-row select { padding: 6px 10px; font-size: .85rem; }
+.field-row .del-btn { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: .75rem; white-space: nowrap; }
+.field-row .del-btn:hover { background: rgba(239,68,68,.25); }
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.btn { padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: .9rem; font-weight: 600; transition: all .2s; }
+.btn-ts { background: var(--ts); color: #fff; }
+.btn-ts:hover { background: var(--ts-dark); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { border-color: var(--ts); color: var(--ts-lite); }
+.btn-small { padding: 7px 14px; font-size: .82rem; }
+
+/* CODE OUTPUT */
+.code-block { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: 'Consolas', monospace; font-size: .82rem; line-height: 1.7; overflow-x: auto; white-space: pre; color: #cdd9e5; margin-bottom: 12px; }
+.code-block .kw { color: #ff7b72; }
+.code-block .ty { color: var(--ts-lite); }
+.code-block .str { color: #a5d6ff; }
+.code-block .cm { color: #8b949e; font-style: italic; }
+.code-block .fn { color: #d2a8ff; }
+.code-block .num { color: #79c0ff; }
+
+/* TABS */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.tab { padding: 10px 16px; border: none; background: transparent; color: var(--text2); cursor: pointer; font-size: .85rem; border-bottom: 2px solid transparent; transition: all .2s; }
+.tab.active { color: var(--ts-lite); border-bottom-color: var(--ts); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* REQUEST SIMULATOR */
+.req-panel { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.req-panel h4 { font-size: .85rem; color: var(--text2); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.method-badge { font-size: .7rem; padding: 2px 8px; border-radius: 4px; font-weight: 700; }
+.method-POST { background: rgba(34,197,94,.2); color: var(--ok); }
+.method-GET  { background: rgba(49,120,198,.2); color: var(--ts-lite); }
+.method-PUT  { background: rgba(245,158,11,.2); color: var(--warn); }
+.method-DELETE { background: rgba(239,68,68,.2); color: #fca5a5; }
+.response-panel { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-family: monospace; font-size: .82rem; color: #cdd9e5; min-height: 80px; white-space: pre; overflow-x: auto; }
+.response-panel.ok { border-color: rgba(34,197,94,.3); }
+.response-panel.error { border-color: rgba(239,68,68,.3); color: #fca5a5; }
+
+/* TYPE ERRORS */
+.error-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; padding: 4px 10px; border-radius: 6px; background: rgba(239,68,68,.12); color: #fca5a5; border: 1px solid rgba(239,68,68,.2); }
+.success-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; padding: 4px 10px; border-radius: 6px; background: rgba(34,197,94,.12); color: var(--ok); border: 1px solid rgba(34,197,94,.2); }
+
+.full-width { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../index.html">Formation TypeScript</a>
+  <span class="sep">/</span>
+  <span>Projet Final</span>
+</nav>
+
+<div class="container">
+
+  <h1>Projet Final — API REST Typée</h1>
+  <p class="subtitle">Construisez une API REST simulée avec TypeScript, Zod, Express et Prisma. Définissez vos types, validez les données, et testez les routes — tout en local, sans backend réel.</p>
+  <div class="badge-row">
+    <span class="badge badge-ts">TypeScript</span>
+    <span class="badge badge-ts">Zod</span>
+    <span class="badge badge-ts">Express</span>
+    <span class="badge badge-ts">Prisma</span>
+    <span class="badge badge-ok">100% client-side</span>
+  </div>
+
+  <!-- ÉTAPE 1 — DÉFINIR LE MODÈLE -->
+  <h2 style="font-size:1.1rem;color:var(--text2);margin-bottom:16px;font-weight:500;">
+    Étape 1 — Définir le modèle de données
+  </h2>
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Modèle Prisma</h3>
+        <span class="panel-tag">schema.prisma</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>Nom du modèle</label>
+          <input type="text" id="model-name" value="User" oninput="generateAll()">
+        </div>
+        <div class="form-group">
+          <label>Champs</label>
+          <div class="fields-list" id="fields-list"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-small" onclick="addField()">+ Ajouter un champ</button>
+          <button class="btn btn-ghost btn-small" onclick="loadPreset('user')">Preset User</button>
+          <button class="btn btn-ghost btn-small" onclick="loadPreset('post')">Preset Post</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Code généré</h3>
+        <span class="panel-tag">auto-généré</span>
+      </div>
+      <div class="panel-body">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('prisma', this)">Prisma Schema</button>
+          <button class="tab" onclick="switchTab('zod', this)">Zod Schema</button>
+          <button class="tab" onclick="switchTab('types', this)">Types TS</button>
+        </div>
+        <div class="tab-content active" id="tab-prisma">
+          <div class="code-block" id="prisma-code"></div>
+        </div>
+        <div class="tab-content" id="tab-zod">
+          <div class="code-block" id="zod-code"></div>
+        </div>
+        <div class="tab-content" id="tab-types">
+          <div class="code-block" id="types-code"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 — ROUTES EXPRESS -->
+  <h2 style="font-size:1.1rem;color:var(--text2);margin:8px 0 16px;font-weight:500;">
+    Étape 2 — Routes Express typées
+  </h2>
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Routes générées</h3>
+        <span class="panel-tag">express router</span>
+      </div>
+      <div class="panel-body">
+        <div class="code-block" id="routes-code" style="max-height:320px;overflow-y:auto;"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Simulateur de requêtes</h3>
+        <span class="panel-tag">test API</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>Choisir une route</label>
+          <select id="route-select" onchange="updateSimulator()">
+            <option value="getAll">GET /models — Lister tous</option>
+            <option value="getOne">GET /models/:id — Récupérer un</option>
+            <option value="create">POST /models — Créer</option>
+            <option value="update">PUT /models/:id — Modifier</option>
+            <option value="delete">DELETE /models/:id — Supprimer</option>
+          </select>
+        </div>
+        <div id="sim-body-wrap" class="form-group">
+          <label>Corps de la requête (JSON)</label>
+          <textarea id="sim-body" rows="5" placeholder='{"name":"Alice","email":"alice@example.com"}'></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ts" onclick="runSimulation()">▶ Envoyer la requête</button>
+          <button class="btn btn-ghost btn-small" onclick="fillSample()">Remplir exemple</button>
+        </div>
+        <div style="margin-top:16px;">
+          <div style="font-size:.75rem;color:var(--text2);margin-bottom:6px;">Réponse simulée</div>
+          <div class="response-panel" id="response-out">En attente...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 3 — VALIDATION ZOD -->
+  <h2 style="font-size:1.1rem;color:var(--text2);margin:8px 0 16px;font-weight:500;">
+    Étape 3 — Validation avec Zod
+  </h2>
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-header"><h3>Tester la validation</h3><span class="panel-tag">Zod safeParse</span></div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>Données à valider (JSON)</label>
+          <textarea id="zod-input" rows="6" placeholder='{"name":"Alice","email":"alice@example.com"}'></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ts" onclick="validateZod()">Valider avec Zod</button>
+          <button class="btn btn-ghost btn-small" onclick="fillZodValid()">Exemple valide</button>
+          <button class="btn btn-ghost btn-small" onclick="fillZodInvalid()">Exemple invalide</button>
+        </div>
+        <div id="zod-result" style="margin-top:16px;"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h3>Erreurs TypeScript simulées</h3><span class="panel-tag">type checker</span></div>
+      <div class="panel-body">
+        <p style="font-size:.85rem;color:var(--text2);margin-bottom:16px;">Exemples d'erreurs TypeScript que ce projet détecte :</p>
+        <div id="ts-errors-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECAP -->
+  <div class="panel" style="margin-top:8px;">
+    <div class="panel-header"><h3>Récapitulatif du projet</h3><span class="panel-tag">architecture</span></div>
+    <div class="panel-body">
+      <div class="code-block" id="recap-code"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =========================================================
+// DATA STORE (simulated in-memory DB)
+// =========================================================
+let DB = [];
+let nextId = 1;
+let fields = [];
+
+// =========================================================
+// FIELD MANAGEMENT
+// =========================================================
+function addField(name='', type='string', required=true) {
+  fields.push({ name, type, required });
+  renderFields();
+  generateAll();
+}
+
+function removeField(i) {
+  fields.splice(i, 1);
+  renderFields();
+  generateAll();
+}
+
+function renderFields() {
+  const list = document.getElementById('fields-list');
+  list.innerHTML = '';
+  fields.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    row.innerHTML = `
+      <input type="text" value="${f.name}" placeholder="nomChamp" oninput="fields[${i}].name=this.value;generateAll()">
+      <select onchange="fields[${i}].type=this.value;generateAll()">
+        ${['String','Int','Float','Boolean','DateTime'].map(t =>
+          `<option value="${t}" ${f.type===t?'selected':''}>${t}</option>`
+        ).join('')}
+      </select>
+      <button class="del-btn" onclick="removeField(${i})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function loadPreset(type) {
+  if (type === 'user') {
+    document.getElementById('model-name').value = 'User';
+    fields = [
+      { name:'id', type:'Int', required:true },
+      { name:'name', type:'String', required:true },
+      { name:'email', type:'String', required:true },
+      { name:'age', type:'Int', required:false },
+      { name:'createdAt', type:'DateTime', required:true },
+    ];
+  } else {
+    document.getElementById('model-name').value = 'Post';
+    fields = [
+      { name:'id', type:'Int', required:true },
+      { name:'title', type:'String', required:true },
+      { name:'content', type:'String', required:false },
+      { name:'published', type:'Boolean', required:true },
+      { name:'createdAt', type:'DateTime', required:true },
+    ];
+  }
+  renderFields();
+  generateAll();
+}
+
+// =========================================================
+// CODE GENERATORS
+// =========================================================
+function modelName() { return document.getElementById('model-name').value || 'Model'; }
+
+function zodType(t) {
+  const map = { String:'z.string()', Int:'z.number().int()', Float:'z.number()', Boolean:'z.boolean()', DateTime:'z.string()' };
+  return map[t] || 'z.unknown()';
+}
+function tsType(t) {
+  const map = { String:'string', Int:'number', Float:'number', Boolean:'boolean', DateTime:'string' };
+  return map[t] || 'unknown';
+}
+
+function generateAll() {
+  const m = modelName();
+  generatePrisma(m);
+  generateZod(m);
+  generateTypes(m);
+  generateRoutes(m);
+  generateRecap(m);
+  generateTsErrors(m);
+  updateSimulator();
+}
+
+function hl(code) {
+  return code
+    .replace(/\b(import|export|const|type|interface|function|return|if|else|async|await|new|class|extends|implements)\b/g, '<span class="kw">$1</span>')
+    .replace(/\b(string|number|boolean|void|null|undefined|never|unknown|any)\b/g, '<span class="ty">$1</span>')
+    .replace(/(["'`][^"'`]*["'`])/g, '<span class="str">$1</span>')
+    .replace(/\/\/.*/g, '<span class="cm">$&</span>')
+    .replace(/\b([A-Z][a-zA-Z]+Schema|[A-Z][a-zA-Z]+)\b/g, (m) => m.endsWith('Schema') ? `<span class="fn">${m}</span>` : m);
+}
+
+function generatePrisma(m) {
+  const lines = [`model ${m} {`];
+  fields.forEach(f => {
+    const opt = f.required ? '' : '?';
+    const extra = f.name === 'id' ? ' @id @default(autoincrement())' : f.name === 'createdAt' ? ' @default(now())' : '';
+    lines.push(`  ${f.name.padEnd(12)} ${f.type}${opt}${extra}`);
+  });
+  lines.push('}');
+  document.getElementById('prisma-code').innerHTML = hl(lines.join('\n'));
+}
+
+function generateZod(m) {
+  const lm = m.charAt(0).toLowerCase() + m.slice(1);
+  const lines = [`import { z } from 'zod';\n`];
+  lines.push(`const ${m}Schema = z.object({`);
+  fields.filter(f => f.name !== 'id' && f.name !== 'createdAt').forEach(f => {
+    const zt = zodType(f.type);
+    const opt = f.required ? '' : '.optional()';
+    lines.push(`  ${f.name}: ${zt}${opt},`);
+  });
+  lines.push(`});\n`);
+  lines.push(`const Update${m}Schema = ${m}Schema.partial();\n`);
+  lines.push(`type ${m} = z.infer<typeof ${m}Schema>;`);
+  lines.push(`type Update${m} = z.infer<typeof Update${m}Schema>;`);
+  document.getElementById('zod-code').innerHTML = hl(lines.join('\n'));
+}
+
+function generateTypes(m) {
+  const lines = [`// Types TypeScript inférés de Zod\n`];
+  lines.push(`interface ${m} {`);
+  fields.forEach(f => {
+    const tt = tsType(f.type);
+    const opt = f.required ? '' : '?';
+    lines.push(`  ${f.name}${opt}: ${tt};`);
+  });
+  lines.push(`}\n`);
+  lines.push(`// Partial pour les mises à jour`);
+  lines.push(`type Update${m} = Partial<Omit<${m}, 'id' | 'createdAt'>>;\n`);
+  lines.push(`// Response type API`);
+  lines.push(`interface ApiResponse<T> {`);
+  lines.push(`  data: T;`);
+  lines.push(`  status: number;`);
+  lines.push(`  message?: string;`);
+  lines.push(`}`);
+  document.getElementById('types-code').innerHTML = hl(lines.join('\n'));
+}
+
+function generateRoutes(m) {
+  const lm = m.charAt(0).toLowerCase() + m.slice(1);
+  const code = `import { Router, Request, Response } from 'express';
+import { ${m}Schema, Update${m}Schema } from './schemas';
+import { prisma } from './db';
+
+const router = Router();
+
+// GET /${lm}s — Lister tous
+router.get('/', async (req: Request, res: Response) => {
+  const ${lm}s = await prisma.${lm}.findMany();
+  res.json({ data: ${lm}s, status: 200 });
+});
+
+// GET /${lm}s/:id — Récupérer un
+router.get('/:id', async (req: Request<{ id: string }>, res: Response) => {
+  const ${lm} = await prisma.${lm}.findUnique({
+    where: { id: parseInt(req.params.id) }
+  });
+  if (!${lm}) return res.status(404).json({ message: 'Non trouvé' });
+  res.json({ data: ${lm}, status: 200 });
+});
+
+// POST /${lm}s — Créer
+router.post('/', async (req: Request, res: Response) => {
+  const body = ${m}Schema.parse(req.body);
+  const ${lm} = await prisma.${lm}.create({ data: body });
+  res.status(201).json({ data: ${lm}, status: 201 });
+});
+
+// PUT /${lm}s/:id — Modifier
+router.put('/:id', async (req: Request<{ id: string }>, res: Response) => {
+  const body = Update${m}Schema.parse(req.body);
+  const ${lm} = await prisma.${lm}.update({
+    where: { id: parseInt(req.params.id) },
+    data: body
+  });
+  res.json({ data: ${lm}, status: 200 });
+});
+
+// DELETE /${lm}s/:id — Supprimer
+router.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
+  await prisma.${lm}.delete({ where: { id: parseInt(req.params.id) } });
+  res.json({ message: '${m} supprimé', status: 200 });
+});
+
+export default router;`;
+  document.getElementById('routes-code').innerHTML = hl(code);
+}
+
+function generateRecap(m) {
+  const lm = m.charAt(0).toLowerCase() + m.slice(1);
+  const code = `projet-final/
+├── src/
+│   ├── schemas/
+│   │   └── ${lm}.schema.ts    // Schémas Zod + types inférés
+│   ├── routes/
+│   │   └── ${lm}.routes.ts   // Router Express typé
+│   ├── controllers/
+│   │   └── ${lm}.controller.ts
+│   ├── middleware/
+│   │   ├── auth.ts           // JWT middleware typé
+│   │   └── validate.ts       // Middleware de validation Zod
+│   ├── types/
+│   │   └── index.ts          // Types partagés, augmentations Express
+│   ├── db.ts                 // Client Prisma
+│   └── app.ts                // Express app
+├── prisma/
+│   └── schema.prisma         // Modèle ${m} + relations
+├── tsconfig.json             // strict: true, paths, outDir
+└── package.json`;
+  document.getElementById('recap-code').textContent = code;
+}
+
+function generateTsErrors(m) {
+  const el = document.getElementById('ts-errors-list');
+  const errors = [
+    { type: 'error', msg: `Argument of type 'string' is not assignable to parameter of type 'number'`, fix: `Zod coerce: z.coerce.number() pour les query params` },
+    { type: 'error', msg: `Property 'user' does not exist on type 'Request'`, fix: `declare namespace Express { interface Request { user?: ${m} } }` },
+    { type: 'error', msg: `Object is possibly 'null'`, fix: `const ${m.toLowerCase()} = await prisma.find... || throw new Error(...)` },
+    { type: 'warn',  msg: `Parameter 'next' implicitly has an 'any' type`, fix: `Importer NextFunction depuis @types/express` },
+  ];
+  el.innerHTML = errors.map(e => `
+    <div style="margin-bottom:12px;">
+      <div class="${e.type === 'error' ? 'error-badge' : ''}" style="${e.type==='warn'?'display:inline-flex;gap:6px;align-items:center;font-size:.8rem;padding:4px 10px;border-radius:6px;background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.2);':''}">
+        ${e.type === 'error' ? '✗' : '⚠'} TS: ${e.msg}
+      </div>
+      <div style="font-size:.8rem;color:var(--ok);margin-top:4px;padding-left:8px;">→ Fix: ${e.fix}</div>
+    </div>
+  `).join('');
+}
+
+// =========================================================
+// TABS
+// =========================================================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// =========================================================
+// SIMULATOR
+// =========================================================
+function updateSimulator() {
+  const route = document.getElementById('route-select').value;
+  const wrap = document.getElementById('sim-body-wrap');
+  wrap.style.display = (route === 'create' || route === 'update') ? 'block' : 'none';
+  document.getElementById('response-out').className = 'response-panel';
+  document.getElementById('response-out').textContent = 'En attente...';
+}
+
+function fillSample() {
+  const m = modelName();
+  const sample = {};
+  fields.filter(f => f.name !== 'id' && f.name !== 'createdAt').forEach(f => {
+    if (f.type === 'String') sample[f.name] = f.name === 'email' ? 'alice@example.com' : 'valeur';
+    else if (f.type === 'Int') sample[f.name] = 42;
+    else if (f.type === 'Float') sample[f.name] = 3.14;
+    else if (f.type === 'Boolean') sample[f.name] = true;
+  });
+  document.getElementById('sim-body').value = JSON.stringify(sample, null, 2);
+}
+
+function runSimulation() {
+  const route = document.getElementById('route-select').value;
+  const m = modelName();
+  const lm = m.charAt(0).toLowerCase() + m.slice(1);
+  const out = document.getElementById('response-out');
+
+  try {
+    if (route === 'getAll') {
+      out.className = 'response-panel ok';
+      out.textContent = JSON.stringify({ data: DB, status: 200 }, null, 2);
+
+    } else if (route === 'getOne') {
+      const item = DB.find(i => i.id === 1);
+      if (item) {
+        out.className = 'response-panel ok';
+        out.textContent = JSON.stringify({ data: item, status: 200 }, null, 2);
+      } else {
+        out.className = 'response-panel error';
+        out.textContent = JSON.stringify({ message: `${m} introuvable (id: 1)`, status: 404 }, null, 2);
+      }
+
+    } else if (route === 'create') {
+      const raw = document.getElementById('sim-body').value;
+      const body = JSON.parse(raw);
+      // Basic validation
+      const errors = [];
+      fields.filter(f => f.required && f.name !== 'id' && f.name !== 'createdAt').forEach(f => {
+        if (body[f.name] === undefined || body[f.name] === '') errors.push(`"${f.name}" est requis`);
+      });
+      if (errors.length) {
+        out.className = 'response-panel error';
+        out.textContent = JSON.stringify({ error: 'Validation échouée', issues: errors, status: 400 }, null, 2);
+      } else {
+        const newItem = { id: nextId++, ...body, createdAt: new Date().toISOString() };
+        DB.push(newItem);
+        out.className = 'response-panel ok';
+        out.textContent = JSON.stringify({ data: newItem, status: 201 }, null, 2);
+      }
+
+    } else if (route === 'update') {
+      if (DB.length === 0) { out.className='response-panel error'; out.textContent='Aucun enregistrement (créez-en un d\'abord)'; return; }
+      const raw = document.getElementById('sim-body').value;
+      const body = JSON.parse(raw);
+      DB[0] = { ...DB[0], ...body };
+      out.className = 'response-panel ok';
+      out.textContent = JSON.stringify({ data: DB[0], status: 200 }, null, 2);
+
+    } else if (route === 'delete') {
+      if (DB.length === 0) { out.className='response-panel error'; out.textContent='Aucun enregistrement à supprimer'; return; }
+      const deleted = DB.shift();
+      out.className = 'response-panel ok';
+      out.textContent = JSON.stringify({ message: `${m} id:${deleted.id} supprimé`, status: 200 }, null, 2);
+    }
+  } catch(e) {
+    out.className = 'response-panel error';
+    out.textContent = `Erreur: ${e.message}`;
+  }
+}
+
+// =========================================================
+// ZOD VALIDATION SIMULATOR
+// =========================================================
+function validateZod() {
+  const raw = document.getElementById('zod-input').value;
+  const result = document.getElementById('zod-result');
+  try {
+    const data = JSON.parse(raw);
+    const errors = [];
+    fields.filter(f => f.name !== 'id' && f.name !== 'createdAt').forEach(f => {
+      if (!f.required) return;
+      const val = data[f.name];
+      if (val === undefined || val === null) { errors.push({ field: f.name, issue: 'Required' }); return; }
+      if (f.type === 'String' && typeof val !== 'string') errors.push({ field: f.name, issue: `Expected string, got ${typeof val}` });
+      if ((f.type === 'Int' || f.type === 'Float') && typeof val !== 'number') errors.push({ field: f.name, issue: `Expected number, got ${typeof val}` });
+      if (f.type === 'Boolean' && typeof val !== 'boolean') errors.push({ field: f.name, issue: `Expected boolean, got ${typeof val}` });
+    });
+
+    if (errors.length === 0) {
+      result.innerHTML = `
+        <div class="success-badge" style="margin-bottom:10px;">✓ Validation réussie — ${Object.keys(data).length} champs valides</div>
+        <div class="code-block">${JSON.stringify(data, null, 2)}</div>
+      `;
+    } else {
+      const issueLines = errors.map(e => `  { path: ['${e.field}'], message: '${e.issue}' }`).join(',\n');
+      result.innerHTML = `
+        <div class="error-badge" style="margin-bottom:10px;">✗ ZodError — ${errors.length} erreur(s)</div>
+        <div class="code-block">{\n  issues: [\n${issueLines}\n  ]\n}</div>
+      `;
+    }
+  } catch(e) {
+    result.innerHTML = `<div class="error-badge">✗ JSON invalide: ${e.message}</div>`;
+  }
+}
+
+function fillZodValid() {
+  const sample = {};
+  fields.filter(f => f.name !== 'id' && f.name !== 'createdAt').forEach(f => {
+    if (f.type === 'String') sample[f.name] = f.name.includes('email') ? 'user@example.com' : 'valeur exemple';
+    else if (f.type === 'Int') sample[f.name] = 25;
+    else if (f.type === 'Float') sample[f.name] = 1.5;
+    else if (f.type === 'Boolean') sample[f.name] = true;
+  });
+  document.getElementById('zod-input').value = JSON.stringify(sample, null, 2);
+}
+
+function fillZodInvalid() {
+  const sample = {};
+  fields.filter(f => f.name !== 'id' && f.name !== 'createdAt').slice(0, 2).forEach((f, i) => {
+    if (i === 0) sample[f.name] = f.type === 'String' ? 42 : 'mauvais type';
+    // Skip required field intentionally for error
+  });
+  document.getElementById('zod-input').value = JSON.stringify(sample, null, 2);
+}
+
+// =========================================================
+// INIT
+// =========================================================
+loadPreset('user');
+</script>
+</body>
+</html>

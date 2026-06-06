@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T05 — Types Avancés · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T05 — Types Avancés</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🗺️ Mapped Types</h2>
+    <p>Les <strong>mapped types</strong> transforment chaque propriété d'un type existant.</p>
+    <pre class="code-block"><span class="cm">// Rendre toutes les props optionnelles (comme Partial)</span>
+<span class="kw">type</span> <span class="ts-type">MyPartial</span>&lt;T&gt; = {
+  [K <span class="kw">in</span> <span class="kw">keyof</span> T]?: T[K];
+};
+
+<span class="cm">// Rendre toutes les props readonly</span>
+<span class="kw">type</span> <span class="ts-type">Freeze</span>&lt;T&gt; = {
+  <span class="kw">readonly</span> [K <span class="kw">in</span> <span class="kw">keyof</span> T]: T[K];
+};
+
+<span class="cm">// Rendre nullable toutes les props</span>
+<span class="kw">type</span> <span class="ts-type">Nullable</span>&lt;T&gt; = {
+  [K <span class="kw">in</span> <span class="kw">keyof</span> T]: T[K] | <span class="kw">null</span>;
+};
+
+<span class="cm">// Remapper les clés avec 'as'</span>
+<span class="kw">type</span> <span class="ts-type">Getters</span>&lt;T&gt; = {
+  [K <span class="kw">in</span> <span class="kw">keyof</span> T <span class="kw">as</span> <span class="st">`get${Capitalize<string & K>}`</span>]: () => T[K];
+};</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🎭 Conditional Types</h2>
+    <pre class="code-block"><span class="cm">// Syntaxe : T extends U ? X : Y</span>
+<span class="kw">type</span> <span class="ts-type">IsString</span>&lt;T&gt; = T <span class="kw">extends</span> <span class="ts-type">string</span> ? <span class="st">"yes"</span> : <span class="st">"no"</span>;
+<span class="kw">type</span> <span class="ts-type">A</span> = <span class="ts-type">IsString</span>&lt;<span class="ts-type">string</span>&gt;;  <span class="cm">// "yes"</span>
+<span class="kw">type</span> <span class="ts-type">B</span> = <span class="ts-type">IsString</span>&lt;<span class="ts-type">number</span>&gt;;  <span class="cm">// "no"</span>
+
+<span class="cm">// NonNullable custom</span>
+<span class="kw">type</span> <span class="ts-type">MyNonNullable</span>&lt;T&gt; = T <span class="kw">extends</span> <span class="kw">null</span> | <span class="kw">undefined</span> ? <span class="ts-type">never</span> : T;
+
+<span class="cm">// Extraire le type des éléments d'un tableau</span>
+<span class="kw">type</span> <span class="ts-type">ElementType</span>&lt;T&gt; = T <span class="kw">extends</span> (<span class="kw">infer</span> E)[] ? E : <span class="ts-type">never</span>;
+<span class="kw">type</span> <span class="ts-type">Nums</span> = <span class="ts-type">ElementType</span>&lt;<span class="ts-type">number</span>[]&gt;;  <span class="cm">// number</span>
+
+<span class="cm">// infer — extraire un type dans une position</span>
+<span class="kw">type</span> <span class="ts-type">UnpackPromise</span>&lt;T&gt; = T <span class="kw">extends</span> <span class="ts-type">Promise</span>&lt;<span class="kw">infer</span> U&gt; ? U : T;
+<span class="kw">type</span> <span class="ts-type">Value</span> = <span class="ts-type">UnpackPromise</span>&lt;<span class="ts-type">Promise</span>&lt;<span class="ts-type">string</span>&gt;&gt;; <span class="cm">// string</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔑 keyof &amp; typeof</h2>
+    <pre class="code-block"><span class="cm">// keyof — union de toutes les clés d'un type</span>
+<span class="kw">interface</span> <span class="ts-type">User</span> { id: <span class="ts-type">number</span>; name: <span class="ts-type">string</span>; email: <span class="ts-type">string</span>; }
+<span class="kw">type</span> <span class="ts-type">UserKey</span> = <span class="kw">keyof</span> <span class="ts-type">User</span>; <span class="cm">// "id" | "name" | "email"</span>
+
+<span class="cm">// typeof — type d'une valeur runtime</span>
+<span class="kw">const</span> config = { host: <span class="st">"localhost"</span>, port: <span class="nm">3000</span> };
+<span class="kw">type</span> <span class="ts-type">Config</span> = <span class="kw">typeof</span> config; <span class="cm">// { host: string; port: number }</span>
+
+<span class="cm">// Combiné — accès sécurisé à une propriété</span>
+<span class="kw">function</span> <span class="fn">pluck</span>&lt;T, K <span class="kw">extends</span> <span class="kw">keyof</span> T&gt;(obj: T, keys: K[]): T[K][] {
+  <span class="kw">return</span> keys.<span class="fn">map</span>(k => obj[k]);
+}
+<span class="fn">pluck</span>(config, [<span class="st">"host"</span>, <span class="st">"port"</span>]); <span class="cm">// (string | number)[]</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📝 Template Literal Types</h2>
+    <pre class="code-block"><span class="cm">// Combiner des types littéraux comme des template strings</span>
+<span class="kw">type</span> <span class="ts-type">Orientation</span> = <span class="st">"horizontal"</span> | <span class="st">"vertical"</span>;
+<span class="kw">type</span> <span class="ts-type">Alignment</span>   = <span class="st">"start"</span> | <span class="st">"center"</span> | <span class="st">"end"</span>;
+<span class="kw">type</span> <span class="ts-type">FlexClass</span>   = <span class="st">`flex-${Orientation}-${Alignment}`</span>;
+<span class="cm">// "flex-horizontal-start" | "flex-horizontal-center" | ... (6 combos)</span>
+
+<span class="cm">// Générer des event handlers</span>
+<span class="kw">type</span> <span class="ts-type">EventName</span> = <span class="st">"click"</span> | <span class="st">"focus"</span> | <span class="st">"blur"</span>;
+<span class="kw">type</span> <span class="ts-type">EventHandler</span> = <span class="st">`on${Capitalize<EventName>}`</span>;
+<span class="cm">// "onClick" | "onFocus" | "onBlur"</span>
+
+<span class="cm">// Route typée</span>
+<span class="kw">type</span> <span class="ts-type">ApiRoute</span> = <span class="st">`/api/${string}`</span>;
+<span class="kw">const</span> route: <span class="ts-type">ApiRoute</span> = <span class="st">"/api/users"</span>; <span class="cm">// OK</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🛡️ Type Guards</h2>
+    <pre class="code-block"><span class="cm">// typeof guard</span>
+<span class="kw">function</span> <span class="fn">process</span>(val: <span class="ts-type">string</span> | <span class="ts-type">number</span>) {
+  <span class="kw">if</span> (<span class="kw">typeof</span> val === <span class="st">"string"</span>) {
+    val.toUpperCase(); <span class="cm">// TS sait que val est string ici</span>
+  } <span class="kw">else</span> {
+    val.toFixed(<span class="nm">2</span>);    <span class="cm">// TS sait que val est number ici</span>
+  }
+}
+
+<span class="cm">// instanceof guard</span>
+<span class="kw">function</span> <span class="fn">handleError</span>(e: <span class="ts-type">unknown</span>) {
+  <span class="kw">if</span> (e <span class="kw">instanceof</span> <span class="ts-type">Error</span>) console.log(e.message);
+}
+
+<span class="cm">// Custom type guard — prédicat de type</span>
+<span class="kw">function</span> <span class="fn">isUser</span>(val: <span class="ts-type">unknown</span>): val <span class="kw">is</span> <span class="ts-type">User</span> {
+  <span class="kw">return</span> <span class="kw">typeof</span> val === <span class="st">"object"</span>
+    && val !== <span class="kw">null</span>
+    && <span class="st">"id"</span> <span class="kw">in</span> val
+    && <span class="st">"name"</span> <span class="kw">in</span> val;
+}
+
+<span class="cm">// Assertion function</span>
+<span class="kw">function</span> <span class="fn">assertString</span>(val: <span class="ts-type">unknown</span>): <span class="kw">asserts</span> val <span class="kw">is</span> <span class="ts-type">string</span> {
+  <span class="kw">if</span> (<span class="kw">typeof</span> val !== <span class="st">"string"</span>) <span class="kw">throw new</span> <span class="fn">TypeError</span>(<span class="st">"Expected string"</span>);
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🧮 Exclude, Extract, NonNullable</h2>
+    <pre class="code-block"><span class="kw">type</span> <span class="ts-type">A</span> = <span class="ts-type">string</span> | <span class="ts-type">number</span> | <span class="ts-type">boolean</span>;
+
+<span class="cm">// Exclude&lt;T, U&gt; — retire U de T</span>
+<span class="kw">type</span> <span class="ts-type">B</span> = <span class="ts-type">Exclude</span>&lt;<span class="ts-type">A</span>, <span class="ts-type">boolean</span>&gt;;        <span class="cm">// string | number</span>
+
+<span class="cm">// Extract&lt;T, U&gt; — garde uniquement U dans T</span>
+<span class="kw">type</span> <span class="ts-type">C</span> = <span class="ts-type">Extract</span>&lt;<span class="ts-type">A</span>, <span class="ts-type">string</span> | <span class="ts-type">number</span>&gt;; <span class="cm">// string | number</span>
+
+<span class="cm">// NonNullable — retire null et undefined</span>
+<span class="kw">type</span> <span class="ts-type">D</span> = <span class="ts-type">NonNullable</span>&lt;<span class="ts-type">string</span> | <span class="kw">null</span> | <span class="kw">undefined</span>&gt;; <span class="cm">// string</span>
+
+<span class="cm">// Awaited — déplie les Promises imbriquées</span>
+<span class="kw">type</span> <span class="ts-type">E</span> = <span class="ts-type">Awaited</span>&lt;<span class="ts-type">Promise</span>&lt;<span class="ts-type">Promise</span>&lt;<span class="ts-type">string</span>&gt;&gt;&gt;; <span class="cm">// string</span></pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T05</a>
+    <a href="../quiz/quiz.html?module=T05" class="btn btn-sec">🎯 QCM T05</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../06-config-modules/cours.html" class="btn btn-ts">T06 — Configuration →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T05 — Types Avancés · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

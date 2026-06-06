@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A06 — Exercices SSO & Stratégies | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A06 — Exercices SSO & Stratégies</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A06 — Exercices</div>
+    <a href="#q1" class="nav-link">Q1 — SSO avantage</a>
+    <a href="#q2" class="nav-link">Q2 — SAML vs OIDC</a>
+    <a href="#q3" class="nav-link">Q3 — Single Logout</a>
+    <a href="#q4" class="nav-link">Q4 — Passport.js</a>
+    <a href="#q5" class="nav-link">Q5 — Passkeys</a>
+    <a href="#q6" class="nav-link">Q6 — FIDO2 domaine</a>
+    <a href="#q7" class="nav-link">Q7 — B2B SSO</a>
+    <a href="#q8" class="nav-link">Q8 — BFF Pattern</a>
+    <a href="#q9" class="nav-link">Q9 — Session regenerate</a>
+    <a href="#q10" class="nav-link">Q10 — JWT stateless</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">← Cours</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;margin-bottom:0.2rem">Exercices — A06 SSO & Stratégies</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.5rem">10 questions sur le SSO, SAML, Passkeys et le choix des stratégies d'authentification.</p>
+
+      <div class="exo-card" id="q1">
+        <div class="exo-num">Q1</div>
+        <div class="exo-question">Quel est l'avantage principal du SSO dans un contexte d'entreprise ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q1" value="0"> Les utilisateurs n'ont plus besoin de mot de passe</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="1"> Une authentification unique (avec MFA) donne accès à toutes les apps — révocation centralisée</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="2"> Les applications n'ont plus besoin de stocker de sessions</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="3"> SSO élimine le besoin d'un certificat SSL</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q1',1,'SSO centralise l\'authentification : l\'utilisateur s\'authentifie une fois sur l\'IdP (avec MFA fort). Toutes les apps délèguent la vérification d\'identité à cet IdP. Avantage sécurité majeur : quand un employé quitte, il suffit de désactiver son compte dans l\'IdP → plus d\'accès à aucune app (même celles oubliées).')">Vérifier</button>
+        <div class="feedback" id="q1-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q2">
+        <div class="exo-num">Q2</div>
+        <div class="exo-question">Quel format de token utilise SAML 2.0 pour transporter les assertions ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q2" value="0"> JWT (JSON Web Token)</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="1"> XML signé via certificat X.509</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="2"> Base64URL JSON</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="3"> CBOR (Concise Binary Object Representation)</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q2',1,'SAML 2.0 utilise des assertions XML signées numériquement via un certificat X.509 de l\'Identity Provider. C\'est verbeux et complexe comparé aux JWT d\'OIDC, mais c\'est le standard historique de l\'enterprise SSO (Active Directory Federation Services, Okta, Azure AD). OIDC utilise des JWT — bien plus léger et adapté au web moderne.')">Vérifier</button>
+        <div class="feedback" id="q2-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q3">
+        <div class="exo-num">Q3</div>
+        <div class="exo-question">Que se passe-t-il lors d'un <strong>Single Logout (SLO)</strong> dans un environnement SSO ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q3" value="0"> Seule la session de l'application courante est détruite</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="1"> L'IdP notifie toutes les applications connectées — toutes les sessions sont détruites simultanément</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="2"> Le navigateur efface automatiquement tous les cookies</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="3"> Le token JWT est mis en blacklist dans toutes les apps</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q3',1,'SLO (Single Logout) : l\'app envoie une demande de logout à l\'IdP. L\'IdP invalide la session SSO centrale et envoie des requêtes de logout à toutes les apps qui ont une session active. Chaque app détruit sa session locale. Sans SLO, un logout d\'une app ne ferme pas les sessions des autres apps.')">Vérifier</button>
+        <div class="feedback" id="q3-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q4">
+        <div class="exo-num">Q4</div>
+        <div class="exo-question">Dans Passport.js, pourquoi utilise-t-on <code>session: false</code> avec la stratégie JWT ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q4" value="0"> Pour améliorer les performances</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="1"> Parce que les APIs REST JWT sont stateless — stocker l'utilisateur en session serait contradictoire</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="2"> Parce que les sessions ne supportent pas les JWT</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="3"> Pour éviter les conflits avec les cookies</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q4',1,'Les APIs REST avec JWT sont conçues pour être stateless : chaque requête porte son propre token d\'authentification. Créer une session serveur serait contradictoire avec ce principe et ajouterait une dépendance serveur inutile. session: false dit à Passport.js de ne pas créer de session Express — l\'identité est dans le JWT de chaque requête.')">Vérifier</button>
+        <div class="feedback" id="q4-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q5">
+        <div class="exo-num">Q5</div>
+        <div class="exo-question">Qu'est-ce qu'une <strong>Passkey</strong> (FIDO2/WebAuthn) ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q5" value="0"> Un mot de passe long généré aléatoirement</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="1"> Une paire de clés cryptographiques liée au device et au domaine — remplace le mot de passe</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="2"> Un code TOTP stocké dans un gestionnaire de mots de passe</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="3"> Un certificat SSL client pour l'authentification</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q5',1,'Une Passkey est une paire de clés asymétriques : la clé privée est stockée dans le TPM/Secure Enclave du device (jamais exportable), la clé publique est sur le serveur. Lors de l\'auth, le device signe un challenge avec sa clé privée après vérification biométrique. Pas de mot de passe → rien à voler ou phisher côté utilisateur.')">Vérifier</button>
+        <div class="feedback" id="q5-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q6">
+        <div class="exo-num">Q6</div>
+        <div class="exo-question">Pourquoi les Passkeys/WebAuthn sont-elles résistantes au phishing même avec un faux site très réaliste ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q6" value="0"> La clé privée est trop longue pour être copiée</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="1"> La signature WebAuthn inclut le domaine exact (rpId) — un faux site a un domaine différent</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="2"> WebAuthn nécessite une connexion VPN pour fonctionner</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="3"> Le navigateur vérifie le certificat SSL avant l'authentification</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q6',1,'Lors de l\'enrollment, la Passkey est liée à monapp.com (rpId). Lors de l\'auth, le navigateur inclut le domaine de la page dans le challenge signé. Sur evil-monapp.com, le domaine est différent → le navigateur refuse de signer avec la clé liée à monapp.com → l\'attaquant ne peut pas obtenir de signature valide, même si l\'utilisateur essaie de se connecter.')">Vérifier</button>
+        <div class="feedback" id="q6-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q7">
+        <div class="exo-num">Q7</div>
+        <div class="exo-question">Pour une app B2B enterprise où les clients utilisent Active Directory, quelle stratégie d'auth recommander ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q7" value="0"> Local strategy avec bcrypt</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="1"> SAML SSO ou OIDC via un IdP enterprise (Azure AD, Okta)</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="2"> Google OAuth2</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="3"> Passkeys uniquement</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q7',1,'Les entreprises ont déjà un IdP (Azure AD, Okta, ADFS). Implémenter SAML ou OIDC permet aux employés de se connecter avec leurs credentials corporate sans créer un nouveau compte. Les admins IT gardent le contrôle (MFA forcé, provisioning/deprovisioning automatique via SCIM). C\'est le standard de facto pour le B2B SaaS.')">Vérifier</button>
+        <div class="feedback" id="q7-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q8">
+        <div class="exo-num">Q8</div>
+        <div class="exo-question">Qu'est-ce que le pattern <strong>BFF (Backend For Frontend)</strong> pour la sécurité des SPAs ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q8" value="0"> Un service de compression pour accélérer le frontend</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="1"> Un proxy backend léger qui gère les tokens OAuth2 et les stocke dans des cookies HttpOnly — le frontend ne voit jamais les tokens</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="2"> Un framework JavaScript pour remplacer React</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="3"> Un service d'authentification biométrique côté frontend</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q8',1,'BFF : le frontend (SPA) communique avec un "backend for frontend" qui fait le travail OAuth2 en coulisses (PKCE, échange de tokens, refresh). Les tokens sont dans des cookies HttpOnly du BFF — inaccessibles au JS. La SPA envoie des requêtes au BFF qui les proxifie avec le token. Élimine le risque de vol de token via XSS.')">Vérifier</button>
+        <div class="feedback" id="q8-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q9">
+        <div class="exo-num">Q9</div>
+        <div class="exo-question">Pourquoi est-il important d'appeler <code>req.session.regenerate()</code> après un login réussi ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q9" value="0"> Pour vider le panier d'achat de l'utilisateur</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="1"> Pour prévenir la session fixation — l'ID de session pré-auth ne doit pas être réutilisé post-auth</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="2"> Pour forcer le navigateur à recharger les cookies</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="3"> Pour améliorer les performances de Redis</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q9',1,'Session fixation : l\'attaquant force la victime à utiliser un session ID qu\'il contrôle (via URL, cookie injecté...). Si l\'app utilise le MÊME session ID avant et après le login, l\'attaquant (qui connaît l\'ID pré-auth) se retrouve authentifié. req.session.regenerate() crée un NOUVEAU session ID après le login — l\'ancien devient invalide.')">Vérifier</button>
+        <div class="feedback" id="q9-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q10">
+        <div class="exo-num">Q10</div>
+        <div class="exo-question">Dans quelle situation les <strong>sessions serveur</strong> sont-elles préférables aux <strong>JWT stateless</strong> ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q10" value="0"> Toujours — les sessions sont plus sécurisées</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="1"> Quand la révocation immédiate est critique (logout, ban, changement de rôle en temps réel)</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="2"> Quand l'app a plus de 1000 utilisateurs simultanés</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="3"> Pour les applications mobiles</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q10',1,'JWT stateless : impossible de "révoquer" un token avant son expiration sans blacklist. Si un admin est banni, son JWT de 15 min reste valide. Sessions serveur : la session peut être détruite immédiatement dans Redis. Choix : JWT pour scalabilité/microservices, sessions pour apps nécessitant une révocation instantanée (banking, admin consoles).')">Vérifier</button>
+        <div class="feedback" id="q10-fb"></div>
+      </div>
+
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A06 — Exercices SSO & Stratégies</footer>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,690 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <meta name="description" content="Cheat sheets JS, mapping React/Vue, erreurs fréquentes et roadmap développeur.">
+  <title>Ressources — Formation JS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0d1117; --surface: #161b22; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --faint: #484f58;
+      --yellow: #f0c419; --blue: #79c0ff; --green: #3fb950;
+      --purple: #d2a8ff; --red: #f85149; --orange: #f78166;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1.2rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.2rem; color: var(--purple); }
+    header p  { font-size: 0.82rem; color: var(--muted); }
+
+    .layout { display: flex; min-height: calc(100vh - 64px); }
+
+    /* Sidebar navigation */
+    nav {
+      width: 220px; flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border); padding: 1.2rem 0;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .nav-section { padding: 0.4rem 1rem; font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.8rem; }
+    .nav-link {
+      display: block; padding: 0.5rem 1.2rem; font-size: 0.82rem;
+      color: var(--muted); text-decoration: none; border-left: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .nav-link:hover { color: var(--text); background: #21262d; border-left-color: var(--purple); }
+    .nav-link.active { color: var(--purple); border-left-color: var(--purple); background: #21262d; }
+
+    /* Contenu */
+    .content { flex: 1; padding: 2rem; max-width: 900px; }
+
+    .section { margin-bottom: 3rem; scroll-margin-top: 1rem; }
+    .section-title {
+      font-size: 1.3rem; font-weight: 700; margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+
+    /* Cheatsheet cards */
+    .cheat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+    @media (max-width: 700px) { .cheat-grid { grid-template-columns: 1fr; } .layout { flex-direction: column; } nav { width: 100%; height: auto; position: static; } }
+
+    .cheat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .cheat-card h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .cheat-card pre { background: #0d1117; border-radius: 6px; padding: 0.7rem; font-size: 0.78rem; overflow-x: auto; line-height: 1.6; }
+    code { font-family: 'Consolas', monospace; }
+
+    /* Coloration syntaxique légère */
+    .kw  { color: #ff7b72; } /* keywords */
+    .fn  { color: #d2a8ff; } /* functions */
+    .str { color: #a5d6ff; } /* strings */
+    .cm  { color: #6e7681; } /* comments */
+    .num { color: #79c0ff; } /* numbers */
+
+    /* Mapping tables */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; }
+    th { background: var(--surface); border: 1px solid var(--border); padding: 0.6rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    td { border: 1px solid var(--border); padding: 0.6rem 0.8rem; }
+    tr:nth-child(even) td { background: #0d111720; }
+    td code { background: #21262d; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.78rem; }
+
+    /* Badges */
+    .badge { display: inline-block; font-size: 0.68rem; padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 700; }
+    .badge-react  { background: #0c3547; color: #61dafb; }
+    .badge-vue    { background: #0b3a2b; color: #42d392; }
+    .badge-js     { background: #3a300b; color: var(--yellow); }
+    .badge-warn   { background: #3d1f1f; color: var(--red); }
+    .badge-tip    { background: #1f3d2b; color: var(--green); }
+
+    /* Erreurs */
+    .erreur-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem; margin-bottom: 0.8rem;
+      border-left: 3px solid var(--red);
+    }
+    .erreur-item h3 { font-size: 0.88rem; margin-bottom: 0.6rem; }
+    .erreur-item .bad  { background: #1a0f0f; border-radius: 6px; padding: 0.5rem 0.8rem; font-family: monospace; font-size: 0.78rem; color: var(--red); margin-bottom: 0.4rem; }
+    .erreur-item .good { background: #0f1a0f; border-radius: 6px; padding: 0.5rem 0.8rem; font-family: monospace; font-size: 0.78rem; color: var(--green); }
+
+    /* Roadmap */
+    .roadmap { display: flex; flex-direction: column; gap: 0; position: relative; }
+    .roadmap::before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+    .road-item { display: flex; gap: 1rem; padding: 0.8rem 0; }
+    .road-dot { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; z-index: 1; }
+    .road-dot.done    { background: var(--green);  color: #0d1117; }
+    .road-dot.current { background: var(--yellow); color: #0d1117; }
+    .road-dot.next    { background: var(--border);  color: var(--muted); }
+    .road-content h3  { font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .road-content p   { font-size: 0.78rem; color: var(--muted); }
+
+    /* Search */
+    .search-bar { margin-bottom: 1.5rem; }
+    .search-bar input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 0.7rem 1rem; font-size: 0.9rem; outline: none; }
+    .search-bar input:focus { border-color: var(--purple); }
+
+    .tip { background: #1f3d2b; border: 1px solid #2d5a3d; border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.82rem; color: #3fb950; margin-bottom: 1rem; }
+    .warn { background: #3d1f1f; border: 1px solid #5a2d2d; border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.82rem; color: var(--red); margin-bottom: 1rem; }
+
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+  </style>
+</head>
+<body>
+
+<header class="site-header" style="position:sticky;top:0;z-index:100;">
+  <div>
+    <span class="header-title">📚 Ressources Formation JS</span>
+    <span class="header-sub">Cheat sheets · Frameworks · Roadmap</span>
+  </div>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+
+  <!-- Navigation -->
+  <nav>
+    <div class="nav-section">Référence</div>
+    <a class="nav-link active" href="#cheatsheet">Cheat Sheet JS</a>
+    <a class="nav-link" href="#async-cheat">Async / Await</a>
+    <a class="nav-link" href="#classes-cheat">Classes & Modules</a>
+    <a class="nav-link" href="#patterns-cheat">Patterns</a>
+
+    <div class="nav-section">Frameworks</div>
+    <a class="nav-link" href="#vers-react">JS → React</a>
+    <a class="nav-link" href="#vers-vue">JS → Vue</a>
+    <a class="nav-link" href="#choix-framework">Quel framework ?</a>
+
+    <div class="nav-section">Pièges</div>
+    <a class="nav-link" href="#erreurs">Erreurs fréquentes</a>
+    <a class="nav-link" href="#debug">Débugger</a>
+
+    <div class="nav-section">Suite</div>
+    <a class="nav-link" href="#roadmap">Roadmap</a>
+    <a class="nav-link" href="#liens">Liens utiles</a>
+  </nav>
+
+  <!-- Contenu -->
+  <div class="content">
+
+    <!-- ════════════════ CHEAT SHEET ════════════════ -->
+    <section class="section reveal" id="cheatsheet">
+      <div class="section-title">⚡ Cheat Sheet JavaScript <span class="badge badge-js">Modules 01–07</span></div>
+
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>Variables</h3>
+          <pre><code><span class="kw">const</span> nom = <span class="str">"Alice"</span>      <span class="cm">// immuable</span>
+<span class="kw">let</span>   count = 0         <span class="cm">// mutable</span>
+<span class="cm">// var → ne pas utiliser</span>
+
+<span class="cm">// Types</span>
+<span class="kw">typeof</span> <span class="str">"str"</span>   <span class="cm">// "string"</span>
+<span class="kw">typeof</span> <span class="num">42</span>      <span class="cm">// "number"</span>
+<span class="kw">typeof</span> <span class="kw">true</span>    <span class="cm">// "boolean"</span>
+<span class="kw">typeof</span> <span class="kw">null</span>    <span class="cm">// "object" ← piège</span></code></pre>
+        </div>
+
+        <div class="cheat-card">
+          <h3>Fonctions</h3>
+          <pre><code><span class="cm">// Classique</span>
+<span class="kw">function</span> <span class="fn">add</span>(a, b) { <span class="kw">return</span> a + b }
+
+<span class="cm">// Arrow (préférer)</span>
+<span class="kw">const</span> <span class="fn">add</span> = (a, b) => a + b
+<span class="kw">const</span> <span class="fn">double</span> = n => n * <span class="num">2</span>
+
+<span class="cm">// Paramètre par défaut</span>
+<span class="kw">const</span> <span class="fn">saluer</span> = (nom = <span class="str">"monde"</span>) =>
+  <span class="str">`Bonjour </span><span class="kw">${nom}</span><span class="str">!`</span></code></pre>
+        </div>
+
+        <div class="cheat-card">
+          <h3>Tableaux — map / filter / reduce</h3>
+          <pre><code><span class="kw">const</span> nums = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>]
+
+nums.<span class="fn">map</span>(n => n * <span class="num">2</span>)     <span class="cm">// [2,4,6,8]</span>
+nums.<span class="fn">filter</span>(n => n > <span class="num">2</span>) <span class="cm">// [3,4]</span>
+nums.<span class="fn">find</span>(n => n > <span class="num">2</span>)   <span class="cm">// 3</span>
+nums.<span class="fn">reduce</span>((a, n) =>
+  a + n, <span class="num">0</span>)             <span class="cm">// 10</span>
+nums.<span class="fn">includes</span>(<span class="num">3</span>)        <span class="cm">// true</span>
+nums.<span class="fn">every</span>(n => n > <span class="num">0</span>)  <span class="cm">// true</span>
+nums.<span class="fn">some</span>(n => n > <span class="num">3</span>)   <span class="cm">// true</span></code></pre>
+        </div>
+
+        <div class="cheat-card">
+          <h3>Objets & Destructuring</h3>
+          <pre><code><span class="kw">const</span> user = { nom: <span class="str">"Alice"</span>, age: <span class="num">30</span> }
+
+<span class="cm">// Destructuring objet</span>
+<span class="kw">const</span> { nom, age } = user
+
+<span class="cm">// Destructuring tableau</span>
+<span class="kw">const</span> [a, b] = [<span class="num">1</span>, <span class="num">2</span>]
+
+<span class="cm">// Spread</span>
+<span class="kw">const</span> copy = { ...user, age: <span class="num">31</span> }
+<span class="kw">const</span> arr2 = [...nums, <span class="num">5</span>]</code></pre>
+        </div>
+
+        <div class="cheat-card">
+          <h3>Closures</h3>
+          <pre><code><span class="kw">function</span> <span class="fn">creerCompteur</span>() {
+  <span class="kw">let</span> count = <span class="num">0</span>
+  <span class="kw">return</span> () => ++count
+}
+<span class="kw">const</span> inc = <span class="fn">creerCompteur</span>()
+<span class="fn">inc</span>() <span class="cm">// 1</span>
+<span class="fn">inc</span>() <span class="cm">// 2</span></code></pre>
+        </div>
+
+        <div class="cheat-card">
+          <h3>DOM Essentiels</h3>
+          <pre><code>document.<span class="fn">querySelector</span>(<span class="str">'#id'</span>)
+el.textContent = <span class="str">'texte'</span>   <span class="cm">// sûr</span>
+el.innerHTML   = <span class="str">'&lt;p&gt;'</span>   <span class="cm">// HTML</span>
+el.classList.<span class="fn">toggle</span>(<span class="str">'cls'</span>)
+el.<span class="fn">addEventListener</span>(<span class="str">'click'</span>, fn)
+localStorage.<span class="fn">setItem</span>(<span class="str">'k'</span>,
+  JSON.<span class="fn">stringify</span>(data))
+JSON.<span class="fn">parse</span>(localStorage.<span class="fn">getItem</span>(<span class="str">'k'</span>))</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════ ASYNC ════════ -->
+    <section class="section reveal" id="async-cheat">
+      <div class="section-title">⏳ Async / Await <span class="badge badge-js">Module 05</span></div>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>Pattern de base</h3>
+          <pre><code><span class="kw">async function</span> <span class="fn">getData</span>() {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(url)
+    <span class="kw">if</span> (!res.ok) <span class="kw">throw</span> <span class="kw">new</span> <span class="fn">Error</span>(res.status)
+    <span class="kw">return await</span> res.<span class="fn">json</span>()
+  } <span class="kw">catch</span> (err) {
+    console.<span class="fn">error</span>(err)
+  }
+}</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>En parallèle</h3>
+          <pre><code><span class="cm">// Séquentiel (lent)</span>
+<span class="kw">const</span> a = <span class="kw">await</span> <span class="fn">fetchA</span>()
+<span class="kw">const</span> b = <span class="kw">await</span> <span class="fn">fetchB</span>()
+
+<span class="cm">// Parallèle (rapide) ✅</span>
+<span class="kw">const</span> [a, b] = <span class="kw">await</span> Promise.<span class="fn">all</span>([
+  <span class="fn">fetchA</span>(),
+  <span class="fn">fetchB</span>(),
+])</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Event Loop — ordre</h3>
+          <pre><code>console.<span class="fn">log</span>(<span class="str">"1 sync"</span>)
+<span class="fn">setTimeout</span>(() =>
+  console.<span class="fn">log</span>(<span class="str">"3 macro"</span>), <span class="num">0</span>)
+Promise.<span class="fn">resolve</span>().<span class="fn">then</span>(() =>
+  console.<span class="fn">log</span>(<span class="str">"2 micro"</span>))
+<span class="cm">// → 1 sync, 2 micro, 3 macro</span></code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Async Generator</h3>
+          <pre><code><span class="kw">async function*</span> <span class="fn">paginer</span>(url) {
+  <span class="kw">let</span> page = <span class="num">1</span>
+  <span class="kw">while</span> (<span class="kw">true</span>) {
+    <span class="kw">const</span> data = <span class="kw">await</span> <span class="fn">fetch</span>(`${url}?page=${page}`)
+      .<span class="fn">then</span>(r => r.<span class="fn">json</span>())
+    <span class="kw">if</span> (!data.length) <span class="kw">return</span>
+    <span class="kw">yield</span> data; page++
+  }
+}
+<span class="kw">for await</span> (<span class="kw">const</span> page <span class="kw">of</span> <span class="fn">paginer</span>(url)) {
+  <span class="cm">// traiter chaque page</span>
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════ CLASSES ════════ -->
+    <section class="section reveal" id="classes-cheat">
+      <div class="section-title">🏗 Classes & Modules <span class="badge badge-js">Module 06</span></div>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>Classe complète</h3>
+          <pre><code><span class="kw">class</span> <span class="fn">Animal</span> {
+  #nom                          <span class="cm">// privé</span>
+  <span class="kw">static</span> count = <span class="num">0</span>            <span class="cm">// statique</span>
+
+  <span class="kw">constructor</span>(nom) {
+    <span class="kw">this</span>.#nom = nom
+    <span class="fn">Animal</span>.count++
+  }
+  <span class="kw">get</span> <span class="fn">nom</span>() { <span class="kw">return this</span>.#nom }
+  <span class="fn">parler</span>() { <span class="kw">return</span> <span class="str">`${this.#nom}!`</span> }
+}
+<span class="kw">class</span> <span class="fn">Chien</span> <span class="kw">extends</span> <span class="fn">Animal</span> {
+  <span class="fn">parler</span>() { <span class="kw">return</span> <span class="str">"Woof!"</span> }
+}</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Import / Export</h3>
+          <pre><code><span class="cm">// utils.js</span>
+<span class="kw">export const</span> PI = <span class="num">3.14</span>
+<span class="kw">export function</span> <span class="fn">add</span>(a, b) { <span class="kw">return</span> a+b }
+<span class="kw">export default class</span> <span class="fn">Calculator</span> {}
+
+<span class="cm">// main.js</span>
+<span class="kw">import</span> Calculator, { PI, <span class="fn">add</span> }
+  <span class="kw">from</span> <span class="str">'./utils.js'</span>
+
+<span class="cm">// Tout importer</span>
+<span class="kw">import</span> * <span class="kw">as</span> utils <span class="kw">from</span> <span class="str">'./utils.js'</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════ PATTERNS ════════ -->
+    <section class="section reveal" id="patterns-cheat">
+      <div class="section-title">🏛 Patterns essentiels <span class="badge badge-js">Modules 08–09</span></div>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>Observer (EventEmitter)</h3>
+          <pre><code><span class="kw">class</span> <span class="fn">EventEmitter</span> {
+  #listeners = {}
+  <span class="fn">on</span>(ev, fn) {
+    (<span class="kw">this</span>.#listeners[ev] ??= []).<span class="fn">push</span>(fn)
+    <span class="kw">return</span> () => <span class="kw">this</span>.<span class="fn">off</span>(ev, fn)
+  }
+  <span class="fn">emit</span>(ev, ...args) {
+    <span class="kw">this</span>.#listeners[ev]?.<span class="fn">forEach</span>(f => <span class="fn">f</span>(...args))
+  }
+}</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Singleton</h3>
+          <pre><code><span class="kw">class</span> <span class="fn">Config</span> {
+  <span class="kw">static</span> #inst = <span class="kw">null</span>
+  <span class="kw">static</span> <span class="fn">getInstance</span>() {
+    <span class="kw">return</span> (<span class="fn">Config</span>.#inst ??= <span class="kw">new</span> <span class="fn">Config</span>())
+  }
+  <span class="cm">// ... méthodes</span>
+}
+<span class="kw">const</span> cfg = <span class="fn">Config</span>.<span class="fn">getInstance</span>()</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Proxy réactif</h3>
+          <pre><code><span class="kw">const</span> etat = <span class="kw">new</span> <span class="fn">Proxy</span>({count:<span class="num">0</span>}, {
+  <span class="fn">set</span>(cible, prop, val) {
+    cible[prop] = val
+    console.<span class="fn">log</span>(<span class="str">`${prop} → ${val}`</span>)
+    <span class="kw">return true</span>
+  }
+})
+etat.count = <span class="num">1</span> <span class="cm">// log: "count → 1"</span></code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Immutabilité</h3>
+          <pre><code><span class="cm">// ❌ mutation</span>
+state.items.<span class="fn">push</span>(item)
+
+<span class="cm">// ✅ nouveau tableau</span>
+<span class="kw">const</span> next = [...state.items, item]
+
+<span class="cm">// ✅ update d'un item</span>
+items.<span class="fn">map</span>(i =>
+  i.id === id ? {...i, done: <span class="kw">true</span>} : i
+)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════ JS → REACT ════════════════ -->
+    <section class="section reveal" id="vers-react">
+      <div class="section-title">⚛️ JS → React <span class="badge badge-react">React 18+</span></div>
+
+      <div class="tip">💡 React est du JS avec une convention : les composants retournent du JSX (HTML-like). Tout ce que tu as appris s'y retrouve directement.</div>
+
+      <table>
+        <tr><th>Ce que tu connais en JS</th><th>Comment ça s'appelle en React</th><th>Exemple</th></tr>
+        <tr><td>Variable d'état (<code>let count = 0</code>)</td><td><code>useState</code></td><td><code>const [count, setCount] = useState(0)</code></td></tr>
+        <tr><td>Observer / abonnement à un changement</td><td><code>useEffect</code></td><td><code>useEffect(() => { fetch... }, [dep])</code></td></tr>
+        <tr><td>Singleton store global</td><td><code>useContext</code> / Zustand</td><td><code>const store = useContext(StoreCtx)</code></td></tr>
+        <tr><td><code>el.innerHTML = items.map(...).join('')</code></td><td>JSX + <code>.map()</code></td><td><code>{items.map(i => &lt;li key={i.id}&gt;{i.nom}&lt;/li&gt;)}</code></td></tr>
+        <tr><td><code>classList.toggle('active')</code></td><td>className dynamique</td><td><code>className={isActive ? 'active' : ''}</code></td></tr>
+        <tr><td><code>addEventListener('click', fn)</code></td><td>Prop <code>onClick</code></td><td><code>&lt;button onClick={fn}&gt;</code></td></tr>
+        <tr><td>Immutabilité (spread)</td><td><code>setState</code> toujours avec nouveau objet</td><td><code>setUser({...user, age: 31})</code></td></tr>
+        <tr><td><code>async/await fetch()</code></td><td>Dans <code>useEffect</code> ou React Query</td><td><code>useEffect(() => { fetchData() }, [])</code></td></tr>
+        <tr><td>Import/Export ES6</td><td>Identique — chaque composant = un fichier</td><td><code>import Button from './Button'</code></td></tr>
+        <tr><td>Classe (<code>class Produit {...}</code>)</td><td>Peu utilisé — préférer des objets simples</td><td>Hooks > Classes en React moderne</td></tr>
+      </table>
+
+      <div class="cheat-card" style="margin-bottom:1rem;">
+        <h3>Composant React — ce que tu reconnais</h3>
+        <pre><code><span class="cm">// MODULE 02 : arrow function</span>
+<span class="cm">// MODULE 03 : map(), filter()</span>
+<span class="cm">// MODULE 04 : événements</span>
+<span class="cm">// MODULE 05 : async/await</span>
+<span class="cm">// MODULE 06 : import/export</span>
+
+<span class="kw">import</span> { useState, useEffect } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="kw">export default function</span> <span class="fn">TodoList</span>() {
+  <span class="kw">const</span> [todos, setTodos] = <span class="fn">useState</span>([])   <span class="cm">// état</span>
+
+  <span class="cm">// useEffect = Observer sur [deps]</span>
+  <span class="fn">useEffect</span>(() => {
+    <span class="fn">fetch</span>(<span class="str">'/api/todos'</span>)                     <span class="cm">// MODULE 05</span>
+      .<span class="fn">then</span>(r => r.<span class="fn">json</span>())
+      .<span class="fn">then</span>(data => <span class="fn">setTodos</span>(data))
+  }, [])
+
+  <span class="cm">// Immutabilité — MODULE 09</span>
+  <span class="kw">const</span> <span class="fn">ajouter</span> = item =>
+    <span class="fn">setTodos</span>(prev => [...prev, item])
+
+  <span class="cm">// JSX = map() + HTML — MODULE 03</span>
+  <span class="kw">return</span> (
+    &lt;ul&gt;
+      {todos.<span class="fn">map</span>(t => (
+        &lt;li key={t.id}&gt;{t.texte}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  )
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- ════════════════ JS → VUE ════════════════ -->
+    <section class="section reveal" id="vers-vue">
+      <div class="section-title">💚 JS → Vue 3 <span class="badge badge-vue">Vue 3 Composition API</span></div>
+
+      <div class="tip">💡 Vue utilise le Proxy JS (Module 08) pour sa réactivité. Si tu as compris le Proxy, tu comprends comment Vue fonctionne sous le capot.</div>
+
+      <table>
+        <tr><th>Ce que tu connais en JS</th><th>Comment ça s'appelle en Vue 3</th><th>Exemple</th></tr>
+        <tr><td>Variable réactive (<code>Proxy</code>)</td><td><code>ref()</code> / <code>reactive()</code></td><td><code>const count = ref(0)</code></td></tr>
+        <tr><td>Observer / watcher</td><td><code>watch()</code> / <code>watchEffect()</code></td><td><code>watch(count, (val) => { ... })</code></td></tr>
+        <tr><td>Singleton store (Module 09)</td><td>Pinia store</td><td><code>defineStore('cart', { state, actions })</code></td></tr>
+        <tr><td><code>el.innerHTML = items.map(...)</code></td><td><code>v-for</code></td><td><code>&lt;li v-for="i in items" :key="i.id"&gt;</code></td></tr>
+        <tr><td><code>classList.toggle</code></td><td><code>:class</code></td><td><code>:class="{ active: isActive }"</code></td></tr>
+        <tr><td><code>addEventListener('input', fn)</code></td><td><code>v-model</code></td><td><code>&lt;input v-model="recherche"&gt;</code></td></tr>
+        <tr><td><code>async/await fetch()</code></td><td><code>onMounted + async</code></td><td><code>onMounted(async () => { data.value = await fetch... })</code></td></tr>
+        <tr><td>Import/Export ES6</td><td>Identique — SFC = Single File Component</td><td><code>import MyComp from './MyComp.vue'</code></td></tr>
+        <tr><td>Computed (getter)</td><td><code>computed()</code></td><td><code>const total = computed(() => items.reduce(...))</code></td></tr>
+      </table>
+
+      <div class="cheat-card" style="margin-bottom:1rem;">
+        <h3>Composant Vue — ce que tu reconnais</h3>
+        <pre><code><span class="cm">&lt;!-- TodoList.vue --&gt;</span>
+&lt;script setup&gt;
+<span class="kw">import</span> { ref, computed, onMounted } <span class="kw">from</span> <span class="str">'vue'</span>
+
+<span class="kw">const</span> todos    = <span class="fn">ref</span>([])             <span class="cm">// Proxy réactif — MODULE 08</span>
+<span class="kw">const</span> filtre   = <span class="fn">ref</span>(<span class="str">'tout'</span>)
+
+<span class="cm">// Computed = getter recalculé — MODULE 06</span>
+<span class="kw">const</span> filtered = <span class="fn">computed</span>(() =>
+  filtre.value === <span class="str">'fait'</span>
+    ? todos.value.<span class="fn">filter</span>(t => t.fait)   <span class="cm">// MODULE 03</span>
+    : todos.value
+)
+
+<span class="cm">// onMounted = useEffect(fn, []) en React</span>
+<span class="fn">onMounted</span>(<span class="kw">async</span> () => {               <span class="cm">// MODULE 05</span>
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'/api/todos'</span>)
+  todos.value = <span class="kw">await</span> res.<span class="fn">json</span>()
+})
+
+<span class="kw">const</span> <span class="fn">ajouter</span> = item =>
+  todos.value.<span class="fn">push</span>(item)              <span class="cm">// Vue gère la mutation</span>
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;ul&gt;
+    <span class="cm">&lt;!-- v-for = .map() en JSX --&gt;</span>
+    &lt;li v-for="t in filtered" :key="t.id"&gt;
+      {{ t.texte }}
+    &lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;</code></pre>
+      </div>
+    </section>
+
+    <!-- ════════ CHOIX FRAMEWORK ════════ -->
+    <section class="section reveal" id="choix-framework">
+      <div class="section-title">🤔 React ou Vue ?</div>
+      <table>
+        <tr><th></th><th>React</th><th>Vue 3</th></tr>
+        <tr><td><strong>Courbe d'apprentissage</strong></td><td>Plus raide (JSX, hooks rules)</td><td>Plus douce (template HTML-like)</td></tr>
+        <tr><td><strong>Offres d'emploi</strong></td><td>⭐⭐⭐⭐⭐ Beaucoup plus</td><td>⭐⭐⭐ Moins mais stable</td></tr>
+        <tr><td><strong>Écosystème</strong></td><td>Immense (Next.js, React Native)</td><td>Solide (Nuxt, Quasar)</td></tr>
+        <tr><td><strong>Syntaxe</strong></td><td>JS pur (JSX = JS+HTML)</td><td>HTML + attributs spéciaux</td></tr>
+        <tr><td><strong>État global</strong></td><td>Redux, Zustand, Jotai</td><td>Pinia (officiel, simple)</td></tr>
+        <tr><td><strong>Recommandation</strong></td><td>Si tu vises startup/grande boîte</td><td>Si tu veux apprendre vite et faire des apps</td></tr>
+      </table>
+      <div class="tip">🎯 <strong>Conseil :</strong> commence par React (plus demandé), puis Vue si tu veux diversifier. Les concepts sont identiques — seule la syntaxe change.</div>
+    </section>
+
+    <!-- ════════════════ ERREURS ════════════════ -->
+    <section class="section reveal" id="erreurs">
+      <div class="section-title">❌ Erreurs fréquentes à éviter</div>
+
+      <div class="erreur-item">
+        <h3>1. Muter l'état directement en React</h3>
+        <div class="bad">❌ state.items.push(item)  // React ne voit pas le changement !</div>
+        <div class="good">✅ setState([...state.items, item])  // nouveau tableau</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>2. Oublier le tableau de dépendances dans useEffect</h3>
+        <div class="bad">❌ useEffect(() => { fetchData() })  // boucle infinie !</div>
+        <div class="good">✅ useEffect(() => { fetchData() }, [])  // une seule fois</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>3. Appeler un hook dans une condition ou une boucle</h3>
+        <div class="bad">❌ if (condition) { const [x] = useState(0) }  // interdit</div>
+        <div class="good">✅ const [x] = useState(0)  // toujours au niveau du composant</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>4. Oublier la clé (key) dans un .map() React/Vue</h3>
+        <div class="bad">❌ items.map(i => &lt;li&gt;{i.nom}&lt;/li&gt;)  // warning + bugs</div>
+        <div class="good">✅ items.map(i => &lt;li key={i.id}&gt;{i.nom}&lt;/li&gt;)</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>5. Async dans useEffect sans cleanup</h3>
+        <div class="bad">❌ useEffect(async () => { ... })  // interdit</div>
+        <div class="good">✅ useEffect(() => { const fn = async () => {...}; fn() }, [])</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>6. Utiliser == au lieu de ===</h3>
+        <div class="bad">❌ if (user.role == 1)  // 1 == "1" vaut true en JS</div>
+        <div class="good">✅ if (user.role === 1)  // comparaison stricte toujours</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>7. Fetch sans vérifier response.ok</h3>
+        <div class="bad">❌ const data = await fetch(url).then(r => r.json())  // 404 = pas d'erreur !</div>
+        <div class="good">✅ if (!response.ok) throw new Error(response.status)</div>
+      </div>
+
+      <div class="erreur-item">
+        <h3>8. Stocker des secrets dans VITE_ ou le code client</h3>
+        <div class="bad">❌ VITE_API_SECRET=abc123  // visible dans le bundle JS</div>
+        <div class="good">✅ Les secrets = backend uniquement (Node.js, API serverless)</div>
+      </div>
+    </section>
+
+    <!-- ════════ DEBUG ════════ -->
+    <section class="section reveal" id="debug">
+      <div class="section-title">🔍 Débugger efficacement</div>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>Console avancée</h3>
+          <pre><code>console.<span class="fn">table</span>(tableau)
+console.<span class="fn">group</span>(<span class="str">"bloc"</span>); ...; console.<span class="fn">groupEnd</span>()
+console.<span class="fn">time</span>(<span class="str">"op"</span>); ...; console.<span class="fn">timeEnd</span>(<span class="str">"op"</span>)
+console.<span class="fn">trace</span>()         <span class="cm">// stack trace</span>
+console.<span class="fn">assert</span>(cond, msg)</code></pre>
+        </div>
+        <div class="cheat-card">
+          <h3>Chrome DevTools raccourcis</h3>
+          <pre><code>F12 / Ctrl+Shift+I → ouvrir DevTools
+Ctrl+P           → chercher un fichier
+Ctrl+Shift+F     → chercher dans tous les fichiers
+F8               → pause/resume l'exécution
+F10              → step over (prochaine ligne)
+F11              → step into (entrer dans la fn)
+$0               → l'élément sélectionné dans Elements</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════ ROADMAP ════════════════ -->
+    <section class="section reveal" id="roadmap">
+      <div class="section-title">🗺 Roadmap — après la formation</div>
+      <div class="roadmap">
+        <div class="road-item">
+          <div class="road-dot done">✓</div>
+          <div class="road-content">
+            <h3>JS Fondamentaux (Modules 01–07)</h3>
+            <p>Variables, fonctions, tableaux, DOM, async, classes, Node.js</p>
+          </div>
+        </div>
+        <div class="road-item">
+          <div class="road-dot done">✓</div>
+          <div class="road-content">
+            <h3>JS Avancé (Modules 08–11)</h3>
+            <p>Event Loop, Patterns, Tests Vitest, Vite/ESLint</p>
+          </div>
+        </div>
+        <div class="road-item">
+          <div class="road-dot current">→</div>
+          <div class="road-content">
+            <h3>TypeScript (2–3 semaines)</h3>
+            <p>Types, interfaces, generics, enums. Toutes les offres d'emploi l'exigent.</p>
+          </div>
+        </div>
+        <div class="road-item">
+          <div class="road-dot next">4</div>
+          <div class="road-content">
+            <h3>React (1–2 mois)</h3>
+            <p>useState, useEffect, useContext, React Router, React Query. Faire 2–3 projets.</p>
+          </div>
+        </div>
+        <div class="road-item">
+          <div class="road-dot next">5</div>
+          <div class="road-content">
+            <h3>Projet full-stack (1 mois)</h3>
+            <p>React + Node.js/Express + SQL. Déployer sur Vercel/Railway.</p>
+          </div>
+        </div>
+        <div class="road-item">
+          <div class="road-dot next">6</div>
+          <div class="road-content">
+            <h3>Portfolio + GitHub + Candidatures</h3>
+            <p>3 projets déployés, README soigné, profil LinkedIn, entretiens techniques.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════ LIENS ════════════════ -->
+    <section class="section reveal" id="liens">
+      <div class="section-title">🔗 Liens de référence</div>
+      <table>
+        <tr><th>Ressource</th><th>Utilité</th></tr>
+        <tr><td><strong>MDN Web Docs</strong> — developer.mozilla.org</td><td>Référence JS officielle, la plus complète</td></tr>
+        <tr><td><strong>javascript.info</strong></td><td>Tutoriel JS moderne, très bien écrit (en anglais)</td></tr>
+        <tr><td><strong>react.dev</strong></td><td>Doc officielle React avec exemples interactifs</td></tr>
+        <tr><td><strong>vuejs.org</strong></td><td>Doc officielle Vue 3, très claire</td></tr>
+        <tr><td><strong>vitejs.dev</strong></td><td>Doc Vite</td></tr>
+        <tr><td><strong>vitest.dev</strong></td><td>Doc Vitest</td></tr>
+        <tr><td><strong>typescriptlang.org/play</strong></td><td>Playground TypeScript en ligne</td></tr>
+        <tr><td><strong>roadmap.sh/frontend</strong></td><td>Roadmap frontend visuelle et interactive</td></tr>
+        <tr><td><strong>frontendmentor.io</strong></td><td>Défis front-end avec design fourni</td></tr>
+        <tr><td><strong>javascript30.com</strong></td><td>30 projets JS pur en 30 jours (Wes Bos)</td></tr>
+      </table>
+    </section>
+
+  </div><!-- /content -->
+</div><!-- /layout -->
+
+<script>
+  // Navigation active au scroll
+  const sections = document.querySelectorAll('.section');
+  const links    = document.querySelectorAll('.nav-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  links.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = link.getAttribute('href').slice(1);
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+</script>
+  <script src="../shared.js" defer></script>
+</body>
+</html>

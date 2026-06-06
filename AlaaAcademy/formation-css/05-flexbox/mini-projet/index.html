@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet C05 — Barre de navigation</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(38,77,228,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours C05</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Navigation Flexbox</div>
+    <div class="header-sub">Module C05 · Flexbox</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>La <code>.navbar</code> doit utiliser <code>display: flex; align-items: center</code></li>
+      <li>Le <code>.nav-links</code> doit prendre tout l'espace disponible avec <code>flex: 1</code> et centrer ses liens</li>
+      <li>Les liens <code>.nav-links a</code> doivent être en ligne avec <code>display: flex; gap: 1.5rem</code></li>
+      <li>Les <code>.hero-actions</code> doivent être centrés verticalement et horizontalement</li>
+      <li>Les cartes <code>.cards</code> doivent utiliser <code>flex-wrap: wrap</code> avec <code>flex: 1 1 200px</code></li>
+      <li>Le footer de chaque <code>.card</code> doit coller au bas avec <code>margin-top: auto</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Éditeur</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Flexbox — à compléter */
+
+/* 1. Navbar */
+.navbar {
+  display:
+  align-items:
+  gap: 1rem;
+}
+
+/* 2. Nav links prend tout l'espace */
+.nav-links {
+  display:
+  justify-content:
+  gap:
+}
+
+/* 3. flex: 1 pour nav-links container */
+
+
+/* 4. Hero centré */
+.hero {
+  display:
+  flex-direction:
+  align-items:
+  justify-content:
+}
+
+/* 5. Cartes wrappées */
+.cards {
+  display:
+  flex-wrap:
+  gap: 1rem;
+}
+.card { flex: }
+
+/* 6. Footer de carte collé au bas */
+.card { display: flex; flex-direction: column; }
+.card-footer { }
+</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f8fafc; color: #1a1a2e; }
+.navbar { background: white; padding: 0 2rem; height: 64px; border-bottom: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.logo { font-weight: 900; font-size: 1.1rem; color: #264de4; white-space: nowrap; }
+.nav-links a { color: #6b7280; text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.nav-links a:hover { color: #264de4; }
+.nav-actions { display: flex; gap: 0.6rem; white-space: nowrap; }
+.btn-outline { background: transparent; color: #264de4; border: 1px solid #264de4; border-radius: 6px; padding: 0.4rem 1rem; font-size: 0.8rem; cursor: pointer; }
+.btn-fill { background: #264de4; color: white; border: none; border-radius: 6px; padding: 0.4rem 1rem; font-size: 0.8rem; cursor: pointer; }
+.hero { background: linear-gradient(135deg, #264de4, #a855f7); min-height: 160px; color: white; padding: 2rem; text-align: center; }
+.hero h1 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+.hero p { opacity: 0.8; font-size: 0.9rem; margin-bottom: 1rem; }
+.hero-actions { gap: 0.6rem; }
+.btn-hero { padding: 0.6rem 1.4rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: none; }
+.btn-hero-primary { background: white; color: #264de4; }
+.btn-hero-outline { background: transparent; color: white; border: 2px solid white; }
+.cards { padding: 1.5rem; }
+.card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.2rem; min-height: 160px; }
+.card h3 { font-size: 0.95rem; margin-bottom: 0.4rem; }
+.card p { font-size: 0.82rem; color: #6b7280; flex: 1; }
+.card-footer { border-top: 1px solid #e2e8f0; padding-top: 0.8rem; }
+.card-footer a { font-size: 0.8rem; color: #264de4; text-decoration: none; font-weight: 600; }
+</style></head><body>
+<nav class="navbar">
+  <span class="logo">⚡ FlexApp</span>
+  <div class="nav-links">
+    <a href="#">Accueil</a>
+    <a href="#">Fonctionnalités</a>
+    <a href="#">Tarifs</a>
+    <a href="#">Blog</a>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-outline">Se connecter</button>
+    <button class="btn-fill">Essayer</button>
+  </div>
+</nav>
+<section class="hero">
+  <h1>Construisez avec Flexbox</h1>
+  <p>Des layouts modernes et responsives</p>
+  <div class="hero-actions">
+    <button class="btn-hero btn-hero-primary">Commencer</button>
+    <button class="btn-hero btn-hero-outline">En savoir plus</button>
+  </div>
+</section>
+<div class="cards">
+  <div class="card">
+    <h3>📐 Flexbox</h3>
+    <p>Layout 1D horizontal ou vertical. Parfait pour les navbars et les rangées d'éléments.</p>
+    <div class="card-footer"><a href="#">En savoir plus →</a></div>
+  </div>
+  <div class="card">
+    <h3>📊 Grid</h3>
+    <p>Layout 2D colonnes et lignes. Idéal pour les galeries et les dashboards.</p>
+    <div class="card-footer"><a href="#">En savoir plus →</a></div>
+  </div>
+  <div class="card">
+    <h3>📱 Responsive</h3>
+    <p>Adaptez votre layout à tous les écrans sans framework CSS externe.</p>
+    <div class="card-footer"><a href="#">En savoir plus →</a></div>
+  </div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `.navbar { display: flex; align-items: center; gap: 1rem; }
+.nav-links { flex: 1; display: flex; justify-content: center; gap: 1.5rem; }
+.hero { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hero-actions { display: flex; }
+.cards { display: flex; flex-wrap: wrap; gap: 1rem; }
+.card { flex: 1 1 200px; display: flex; flex-direction: column; }
+.card-footer { margin-top: auto; }`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

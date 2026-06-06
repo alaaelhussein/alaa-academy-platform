@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 03 — Blog Blade | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 03 — Blog Blade</span>
+  <a class="back-link" href="../cours.html">← Module 03</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#consignes">Consignes</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Créer un <strong>blog minimaliste</strong> avec Blade : layout partagé, composants réutilisables (carte article, alerte, navigation), formulaire de création avec validation, et affichage des erreurs.</p>
+      <table>
+        <thead><tr><th>Concept</th><th>Mis en pratique</th></tr></thead>
+        <tbody>
+          <tr><td>Layout</td><td><code>@extends</code> / <code>@section</code> / <code>@yield</code></td></tr>
+          <tr><td>Composant</td><td><code>x-alert</code>, <code>x-article-card</code>, <code>x-nav-link</code></td></tr>
+          <tr><td>Directives</td><td><code>@forelse</code>, <code>@auth</code>, <code>@can</code>, <code>@error</code></td></tr>
+          <tr><td>Formulaire</td><td><code>@csrf</code>, <code>old()</code>, validation + messages</td></tr>
+          <tr><td>Stack</td><td><code>@push('scripts')</code> sur la page d'édition</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="consignes">
+      <h2>Consignes</h2>
+      <ol>
+        <li>Créer <code>resources/views/layouts/app.blade.php</code> avec <code>@stack('styles')</code> et <code>@stack('scripts')</code></li>
+        <li>Créer le composant <code>x-alert</code> avec prop <code>type</code> (success/error/info) et couleurs correspondantes</li>
+        <li>Créer le composant <code>x-article-card</code> acceptant <code>:article="$article"</code></li>
+        <li>Page <code>/articles</code> : <code>@forelse</code> avec message si vide, flash success après création</li>
+        <li>Page <code>/articles/create</code> : formulaire avec <code>old()</code> + <code>@error</code> sur chaque champ</li>
+        <li>Utiliser <code>@auth</code> pour afficher le bouton "Créer" et <code>@can</code> pour "Modifier/Supprimer"</li>
+      </ol>
+
+      <div class="tip">
+        <strong>Astuce :</strong> utilise <code>session('success')</code> dans le layout pour afficher automatiquement les messages flash sur toutes les pages.
+      </div>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure attendue</h2>
+      <pre><code class="language-bash">resources/views/
+├── layouts/
+│   └── app.blade.php          # Layout principal
+├── components/
+│   ├── alert.blade.php        # Composant alerte
+│   ├── article-card.blade.php # Carte article
+│   └── nav-link.blade.php     # Lien de navigation actif
+├── articles/
+│   ├── index.blade.php        # Liste des articles
+│   ├── show.blade.php         # Détail
+│   ├── create.blade.php       # Formulaire création
+│   └── edit.blade.php         # Formulaire édition
+└── partials/
+    └── navbar.blade.php       # Navigation</code></pre>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-html">{{-- layouts/app.blade.php --}}
+&lt;!DOCTYPE html&gt;
+&lt;html lang="fr"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;@yield('title', 'Blog Laravel') — MonBlog&lt;/title&gt;
+    &lt;link rel="stylesheet" href="/css/app.css"&gt;
+    @stack('styles')
+&lt;/head&gt;
+&lt;body class="bg-gray-50"&gt;
+    @include('partials.navbar')
+
+    &lt;main class="container mx-auto py-8 px-4"&gt;
+        {{-- Flash messages globaux --}}
+        @if(session('success'))
+            &lt;x-alert type="success"&gt;{{ session('success') }}&lt;/x-alert&gt;
+        @endif
+        @if(session('error'))
+            &lt;x-alert type="error"&gt;{{ session('error') }}&lt;/x-alert&gt;
+        @endif
+
+        @yield('content')
+    &lt;/main&gt;
+
+    &lt;script src="/js/app.js"&gt;&lt;/script&gt;
+    @stack('scripts')
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- components/alert.blade.php --}}
+@props(['type' => 'info', 'dismissible' => false])
+
+@php
+$styles = match($type) {
+    'success' => 'bg-green-50 border-green-400 text-green-800',
+    'error'   => 'bg-red-50 border-red-400 text-red-800',
+    'warning' => 'bg-yellow-50 border-yellow-400 text-yellow-800',
+    default   => 'bg-blue-50 border-blue-400 text-blue-800',
+};
+$icon = match($type) {
+    'success' => '✅',
+    'error'   => '❌',
+    'warning' => '⚠️',
+    default   => 'ℹ️',
+};
+@endphp
+
+&lt;div {{ $attributes->merge(['class' => "border-l-4 p-4 mb-4 rounded {$styles}"]) }}
+     role="alert" x-data x-show="true"&gt;
+    &lt;div class="flex justify-between items-start"&gt;
+        &lt;span&gt;{{ $icon }} {{ $slot }}&lt;/span&gt;
+        @if($dismissible)
+            &lt;button @click="$el.closest('[role=alert]').remove()"
+                    class="ml-4 font-bold opacity-70 hover:opacity-100"&gt;✕&lt;/button&gt;
+        @endif
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- components/article-card.blade.php --}}
+@props(['article'])
+
+&lt;div class="bg-white rounded-lg shadow p-6 hover:shadow-md transition"&gt;
+    &lt;div class="flex justify-between items-start"&gt;
+        &lt;h3 class="text-lg font-semibold"&gt;
+            &lt;a href="{{ route('articles.show', $article) }}"
+               class="hover:text-red-600"&gt;
+                {{ $article->title }}
+            &lt;/a&gt;
+        &lt;/h3&gt;
+        &lt;span class="text-xs px-2 py-1 rounded
+            {{ $article->status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}"&gt;
+            {{ $article->status }}
+        &lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;p class="text-gray-600 mt-2 text-sm"&gt;{{ $article->excerpt }}&lt;/p&gt;
+
+    &lt;div class="mt-4 flex items-center justify-between text-sm text-gray-500"&gt;
+        &lt;span&gt;Par {{ $article->author->name }}&lt;/span&gt;
+        &lt;span&gt;{{ $article->created_at->diffForHumans() }}&lt;/span&gt;
+    &lt;/div&gt;
+
+    @can('update', $article)
+    &lt;div class="mt-4 flex gap-2"&gt;
+        &lt;a href="{{ route('articles.edit', $article) }}"
+           class="text-sm text-blue-600 hover:underline"&gt;Modifier&lt;/a&gt;
+        &lt;form action="{{ route('articles.destroy', $article) }}" method="POST"
+              onsubmit="return confirm('Supprimer ?')"&gt;
+            @csrf @method('DELETE')
+            &lt;button class="text-sm text-red-600 hover:underline"&gt;Supprimer&lt;/button&gt;
+        &lt;/form&gt;
+    &lt;/div&gt;
+    @endcan
+&lt;/div&gt;</code></pre>
+
+      <pre><code class="language-html">{{-- articles/index.blade.php --}}
+@extends('layouts.app')
+
+@section('title', 'Tous les articles')
+
+@section('content')
+    &lt;div class="flex justify-between items-center mb-6"&gt;
+        &lt;h1 class="text-2xl font-bold"&gt;Articles&lt;/h1&gt;
+        @auth
+            &lt;a href="{{ route('articles.create') }}"
+               class="btn btn-laravel"&gt;+ Nouvel article&lt;/a&gt;
+        @endauth
+    &lt;/div&gt;
+
+    @forelse($articles as $article)
+        &lt;x-article-card :article="$article" class="mb-4" /&gt;
+    @empty
+        &lt;x-alert type="info"&gt;
+            Aucun article pour le moment.
+            @auth Soyez le premier à &lt;a href="{{ route('articles.create') }}"&gt;publier&lt;/a&gt; ! @endauth
+        &lt;/x-alert&gt;
+    @endforelse
+
+    {{-- Pagination --}}
+    &lt;div class="mt-6"&gt;{{ $articles->links() }}&lt;/div&gt;
+@endsection</code></pre>
+
+      <pre><code class="language-html">{{-- articles/create.blade.php --}}
+@extends('layouts.app')
+
+@section('title', 'Créer un article')
+
+@section('content')
+    &lt;div class="max-w-2xl mx-auto"&gt;
+        &lt;h1 class="text-2xl font-bold mb-6"&gt;Créer un article&lt;/h1&gt;
+
+        &lt;form action="{{ route('articles.store') }}" method="POST" class="space-y-4"&gt;
+            @csrf
+
+            &lt;div&gt;
+                &lt;label class="block text-sm font-medium mb-1"&gt;Titre *&lt;/label&gt;
+                &lt;input type="text" name="title"
+                       value="{{ old('title') }}"
+                       class="w-full border rounded px-3 py-2
+                              @error('title') border-red-500 @enderror"&gt;
+                @error('title')
+                    &lt;p class="text-red-600 text-sm mt-1"&gt;{{ $message }}&lt;/p&gt;
+                @enderror
+            &lt;/div&gt;
+
+            &lt;div&gt;
+                &lt;label class="block text-sm font-medium mb-1"&gt;Contenu *&lt;/label&gt;
+                &lt;textarea name="body" rows="8"
+                          class="w-full border rounded px-3 py-2
+                                 @error('body') border-red-500 @enderror"&gt;
+                    {{ old('body') }}
+                &lt;/textarea&gt;
+                @error('body')
+                    &lt;p class="text-red-600 text-sm mt-1"&gt;{{ $message }}&lt;/p&gt;
+                @enderror
+            &lt;/div&gt;
+
+            &lt;div&gt;
+                &lt;label class="block text-sm font-medium mb-1"&gt;Statut&lt;/label&gt;
+                &lt;select name="status" class="border rounded px-3 py-2"&gt;
+                    @foreach(['draft' => 'Brouillon', 'published' => 'Publié'] as $value => $label)
+                        &lt;option value="{{ $value }}"
+                            {{ old('status', 'draft') === $value ? 'selected' : '' }}&gt;
+                            {{ $label }}
+                        &lt;/option&gt;
+                    @endforeach
+                &lt;/select&gt;
+            &lt;/div&gt;
+
+            &lt;div class="flex gap-3"&gt;
+                &lt;button type="submit" class="btn btn-laravel"&gt;Créer&lt;/button&gt;
+                &lt;a href="{{ route('articles.index') }}" class="btn"&gt;Annuler&lt;/a&gt;
+            &lt;/div&gt;
+        &lt;/form&gt;
+    &lt;/div&gt;
+@endsection
+
+@push('scripts')
+    &lt;script&gt;
+        // Confirmation avant de quitter si le formulaire est modifié
+        let formDirty = false;
+        document.querySelector('form').addEventListener('input', () => formDirty = true);
+        window.addEventListener('beforeunload', e => {
+            if (formDirty) e.preventDefault();
+        });
+    &lt;/script&gt;
+@endpush</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 03</a>
+        <a href="../../quiz/quiz.html?module=LA03" class="btn btn-php">🧠 QCM</a>
+        <a href="../../04-eloquent-orm/cours.html" class="btn">Module 04 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

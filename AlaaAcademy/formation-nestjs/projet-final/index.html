@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projet Final — Social API | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Projet Final — Social API</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:900px;margin:0 auto;padding:2rem 1.5rem;">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,rgba(224,35,78,0.15),rgba(49,120,198,0.08));border:1px solid rgba(224,35,78,0.3);border-radius:var(--radius);padding:2.2rem 2.4rem;margin-bottom:2rem;">
+    <div class="badge-row" style="margin-bottom:1rem;">
+      <span class="badge" style="background:rgba(224,35,78,0.15);color:var(--nestjs);border-color:rgba(224,35,78,0.3)">🏆 Projet Final</span>
+      <span class="badge" style="background:rgba(248,81,73,0.12);color:var(--red);border-color:rgba(248,81,73,0.3)">⭐⭐⭐⭐ Expert</span>
+      <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);border-color:var(--border)">~20h</span>
+      <span class="badge" style="background:rgba(49,120,198,0.12);color:var(--typescript);border-color:rgba(49,120,198,0.3)">NestJS 10 + TS 5</span>
+    </div>
+    <h1 style="font-size:2rem;font-weight:800;margin-bottom:0.6rem;">🌐 Social API — Backend Complet</h1>
+    <p style="color:var(--muted);font-size:0.95rem;line-height:1.6;">
+      Construire une API sociale production-ready qui combine <strong>tous les concepts</strong> de la formation :
+      authentification JWT, CRUD avec TypeORM, WebSockets temps réel, queues BullMQ, tests complets et déploiement Docker/CI-CD.
+    </p>
+    <div style="margin-top:1.2rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">NestJS 10</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">TypeScript 5</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">TypeORM 0.3</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">PostgreSQL</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">Socket.io</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">BullMQ</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">Redis</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">Jest 85%+</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">Docker</span>
+      <span style="background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;color:var(--muted);">GitHub Actions</span>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">🏗️ Architecture de l'Application</h2>
+    <pre><code class="language-text">social-api/
+├── src/
+│   ├── app.module.ts
+│   ├── main.ts
+│   ├── auth/
+│   │   ├── auth.module.ts
+│   │   ├── auth.controller.ts        ← /auth/register, login, refresh, logout, me
+│   │   ├── auth.service.ts
+│   │   ├── strategies/
+│   │   │   ├── local.strategy.ts
+│   │   │   ├── jwt.strategy.ts
+│   │   │   └── jwt-refresh.strategy.ts
+│   │   └── guards/
+│   │       ├── jwt-auth.guard.ts     ← global (+ @Public())
+│   │       ├── roles.guard.ts
+│   │       └── resource-owner.guard.ts
+│   ├── users/
+│   │   ├── users.module.ts
+│   │   ├── users.controller.ts       ← GET /users/:id, PUT /users/:id, follow/unfollow
+│   │   ├── users.service.ts
+│   │   ├── entities/user.entity.ts
+│   │   └── dto/
+│   │       ├── create-user.dto.ts
+│   │       └── update-user.dto.ts
+│   ├── posts/
+│   │   ├── posts.module.ts
+│   │   ├── posts.controller.ts       ← CRUD + feed + timeline
+│   │   ├── posts.service.ts
+│   │   ├── entities/post.entity.ts
+│   │   └── dto/
+│   │       ├── create-post.dto.ts
+│   │       └── update-post.dto.ts
+│   ├── likes/
+│   │   ├── likes.module.ts
+│   │   ├── likes.controller.ts       ← POST /posts/:id/like, DELETE /posts/:id/like
+│   │   ├── likes.service.ts
+│   │   └── entities/like.entity.ts
+│   ├── comments/
+│   │   ├── comments.module.ts
+│   │   ├── comments.controller.ts    ← CRUD + nested replies
+│   │   ├── comments.service.ts
+│   │   └── entities/comment.entity.ts
+│   ├── notifications/
+│   │   ├── notifications.module.ts
+│   │   ├── notifications.gateway.ts  ← WebSocket temps réel
+│   │   ├── notifications.service.ts
+│   │   └── entities/notification.entity.ts
+│   ├── mail/
+│   │   ├── mail.module.ts            ← dynamic module
+│   │   ├── mail.service.ts
+│   │   └── processors/mail.processor.ts ← BullMQ
+│   ├── common/
+│   │   ├── decorators/
+│   │   │   ├── current-user.decorator.ts
+│   │   │   ├── public.decorator.ts
+│   │   │   └── roles.decorator.ts
+│   │   ├── interceptors/
+│   │   │   ├── transform.interceptor.ts
+│   │   │   ├── logging.interceptor.ts
+│   │   │   └── timeout.interceptor.ts
+│   │   ├── filters/
+│   │   │   └── all-exceptions.filter.ts
+│   │   ├── middleware/
+│   │   │   └── logger.middleware.ts
+│   │   └── pipes/
+│   │       └── parse-positive-int.pipe.ts
+│   └── health/
+│       └── health.controller.ts
+├── test/
+│   ├── auth.e2e-spec.ts
+│   └── posts.e2e-spec.ts
+├── Dockerfile
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.example
+└── .github/
+    └── workflows/
+        ├── ci.yml
+        └── deploy.yml</code></pre>
+  </div>
+
+  <!-- Entités -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">🗃️ Entités TypeORM</h2>
+    <pre><code class="language-typescript">// user.entity.ts
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn('uuid') id: string;
+
+  @Column({ unique: true }) email: string;
+  @Column({ unique: true }) username: string;
+  @Column({ select: false }) passwordHash: string;
+  @Column({ nullable: true }) bio: string;
+  @Column({ nullable: true }) avatarUrl: string;
+  @Column({ type: 'enum', enum: Role, default: Role.USER }) role: Role;
+  @Column({ nullable: true, select: false }) refreshTokenHash: string;
+
+  @OneToMany(() => Post, post => post.author) posts: Post[];
+  @OneToMany(() => Like, like => like.user) likes: Like[];
+  @OneToMany(() => Notification, n => n.recipient) notifications: Notification[];
+
+  // Self-referential ManyToMany for follows
+  @ManyToMany(() => User, user => user.following)
+  @JoinTable({ name: 'user_follows', joinColumn: { name: 'follower_id' }, inverseJoinColumn: { name: 'following_id' } })
+  followers: User[];
+
+  @ManyToMany(() => User, user => user.followers)
+  following: User[];
+
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+}
+
+// post.entity.ts
+@Entity('posts')
+export class Post {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column({ type: 'text' }) content: string;
+  @Column({ nullable: true }) imageUrl: string;
+  @Column({ type: 'simple-array', default: '' }) tags: string[];
+
+  @ManyToOne(() => User, user => user.posts, { eager: true, onDelete: 'CASCADE' })
+  author: User;
+
+  @OneToMany(() => Like, like => like.post) likes: Like[];
+  @OneToMany(() => Comment, comment => comment.post) comments: Comment[];
+
+  @Column({ default: 0 }) likesCount: number;
+  @Column({ default: 0 }) commentsCount: number;
+
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+  @DeleteDateColumn() deletedAt: Date;  // soft delete
+}
+
+// like.entity.ts
+@Entity('likes')
+@Unique(['user', 'post'])   // empêche les doublons
+export class Like {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @ManyToOne(() => User, user => user.likes, { onDelete: 'CASCADE' }) user: User;
+  @ManyToOne(() => Post, post => post.likes, { onDelete: 'CASCADE' }) post: Post;
+  @CreateDateColumn() createdAt: Date;
+}
+
+// notification.entity.ts
+@Entity('notifications')
+export class Notification {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column({ type: 'enum', enum: NotificationType }) type: NotificationType;
+  @Column({ type: 'jsonb' }) payload: Record&lt;string, any&gt;;
+  @Column({ default: false }) read: boolean;
+  @ManyToOne(() => User, user => user.notifications, { onDelete: 'CASCADE' })
+  recipient: User;
+  @Column({ nullable: true }) actorId: string;
+  @CreateDateColumn() createdAt: Date;
+}</code></pre>
+  </div>
+
+  <!-- API Endpoints -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">📡 Endpoints REST</h2>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border);">
+            <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--muted);">Méthode</th>
+            <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--muted);">Route</th>
+            <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--muted);">Description</th>
+            <th style="text-align:left;padding:0.5rem 0.8rem;color:var(--muted);">Auth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/auth/register</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Inscription + email de bienvenue (BullMQ)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#3fb950;">Public</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/auth/login</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Login → accessToken (15m) + refreshToken (7j)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#3fb950;">Public</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/auth/refresh</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Rotation des tokens (détecte réutilisation)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#f0883e;">Refresh JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/auth/logout</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Invalider refreshToken en DB</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/auth/me</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Profil courant (serialisé sans hash)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/users/:id</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Profil public + stats (followers, following, posts)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#f0883e;">PUT</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/users/:id</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Modifier profil (ResourceOwnerGuard)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT + Owner</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/users/:id/follow</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">S'abonner + notif WebSocket</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#ff7b72;">DELETE</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/users/:id/follow</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Se désabonner</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Feed global paginé (cursor-based)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/timeline</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Timeline des utilisateurs suivis</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Créer post + notifier followers via WebSocket</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#f0883e;">PATCH</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Modifier post (auteur seulement)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT + Owner</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#ff7b72;">DELETE</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Soft delete (auteur ou admin)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT + Owner/Admin</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id/like</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Liker + notif WebSocket à l'auteur</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#ff7b72;">DELETE</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id/like</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Retirer le like</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id/comments</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Commentaires paginés + replies</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#3fb950;">POST</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/posts/:id/comments</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Commenter + notif à l'auteur du post</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/notifications</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Notifs de l'utilisateur courant (non lues en premier)</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#E0234E;">JWT</span></td>
+          </tr>
+          <tr>
+            <td style="padding:0.45rem 0.8rem;"><code style="color:#79c0ff;">GET</code></td>
+            <td style="padding:0.45rem 0.8rem;"><code>/health</code></td>
+            <td style="padding:0.45rem 0.8rem;color:var(--muted);">Status DB + Redis + mémoire + disque</td>
+            <td style="padding:0.45rem 0.8rem;"><span style="color:#3fb950;">Public</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- WebSocket -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">⚡ WebSocket — Notifications Temps Réel</h2>
+    <pre><code class="language-typescript">// notifications.gateway.ts
+@WebSocketGateway({ namespace: '/notifications', cors: { origin: '*' } })
+export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer() server: Server;
+
+  async handleConnection(client: Socket) {
+    const user = await this.authService.validateWsToken(client.handshake.auth.token);
+    if (!user) return client.disconnect();
+    client.join(`user:${user.id}`);   // salle privée par userId
+    await this.notificationsService.markSocketConnected(user.id, client.id);
+  }
+
+  // Envoyer une notif en temps réel
+  sendToUser(userId: string, notification: NotificationDto) {
+    this.server.to(`user:${userId}`).emit('notification:new', notification);
+  }
+
+  // Marquer comme lu côté client
+  @SubscribeMessage('notification:read')
+  async markRead(@ConnectedSocket() client: Socket, @MessageBody() id: string) {
+    const user = this.getUser(client);
+    return this.notificationsService.markAsRead(user.id, id);
+  }
+}
+
+// Types de notifications émises
+// → 'notification:new'  { type, message, actorUsername, link, createdAt }
+// → 'post:liked'        quand un post de l'user reçoit un like
+// → 'post:commented'    quand un post de l'user reçoit un commentaire
+// → 'user:followed'     quand un user suit l'utilisateur courant</code></pre>
+  </div>
+
+  <!-- BullMQ -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">📬 Queue BullMQ — Emails</h2>
+    <pre><code class="language-typescript">// Types de jobs dans la queue 'mail'
+type MailJob =
+  | { type: 'welcome';      to: string; username: string }
+  | { type: 'notification'; to: string; subject: string; items: string[] }
+  | { type: 'digest';       to: string; username: string; unreadCount: number };
+
+// mail.processor.ts
+@Processor('mail')
+export class MailProcessor {
+  @Process('welcome')
+  async sendWelcome(job: Job&lt;WelcomeJobData&gt;) {
+    await this.mailService.send({ to: job.data.to, subject: 'Bienvenue sur Social API', ... });
+  }
+
+  @Process('notification')
+  async sendNotification(job: Job&lt;NotifJobData&gt;) {
+    await this.mailService.send({ to: job.data.to, subject: job.data.subject, ... });
+  }
+}
+
+// Jobs déclenchés automatiquement
+// register → 'welcome' job (délai 0s)
+// like/comment/follow → 'notification' job si user offline (délai 30s)
+// daily digest cron → 'digest' jobs pour users avec notifs non lues</code></pre>
+  </div>
+
+  <!-- Tests -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">🧪 Suite de Tests Attendue</h2>
+    <pre><code class="language-text">src/
+├── auth/
+│   └── auth.service.spec.ts        ← register, login, refresh, reuse detection
+├── posts/
+│   ├── posts.service.spec.ts       ← CRUD, timeline, soft delete
+│   └── posts.controller.spec.ts    ← routes, guards, transformations
+├── likes/
+│   └── likes.service.spec.ts       ← toggle like, doublon @Unique
+├── notifications/
+│   └── notifications.gateway.spec.ts ← WS connect/disconnect, emit
+└── common/
+    ├── interceptors/transform.interceptor.spec.ts
+    └── filters/all-exceptions.filter.spec.ts
+test/
+├── auth.e2e-spec.ts     ← register → login → refresh → logout
+└── posts.e2e-spec.ts    ← create → like → comment → delete</code></pre>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.8rem;margin-top:1rem;">
+      <div style="text-align:center;padding:0.8rem;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:var(--radius-sm);">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--green)">85%</div>
+        <div style="font-size:0.72rem;color:var(--muted)">Statements</div>
+      </div>
+      <div style="text-align:center;padding:0.8rem;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:var(--radius-sm);">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--green)">80%</div>
+        <div style="font-size:0.72rem;color:var(--muted)">Branches</div>
+      </div>
+      <div style="text-align:center;padding:0.8rem;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:var(--radius-sm);">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--green)">90%</div>
+        <div style="font-size:0.72rem;color:var(--muted)">Functions</div>
+      </div>
+      <div style="text-align:center;padding:0.8rem;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:var(--radius-sm);">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--green)">85%</div>
+        <div style="font-size:0.72rem;color:var(--muted)">Lines</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Docker & CI/CD -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">🐳 Déploiement</h2>
+    <pre><code class="language-yaml"># docker-compose.yml (dev)
+services:
+  api:
+    build: .
+    ports: ["3000:3000"]
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_started }
+
+  postgres:
+    image: postgres:16-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass $$REDIS_PASSWORD
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    ports: ["5050:80"]
+
+# Pipeline CI/CD (GitHub Actions)
+# ┌──────────┐     ┌──────────────────┐     ┌──────────────┐
+# │  ci.yml  │────▶│  build-push.yml  │────▶│  deploy.yml  │
+# │ lint+test│     │ Docker → GHCR    │     │  SSH + pull  │
+# └──────────┘     └──────────────────┘     └──────────────┘</code></pre>
+  </div>
+
+  <!-- Critères de validation -->
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">✅ Critères de Validation</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;">
+      <div>
+        <h3 style="font-size:0.85rem;color:var(--nestjs);margin-bottom:0.6rem;">Core</h3>
+        <ul style="color:var(--muted);font-size:0.82rem;line-height:1.9;padding-left:1rem;">
+          <li>Register + login + refresh + logout fonctionnels</li>
+          <li>Refresh token rotation (détection réutilisation)</li>
+          <li>CRUD posts avec pagination cursor-based</li>
+          <li>Timeline des utilisateurs suivis</li>
+          <li>Like/unlike avec contrainte d'unicité</li>
+          <li>Commentaires imbriqués (post → replies)</li>
+          <li>Follow/unfollow self-referential</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:0.85rem;color:var(--typescript);margin-bottom:0.6rem;">Production</h3>
+        <ul style="color:var(--muted);font-size:0.82rem;line-height:1.9;padding-left:1rem;">
+          <li>Notifications WebSocket en temps réel</li>
+          <li>Emails via BullMQ (welcome + digest)</li>
+          <li>Coverage ≥ 85% toutes métriques</li>
+          <li>Dockerfile multi-stage &lt; 200MB</li>
+          <li>CI lint+test vert sur chaque PR</li>
+          <li>Health check DB + Redis + memory</li>
+          <li>Joi validation des variables d'env</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bonus -->
+  <div class="tip-box" style="margin-bottom:1.5rem;">
+    <strong>Bonus :</strong> Ajoutez une <strong>recherche full-text</strong> sur les posts avec <code>tsquery</code> PostgreSQL via TypeORM QueryBuilder. Ou implémentez un <strong>système de hashtags</strong> avec pages dédiées (#tag → liste des posts).
+  </div>
+
+  <div class="warn-box" style="margin-bottom:1.5rem;">
+    <strong>Important :</strong> Le projet final est noté sur la <em>qualité globale</em> — code TypeScript strict (pas de <code>any</code>), gestion d'erreurs cohérente, tests significatifs (pas de tests triviaux), et architecture modulaire propre.
+  </div>
+
+  <!-- Nav -->
+  <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+    <a href="../10-deploiement-docker-cicd/cours.html" class="btn">← Module 10</a>
+    <a href="../10-deploiement-docker-cicd/mini-projet/index.html" class="btn">Mini-projet 10</a>
+    <a href="../quiz/quiz.html?module=NSFINAL" class="btn btn-nestjs">🧠 QCM Final</a>
+    <a href="../index.html" class="btn btn-nestjs">🏠 Accueil Formation</a>
+  </div>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

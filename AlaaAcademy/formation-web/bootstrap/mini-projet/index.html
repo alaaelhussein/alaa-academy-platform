@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet — Admin Dashboard Bootstrap | Formation Web</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <style>
+    .formation-header { background: var(--glass); border-bottom: 1px solid var(--border); padding: 0.7rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .formation-header .logo { font-weight: 700; font-size: 0.95rem; background: linear-gradient(135deg, var(--orange), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-decoration: none; }
+    /* Override Bootstrap pour coexister avec shared.css */
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .admin-sidebar { width: 220px; background: rgba(22,27,34,0.95); border-right: 1px solid var(--border); min-height: calc(100vh - 46px); }
+    .sidebar-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1.2rem; color: var(--muted); text-decoration: none; font-size: 0.85rem; border-left: 3px solid transparent; transition: all 0.15s; }
+    .sidebar-link:hover, .sidebar-link.active { color: var(--text); background: rgba(255,255,255,0.05); border-left-color: var(--blue); }
+    .stat-card { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; }
+    .stat-card .stat-num { font-size: 1.8rem; font-weight: 700; }
+    .admin-table { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .admin-table .table { --bs-table-bg: transparent; --bs-table-striped-bg: rgba(255,255,255,0.03); --bs-table-hover-bg: rgba(255,255,255,0.06); color: var(--text); margin-bottom: 0; }
+    .admin-table thead th { background: rgba(255,255,255,0.05); border-color: var(--border); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 0.8rem 1rem; }
+    .admin-table tbody td { border-color: var(--border); padding: 0.75rem 1rem; font-size: 0.85rem; vertical-align: middle; }
+    .modal-content { background: var(--bg2); border: 1px solid var(--border); }
+    .modal-header, .modal-footer { border-color: var(--border); }
+    .form-control, .form-select { background: rgba(255,255,255,0.06) !important; border-color: var(--border) !important; color: var(--text) !important; }
+    .form-control:focus, .form-select:focus { box-shadow: 0 0 0 3px rgba(121,192,255,0.2) !important; border-color: var(--blue) !important; }
+    .form-label { color: var(--muted); font-size: 0.82rem; }
+    .chart-bar { height: 180px; display: flex; align-items: flex-end; gap: 0.5rem; padding: 0 1rem; }
+    .bar { flex: 1; border-radius: 6px 6px 0 0; background: linear-gradient(to top, var(--blue), var(--purple)); opacity: 0.85; transition: opacity 0.2s; cursor: pointer; }
+    .bar:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- Formation header -->
+<div class="formation-header">
+  <a href="../../index.html" class="logo">Formation Web</a>
+  <div style="display:flex;gap:0.8rem;align-items:center">
+    <a href="../cours.html" style="color:var(--muted);font-size:0.82rem;text-decoration:none">&#8592; Cours Bootstrap</a>
+    <a href="../../quiz/quiz.html?module=H04" class="btn btn-blue btn-sm">QCM</a>
+  </div>
+</div>
+
+<!-- Bande de t&#233;l&#233;chargement -->
+<div style="background:rgba(22,27,34,0.9);border-bottom:1px solid rgba(255,255,255,0.08);padding:0.6rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+  <span style="font-size:0.78rem;color:var(--muted);flex:1;min-width:160px">&#128194; T&#233;l&#233;chargez les fichiers pour travailler dans VS Code :</span>
+  <button id="dl-projet-btn" onclick="downloadProjet()"
+          style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.45rem 1.1rem;background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.3);border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s"
+          onmouseover="this.style.background='rgba(34,197,94,0.22)'" onmouseout="this.style.background='rgba(34,197,94,0.12)'">
+    &#11015; Projet de d&#233;part
+  </button>
+  <button id="dl-btn" onclick="downloadSolution()"
+          style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.45rem 1.1rem;background:rgba(121,192,255,0.12);color:var(--blue);border:1px solid rgba(121,192,255,0.3);border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s"
+          onmouseover="this.style.background='rgba(121,192,255,0.22)'" onmouseout="this.style.background='rgba(121,192,255,0.12)'">
+    &#11015; Solution comment&#233;e
+  </button>
+</div>
+
+<!-- Admin Layout -->
+<div style="display:flex;min-height:calc(100vh - 46px)">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar d-none d-lg-block">
+    <div style="padding:1.2rem;border-bottom:1px solid var(--border)">
+      <div style="font-weight:700;font-size:0.9rem">⚡ AdminPro</div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:0.2rem">Tableau de bord</div>
+    </div>
+    <nav style="padding:0.8rem 0">
+      <a href="#dashboard" class="sidebar-link active" onclick="showSection('dashboard',this)">📊 Dashboard</a>
+      <a href="#utilisateurs" class="sidebar-link" onclick="showSection('utilisateurs',this)">👥 Utilisateurs</a>
+      <a href="#produits" class="sidebar-link" onclick="showSection('produits',this)">📦 Produits</a>
+      <a href="#commandes" class="sidebar-link" onclick="showSection('commandes',this)">🛒 Commandes</a>
+      <div style="padding:0.8rem 1.2rem;font-size:0.68rem;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-top:0.5rem">Paramètres</div>
+      <a href="#" class="sidebar-link">⚙️ Configuration</a>
+      <a href="#" class="sidebar-link">🔒 Sécurité</a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main style="flex:1;overflow-x:hidden;padding:1.5rem">
+
+    <!-- Navbar mobile -->
+    <nav class="navbar navbar-dark d-lg-none mb-3" style="background:var(--glass);border:1px solid var(--border);border-radius:10px">
+      <div class="container-fluid">
+        <span class="navbar-brand fw-bold">⚡ AdminPro</span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mobileNav">
+          <ul class="navbar-nav">
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('utilisateurs')">Utilisateurs</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showSection('produits')">Produits</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- === SECTION DASHBOARD === -->
+    <section id="sec-dashboard">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+          <h1 style="font-size:1.4rem;font-weight:700">Tableau de bord</h1>
+          <p style="color:var(--muted);font-size:0.85rem;margin:0">Bienvenue, <strong>Alaa</strong> — <span id="current-date"></span></p>
+        </div>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+          + Nouvel utilisateur
+        </button>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+              <span style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Utilisateurs</span>
+              <span style="font-size:1.3rem">👥</span>
+            </div>
+            <div class="stat-num" style="color:var(--blue)">1 247</div>
+            <div style="font-size:0.75rem;color:var(--green);margin-top:0.3rem">▲ +12% ce mois</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+              <span style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Ventes</span>
+              <span style="font-size:1.3rem">💰</span>
+            </div>
+            <div class="stat-num" style="color:var(--green)">48 350 €</div>
+            <div style="font-size:0.75rem;color:var(--green);margin-top:0.3rem">▲ +8.4%</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+              <span style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Commandes</span>
+              <span style="font-size:1.3rem">🛒</span>
+            </div>
+            <div class="stat-num" style="color:var(--yellow)">284</div>
+            <div style="font-size:0.75rem;color:var(--red);margin-top:0.3rem">▼ -2.1%</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem">
+              <span style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Produits</span>
+              <span style="font-size:1.3rem">📦</span>
+            </div>
+            <div class="stat-num" style="color:var(--purple)">96</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:0.3rem">— Stable</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart + Activités -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="admin-table p-3">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:1rem;color:var(--muted)">VENTES 7 DERNIERS JOURS</div>
+            <div class="chart-bar" id="chart"></div>
+            <div style="display:flex;justify-content:space-around;padding:0.4rem 1rem;font-size:0.68rem;color:var(--dim)">
+              <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="admin-table p-3" style="height:100%">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:1rem;color:var(--muted)">ACTIVITÉ RÉCENTE</div>
+            <div id="activity-feed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Derniers utilisateurs -->
+      <div class="admin-table">
+        <div style="padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:0.85rem;font-weight:700">Derniers utilisateurs inscrits</span>
+          <button class="btn btn-ghost btn-sm" onclick="showSection('utilisateurs',null)">Voir tous →</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="users-table-dashboard"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- === SECTION UTILISATEURS === -->
+    <section id="sec-utilisateurs" style="display:none">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h1 style="font-size:1.4rem;font-weight:700">Utilisateurs</h1>
+        <div class="d-flex gap-2">
+          <input type="search" class="form-control form-control-sm" id="search-users" placeholder="Rechercher..." oninput="filterUsers()" style="width:200px">
+          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">+ Ajouter</button>
+        </div>
+      </div>
+      <div class="admin-table">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="users-table-full"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- === SECTION PRODUITS === -->
+    <section id="sec-produits" style="display:none">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h1 style="font-size:1.4rem;font-weight:700">Produits</h1>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">+ Ajouter</button>
+      </div>
+      <div class="row g-3" id="products-grid"></div>
+    </section>
+
+    <!-- === SECTION COMMANDES === -->
+    <section id="sec-commandes" style="display:none">
+      <h1 style="font-size:1.4rem;font-weight:700;margin-bottom:1.5rem">Commandes</h1>
+      <div class="admin-table">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="orders-table"></table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal Ajout Utilisateur -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addUserLabel">Nouvel utilisateur</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="add-user-form" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Prénom Nom *</label>
+            <input type="text" class="form-control" id="new-nom" required minlength="2">
+            <div class="invalid-feedback">Nom requis (2 caractères min).</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email *</label>
+            <input type="email" class="form-control" id="new-email" required>
+            <div class="invalid-feedback">Email invalide.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Rôle</label>
+            <select class="form-select" id="new-role">
+              <option value="user">Utilisateur</option>
+              <option value="admin">Administrateur</option>
+              <option value="editor">Éditeur</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-primary" onclick="addUser()">Créer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ajout Produit -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Nouveau produit</h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Nom du produit</label><input type="text" class="form-control" id="new-prod-nom"></div>
+        <div class="mb-3"><label class="form-label">Prix (€)</label><input type="number" class="form-control" id="new-prod-prix" min="0" step="0.01"></div>
+        <div class="mb-3"><label class="form-label">Catégorie</label><select class="form-select" id="new-prod-cat"><option>Électronique</option><option>Vêtements</option><option>Alimentation</option></select></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-primary" onclick="addProduct()">Ajouter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="toast" class="toast align-items-center text-white bg-success border-0" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toast-msg">Action réussie !</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="solution.js"></script>
+<script>
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+// ── Données ──────────────────────────────────────────────────────────────────
+let users = [
+  {id:1,nom:'Alice Martin',email:'alice@example.com',role:'admin',statut:'actif',date:'2024-01-10'},
+  {id:2,nom:'Bob Dupont',email:'bob@example.com',role:'editor',statut:'actif',date:'2024-01-15'},
+  {id:3,nom:'Clara Moreau',email:'clara@example.com',role:'user',statut:'inactif',date:'2024-01-20'},
+  {id:4,nom:'David Bernard',email:'david@example.com',role:'user',statut:'actif',date:'2024-02-01'},
+  {id:5,nom:'Emma Leblanc',email:'emma@example.com',role:'editor',statut:'actif',date:'2024-02-10'},
+];
+let products = [
+  {id:1,nom:'Laptop Pro 16"',prix:1299,cat:'Électronique',stock:12},
+  {id:2,nom:'Wireless Mouse',prix:49,cat:'Électronique',stock:87},
+  {id:3,nom:'T-Shirt Dev',prix:25,cat:'Vêtements',stock:200},
+  {id:4,nom:'Mechanical Keyboard',prix:149,cat:'Électronique',stock:34},
+];
+const orders = [
+  {id:'#2401',client:'Alice Martin',montant:'1 299 €',statut:'livré',date:'2024-01-12'},
+  {id:'#2402',client:'Bob Dupont',montant:'49 €',statut:'expédié',date:'2024-01-16'},
+  {id:'#2403',client:'Clara Moreau',montant:'174 €',statut:'en attente',date:'2024-01-22'},
+  {id:'#2404',client:'David Bernard',montant:'1 348 €',statut:'livré',date:'2024-02-02'},
+];
+const activities = [
+  '👤 Alice a rejoint',
+  '🛒 Commande #2404 livrée',
+  '📦 Stock Laptop mis à jour',
+  '✏️ Bob a modifié un article',
+  '⚠️ Stock faible : T-Shirt',
+];
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showSection(name, linkEl) {
+  ['dashboard','utilisateurs','produits','commandes'].forEach(s => {
+    const el = document.getElementById('sec-'+s);
+    if (el) el.style.display = s === name ? '' : 'none';
+  });
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  if (name === 'utilisateurs') renderUsersTable('users-table-full', users);
+  if (name === 'produits') renderProducts();
+  if (name === 'commandes') renderOrders();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const toast = document.getElementById('toast');
+  const msgEl = document.getElementById('toast-msg');
+  toast.className = `toast align-items-center text-white bg-${type} border-0`;
+  msgEl.textContent = msg;
+  new bootstrap.Toast(toast, {delay:3000}).show();
+}
+
+// ── Utilisateurs ──────────────────────────────────────────────────────────────
+function roleBadge(role) {
+  const map = {admin:'bg-danger',editor:'bg-warning',user:'bg-secondary'};
+  return `<span class="badge ${map[role]||'bg-secondary'}">${esc(role)}</span>`;
+}
+function statutBadge(s) {
+  return s==='actif'?`<span class="badge" style="background:rgba(63,185,80,0.2);color:var(--green);border:1px solid rgba(63,185,80,0.3)">● actif</span>`
+                    :`<span class="badge" style="background:rgba(255,255,255,0.06);color:var(--dim)">○ inactif</span>`;
+}
+function renderUsersTable(tableId, data) {
+  const t = document.getElementById(tableId);
+  if (!t) return;
+  t.innerHTML = `<thead><tr>
+    <th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border);padding:.7rem 1rem">Nom</th>
+    <th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border)">Email</th>
+    <th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border)">Rôle</th>
+    <th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border)">Statut</th>
+    <th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border)">Actions</th>
+  </tr></thead><tbody>` +
+  data.map(u => `<tr style="border-color:var(--border)">
+    <td style="border-color:var(--border);font-size:.85rem">${esc(u.nom)}</td>
+    <td style="border-color:var(--border);font-size:.82rem;color:var(--muted)">${esc(u.email)}</td>
+    <td style="border-color:var(--border)">${roleBadge(u.role)}</td>
+    <td style="border-color:var(--border)">${statutBadge(u.statut)}</td>
+    <td style="border-color:var(--border)">
+      <button class="btn btn-sm btn-outline-warning" onclick="toggleStatut(${u.id})" title="Changer statut">⇄</button>
+      <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteUser(${u.id})" title="Supprimer">×</button>
+    </td>
+  </tr>`).join('') + '</tbody>';
+}
+function addUser() {
+  const nom = document.getElementById('new-nom').value.trim();
+  const email = document.getElementById('new-email').value.trim();
+  const role = document.getElementById('new-role').value;
+  if (!nom || nom.length < 2 || !email.includes('@')) { showToast('Données invalides','danger'); return; }
+  const newUser = {id: Date.now(), nom, email, role, statut:'actif', date: new Date().toISOString().slice(0,10)};
+  users.unshift(newUser);
+  bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+  document.getElementById('add-user-form').reset();
+  renderDashboard();
+  showToast('Utilisateur créé avec succès !');
+}
+function toggleStatut(id) {
+  const u = users.find(x=>x.id===id);
+  if (u) { u.statut = u.statut==='actif'?'inactif':'actif'; renderDashboard(); renderUsersTable('users-table-full',users); showToast('Statut modifié'); }
+}
+function deleteUser(id) {
+  if (confirm('Supprimer cet utilisateur ?')) {
+    users = users.filter(u=>u.id!==id);
+    renderDashboard(); renderUsersTable('users-table-full',users); showToast('Utilisateur supprimé','warning');
+  }
+}
+function filterUsers() {
+  const q = document.getElementById('search-users').value.toLowerCase();
+  const filtered = users.filter(u => u.nom.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  renderUsersTable('users-table-full', filtered);
+}
+
+// ── Produits ──────────────────────────────────────────────────────────────────
+function renderProducts() {
+  document.getElementById('products-grid').innerHTML = products.map(p => `
+    <div class="col-sm-6 col-xl-3">
+      <div style="background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:1.2rem">
+        <div style="font-size:2rem;margin-bottom:0.6rem">📦</div>
+        <h3 style="font-size:0.92rem;font-weight:700;margin-bottom:0.3rem">${esc(p.nom)}</h3>
+        <p style="color:var(--muted);font-size:0.78rem;margin-bottom:0.8rem">${esc(p.cat)}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:1.1rem;font-weight:700;color:var(--green)">${p.prix} €</span>
+          <span style="font-size:0.72rem;color:var(--muted)">Stock: ${p.stock}</span>
+        </div>
+        <button class="btn btn-outline-danger btn-sm w-100 mt-2" onclick="deleteProduct(${p.id})">Supprimer</button>
+      </div>
+    </div>`).join('');
+}
+function addProduct() {
+  const nom = document.getElementById('new-prod-nom').value.trim();
+  const prix = parseFloat(document.getElementById('new-prod-prix').value);
+  const cat = document.getElementById('new-prod-cat').value;
+  if (!nom || isNaN(prix)) { showToast('Données invalides','danger'); return; }
+  products.push({id:Date.now(),nom,prix,cat,stock:0});
+  bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+  renderProducts(); showToast('Produit ajouté !');
+}
+function deleteProduct(id) {
+  products = products.filter(p=>p.id!==id);
+  renderProducts(); showToast('Produit supprimé','warning');
+}
+
+// ── Commandes ─────────────────────────────────────────────────────────────────
+function renderOrders() {
+  const t = document.getElementById('orders-table');
+  const statutColor = {livré:'var(--green)',expédié:'var(--blue)','en attente':'var(--yellow)'};
+  t.innerHTML = `<thead><tr>
+    ${['ID','Client','Montant','Statut','Date'].map(h=>`<th scope="col" style="background:rgba(255,255,255,0.05);color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:1px;border-color:var(--border);padding:.7rem 1rem">${h}</th>`).join('')}
+  </tr></thead><tbody>${orders.map(o=>`<tr style="border-color:var(--border)">
+    <td style="border-color:var(--border);font-family:monospace;font-size:.82rem;color:var(--muted)">${esc(o.id)}</td>
+    <td style="border-color:var(--border);font-size:.85rem">${esc(o.client)}</td>
+    <td style="border-color:var(--border);font-weight:700;color:var(--green)">${esc(o.montant)}</td>
+    <td style="border-color:var(--border)"><span style="color:${statutColor[o.statut]||'var(--muted)'};font-size:.8rem;font-weight:600">● ${esc(o.statut)}</span></td>
+    <td style="border-color:var(--border);font-size:.8rem;color:var(--muted)">${esc(o.date)}</td>
+  </tr>`).join('')}</tbody>`;
+}
+
+// ── Graphique ─────────────────────────────────────────────────────────────────
+function renderChart() {
+  const vals = [65,82,55,90,78,95,70];
+  const max = Math.max(...vals);
+  document.getElementById('chart').innerHTML = vals.map((v,i) =>
+    `<div class="bar" style="height:${(v/max*100)}%" title="${v} ventes"></div>`
+  ).join('');
+}
+
+// ── Activité ──────────────────────────────────────────────────────────────────
+function renderActivity() {
+  document.getElementById('activity-feed').innerHTML = activities.map(a =>
+    `<div style="padding:.4rem 0;border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted)">${esc(a)}</div>`
+  ).join('');
+}
+
+// ── Dashboard principal ───────────────────────────────────────────────────────
+function renderDashboard() {
+  renderUsersTable('users-table-dashboard', users.slice(0,4));
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+renderDashboard();
+renderChart();
+renderActivity();
+</script>
+</body>
+</html>

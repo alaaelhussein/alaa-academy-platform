@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet TE06 — Coverage Dashboard</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .lab { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; margin-bottom: 1.2rem; }
+    .lab-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.4rem; }
+    .lab-h { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.7rem; }
+    .coverage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
+    .cov-card { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+    .cov-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+    .cov-pct { font-size: 1.6rem; font-weight: 900; }
+    .cov-bar-outer { height: 6px; background: var(--bg-2); border-radius: 3px; margin-top: 0.4rem; overflow: hidden; }
+    .cov-bar-inner { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .pct-green { color: #a3e635; } .bar-green { background: #6E9F18; }
+    .pct-yellow { color: #fde68a; } .bar-yellow { background: #f0c419; }
+    .pct-red    { color: #f87171; } .bar-red    { background: #f85149; }
+    input[type=range] { accent-color: var(--tests); }
+    .file-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.78rem; }
+    .file-row:last-child { border-bottom: none; }
+    .file-name { flex: 1; font-family: 'Consolas', monospace; color: var(--text); }
+    .file-bar-outer { width: 80px; height: 5px; background: var(--bg-2); border-radius: 3px; overflow: hidden; }
+    .file-bar-inner { height: 100%; border-radius: 3px; }
+    .threshold-row { display: flex; align-items: center; gap: 0.7rem; margin: 0.4rem 0; }
+    .thr-label { width: 100px; font-size: 0.8rem; color: var(--muted); }
+    .thr-input { width: 60px; background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.3rem 0.5rem; border-radius: 4px; font-size: 0.8rem; text-align: center; }
+    .ci-step-row { display: flex; flex-direction: column; gap: 0.3rem; }
+    .ci-item { padding: 0.35rem 0.7rem; border-radius: 5px; font-size: 0.78rem; transition: all 0.25s; }
+    .ci-idle    { background: var(--bg-3); border: 1px solid var(--border); color: var(--muted); }
+    .ci-running { background: rgba(240,196,25,0.1); border: 1px solid rgba(240,196,25,0.3); color: #fde68a; }
+    .ci-pass    { background: rgba(110,159,24,0.1); border: 1px solid rgba(110,159,24,0.3); color: #a3e635; }
+    .ci-fail    { background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: #f87171; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Mini-projet TE06 — Coverage Dashboard</span>
+  <a class="back-link" href="../cours.html">← TE06 Cours</a>
+</header>
+<div class="container">
+  <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:0.3rem">📊 Coverage Dashboard</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Visualisez les métriques de coverage, configurez des seuils et simulez une pipeline CI/CD.</p>
+
+  <!-- Lab 1 — Coverage visualizer -->
+  <div class="lab">
+    <div class="lab-title">Lab 01</div>
+    <div class="lab-h">Rapport de couverture interactif</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem">Ajustez les métriques pour voir comment elles influencent le rapport.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;margin-bottom:0.6rem">
+      <div><label style="font-size:0.72rem;color:var(--muted)">Statements</label>
+        <br><input type="range" id="rStmt" min="0" max="100" value="87" oninput="updateCoverage()"></div>
+      <div><label style="font-size:0.72rem;color:var(--muted)">Branches</label>
+        <br><input type="range" id="rBranch" min="0" max="100" value="72" oninput="updateCoverage()"></div>
+      <div><label style="font-size:0.72rem;color:var(--muted)">Functions</label>
+        <br><input type="range" id="rFunc" min="0" max="100" value="91" oninput="updateCoverage()"></div>
+      <div><label style="font-size:0.72rem;color:var(--muted)">Lines</label>
+        <br><input type="range" id="rLine" min="0" max="100" value="85" oninput="updateCoverage()"></div>
+    </div>
+
+    <div class="coverage-grid" id="covCards"></div>
+
+    <div style="font-size:0.78rem;color:var(--muted);margin-top:0.4rem">Détail par fichier :</div>
+    <div id="fileBreakdown" style="margin-top:0.3rem"></div>
+  </div>
+
+  <!-- Lab 2 — Threshold configurator -->
+  <div class="lab">
+    <div class="lab-title">Lab 02</div>
+    <div class="lab-h">Configurer les seuils de qualité</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Définissez vos seuils et voyez si votre couverture actuelle les satisfait.</p>
+
+    <div class="threshold-row">
+      <span class="thr-label">Statements ≥</span>
+      <input class="thr-input" type="number" id="thrStmt" value="80" min="0" max="100" oninput="checkThresholds()">%
+    </div>
+    <div class="threshold-row">
+      <span class="thr-label">Branches ≥</span>
+      <input class="thr-input" type="number" id="thrBranch" value="75" min="0" max="100" oninput="checkThresholds()">%
+    </div>
+    <div class="threshold-row">
+      <span class="thr-label">Functions ≥</span>
+      <input class="thr-input" type="number" id="thrFunc" value="80" min="0" max="100" oninput="checkThresholds()">%
+    </div>
+    <div class="threshold-row">
+      <span class="thr-label">Lines ≥</span>
+      <input class="thr-input" type="number" id="thrLine" value="80" min="0" max="100" oninput="checkThresholds()">%
+    </div>
+
+    <div id="thresholdResult" style="margin-top:0.6rem;padding:0.5rem 0.8rem;border-radius:var(--radius-sm);font-size:0.82rem"></div>
+  </div>
+
+  <!-- Lab 3 — CI pipeline simulator -->
+  <div class="lab">
+    <div class="lab-title">Lab 03</div>
+    <div class="lab-h">Pipeline CI — GitHub Actions simulée</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.6rem">Simulez l'exécution de la pipeline. Le résultat dépend des seuils configurés ci-dessus.</p>
+
+    <div class="ci-step-row" id="ciSteps"></div>
+    <div style="margin-top:0.6rem">
+      <button class="btn btn-primary" onclick="runCI()">▶ Lancer la pipeline</button>
+    </div>
+    <div id="ciResult" style="margin-top:0.5rem;font-size:0.8rem"></div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const files = [
+  { name: 'src/utils/math.ts',        stmts: 95, branches: 90 },
+  { name: 'src/services/cart.ts',     stmts: 82, branches: 68 },
+  { name: 'src/services/auth.ts',     stmts: 74, branches: 55 },
+  { name: 'src/components/Form.tsx',  stmts: 88, branches: 78 },
+  { name: 'src/api/users.ts',         stmts: 91, branches: 82 },
+];
+
+function getPctClass(pct) {
+  if (pct >= 80) return 'pct-green';
+  if (pct >= 60) return 'pct-yellow';
+  return 'pct-red';
+}
+function getBarClass(pct) {
+  if (pct >= 80) return 'bar-green';
+  if (pct >= 60) return 'bar-yellow';
+  return 'bar-red';
+}
+
+function updateCoverage() {
+  const stmt   = +document.getElementById('rStmt').value;
+  const branch = +document.getElementById('rBranch').value;
+  const func   = +document.getElementById('rFunc').value;
+  const line   = +document.getElementById('rLine').value;
+
+  const metrics = [
+    { label: 'Statements', pct: stmt },
+    { label: 'Branches',   pct: branch },
+    { label: 'Functions',  pct: func },
+    { label: 'Lines',      pct: line },
+  ];
+
+  const cards = document.getElementById('covCards');
+  cards.innerHTML = metrics.map(m => `
+    <div class="cov-card">
+      <div class="cov-label">${m.label}</div>
+      <div class="cov-pct ${getPctClass(m.pct)}">${m.pct}%</div>
+      <div class="cov-bar-outer"><div class="cov-bar-inner ${getBarClass(m.pct)}" style="width:${m.pct}%"></div></div>
+    </div>
+  `).join('');
+
+  const breakdown = document.getElementById('fileBreakdown');
+  breakdown.innerHTML = files.map(f => `
+    <div class="file-row">
+      <span class="file-name">${f.name}</span>
+      <span style="color:${f.stmts>=80?'#a3e635':f.stmts>=60?'#fde68a':'#f87171'};min-width:35px;text-align:right">${f.stmts}%</span>
+      <div class="file-bar-outer"><div class="file-bar-inner ${getBarClass(f.stmts)}" style="width:${f.stmts}%"></div></div>
+    </div>
+  `).join('');
+
+  checkThresholds();
+}
+
+function checkThresholds() {
+  const stmt   = +document.getElementById('rStmt').value;
+  const branch = +document.getElementById('rBranch').value;
+  const func   = +document.getElementById('rFunc').value;
+  const line   = +document.getElementById('rLine').value;
+  const tStmt  = +document.getElementById('thrStmt').value;
+  const tBranch= +document.getElementById('thrBranch').value;
+  const tFunc  = +document.getElementById('thrFunc').value;
+  const tLine  = +document.getElementById('thrLine').value;
+
+  const checks = [
+    { label: 'Statements', actual: stmt,   threshold: tStmt },
+    { label: 'Branches',   actual: branch, threshold: tBranch },
+    { label: 'Functions',  actual: func,   threshold: tFunc },
+    { label: 'Lines',      actual: line,   threshold: tLine },
+  ];
+
+  const passing = checks.every(c => c.actual >= c.threshold);
+  const result = document.getElementById('thresholdResult');
+
+  if (passing) {
+    result.style.background = 'rgba(110,159,24,0.1)';
+    result.style.border = '1px solid rgba(110,159,24,0.3)';
+    result.style.color = '#a3e635';
+    result.textContent = '✅ Tous les seuils sont atteints — la pipeline CI passera';
+  } else {
+    const failed = checks.filter(c => c.actual < c.threshold).map(c => `${c.label}: ${c.actual}% < ${c.threshold}%`).join(', ');
+    result.style.background = 'rgba(248,81,73,0.1)';
+    result.style.border = '1px solid rgba(248,81,73,0.3)';
+    result.style.color = '#f87171';
+    result.textContent = '❌ Seuils non atteints — pipeline bloquée : ' + failed;
+  }
+}
+
+// CI pipeline
+const ciStepDefs = [
+  { label: 'actions/checkout@v4',  delay: 200 },
+  { label: 'actions/setup-node@v4 (node 20)', delay: 350 },
+  { label: 'npm ci',               delay: 500 },
+  { label: 'npm run lint',         delay: 300 },
+  { label: 'vitest run --coverage',delay: 600 },
+  { label: 'actions/upload-artifact@v4', delay: 250 },
+  { label: 'codecov/codecov-action@v4',  delay: 300 },
+];
+
+const ciStepsEl = document.getElementById('ciSteps');
+ciStepDefs.forEach((s, i) => {
+  const d = document.createElement('div');
+  d.className = 'ci-item ci-idle';
+  d.id = 'ci-item-' + i;
+  d.textContent = '⬜ ' + s.label;
+  ciStepsEl.appendChild(d);
+});
+
+let ciRunning = false;
+async function runCI() {
+  if (ciRunning) return;
+  ciRunning = true;
+
+  const resultEl = document.getElementById('ciResult');
+  resultEl.textContent = '';
+
+  for (let i = 0; i < ciStepDefs.length; i++) {
+    const el = document.getElementById('ci-item-' + i);
+    el.className = 'ci-item ci-running';
+    el.textContent = '🔄 ' + ciStepDefs[i].label;
+    await new Promise(r => setTimeout(r, ciStepDefs[i].delay));
+
+    if (i === 4) {
+      const stmt   = +document.getElementById('rStmt').value;
+      const branch = +document.getElementById('rBranch').value;
+      const func   = +document.getElementById('rFunc').value;
+      const line   = +document.getElementById('rLine').value;
+      const tStmt  = +document.getElementById('thrStmt').value;
+      const tBranch= +document.getElementById('thrBranch').value;
+      const tFunc  = +document.getElementById('thrFunc').value;
+      const tLine  = +document.getElementById('thrLine').value;
+
+      const passing = stmt >= tStmt && branch >= tBranch && func >= tFunc && line >= tLine;
+      if (!passing) {
+        el.className = 'ci-item ci-fail';
+        el.textContent = '❌ ' + ciStepDefs[i].label + ' — Coverage thresholds not met';
+        resultEl.style.color = '#f87149';
+        resultEl.textContent = '❌ Pipeline FAILED — Vitest exit code 1 : seuils de coverage non atteints';
+        ciRunning = false;
+        return;
+      }
+    }
+
+    el.className = 'ci-item ci-pass';
+    el.textContent = '✅ ' + ciStepDefs[i].label;
+  }
+
+  resultEl.style.color = '#a3e635';
+  resultEl.textContent = '✅ Pipeline SUCCESS — Tous les seuils atteints, artefact uploadé';
+  ciRunning = false;
+}
+
+updateCoverage();
+</script>
+</body>
+</html>

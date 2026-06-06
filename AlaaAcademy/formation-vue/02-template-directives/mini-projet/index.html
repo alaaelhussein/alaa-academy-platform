@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V02 — Mini-projet : Galerie filtrée | Formation Vue 3</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .galerie-wrapper { max-width:860px; margin:0 auto; padding:1.5rem; }
+    .filtres { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+    .btn-filtre {
+      padding:0.4rem 1rem;
+      border:1px solid var(--border);
+      background:transparent;
+      color:var(--text);
+      border-radius:20px;
+      cursor:pointer;
+      font-size:0.85rem;
+      transition:all 0.18s;
+    }
+    .btn-filtre:hover { border-color:var(--vue); color:var(--vue); }
+    .btn-filtre.actif { background:var(--vue); color:#000; border-color:var(--vue); font-weight:700; }
+    .grille {
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(190px, 1fr));
+      gap:1rem;
+    }
+    .carte-galerie {
+      background:var(--glass);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      cursor:pointer;
+      transition:all 0.22s;
+      backdrop-filter:var(--blur-sm);
+    }
+    .carte-galerie:hover { transform:translateY(-3px); box-shadow:var(--shadow); border-color:rgba(255,255,255,0.18); }
+    .carte-galerie.selectionnee { border-color:var(--vue); box-shadow:var(--glow-v); }
+    .carte-image {
+      height:120px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:3.5rem;
+      user-select:none;
+    }
+    .carte-body { padding:0.75rem; }
+    .carte-titre { font-weight:700; font-size:0.95rem; margin-bottom:0.2rem; }
+    .carte-cat {
+      display:inline-block;
+      font-size:0.72rem;
+      font-weight:700;
+      padding:0.15rem 0.5rem;
+      border-radius:10px;
+      letter-spacing:0.5px;
+      text-transform:uppercase;
+    }
+    /* Overlay modal */
+    .overlay {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,0.75);
+      display:flex; align-items:center; justify-content:center;
+      z-index:100;
+      backdrop-filter:blur(6px);
+    }
+    .modal {
+      background:var(--bg-3);
+      border:1px solid var(--border);
+      border-radius:var(--radius-lg);
+      padding:2rem;
+      max-width:420px;
+      width:90%;
+      text-align:center;
+      position:relative;
+      animation:popIn 0.22s ease;
+    }
+    @keyframes popIn {
+      from { transform:scale(0.85); opacity:0; }
+      to   { transform:scale(1);    opacity:1; }
+    }
+    .modal-close {
+      position:absolute; top:0.8rem; right:0.8rem;
+      background:transparent; border:none; color:var(--muted);
+      font-size:1.2rem; cursor:pointer; padding:0.2rem 0.5rem;
+      border-radius:6px;
+    }
+    .modal-close:hover { color:var(--text); background:var(--glass-lite); }
+    .modal-emoji { font-size:5rem; margin-bottom:0.8rem; display:block; }
+    .modal-titre { font-size:1.5rem; font-weight:700; margin-bottom:0.4rem; }
+    .modal-desc { color:var(--muted); font-size:0.9rem; line-height:1.7; margin-bottom:1rem; }
+    .compteur-badge {
+      display:inline-flex; align-items:center; gap:0.4rem;
+      background:rgba(66,184,131,0.12);
+      color:var(--vue); padding:0.3rem 0.8rem;
+      border-radius:20px; font-size:0.82rem; font-weight:600;
+      margin-bottom:1.5rem;
+    }
+    .categ-colors { Nature:'#3fb950', Ville:'#79c0ff', Tech:'#d2a8ff' }
+    .vide-msg {
+      text-align:center; padding:3rem; color:var(--muted);
+      font-size:1rem; grid-column:1/-1;
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V02 — Mini-projet : Galerie filtrée</span>
+  <a class="back-link" href="../cours.html">← V02 Cours</a>
+</header>
+
+<div id="app" style="max-width:900px;margin:2rem auto;padding:0 1rem">
+  <!-- En-tête -->
+  <div style="text-align:center;margin-bottom:1.5rem">
+    <div style="font-size:0.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--vue);margin-bottom:0.4rem">MINI-PROJET V02</div>
+    <h1 style="font-size:1.6rem;margin-bottom:0.3rem">Galerie d'images filtrée</h1>
+    <p style="color:var(--muted);font-size:0.9rem">
+      <strong>v-for</strong> sur les filtres et les cartes ·
+      <strong>v-if/v-show</strong> pour filtrer ·
+      <strong>@click</strong> pour sélectionner et ouvrir le modal ·
+      <strong>:class</strong> pour l'état actif
+    </p>
+  </div>
+
+  <!-- Barre de filtres (v-for sur les catégories) -->
+  <div class="filtres">
+    <button
+      v-for="cat in categories"
+      :key="cat"
+      class="btn-filtre"
+      :class="{ actif: filtreActif === cat }"
+      @click="filtreActif = cat"
+    >
+      {{ cat }}
+      <span v-show="cat !== 'Tous'" style="opacity:0.6;font-size:0.75rem">
+        ({{ compterParCategorie(cat) }})
+      </span>
+    </button>
+  </div>
+
+  <!-- Compteur d'items visibles -->
+  <div class="compteur-badge" style="margin-bottom:1rem">
+    <span>{{ itemsFiltres.length }}</span>
+    <span>{{ itemsFiltres.length === 1 ? 'image' : 'images' }}</span>
+    <span v-show="filtreActif !== 'Tous'" style="opacity:0.7">· filtre : {{ filtreActif }}</span>
+  </div>
+
+  <!-- Grille de cartes (v-for + v-show) -->
+  <div class="grille">
+    <template v-for="item in items" :key="item.id">
+      <div
+        v-show="filtreActif === 'Tous' || item.categorie === filtreActif"
+        class="carte-galerie"
+        :class="{ selectionnee: selectionne?.id === item.id }"
+        @click="ouvrirModal(item)"
+      >
+        <div class="carte-image" :style="{ background: item.couleurFond }">
+          {{ item.emoji }}
+        </div>
+        <div class="carte-body">
+          <div class="carte-titre">{{ item.titre }}</div>
+          <span
+            class="carte-cat"
+            :style="{ background: categorieStyle(item.categorie).bg, color: categorieStyle(item.categorie).color }"
+          >{{ item.categorie }}</span>
+        </div>
+      </div>
+    </template>
+
+    <!-- Message si aucun résultat -->
+    <div v-if="itemsFiltres.length === 0" class="vide-msg">
+      😕 Aucune image pour ce filtre.
+    </div>
+  </div>
+
+  <!-- Modal (v-if : supprimé du DOM quand fermé) -->
+  <div v-if="modalOuvert" class="overlay" @click.self="fermerModal">
+    <div class="modal">
+      <button class="modal-close" @click="fermerModal">✕</button>
+      <span class="modal-emoji">{{ selectionne.emoji }}</span>
+      <div class="modal-titre">{{ selectionne.titre }}</div>
+      <span
+        class="carte-cat"
+        :style="{ background: categorieStyle(selectionne.categorie).bg, color: categorieStyle(selectionne.categorie).color }"
+        style="margin-bottom:0.8rem;display:inline-block"
+      >{{ selectionne.categorie }}</span>
+      <p class="modal-desc">{{ selectionne.description }}</p>
+      <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-vue" @click="filtreActif = selectionne.categorie; fermerModal()">
+          Voir toutes les {{ selectionne.categorie }}
+        </button>
+        <button class="btn btn-ghost" @click="fermerModal">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicateur Vue -->
+  <div style="margin-top:1.5rem;background:var(--glass-lite);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.8rem;font-size:0.82rem;color:var(--muted)">
+    <div style="color:var(--vue);font-weight:700;margin-bottom:0.4rem">⚡ Directives utilisées dans ce projet :</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.2rem">
+      <div>• <strong>v-for</strong> — boutons filtres + grille</div>
+      <div>• <strong>v-show</strong> — visibilité des cartes</div>
+      <div>• <strong>v-if</strong> — modal + message vide</div>
+      <div>• <strong>:class</strong> — filtre actif, carte sélectionnée</div>
+      <div>• <strong>:style</strong> — couleurs dynamiques</div>
+      <div>• <strong>@click.self</strong> — fermer le modal</div>
+      <div>• <strong>computed</strong> — itemsFiltres</div>
+      <div>• <strong>v-bind</strong> — attributs dynamiques</div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding-bottom:2rem">
+  <button class="btn btn-vue" onclick="telechargerProjet()" style="margin-top:0.5rem">⬇ Télécharger (.html)</button>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V02 — Mini-projet : Galerie filtrée</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp, ref, computed } = Vue;
+
+createApp({
+  setup() {
+    const filtreActif = ref('Tous');
+    const modalOuvert = ref(false);
+    const selectionne = ref(null);
+
+    const categories = ref(['Tous', 'Nature', 'Ville', 'Tech', 'Art']);
+
+    const items = ref([
+      {
+        id: 1,
+        titre: 'Forêt enchantée',
+        emoji: '🌲',
+        categorie: 'Nature',
+        couleurFond: 'rgba(63,185,80,0.12)',
+        description: 'Une forêt dense et mystérieuse, où la lumière filtre entre les feuilles. Les arbres centenaires témoignent du passage du temps.'
+      },
+      {
+        id: 2,
+        titre: 'Coucher de soleil',
+        emoji: '🌅',
+        categorie: 'Nature',
+        couleurFond: 'rgba(247,129,102,0.12)',
+        description: 'Un coucher de soleil spectaculaire sur l\'horizon, peignant le ciel d\'oranges et de roses intenses.'
+      },
+      {
+        id: 3,
+        titre: 'Cascades bleues',
+        emoji: '💧',
+        categorie: 'Nature',
+        couleurFond: 'rgba(121,192,255,0.12)',
+        description: 'Des cascades cristallines dévalant les rochers, créant une mélodie naturelle apaisante.'
+      },
+      {
+        id: 4,
+        titre: 'Paris by night',
+        emoji: '🗼',
+        categorie: 'Ville',
+        couleurFond: 'rgba(240,196,25,0.10)',
+        description: 'La tour Eiffel illuminée se reflète dans la Seine. Paris, la ville lumière, révèle toute sa splendeur nocturne.'
+      },
+      {
+        id: 5,
+        titre: 'Tokyo Neon',
+        emoji: '🏯',
+        categorie: 'Ville',
+        couleurFond: 'rgba(210,168,255,0.10)',
+        description: 'Les néons de Shibuya illuminent la nuit tokyoïte. Un carrefour de culture et de modernité.'
+      },
+      {
+        id: 6,
+        titre: 'New York',
+        emoji: '🗽',
+        categorie: 'Ville',
+        couleurFond: 'rgba(121,192,255,0.10)',
+        description: 'La skyline de Manhattan se dresse fièrement. La ville qui ne dort jamais, toujours en mouvement.'
+      },
+      {
+        id: 7,
+        titre: 'Intelligence AI',
+        emoji: '🤖',
+        categorie: 'Tech',
+        couleurFond: 'rgba(66,184,131,0.10)',
+        description: 'L\'intelligence artificielle repousse les frontières du possible. Des algorithmes apprenant à voir, parler, créer.'
+      },
+      {
+        id: 8,
+        titre: 'Code & Pixels',
+        emoji: '💻',
+        categorie: 'Tech',
+        couleurFond: 'rgba(63,185,80,0.10)',
+        description: 'Des lignes de code s\'assemblent pour créer des expériences numériques magiques.'
+      },
+      {
+        id: 9,
+        titre: 'Peinture abstraite',
+        emoji: '🎨',
+        categorie: 'Art',
+        couleurFond: 'rgba(247,129,102,0.12)',
+        description: 'Des couleurs vives se mêlent dans une danse abstraite. Chaque regard y découvre une nouvelle histoire.'
+      },
+      {
+        id: 10,
+        titre: 'Sculpture moderne',
+        emoji: '🗿',
+        categorie: 'Art',
+        couleurFond: 'rgba(210,168,255,0.12)',
+        description: 'La matière brute sculptée révèle des formes insoupçonnées. L\'artiste dialogue avec la pierre.'
+      }
+    ]);
+
+    // computed : items filtrés selon la catégorie active
+    const itemsFiltres = computed(() => {
+      if (filtreActif.value === 'Tous') return items.value;
+      return items.value.filter(i => i.categorie === filtreActif.value);
+    });
+
+    function compterParCategorie(cat) {
+      return items.value.filter(i => i.categorie === cat).length;
+    }
+
+    function categorieStyle(cat) {
+      const styles = {
+        'Nature': { bg: 'rgba(63,185,80,0.15)',   color: '#3fb950' },
+        'Ville':  { bg: 'rgba(121,192,255,0.15)', color: '#79c0ff' },
+        'Tech':   { bg: 'rgba(66,184,131,0.15)',  color: '#42b883' },
+        'Art':    { bg: 'rgba(210,168,255,0.15)', color: '#d2a8ff' }
+      };
+      return styles[cat] || { bg: 'rgba(255,255,255,0.08)', color: 'var(--text)' };
+    }
+
+    function ouvrirModal(item) {
+      selectionne.value = item;
+      modalOuvert.value = true;
+    }
+
+    function fermerModal() {
+      modalOuvert.value = false;
+    }
+
+    return {
+      filtreActif,
+      modalOuvert,
+      selectionne,
+      categories,
+      items,
+      itemsFiltres,
+      compterParCategorie,
+      categorieStyle,
+      ouvrirModal,
+      fermerModal
+    };
+  }
+}).mount('#app');
+</script>
+
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'v02-mini-projet-galerie-filtree.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

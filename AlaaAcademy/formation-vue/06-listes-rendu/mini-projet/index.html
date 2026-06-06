@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V06 — Mini-projet : Gestionnaire de Contacts | Formation Vue 3</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .contacts-wrap { max-width: 820px; margin: 2rem auto; padding: 0 1rem; }
+    .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .ctrl-input {
+      flex: 1; min-width: 160px;
+      background: rgba(7,11,20,0.8); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: #e6edf3; padding: 0.55rem 0.9rem;
+      font-size: 0.88rem; outline: none;
+    }
+    .ctrl-input:focus { border-color: rgba(66,184,131,0.4); }
+    .ctrl-select {
+      background: rgba(7,11,20,0.8); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: #e6edf3; padding: 0.55rem 0.9rem;
+      font-size: 0.88rem; outline: none; cursor: pointer;
+    }
+    .add-form {
+      background: rgba(22,27,34,0.85);
+      border: 1px solid rgba(66,184,131,0.2);
+      border-radius: 12px; padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+    }
+    .add-form input {
+      background: rgba(7,11,20,0.8); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px; color: #e6edf3; padding: 0.5rem 0.8rem; font-size: 0.85rem; outline: none;
+    }
+    .add-form input:focus { border-color: rgba(66,184,131,0.4); }
+    .contact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+    .contact-card {
+      background: rgba(22,27,34,0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 1.1rem;
+      position: relative;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .contact-card:hover { border-color: rgba(66,184,131,0.3); transform: translateY(-2px); }
+    .contact-avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(66,184,131,0.15); border: 2px solid rgba(66,184,131,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 0.7rem; }
+    .contact-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.2rem; }
+    .contact-email { font-size: 0.78rem; color: #8b949e; margin-bottom: 0.4rem; }
+    .contact-phone { font-size: 0.78rem; color: #42b883; font-family: Consolas, monospace; }
+    .btn-del { position: absolute; top: 0.7rem; right: 0.7rem; background: none; border: none; color: #f85149; cursor: pointer; font-size: 1rem; opacity: 0; transition: opacity 0.2s; }
+    .contact-card:hover .btn-del { opacity: 1; }
+    .stats-bar { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .stat-chip { font-size: 0.78rem; color: #8b949e; }
+    .stat-chip strong { color: #42b883; }
+    .pagination { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.5rem; justify-content: center; }
+    .page-btn { background: rgba(22,27,34,0.85); border: 1px solid rgba(255,255,255,0.1); color: #e6edf3; border-radius: 6px; padding: 0.3rem 0.75rem; cursor: pointer; font-size: 0.82rem; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-btn.active { background: rgba(66,184,131,0.15); border-color: rgba(66,184,131,0.4); color: #42b883; }
+    .empty-state { text-align: center; padding: 3rem; color: #8b949e; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V06 — Mini-projet : Gestionnaire de Contacts</span>
+  <a class="back-link" href="../cours.html">← V06 Cours</a>
+</header>
+
+<div id="app" class="contacts-wrap"></div>
+
+<div style="text-align:center">
+  <button class="btn btn-vue" onclick="telechargerProjet()" style="margin-top:1rem">⬇ Télécharger (.html)</button>
+</div>
+<footer class="site-footer">Formation Vue 3 — V06 — Mini-projet : Gestionnaire de Contacts</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      recherche: '',
+      triPar: 'nom',
+      triSens: 'asc',
+      pageCourante: 1,
+      parPage: 6,
+      showForm: false,
+      nouveau: { nom: '', prenom: '', email: '', tel: '' },
+      contacts: [
+        { id: 1, nom: 'Dupont', prenom: 'Alice', email: 'alice@exemple.fr', tel: '06 12 34 56 78', avatar: '👩' },
+        { id: 2, nom: 'Martin', prenom: 'Bob', email: 'bob@exemple.fr', tel: '07 23 45 67 89', avatar: '👨' },
+        { id: 3, nom: 'Bernard', prenom: 'Charlie', email: 'charlie@exemple.fr', tel: '06 34 56 78 90', avatar: '🧑' },
+        { id: 4, nom: 'Leroy', prenom: 'Diana', email: 'diana@exemple.fr', tel: '07 45 67 89 01', avatar: '👩' },
+        { id: 5, nom: 'Moreau', prenom: 'Eve', email: 'eve@exemple.fr', tel: '06 56 78 90 12', avatar: '👩' },
+        { id: 6, nom: 'Petit', prenom: 'Frank', email: 'frank@exemple.fr', tel: '07 67 89 01 23', avatar: '🧔' },
+        { id: 7, nom: 'Robert', prenom: 'Grace', email: 'grace@exemple.fr', tel: '06 78 90 12 34', avatar: '👩' },
+        { id: 8, nom: 'Thomas', prenom: 'Henry', email: 'henry@exemple.fr', tel: '07 89 01 23 45', avatar: '👨' },
+      ]
+    };
+  },
+  computed: {
+    contactsFiltres() {
+      const q = this.recherche.toLowerCase();
+      return this.contacts.filter(c =>
+        c.nom.toLowerCase().includes(q) ||
+        c.prenom.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q)
+      );
+    },
+    contactsTries() {
+      return [...this.contactsFiltres].sort((a, b) => {
+        const va = a[this.triPar]?.toLowerCase() ?? '';
+        const vb = b[this.triPar]?.toLowerCase() ?? '';
+        return this.triSens === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      });
+    },
+    contactsPage() {
+      const start = (this.pageCourante - 1) * this.parPage;
+      return this.contactsTries.slice(start, start + this.parPage);
+    },
+    totalPages() {
+      return Math.max(1, Math.ceil(this.contactsFiltres.length / this.parPage));
+    }
+  },
+  watch: {
+    recherche() { this.pageCourante = 1; },
+    triPar() { this.pageCourante = 1; }
+  },
+  methods: {
+    ajouterContact() {
+      if (!this.nouveau.nom || !this.nouveau.email) return;
+      const avatars = ['👤', '👨', '👩', '🧑', '🧔'];
+      this.contacts.push({
+        id: Date.now(),
+        nom: this.nouveau.nom,
+        prenom: this.nouveau.prenom,
+        email: this.nouveau.email,
+        tel: this.nouveau.tel,
+        avatar: avatars[Math.floor(Math.random() * avatars.length)]
+      });
+      this.nouveau = { nom: '', prenom: '', email: '', tel: '' };
+      this.showForm = false;
+    },
+    supprimerContact(id) {
+      this.contacts = this.contacts.filter(c => c.id !== id);
+    },
+    toggleTri(col) {
+      if (this.triPar === col) this.triSens = this.triSens === 'asc' ? 'desc' : 'asc';
+      else { this.triPar = col; this.triSens = 'asc'; }
+    }
+  },
+  template: `
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
+        <div>
+          <h1 style="color:#42b883;font-size:1.4rem;font-weight:700;margin-bottom:0.25rem">📋 Gestionnaire de Contacts</h1>
+          <p style="color:#8b949e;font-size:0.82rem">v-for + computed filter/sort + pagination</p>
+        </div>
+        <button class="btn btn-vue" @click="showForm = !showForm" style="padding:0.5rem 1.1rem">
+          {{ showForm ? '✕ Fermer' : '+ Nouveau contact' }}
+        </button>
+      </div>
+
+      <!-- Formulaire d'ajout -->
+      <div class="add-form" v-if="showForm">
+        <input v-model="nouveau.prenom" placeholder="Prénom *" class="ctrl-input" />
+        <input v-model="nouveau.nom" placeholder="Nom *" class="ctrl-input" />
+        <input v-model="nouveau.email" type="email" placeholder="Email *" class="ctrl-input" />
+        <input v-model="nouveau.tel" placeholder="Téléphone" class="ctrl-input" />
+        <div style="grid-column:1/-1;display:flex;gap:0.5rem">
+          <button class="btn btn-vue btn-sm" @click="ajouterContact">✓ Ajouter</button>
+          <button class="btn btn-ghost btn-sm" @click="showForm=false;nouveau={nom:'',prenom:'',email:'',tel:''}">Annuler</button>
+        </div>
+      </div>
+
+      <!-- Contrôles -->
+      <div class="controls">
+        <input class="ctrl-input" v-model="recherche" placeholder="🔍 Rechercher (nom, email...)..." />
+        <select class="ctrl-select" v-model="triPar">
+          <option value="nom">Trier par Nom</option>
+          <option value="prenom">Trier par Prénom</option>
+          <option value="email">Trier par Email</option>
+        </select>
+        <button class="btn btn-ghost" @click="triSens = triSens === 'asc' ? 'desc' : 'asc'">
+          {{ triSens === 'asc' ? '↑ A→Z' : '↓ Z→A' }}
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <span class="stat-chip">Total : <strong>{{ contacts.length }}</strong></span>
+        <span class="stat-chip">Filtrés : <strong>{{ contactsFiltres.length }}</strong></span>
+        <span class="stat-chip">Page : <strong>{{ pageCourante }} / {{ totalPages }}</strong></span>
+      </div>
+
+      <!-- Grille contacts -->
+      <div class="contact-grid" v-if="contactsPage.length > 0">
+        <div class="contact-card" v-for="contact in contactsPage" :key="contact.id">
+          <button class="btn-del" @click="supprimerContact(contact.id)" title="Supprimer">×</button>
+          <div class="contact-avatar">{{ contact.avatar }}</div>
+          <div class="contact-name">{{ contact.prenom }} {{ contact.nom }}</div>
+          <div class="contact-email">{{ contact.email }}</div>
+          <div class="contact-phone">{{ contact.tel || '—' }}</div>
+        </div>
+      </div>
+      <div class="empty-state" v-else>
+        <div style="font-size:2rem;margin-bottom:0.5rem">🔍</div>
+        Aucun contact trouvé pour "{{ recherche }}"
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" v-if="totalPages > 1">
+        <button class="page-btn" @click="pageCourante--" :disabled="pageCourante <= 1">←</button>
+        <button
+          v-for="p in totalPages" :key="p"
+          class="page-btn" :class="{ active: p === pageCourante }"
+          @click="pageCourante = p"
+        >{{ p }}</button>
+        <button class="page-btn" @click="pageCourante++" :disabled="pageCourante >= totalPages">→</button>
+      </div>
+    </div>
+  `
+}).mount('#app');
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'v06-gestionnaire-contacts.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

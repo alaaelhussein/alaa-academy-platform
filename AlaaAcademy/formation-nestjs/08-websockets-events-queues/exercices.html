@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 08 — WebSockets &amp; Queues | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 08 — WebSockets &amp; Queues</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 08</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">WebSockets, Events &amp; Queues · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Gateway de notifications</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez une <code>NotificationsGateway</code> qui permet aux utilisateurs de rejoindre leur room personnelle (<code>user-{userId}</code>) et reçoivent des notifications en temps réel via <code>notify</code>.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@WebSocketGateway({ cors: { origin: '*' } })
+export class NotificationsGateway {
+  @WebSocketServer() server: Server;
+
+  @SubscribeMessage('subscribe')
+  handleSubscribe(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { userId: number; token: string },
+  ) {
+    // Vérification simplifiée du token
+    const room = `user-${data.userId}`;
+    client.join(room);
+    client.emit('subscribed', { room });
+  }
+
+  // Appelé depuis d'autres services pour envoyer une notification
+  sendToUser(userId: number, notification: Notification) {
+    this.server.to(`user-${userId}`).emit('notification', notification);
+  }
+
+  // Broadcast à tous
+  broadcast(event: string, data: any) {
+    this.server.emit(event, data);
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Événements avec EventEmitter2</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez un système d'événements pour un e-commerce : émettez <code>order.created</code>, <code>order.paid</code>, <code>order.shipped</code>. Créez des listeners pour envoyer des emails et mettre à jour le stock.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// order-events.ts
+export class OrderCreatedEvent { constructor(public readonly order: Order) {} }
+export class OrderPaidEvent { constructor(public readonly order: Order) {} }
+export class OrderShippedEvent {
+  constructor(public readonly order: Order, public readonly trackingNumber: string) {}
+}
+
+// orders.service.ts
+@Injectable()
+export class OrdersService {
+  constructor(private eventEmitter: EventEmitter2) {}
+
+  async create(dto: CreateOrderDto): Promise&lt;Order&gt; {
+    const order = await this.orderRepo.save(this.orderRepo.create(dto));
+    this.eventEmitter.emit('order.created', new OrderCreatedEvent(order));
+    return order;
+  }
+}
+
+// mail.listener.ts
+@Injectable()
+export class OrderMailListener {
+  @OnEvent('order.created')
+  sendConfirmation(event: OrderCreatedEvent) {
+    console.log(`Sending confirmation email for order #${event.order.id}`);
+  }
+
+  @OnEvent('order.shipped')
+  sendShippingNotif(event: OrderShippedEvent) {
+    console.log(`Tracking: ${event.trackingNumber} for order #${event.order.id}`);
+  }
+}
+
+// stock.listener.ts
+@Injectable()
+export class StockListener {
+  @OnEvent('order.created')
+  async decrementStock(event: OrderCreatedEvent) {
+    for (const item of event.order.items) {
+      await this.productsService.decrementStock(item.productId, item.quantity);
+    }
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Queue BullMQ — traitement d'images</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez une queue <code>image-processing</code> avec BullMQ. Les jobs doivent redimensionner des images en 3 tailles (thumbnail, medium, large). Implémentez le processor avec gestion d'erreurs et retry.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// image-processing.processor.ts
+@Processor('image-processing')
+export class ImageProcessor {
+  private readonly logger = new Logger(ImageProcessor.name);
+
+  @Process('resize')
+  async handleResize(job: Job&lt;{ filePath: string; sizes: number[] }&gt;) {
+    const { filePath, sizes } = job.data;
+    this.logger.log(`Processing: ${filePath}`);
+
+    const results = [];
+    for (let i = 0; i &lt; sizes.length; i++) {
+      const size = sizes[i];
+      // Simuler le traitement
+      await new Promise(r => setTimeout(r, 100));
+      results.push({ size, path: `${filePath}-${size}px.webp` });
+      await job.progress(Math.round(((i + 1) / sizes.length) * 100));
+    }
+    return results;
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job, err: Error) {
+    this.logger.error(`Job ${job.id} failed (attempt ${job.attemptsMade}): ${err.message}`);
+  }
+}
+
+// upload.service.ts — ajouter un job
+async processUpload(filePath: string) {
+  return this.imageQueue.add('resize', {
+    filePath,
+    sizes: [150, 400, 1200],
+  }, {
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 2000 },
+    removeOnComplete: 10,
+    removeOnFail: 5,
+  });
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Chat en temps réel avec rooms</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Implémentez un système de chat complet avec : création de rooms, rejoindre/quitter, envoi de messages, liste des membres connectés. Intégrez l'authentification JWT dans la Gateway.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@WebSocketGateway({ cors: { origin: '*' }, namespace: '/chat' })
+export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer() server: Server;
+  private connectedUsers = new Map&lt;string, { userId: number; rooms: Set&lt;string&gt; }&gt;();
+
+  async handleConnection(client: Socket) {
+    const token = client.handshake.auth.token;
+    try {
+      const payload = this.jwtService.verify(token);
+      this.connectedUsers.set(client.id, { userId: payload.sub, rooms: new Set() });
+    } catch {
+      client.disconnect();
+    }
+  }
+
+  handleDisconnect(client: Socket) {
+    const user = this.connectedUsers.get(client.id);
+    if (user) {
+      user.rooms.forEach(room => {
+        this.server.to(room).emit('user:left', { socketId: client.id, userId: user.userId });
+      });
+      this.connectedUsers.delete(client.id);
+    }
+  }
+
+  @SubscribeMessage('room:join')
+  joinRoom(@ConnectedSocket() client: Socket, @MessageBody() room: string) {
+    client.join(room);
+    this.connectedUsers.get(client.id)?.rooms.add(room);
+    this.server.to(room).emit('user:joined', { socketId: client.id, room });
+    return { joined: room };
+  }
+
+  @SubscribeMessage('message:send')
+  sendMessage(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { room: string; content: string },
+  ) {
+    const user = this.connectedUsers.get(client.id);
+    const message = { content: data.content, userId: user?.userId, timestamp: Date.now() };
+    this.server.to(data.room).emit('message:new', message);
+    return message;
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">CQRS — système de commandes</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Refactorisez un <code>OrdersModule</code> en CQRS : créez <code>PlaceOrderCommand</code>, <code>CancelOrderCommand</code>, <code>GetOrderQuery</code>, <code>GetUserOrdersQuery</code> avec leurs handlers respectifs.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">// Commands
+export class PlaceOrderCommand {
+  constructor(public readonly dto: CreateOrderDto, public readonly userId: number) {}
+}
+export class CancelOrderCommand {
+  constructor(public readonly orderId: number, public readonly userId: number) {}
+}
+
+// Queries
+export class GetOrderQuery { constructor(public readonly id: number) {} }
+export class GetUserOrdersQuery {
+  constructor(public readonly userId: number, public readonly page: number) {}
+}
+
+// Handlers
+@CommandHandler(PlaceOrderCommand)
+export class PlaceOrderHandler implements ICommandHandler&lt;PlaceOrderCommand&gt; {
+  async execute(cmd: PlaceOrderCommand): Promise&lt;Order&gt; {
+    // Validation stock, calcul total, sauvegarde
+    const order = await this.orderRepo.save({ ...cmd.dto, userId: cmd.userId });
+    this.eventBus.publish(new OrderPlacedEvent(order));
+    return order;
+  }
+}
+
+@QueryHandler(GetUserOrdersQuery)
+export class GetUserOrdersHandler implements IQueryHandler&lt;GetUserOrdersQuery&gt; {
+  async execute(query: GetUserOrdersQuery) {
+    return this.orderRepo.findAndCount({
+      where: { userId: query.userId },
+      take: 10, skip: (query.page - 1) * 10,
+    });
+  }
+}
+
+// Controller
+@Post()
+create(@Body() dto: CreateOrderDto, @CurrentUser('id') userId: number) {
+  return this.commandBus.execute(new PlaceOrderCommand(dto, userId));
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../09-testing-unit-e2e/exercices.html" class="btn">Module 09 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

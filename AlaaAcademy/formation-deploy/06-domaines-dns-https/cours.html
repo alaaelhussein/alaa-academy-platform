@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W06 — Domaines, DNS & HTTPS</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W06 — Domaines, DNS & HTTPS</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W06 — DNS & HTTPS</div>
+    <a href="#domaine" class="nav-link">1. Acheter un domaine</a>
+    <a href="#dns" class="nav-link">2. Enregistrements DNS</a>
+    <a href="#config" class="nav-link">3. Configurer un domaine</a>
+    <a href="#https" class="nav-link">4. HTTPS avec Let's Encrypt</a>
+    <a href="#subdomains" class="nav-link">5. Sous-domaines</a>
+    <a href="#propagation" class="nav-link">6. Propagation DNS</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W06</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W06" class="nav-link" style="color:#a78bfa">→ QCM W06</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W06</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">Domaines, DNS &amp; HTTPS</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">Configurer un domaine personnalisé, les enregistrements DNS et activer HTTPS.</p>
+    </div>
+
+    <section class="section" id="domaine">
+      <h2>🌐 1. Acheter un domaine</h2>
+      <p>Les registrars (bureaux d'enregistrement) vendent les noms de domaine.</p>
+      <table>
+        <thead><tr><th>Registrar</th><th>Points forts</th><th>Prix (.fr)</th></tr></thead>
+        <tbody>
+          <tr><td>Hostinger</td><td>Interface simple, prix compétitifs</td><td>~1-8€/an</td></tr>
+          <tr><td>OVH</td><td>Support FR, datacenter EU</td><td>~6-10€/an</td></tr>
+          <tr><td>Namecheap</td><td>Renouvellements pas chers</td><td>~8-12€/an</td></tr>
+          <tr><td>Cloudflare</td><td>Prix coûtant (sans marge)</td><td>~9€/an</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">Achetez votre domaine chez le même hébergeur que votre DNS pour simplifier la configuration. Hostinger est un bon choix pour débutants.</div>
+    </section>
+
+    <section class="section" id="dns">
+      <h2>📡 2. Enregistrements DNS</h2>
+      <table>
+        <thead><tr><th>Type</th><th>Rôle</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>A</code></td><td>Domaine → IPv4</td><td><code>@ → 76.76.21.21</code></td></tr>
+          <tr><td><code>AAAA</code></td><td>Domaine → IPv6</td><td><code>@ → 2606:4700::...</code></td></tr>
+          <tr><td><code>CNAME</code></td><td>Alias → autre hostname</td><td><code>www → cname.vercel-dns.com</code></td></tr>
+          <tr><td><code>MX</code></td><td>Serveur email</td><td><code>@ → mail.protonmail.ch</code></td></tr>
+          <tr><td><code>TXT</code></td><td>Vérification / SPF / DKIM</td><td><code>@ → "v=spf1 include:..."</code></td></tr>
+          <tr><td><code>NS</code></td><td>Serveurs de noms</td><td>Définis par le registrar</td></tr>
+        </tbody>
+      </table>
+      <h3>Configurations de référence</h3>
+      <pre><code><span class="deploy-comment"># Domaine personnalisé sur Vercel</span>
+A     @    76.76.21.21           TTL 300
+CNAME www  cname.vercel-dns.com  TTL 300
+
+<span class="deploy-comment"># Domaine personnalisé sur Netlify</span>
+A     @    75.2.60.5             TTL 300
+CNAME www  site.netlify.app      TTL 300
+
+<span class="deploy-comment"># GitHub Pages (4 IPs requises)</span>
+A     @    185.199.108.153       TTL 300
+A     @    185.199.109.153       TTL 300
+A     @    185.199.110.153       TTL 300
+A     @    185.199.111.153       TTL 300
+CNAME www  username.github.io    TTL 300</code></pre>
+    </section>
+
+    <section class="section" id="config">
+      <h2>🔧 3. Configurer un domaine personnalisé</h2>
+      <h3>Sur Vercel</h3>
+      <pre><code><span class="deploy-cmd">vercel domains add monsite.fr</span>
+<span class="deploy-comment"># Vercel affiche les enregistrements DNS à créer</span></code></pre>
+      <h3>Sur Netlify (dashboard)</h3>
+      <pre><code>Site settings → Domain management → Add custom domain
+<span class="deploy-comment"># Puis configurer les DNS selon les instructions Netlify</span></code></pre>
+      <h3>Sur GitHub Pages</h3>
+      <pre><code><span class="deploy-comment"># Créer fichier CNAME à la racine du site</span>
+echo "monsite.fr" > public/CNAME
+
+<span class="deploy-comment"># Settings → Pages → Custom domain → monsite.fr</span></code></pre>
+    </section>
+
+    <section class="section" id="https">
+      <h2>🔐 4. HTTPS avec Let's Encrypt</h2>
+      <p>Let's Encrypt fournit des certificats SSL gratuits, renouvelés automatiquement toutes les 90 jours.</p>
+      <ul>
+        <li><strong>Vercel, Netlify, GitHub Pages</strong> — SSL automatique, rien à faire</li>
+        <li><strong>VPS / Hostinger</strong> — utiliser Certbot</li>
+      </ul>
+      <pre><code><span class="deploy-comment"># Installer Certbot sur Ubuntu</span>
+<span class="deploy-cmd">sudo apt install certbot python3-certbot-nginx</span>
+
+<span class="deploy-comment"># Obtenir un certificat (configure Nginx automatiquement)</span>
+<span class="deploy-cmd">sudo certbot --nginx -d monsite.fr -d www.monsite.fr</span>
+
+<span class="deploy-comment"># Renouvellement automatique (cron)</span>
+<span class="deploy-cmd">sudo certbot renew --dry-run</span></code></pre>
+      <h3>Header HSTS</h3>
+      <pre><code><span class="deploy-comment"># Forcer HTTPS via le header Strict-Transport-Security</span>
+<span class="deploy-comment"># Dans netlify.toml :</span>
+<span class="toml-section">[[headers]]</span>
+  <span class="toml-key">for</span> = <span class="toml-str">"/*"</span>
+    <span class="toml-section">[headers.values]</span>
+    <span class="toml-key">Strict-Transport-Security</span> = <span class="toml-str">"max-age=31536000; includeSubDomains; preload"</span></code></pre>
+    </section>
+
+    <section class="section" id="subdomains">
+      <h2>🔀 5. Sous-domaines</h2>
+      <pre><code><span class="deploy-comment"># Sous-domaine API sur Railway</span>
+CNAME  api      monapi.railway.app     TTL 300
+
+<span class="deploy-comment"># Sous-domaine staging sur Vercel</span>
+CNAME  staging  monapp-staging.vercel.app  TTL 300
+
+<span class="deploy-comment"># Sous-domaine CDN</span>
+CNAME  cdn      monsite.b-cdn.net      TTL 3600</code></pre>
+      <div class="info">Les sous-domaines permettent d'architecturer votre infrastructure : <code>api.monsite.fr</code> → backend, <code>www.monsite.fr</code> → frontend, <code>staging.monsite.fr</code> → environnement de test.</div>
+    </section>
+
+    <section class="section" id="propagation">
+      <h2>⏱️ 6. Propagation DNS</h2>
+      <p>Les changements DNS ne sont pas instantanés — ils peuvent prendre de quelques minutes à 48 heures.</p>
+      <ul>
+        <li><strong>TTL (Time To Live)</strong> — durée en secondes pendant laquelle les DNS sont mis en cache. Un TTL de 300 = 5 minutes.</li>
+        <li><strong>Avant modification</strong> — réduire le TTL à 300 quelques heures avant pour accélérer la propagation</li>
+        <li><strong>Après propagation</strong> — remettre le TTL à 3600 ou 86400</li>
+      </ul>
+      <pre><code><span class="deploy-comment"># Vérifier la propagation</span>
+<span class="deploy-cmd">nslookup monsite.fr</span>
+<span class="deploy-cmd">dig monsite.fr A</span>
+<span class="deploy-cmd">dig www.monsite.fr CNAME</span>
+
+<span class="deploy-comment"># Tester depuis un serveur DNS spécifique</span>
+<span class="deploy-cmd">dig monsite.fr A @8.8.8.8</span>  <span class="deploy-comment"># DNS Google</span>
+<span class="deploy-cmd">dig monsite.fr A @1.1.1.1</span>  <span class="deploy-comment"># DNS Cloudflare</span></code></pre>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W06</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../07-hostinger-vps/cours.html" class="btn btn-ghost">W07 : VPS →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W06 Domaines, DNS &amp; HTTPS &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W06">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

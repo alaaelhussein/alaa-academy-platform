@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA07 — Audit performances CSS</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA07</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Audit & Optimisation Performances</div>
+    <div class="header-sub">Module CA07 · Performances CSS</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — Corriger le CSS "lent"</h3>
+    <ol>
+      <li>Remplacer <code>left/top</code> par <code>transform: translate()</code> dans l'animation <code>.ball</code></li>
+      <li>Remplacer l'animation de <code>width</code> par <code>transform: scaleX()</code> dans la barre de progression</li>
+      <li>Ajouter <code>will-change: transform</code> sur les éléments animés (retirer après l'animation)</li>
+      <li>Ajouter <code>contain: layout style</code> sur <code>.widget</code> pour isoler les recalculs</li>
+      <li>Remplacer <code>margin-top: -4px</code> au hover par <code>transform: translateY(-4px)</code></li>
+      <li>BONUS : ajouter <code>@media (prefers-reduced-motion: reduce)</code> pour tout stopper</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Corriger les problèmes de performance</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* CSS À CORRIGER — CA07 Performances */
+
+/* ❌ PROBLÈME 1 : animation left/top */
+@keyframes moveBall {
+  from { left: 0; top: 0; }
+  to   { left: 200px; top: 0; }
+}
+.ball {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #a855f7, #9333ea);
+  position: relative;
+  animation: moveBall 1.5s ease-in-out infinite alternate;
+}
+/* CORRECTION : utiliser transform: translateX() */
+
+/* ❌ PROBLÈME 2 : animation de width */
+@keyframes growBar {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+.progress {
+  height: 8px; border-radius: 20px;
+  background: #a855f7;
+  animation: growBar 2s ease infinite alternate;
+  transform-origin: left;
+}
+/* CORRECTION : utiliser transform: scaleX() à la place */
+
+/* ❌ PROBLÈME 3 : margin au hover */
+.btn-bad {
+  background: rgba(168,85,247,0.2);
+  border: 1px solid rgba(168,85,247,0.35);
+  color: #a855f7; padding: 0.5rem 1rem;
+  border-radius: 8px; cursor: pointer;
+  font-weight: 600; transition: margin-top 0.2s;
+}
+.btn-bad:hover {
+  margin-top: -4px; /* ❌ déclenche Layout */
+}
+/* CORRECTION : utiliser transform: translateY(-4px) */
+
+/* ❌ PROBLÈME 4 : pas de contain sur le widget */
+.widget {
+  background: rgba(168,85,247,0.08);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px; padding: 1rem;
+  /* Ajouter contain: layout style */
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution optimisée</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { background: #0a0e1a; color: #e6edf3; padding: 1.5rem; min-height: 100vh; display: flex; flex-direction: column; gap: 1.5rem; }
+h4 { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.6rem; }
+.progress-track { background: rgba(255,255,255,0.07); border-radius: 20px; overflow: hidden; height: 8px; }
+</style></head><body>
+<div>
+  <h4>1. Animation (balle)</h4>
+  <div style="height:60px;display:flex;align-items:center;overflow:hidden">
+    <div class="ball"></div>
+  </div>
+</div>
+<div>
+  <h4>2. Barre de progression animée</h4>
+  <div class="progress-track"><div class="progress"></div></div>
+</div>
+<div>
+  <h4>3. Bouton hover</h4>
+  <button class="btn-bad">Survolez-moi</button>
+</div>
+<div>
+  <h4>4. Widget isolé</h4>
+  <div class="widget">
+    <p style="font-size:0.85rem;color:#8b949e">Ce widget devrait être isolé du reste du layout avec contain.</p>
+  </div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('<style>', '<style>' + css);
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `/* ✅ CORRECTION 1 : transform:translateX au lieu de left */
+@keyframes moveBall {
+  from { transform: translateX(0); }
+  to   { transform: translateX(200px); }
+}
+.ball {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #a855f7, #9333ea);
+  animation: moveBall 1.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* ✅ CORRECTION 2 : scaleX au lieu de width */
+@keyframes growBar {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.progress {
+  height: 8px; border-radius: 20px;
+  background: #a855f7;
+  animation: growBar 2s ease infinite alternate;
+  transform-origin: left;
+  will-change: transform;
+}
+
+/* ✅ CORRECTION 3 : translateY au lieu de margin-top */
+.btn-bad {
+  background: rgba(168,85,247,0.2);
+  border: 1px solid rgba(168,85,247,0.35);
+  color: #a855f7; padding: 0.5rem 1rem;
+  border-radius: 8px; cursor: pointer;
+  font-weight: 600;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-bad:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(168,85,247,0.25);
+}
+
+/* ✅ CORRECTION 4 : contain pour isoler le widget */
+.widget {
+  background: rgba(168,85,247,0.08);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px; padding: 1rem;
+  contain: layout style;
+}
+
+/* ✅ BONUS : reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .ball, .progress {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

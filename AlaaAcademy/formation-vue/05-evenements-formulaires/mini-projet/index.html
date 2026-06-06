@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V05 — Formulaire d'inscription | Mini-projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 70% 50% at 50% -5%, rgba(66,184,131,0.08) 0%, transparent 65%);
+    }
+    .page-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .register-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: var(--blur);
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+    .register-logo {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .register-logo .icon {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+    .register-logo h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .register-logo p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* ─── Champs de formulaire ─── */
+    .field {
+      margin-bottom: 1.1rem;
+    }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+    }
+    .field label .req { color: var(--red); margin-left: 2px; }
+    .field-input-wrap {
+      position: relative;
+    }
+    .field-input-wrap .field-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+    .field-input-wrap input {
+      width: 100%;
+      padding: 0.65rem 0.75rem 0.65rem 2.2rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.92rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .field-input-wrap input:focus {
+      border-color: rgba(66,184,131,0.5);
+      box-shadow: 0 0 0 3px rgba(66,184,131,0.1);
+    }
+    .field-input-wrap input.valid {
+      border-color: rgba(63,185,80,0.5);
+    }
+    .field-input-wrap input.invalid {
+      border-color: rgba(248,81,73,0.5);
+    }
+    .field-indicator {
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+    }
+    .field-msg {
+      font-size: 0.78rem;
+      margin-top: 0.3rem;
+      min-height: 1rem;
+    }
+    .field-msg.error { color: var(--red); }
+    .field-msg.success { color: var(--green); }
+
+    /* ─── Force du mot de passe ─── */
+    .password-strength {
+      margin-top: 0.5rem;
+    }
+    .strength-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      overflow: hidden;
+      margin-bottom: 0.3rem;
+    }
+    .strength-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: all 0.3s;
+    }
+    .strength-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ─── Conditions mot de passe ─── */
+    .password-rules {
+      margin-top: 0.6rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem;
+    }
+    .rule {
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .rule.ok { color: var(--green); }
+    .rule .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor; flex-shrink: 0;
+    }
+
+    /* ─── Checkbox CGU ─── */
+    .cgu-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+    .cgu-row input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: var(--vue);
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    .cgu-row label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .cgu-row a { color: var(--vue); text-decoration: none; }
+
+    /* ─── Bouton submit ─── */
+    .submit-btn {
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .submit-btn:not(:disabled) {
+      background: var(--vue);
+      color: #0a0e1a;
+    }
+    .submit-btn:not(:disabled):hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(66,184,131,0.35);
+    }
+    .submit-btn:disabled {
+      background: rgba(66,184,131,0.15);
+      color: rgba(66,184,131,0.4);
+      cursor: not-allowed;
+    }
+
+    /* ─── Loader spinner ─── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(10,14,26,0.3);
+      border-top-color: #0a0e1a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Panel succès ─── */
+    .success-panel {
+      text-align: center;
+      padding: 1rem 0;
+    }
+    .success-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      animation: bounceIn 0.5s ease;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0); opacity: 0; }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .success-panel h2 { font-size: 1.4rem; margin-bottom: 0.5rem; color: var(--green); }
+    .success-panel p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 0.4rem; }
+    .success-details {
+      margin: 1.25rem 0;
+      padding: 1rem;
+      background: rgba(63,185,80,0.07);
+      border: 1px solid rgba(63,185,80,0.2);
+      border-radius: var(--radius-sm);
+      text-align: left;
+    }
+    .success-details .detail-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .success-details .detail-row:last-child { border: none; }
+    .success-details .detail-key { color: var(--muted); }
+    .success-details .detail-val { color: var(--text); font-weight: 500; }
+    .back-btn {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.55rem 1.4rem;
+      background: transparent;
+      border: 1px solid rgba(66,184,131,0.3);
+      color: var(--vue);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: rgba(66,184,131,0.1); }
+
+    /* ─── Séparateur ─── */
+    .or-sep {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+      color: var(--faint);
+      font-size: 0.78rem;
+    }
+    .or-sep::before, .or-sep::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── Aide ─── */
+    .help-link {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 1.1rem;
+    }
+    .help-link a { color: var(--vue); text-decoration: none; }
+
+    /* ─── Nav actions ─── */
+    .nav-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V05 — Formulaire d'inscription</span>
+  <a class="back-link" href="../../index.html">← Accueil</a>
+</header>
+
+<div class="page-wrap">
+  <div id="app">
+    <div class="register-card">
+
+      <!-- ── PANNEAU SUCCÈS ── -->
+      <div v-if="succes" class="success-panel">
+        <div class="success-icon">🎉</div>
+        <h2>Inscription réussie !</h2>
+        <p>Bienvenue dans la communauté Vue 3,<br><strong style="color:var(--text)">{{ form.prenom }} {{ form.nom }}</strong> !</p>
+        <p style="margin-top:0.25rem">Un email de confirmation a été envoyé à <strong style="color:var(--vue)">{{ form.email }}</strong>.</p>
+        <div class="success-details">
+          <div class="detail-row">
+            <span class="detail-key">Nom complet</span>
+            <span class="detail-val">{{ form.prenom }} {{ form.nom }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Email</span>
+            <span class="detail-val">{{ form.email }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Inscription</span>
+            <span class="detail-val" style="color:var(--green)">✓ Confirmée</span>
+          </div>
+        </div>
+        <button class="back-btn" @click="recommencer">↩ Nouvelle inscription</button>
+      </div>
+
+      <!-- ── FORMULAIRE ── -->
+      <div v-else>
+        <div class="register-logo">
+          <span class="icon">💚</span>
+          <h1>Créer un compte</h1>
+          <p>Rejoignez la formation Vue 3</p>
+        </div>
+
+        <form @submit.prevent="soumettre" novalidate>
+
+          <!-- Prénom + Nom sur la même ligne -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+            <!-- Prénom -->
+            <div class="field">
+              <label>Prénom <span class="req">*</span></label>
+              <div class="field-input-wrap">
+                <span class="field-icon">👤</span>
+                <input
+                  v-model.trim="form.prenom"
+                  @blur="touche.prenom = true"
+                  :class="fieldClass('prenom')"
+                  type="text"
+                  placeholder="Alice"
+                  autocomplete="given-name"
+                />
+                <span class="field-indicator" v-if="touche.prenom">
+                  {{ !erreurs.prenom ? '✓' : '' }}
+                </span>
+              </div>
+              <div class="field-msg" :class="touche.prenom && erreurs.prenom ? 'error' : (touche.prenom && !erreurs.prenom ? 'success' : '')">
+                {{ touche.prenom ? (erreurs.prenom || '✓ Prénom valide') : '' }}
+              </div>
+            </div>
+
+            <!-- Nom -->
+            <div class="field">
+              <label>Nom <span class="req">*</span></label>
+              <div class="field-input-wrap">
+                <span class="field-icon">👤</span>
+                <input
+                  v-model.trim="form.nom"
+                  @blur="touche.nom = true"
+                  :class="fieldClass('nom')"
+                  type="text"
+                  placeholder="Dupont"
+                  autocomplete="family-name"
+                />
+                <span class="field-indicator" v-if="touche.nom && !erreurs.nom">✓</span>
+              </div>
+              <div class="field-msg" :class="touche.nom && erreurs.nom ? 'error' : (touche.nom && !erreurs.nom ? 'success' : '')">
+                {{ touche.nom ? (erreurs.nom || '✓ Nom valide') : '' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="field">
+            <label>Adresse email <span class="req">*</span></label>
+            <div class="field-input-wrap">
+              <span class="field-icon">✉</span>
+              <input
+                v-model.trim="form.email"
+                @blur="touche.email = true"
+                :class="fieldClass('email')"
+                type="email"
+                placeholder="alice@exemple.fr"
+                autocomplete="email"
+              />
+              <span class="field-indicator" v-if="touche.email && !erreurs.email">✓</span>
+            </div>
+            <div class="field-msg" :class="touche.email && erreurs.email ? 'error' : (touche.email && !erreurs.email ? 'success' : '')">
+              {{ touche.email ? (erreurs.email || '✓ Email valide') : '' }}
+            </div>
+          </div>
+
+          <!-- Mot de passe -->
+          <div class="field">
+            <label>Mot de passe <span class="req">*</span></label>
+            <div class="field-input-wrap">
+              <span class="field-icon">🔒</span>
+              <input
+                v-model="form.mdp"
+                @blur="touche.mdp = true"
+                @input="touche.mdp = true"
+                :class="fieldClass('mdp')"
+                :type="afficherMdp ? 'text' : 'password'"
+                placeholder="Minimum 8 caractères"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                @click="afficherMdp = !afficherMdp"
+                style="position:absolute;right:0.6rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:1rem;padding:0.1rem"
+              >{{ afficherMdp ? '🙈' : '👁' }}</button>
+            </div>
+
+            <!-- Barre de force -->
+            <div class="password-strength" v-if="form.mdp">
+              <div class="strength-bar">
+                <div
+                  class="strength-fill"
+                  :style="{ width: forceMdp.pct + '%', background: forceMdp.couleur }"
+                ></div>
+              </div>
+              <span class="strength-label" :style="{ color: forceMdp.couleur }">{{ forceMdp.label }}</span>
+            </div>
+
+            <!-- Règles -->
+            <div class="password-rules">
+              <div class="rule" :class="{ ok: regles.longueur }">
+                <span class="dot"></span> 8 caractères min.
+              </div>
+              <div class="rule" :class="{ ok: regles.majuscule }">
+                <span class="dot"></span> 1 majuscule
+              </div>
+              <div class="rule" :class="{ ok: regles.chiffre }">
+                <span class="dot"></span> 1 chiffre
+              </div>
+              <div class="rule" :class="{ ok: regles.special }">
+                <span class="dot"></span> 1 caractère spécial
+              </div>
+            </div>
+
+            <div class="field-msg error" v-if="touche.mdp && erreurs.mdp">{{ erreurs.mdp }}</div>
+          </div>
+
+          <!-- Confirmation mot de passe -->
+          <div class="field">
+            <label>Confirmer le mot de passe <span class="req">*</span></label>
+            <div class="field-input-wrap">
+              <span class="field-icon">🔒</span>
+              <input
+                v-model="form.mdp2"
+                @blur="touche.mdp2 = true"
+                :class="fieldClass('mdp2')"
+                :type="afficherMdp ? 'text' : 'password'"
+                placeholder="Répétez le mot de passe"
+                autocomplete="new-password"
+              />
+              <span class="field-indicator" v-if="touche.mdp2 && !erreurs.mdp2">✓</span>
+            </div>
+            <div class="field-msg" :class="touche.mdp2 && erreurs.mdp2 ? 'error' : (touche.mdp2 && !erreurs.mdp2 && form.mdp2 ? 'success' : '')">
+              {{ touche.mdp2 ? (erreurs.mdp2 || (form.mdp2 ? '✓ Mots de passe identiques' : '')) : '' }}
+            </div>
+          </div>
+
+          <!-- CGU -->
+          <div class="cgu-row">
+            <input type="checkbox" id="cgu" v-model="form.cgu" />
+            <label for="cgu">
+              J'accepte les <a href="#" @click.prevent>conditions générales d'utilisation</a>
+              et la <a href="#" @click.prevent>politique de confidentialité</a>.
+            </label>
+          </div>
+
+          <!-- Erreur serveur -->
+          <div v-if="erreurServeur" style="padding:0.7rem 1rem;background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:var(--radius-sm);color:var(--red);font-size:0.85rem;margin-bottom:1rem">
+            {{ erreurServeur }}
+          </div>
+
+          <!-- Bouton submit -->
+          <button
+            type="submit"
+            class="submit-btn"
+            :disabled="!formulaireValide || envoi"
+          >
+            <span v-if="envoi" class="spinner"></span>
+            <span>{{ envoi ? 'Création du compte…' : '🚀 Créer mon compte' }}</span>
+          </button>
+
+          <div class="or-sep">ou</div>
+
+          <div class="help-link">
+            Déjà un compte ? <a href="#" @click.prevent>Se connecter</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+    <!-- Actions navigation -->
+    <div class="nav-actions">
+      <a href="../cours.html" class="btn btn-vue">📖 Cours V05</a>
+      <a href="../exercices.html" class="btn btn-ghost btn-sm">📝 Exercices</a>
+      <button class="btn btn-yellow" onclick="telecharger()">⬇ Télécharger</button>
+    </div>
+
+  </div>
+</div>
+
+<footer class="site-footer" style="margin-top:0">Formation Vue 3 — V05 Formulaire d'inscription</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp, computed } = Vue;
+
+createApp({
+  data() {
+    return {
+      form: { prenom: '', nom: '', email: '', mdp: '', mdp2: '', cgu: false },
+      touche: {},
+      afficherMdp: false,
+      envoi: false,
+      succes: false,
+      erreurServeur: null
+    };
+  },
+  computed: {
+    regles() {
+      const p = this.form.mdp;
+      return {
+        longueur:  p.length >= 8,
+        majuscule: /[A-Z]/.test(p),
+        chiffre:   /\d/.test(p),
+        special:   /[^a-zA-Z0-9]/.test(p)
+      };
+    },
+    forceMdp() {
+      const r = this.regles;
+      const score = Object.values(r).filter(Boolean).length;
+      if (score === 0) return { pct: 0, label: '', couleur: 'transparent' };
+      if (score === 1) return { pct: 25, label: 'Très faible', couleur: '#f85149' };
+      if (score === 2) return { pct: 50, label: 'Faible', couleur: '#f78166' };
+      if (score === 3) return { pct: 75, label: 'Moyen', couleur: '#f0c419' };
+      return { pct: 100, label: 'Fort 💪', couleur: '#3fb950' };
+    },
+    erreurs() {
+      const e = {};
+      if (!this.form.prenom) e.prenom = 'Prénom requis.';
+      else if (this.form.prenom.length < 2) e.prenom = 'Minimum 2 caractères.';
+
+      if (!this.form.nom) e.nom = 'Nom requis.';
+      else if (this.form.nom.length < 2) e.nom = 'Minimum 2 caractères.';
+
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!this.form.email) e.email = 'Email requis.';
+      else if (!emailRe.test(this.form.email)) e.email = 'Format invalide (ex: nom@domaine.fr).';
+
+      const r = this.regles;
+      if (!this.form.mdp) e.mdp = 'Mot de passe requis.';
+      else if (!r.longueur) e.mdp = 'Minimum 8 caractères.';
+      else if (!r.majuscule) e.mdp = 'Au moins une majuscule.';
+      else if (!r.chiffre) e.mdp = 'Au moins un chiffre.';
+      else if (!r.special) e.mdp = 'Au moins un caractère spécial.';
+
+      if (!this.form.mdp2) e.mdp2 = 'Confirmez votre mot de passe.';
+      else if (this.form.mdp !== this.form.mdp2) e.mdp2 = 'Les mots de passe ne correspondent pas.';
+
+      if (!this.form.cgu) e.cgu = 'Acceptez les CGU.';
+
+      return e;
+    },
+    formulaireValide() {
+      return Object.keys(this.erreurs).length === 0;
+    }
+  },
+  methods: {
+    fieldClass(champ) {
+      if (!this.touche[champ]) return '';
+      return this.erreurs[champ] ? 'invalid' : 'valid';
+    },
+    async soumettre() {
+      // Marquer tous les champs comme touchés
+      ['prenom', 'nom', 'email', 'mdp', 'mdp2'].forEach(c => { this.touche[c] = true; });
+      if (!this.formulaireValide) return;
+
+      this.envoi = true;
+      this.erreurServeur = null;
+
+      try {
+        // Simulation d'un appel API
+        await new Promise((resolve, reject) => {
+          setTimeout(() => {
+            // 5% de chance d'erreur serveur
+            if (Math.random() < 0.05) reject(new Error('Erreur serveur'));
+            else resolve();
+          }, 2000);
+        });
+        this.succes = true;
+      } catch {
+        this.erreurServeur = 'Une erreur est survenue. Veuillez réessayer.';
+      } finally {
+        this.envoi = false;
+      }
+    },
+    recommencer() {
+      this.form = { prenom: '', nom: '', email: '', mdp: '', mdp2: '', cgu: false };
+      this.touche = {};
+      this.succes = false;
+      this.erreurServeur = null;
+    }
+  }
+}).mount('#app');
+
+function telecharger() {
+  const src = document.documentElement.outerHTML;
+  const blob = new Blob([src], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'v05-formulaire-inscription.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 04 — Blog ORM | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 04 — Blog Eloquent ORM</span>
+  <a class="back-link" href="../cours.html">← Module 04</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#schema">Schéma BDD</a>
+    <a class="nav-link" href="#consignes">Consignes</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Modéliser un blog complet avec Eloquent : <strong>Articles, Catégories, Tags (N:N), Commentaires, Utilisateurs</strong>. Implémenter les relations, factories, seeders, scopes et observers.</p>
+      <table>
+        <thead><tr><th>Concept</th><th>Mis en pratique</th></tr></thead>
+        <tbody>
+          <tr><td>Relations</td><td>hasMany, belongsTo, belongsToMany, hasManyThrough</td></tr>
+          <tr><td>N+1 fix</td><td><code>with('author', 'tags', 'category')</code> systématique</td></tr>
+          <tr><td>Scopes</td><td><code>scopePublished</code>, <code>scopeFeatured</code>, <code>scopeByCategory</code></td></tr>
+          <tr><td>Factories</td><td>États published/draft/featured, relations via <code>for()</code></td></tr>
+          <tr><td>Observer</td><td>Auto-génération du slug, cascade delete commentaires</td></tr>
+          <tr><td>Soft deletes</td><td>Restauration d'articles supprimés</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="schema">
+      <h2>Schéma de base de données</h2>
+      <pre><code class="language-text">users          articles          categories
+─────────      ─────────────     ──────────────
+id             id                id
+name           title             name
+email          slug              slug
+password       excerpt           description
+role           body              created_at
+               status
+               is_featured       tags
+               published_at      ─────────
+               author_id → users id
+               category_id → categories name
+               created_at        color
+               deleted_at (soft)
+
+article_tag (pivot)     comments
+───────────────────     ─────────────────
+article_id              id
+tag_id                  body
+position                article_id → articles
+                        user_id → users
+                        approved
+                        created_at</code></pre>
+    </div>
+
+    <div class="section" id="consignes">
+      <h2>Consignes</h2>
+      <ol>
+        <li>Créer les migrations pour les 5 tables (users déjà présent)</li>
+        <li>Créer les models avec les relations, casts, fillable, scopes</li>
+        <li>Écrire <code>ArticleFactory</code> avec les états <code>published()</code>, <code>draft()</code>, <code>featured()</code></li>
+        <li>Écrire <code>DatabaseSeeder</code> : 1 admin, 10 users, 5 catégories, 10 tags, 50 articles publiés avec tags aléatoires et 3-5 commentaires chacun</li>
+        <li>Écrire <code>ArticleObserver</code> : génération du slug à la création, mise à jour si le titre change</li>
+        <li>Dans le controller, toujours eager-loader avec <code>with()</code></li>
+      </ol>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-php">// app/Models/Article.php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
+
+class Article extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = ['title', 'slug', 'excerpt', 'body', 'status', 'is_featured', 'published_at', 'author_id', 'category_id'];
+
+    protected $casts = [
+        'published_at' => 'datetime',
+        'is_featured'  => 'boolean',
+    ];
+
+    // ── Relations ─────────────────────────────────────────
+    public function author()    { return $this->belongsTo(User::class, 'author_id'); }
+    public function category()  { return $this->belongsTo(Category::class); }
+    public function comments()  { return $this->hasMany(Comment::class); }
+    public function tags()      {
+        return $this->belongsToMany(Tag::class)
+            ->withTimestamps()
+            ->withPivot('position')
+            ->orderByPivot('position');
+    }
+
+    // ── Scopes ────────────────────────────────────────────
+    public function scopePublished(Builder $q): void {
+        $q->where('status', 'published')->whereNotNull('published_at');
+    }
+
+    public function scopeFeatured(Builder $q): void {
+        $q->where('is_featured', true);
+    }
+
+    public function scopeByCategory(Builder $q, int $categoryId): void {
+        $q->where('category_id', $categoryId);
+    }
+
+    // ── Helpers ───────────────────────────────────────────
+    public function isPublished(): bool { return $this->status === 'published'; }
+}
+
+// app/Observers/ArticleObserver.php
+class ArticleObserver
+{
+    public function creating(Article $article): void {
+        $article->slug = \Str::slug($article->title);
+        // S'assurer de l'unicité du slug
+        $count = Article::withTrashed()->where('slug', 'like', $article->slug . '%')->count();
+        if ($count > 0) $article->slug .= '-' . ($count + 1);
+    }
+
+    public function updating(Article $article): void {
+        if ($article->isDirty('title')) {
+            $article->slug = \Str::slug($article->title);
+        }
+    }
+
+    public function deleting(Article $article): void {
+        $article->comments()->delete();
+        $article->tags()->detach();
+    }
+}
+
+// Enregistrement dans AppServiceProvider::boot()
+// Article::observe(ArticleObserver::class);</code></pre>
+
+      <pre><code class="language-php">// database/factories/ArticleFactory.php
+class ArticleFactory extends Factory
+{
+    public function definition(): array {
+        return [
+            'title'        => $this->faker->sentence(6),
+            'excerpt'      => $this->faker->paragraph(2),
+            'body'         => $this->faker->paragraphs(5, true),
+            'status'       => 'draft',
+            'is_featured'  => false,
+            'published_at' => null,
+            'author_id'    => User::factory(),
+            'category_id'  => Category::factory(),
+        ];
+    }
+
+    public function published(): static {
+        return $this->state([
+            'status'       => 'published',
+            'published_at' => $this->faker->dateTimeBetween('-6 months', 'now'),
+        ]);
+    }
+
+    public function featured(): static {
+        return $this->state(['is_featured' => true]);
+    }
+}
+
+// database/seeders/DatabaseSeeder.php
+public function run(): void {
+    $admin = User::factory()->create([
+        'name'  => 'Admin',
+        'email' => 'admin@test.com',
+        'role'  => 'admin',
+    ]);
+    User::factory()->count(10)->create();
+
+    $categories = Category::factory()->count(5)->create();
+    $tags       = collect(['PHP', 'Laravel', 'Eloquent', 'API', 'Docker', 'Tests', 'Blade', 'Queue', 'Redis', 'MySQL'])
+        ->map(fn($name) => Tag::create(['name' => $name, 'color' => '#' . fake()->hexColor()]));
+
+    Article::factory()
+        ->count(50)
+        ->published()
+        ->recycle($categories)
+        ->create()
+        ->each(function (Article $article) use ($tags) {
+            // Attacher 1-3 tags aléatoires
+            $article->tags()->attach(
+                $tags->random(rand(1, 3))->pluck('id')
+            );
+            // Ajouter 3-5 commentaires
+            Comment::factory()
+                ->count(rand(3, 5))
+                ->create(['article_id' => $article->id]);
+        });
+}</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 04</a>
+        <a href="../../quiz/quiz.html?module=LA04" class="btn btn-php">🧠 QCM</a>
+        <a href="../../05-middleware-auth/cours.html" class="btn">Module 05 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

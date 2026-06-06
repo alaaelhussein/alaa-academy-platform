@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 07 — MongoDB et NoSQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #4DB33D; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #4DB33D40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #4DB33D; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #4DB33D; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #4DB33D18; color: #4DB33D; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #4DB33D, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">07</span></div>
+    <div><h1>🍃 MongoDB et NoSQL</h1><p>MongoDB &amp; NoSQL</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="pourquoi-nosql">
+      <h2><span class="num">01</span> Pourquoi NoSQL ?</h2>
+      <p>SQL est excellent pour les données <strong>structurées et relationnelles</strong>. Mais parfois, la structure des données est trop variable ou trop imbriquée pour un schéma rigide.</p>
+      <p>Cas où MongoDB brille :</p>
+      <ul>
+        <li><strong>Schéma variable</strong> — chaque document peut avoir des champs différents (ex: catalogue produits avec attributs différents selon la catégorie)</li>
+        <li><strong>Données imbriquées</strong> — un post avec ses commentaires, likes, tags dans un seul document</li>
+        <li><strong>Prototypage rapide</strong> — pas besoin de définir un schéma avant de commencer</li>
+        <li><strong>Scalabilité horizontale</strong> — sharding natif pour distribuer les données</li>
+        <li><strong>Logs et analytics</strong> — documents événements avec structures variables</li>
+      </ul>
+      <div class="warn">⚠️ <span>MongoDB n'est <strong>pas</strong> une solution universelle. Si tes données sont relationnelles (users, orders, products), PostgreSQL sera plus adapté et performant. Ne choisis pas MongoDB "parce que c'est moderne".</span></div>
+    </section>
+
+    <section id="documents">
+      <h2><span class="num">02</span> Documents BSON/JSON</h2>
+      <p>MongoDB stocke des <strong>documents</strong> au format BSON (Binary JSON). Chaque document est un objet JSON avec des types enrichis.</p>
+      <pre><code class="language-javascript">// Un document MongoDB typique
+{
+  "_id": ObjectId("65a1b2c3d4e5f6789abc0123"),  // ID auto-généré
+  "nom": "Alaa",
+  "email": "alaa@example.com",
+  "is_premium": true,
+  "created_at": ISODate("2026-01-15T10:30:00Z"),
+  "address": {                      // sous-document imbriqué
+    "city": "Limoges",
+    "country": "FR"
+  },
+  "scores": [                       // tableau de sous-documents
+    { "module": "sql", "pct": 92 },
+    { "module": "mongodb", "pct": 85 }
+  ],
+  "tags": ["étudiant", "dev-web"]   // tableau simple
+}</code></pre>
+      <div class="tip">💡 <span>MongoDB organise les documents en <strong>collections</strong> (l'équivalent des tables SQL). Pas besoin de définir le schéma à l'avance — chaque document peut avoir des champs différents.</span></div>
+    </section>
+
+    <section id="crud">
+      <h2><span class="num">03</span> CRUD MongoDB</h2>
+      <pre><code class="language-javascript">// Connexion (Node.js avec le driver officiel)
+import { MongoClient } from 'mongodb';
+const client = new MongoClient(process.env.MONGODB_URL);
+const db = client.db('myapp');
+const users = db.collection('users');
+
+// CREATE
+await users.insertOne({ nom: 'Alaa', email: 'alaa@example.com', age: 22 });
+
+await users.insertMany([
+  { nom: 'Marie', email: 'marie@example.com' },
+  { nom: 'Lucas', email: 'lucas@example.com' },
+]);
+
+// READ
+const user = await users.findOne({ email: 'alaa@example.com' });
+const allUsers = await users.find({ age: { $gte: 18 } }).toArray();
+
+// Avec projection (seulement certains champs)
+const names = await users.find({}, { projection: { nom: 1, email: 1, _id: 0 } }).toArray();
+
+// UPDATE
+await users.updateOne(
+  { email: 'alaa@example.com' },
+  { $set: { is_premium: true }, $currentDate: { updated_at: true } }
+);
+
+// Incrémenter une valeur
+await users.updateOne({ _id: userId }, { $inc: { login_count: 1 } });
+
+// Ajouter un élément à un tableau
+await users.updateOne(
+  { _id: userId },
+  { $push: { scores: { module: 'redis', pct: 78 } } }
+);
+
+// DELETE
+await users.deleteOne({ email: 'test@example.com' });
+await users.deleteMany({ is_active: false });</code></pre>
+    </section>
+
+    <section id="agregations">
+      <h2><span class="num">04</span> Agrégations — le pipeline</h2>
+      <p>Le <strong>pipeline d'agrégation</strong> de MongoDB permet de transformer et analyser les données, comme les jointures et GROUP BY en SQL.</p>
+      <pre><code class="language-javascript">// Pipeline d'agrégation : statistiques par ville
+const stats = await users.aggregate([
+  { $match: { is_active: true } },          // filtrer
+  { $group: {                               // grouper
+    _id: "$address.city",
+    nb_users: { $sum: 1 },
+    avg_age: { $avg: "$age" }
+  }},
+  { $sort: { nb_users: -1 } },             // trier
+  { $limit: 10 }                            // limiter
+]).toArray();
+
+// $lookup : jointure entre collections
+const postsWithAuthor = await posts.aggregate([
+  {
+    $lookup: {
+      from: 'users',           // collection source
+      localField: 'user_id',   // champ local
+      foreignField: '_id',     // champ cible
+      as: 'author'             // nom du résultat
+    }
+  },
+  { $unwind: '$author' },      // transformer le tableau en objet
+  {
+    $project: {
+      title: 1,
+      'author.nom': 1,
+      'author.email': 1
+    }
+  }
+]).toArray();</code></pre>
+    </section>
+
+    <section id="mongoose">
+      <h2><span class="num">05</span> Mongoose — ODM pour Node.js</h2>
+      <p>Mongoose ajoute une couche de validation et de schéma sur MongoDB. Il rend le code plus structuré et maintenable.</p>
+      <pre><code class="language-bash">npm install mongoose</code></pre>
+      <pre><code class="language-javascript">import mongoose from 'mongoose';
+
+await mongoose.connect(process.env.MONGODB_URL);
+
+// Définir un schéma
+const userSchema = new mongoose.Schema({
+  nom:       { type: String, required: true, trim: true },
+  email:     { type: String, unique: true, lowercase: true },
+  is_premium: { type: Boolean, default: false },
+  scores: [{
+    module: String,
+    pct: { type: Number, min: 0, max: 100 }
+  }],
+  created_at: { type: Date, default: Date.now }
+});
+
+// Ajouter des méthodes
+userSchema.methods.isAdmin = function() { return this.role === 'admin'; };
+
+const User = mongoose.model('User', userSchema);
+
+// CRUD avec Mongoose
+const user = await User.findOne({ email: 'alaa@example.com' });
+const users = await User.find({ 'scores.pct': { $gte: 80 } }).sort({ created_at: -1 });
+const newUser = await User.create({ nom: 'Alaa', email: 'alaa@example.com' });
+await User.findByIdAndUpdate(id, { $set: { is_premium: true } }, { new: true });
+await User.findByIdAndDelete(id);</code></pre>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>MongoDB est idéal pour les schémas variables, les données imbriquées, les logs</li>
+        <li>Documents BSON : objets JSON enrichis avec <code>ObjectId</code>, dates, tableaux, sous-documents</li>
+        <li>CRUD : <code>insertOne/Many</code>, <code>findOne/find</code>, <code>updateOne</code> (avec <code>$set</code>), <code>deleteOne</code></li>
+        <li>Pipeline d'agrégation : <code>$match</code>, <code>$group</code>, <code>$sort</code>, <code>$lookup</code> pour les analyses</li>
+        <li>Mongoose ajoute la validation de schéma et des méthodes sur les modèles</li>
+        <li>Ne pas utiliser MongoDB pour remplacer SQL sur des données relationnelles classiques</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=07" class="btn-quiz">🧠 Passer le QCM du module 07</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

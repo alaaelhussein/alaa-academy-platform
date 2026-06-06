@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Article — AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0e1a; --bg2: #0d1117; --bg3: #161b22;
+      --glass: rgba(22,27,34,0.70); --border: rgba(255,255,255,0.08);
+      --text: #e6edf3; --muted: #8b949e;
+      --accent: #8b5cf6; --success: #34d399; --danger: #f87171;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Header ── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,14,26,0.95); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1rem; }
+    .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg,#8b5cf6,#6d28d9); border-radius: 8px; display: grid; place-items: center; }
+    .header-fill { flex: 1; }
+    .back-link { font-size: 0.78rem; color: var(--muted); padding: 0.3rem 0.8rem; border-radius: 8px; border: 1px solid transparent; transition: all 0.2s; }
+    .back-link:hover { color: var(--text); background: rgba(255,255,255,0.05); border-color: var(--border); }
+
+    /* ── Layout ── */
+    .page { max-width: 780px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+
+    /* ── Article header ── */
+    .article-header { margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+    .article-header h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 800; line-height: 1.2; margin-bottom: 0.8rem; }
+    .article-description { color: var(--muted); font-size: 1rem; line-height: 1.6; margin-bottom: 1rem; }
+    .article-meta { display: flex; align-items: center; gap: 1rem; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
+    .meta-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg,#8b5cf6,#6d28d9); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+
+    /* ── Article body (contenu HTML admin) ── */
+    .article-body { line-height: 1.75; font-size: 0.97rem; }
+    .article-body h2 { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 0.7rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+    .article-body h3 { font-size: 1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; color: #c9d1d9; }
+    .article-body p { margin: 0.75rem 0; color: #c9d1d9; }
+    .article-body ul, .article-body ol { margin: 0.75rem 0 0.75rem 1.5rem; }
+    .article-body li { margin: 0.3rem 0; color: #c9d1d9; }
+    .article-body strong { color: var(--text); }
+    .article-body code { background: #1f2937; color: #a5f3fc; padding: 0.15em 0.4em; border-radius: 4px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.88em; }
+    .article-body pre { background: #0d1117; border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem 1.4rem; overflow-x: auto; margin: 1.2rem 0; }
+    .article-body pre code { background: none; padding: 0; color: #a5f3fc; font-size: 0.85rem; line-height: 1.6; }
+    .article-body blockquote { border-left: 3px solid var(--accent); padding: 0.5rem 1rem; margin: 1rem 0; background: rgba(139,92,246,0.06); border-radius: 0 8px 8px 0; }
+
+    /* ── Commentaires ── */
+    .comments-section { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+    .comments-title { font-size: 1rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    .comments-title span { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+    /* Formulaire commentaire */
+    .comment-form { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: 2rem; }
+    .comment-form textarea {
+      width: 100%; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-family: inherit;
+      font-size: 0.88rem; padding: 0.7rem 1rem; resize: vertical;
+      min-height: 90px; outline: none; transition: border-color 0.2s; line-height: 1.5;
+    }
+    .comment-form textarea:focus { border-color: rgba(139,92,246,0.5); }
+    .comment-form textarea::placeholder { color: var(--muted); }
+    .comment-form-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 0.6rem; }
+    .char-count { font-size: 0.72rem; color: var(--muted); }
+    .char-count.warn { color: var(--danger); }
+    .btn-comment { padding: 0.5rem 1.2rem; border-radius: 8px; border: none; background: linear-gradient(135deg,#8b5cf6,#6d28d9); color: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn-comment:hover { opacity: 0.88; }
+    .btn-comment:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Login prompt */
+    .login-prompt { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: 2rem; text-align: center; color: var(--muted); font-size: 0.88rem; }
+    .login-prompt a { color: #a78bfa; border-bottom: 1px solid rgba(139,92,246,0.3); }
+
+    /* Liste des commentaires */
+    .comment-list { display: flex; flex-direction: column; gap: 0.9rem; }
+    .comment-item { display: flex; gap: 0.8rem; }
+    .comment-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#8b5cf6,#10b981); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .comment-bubble { flex: 1; background: var(--glass); border: 1px solid var(--border); border-radius: 12px 12px 12px 4px; padding: 0.8rem 1rem; }
+    .comment-author { font-size: 0.78rem; font-weight: 700; color: #a78bfa; margin-bottom: 0.3rem; }
+    .comment-date { font-size: 0.7rem; color: var(--muted); margin-left: 0.5rem; font-weight: 400; }
+    .comment-text { font-size: 0.86rem; color: var(--text); line-height: 1.55; white-space: pre-wrap; }
+    .no-comments { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 0; }
+
+    /* ── Error / Loading ── */
+    .spinner { display: inline-block; width: 28px; height: 28px; border: 3px solid rgba(139,92,246,0.2); border-top-color: #8b5cf6; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .center { text-align: center; padding: 4rem 1rem; color: var(--muted); }
+    .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a href="../index.html" class="logo">
+    <div class="logo-icon">🎓</div>
+    <span>AlaaAcademy</span>
+  </a>
+  <div class="header-fill"></div>
+  <a href="index.html" class="back-link">← Articles</a>
+</header>
+
+<div class="page" id="page">
+  <div class="center"><div class="spinner"></div></div>
+</div>
+
+<script>
+  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:4000/api'
+    : 'https://api.alaaelhussein.fr/api';
+
+  const slug = new URLSearchParams(window.location.search).get('slug');
+  if (!slug) window.location.href = 'index.html';
+
+  let currentUser = null;
+  let accessToken  = null;
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function initial(name) {
+    return (name || '?')[0].toUpperCase();
+  }
+  function avatarColor(name) {
+    const colors = ['135deg,#8b5cf6,#6d28d9','135deg,#10b981,#059669','135deg,#3b82f6,#1d4ed8','135deg,#f59e0b,#d97706'];
+    const idx = (name || '').charCodeAt(0) % colors.length;
+    return colors[idx];
+  }
+
+  // ── Auth check ─────────────────────────────────────────────────────────────
+  async function checkAuth() {
+    try {
+      const res = await fetch(`${API}/auth/refresh`, { method: 'POST', credentials: 'include' });
+      const data = await res.json();
+      if (data?.accessToken) {
+        accessToken = data.accessToken;
+        currentUser = data.user;
+      }
+    } catch {}
+  }
+
+  // ── Chargement article ────────────────────────────────────────────────────
+  async function loadArticle() {
+    await checkAuth();
+    const page = document.getElementById('page');
+    try {
+      const [artRes, commRes] = await Promise.all([
+        fetch(`${API}/articles/${encodeURIComponent(slug)}`),
+        fetch(`${API}/articles/${encodeURIComponent(slug)}/comments`),
+      ]);
+      const artData  = await artRes.json();
+      const commData = await commRes.json();
+
+      if (!artData.success) {
+        page.innerHTML = '<div class="center" style="color:var(--danger)">Article introuvable.</div>';
+        return;
+      }
+
+      const a   = artData.article;
+      const comments = commData.comments || [];
+
+      // Mettre à jour le titre de la page
+      document.title = a.title + ' — AlaaAcademy';
+
+      // ── Construire le HTML ─────────────────────────────────────────────────
+      page.innerHTML = `
+        <article>
+          <div class="article-header">
+            <h1>${a.title}</h1>
+            <p class="article-description">${a.description}</p>
+            <div class="article-meta">
+              <div class="meta-avatar">${initial(a.author.name)}</div>
+              <strong>${a.author.name}</strong>
+              <span>·</span>
+              <span>${formatDate(a.created_at)}</span>
+              <span>·</span>
+              <span>💬 ${comments.length} commentaire${comments.length !== 1 ? 's' : ''}</span>
+            </div>
+          </div>
+          <div class="article-body" id="article-body"></div>
+        </article>
+        <section class="comments-section">
+          <div class="comments-title">Commentaires <span id="comment-count">${comments.length}</span></div>
+          <div id="comment-form-area"></div>
+          <div class="comment-list" id="comment-list"></div>
+        </section>`;
+
+      // Injecter le HTML de l'article (contenu admin sécurisé côté serveur)
+      document.getElementById('article-body').innerHTML = a.content;
+
+      // ── Zone de commentaire ────────────────────────────────────────────────
+      const formArea = document.getElementById('comment-form-area');
+      if (currentUser) {
+        formArea.innerHTML = `
+          <div class="comment-form">
+            <textarea id="comment-text" placeholder="Partage ton avis ou pose une question…" maxlength="1000"></textarea>
+            <div class="comment-form-footer">
+              <span class="char-count" id="char-count">0 / 1000</span>
+              <button class="btn-comment" id="btn-submit-comment">Commenter</button>
+            </div>
+            <div class="error-msg" id="comment-err"></div>
+          </div>`;
+
+        const textarea = document.getElementById('comment-text');
+        const charCount = document.getElementById('char-count');
+        textarea.addEventListener('input', () => {
+          const l = textarea.value.length;
+          charCount.textContent = l + ' / 1000';
+          charCount.className = 'char-count' + (l > 900 ? ' warn' : '');
+        });
+
+        document.getElementById('btn-submit-comment').addEventListener('click', async () => {
+          const body = textarea.value.trim();
+          const errEl = document.getElementById('comment-err');
+          const btn   = document.getElementById('btn-submit-comment');
+          errEl.textContent = '';
+          if (!body) { errEl.textContent = 'Le commentaire est vide.'; return; }
+          btn.disabled = true;
+          try {
+            const res = await fetch(`${API}/articles/${encodeURIComponent(slug)}/comments`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
+              credentials: 'include',
+              body: JSON.stringify({ body }),
+            });
+            const data = await res.json();
+            if (data.success) {
+              textarea.value = '';
+              charCount.textContent = '0 / 1000';
+              addCommentToList(data.comment, true);
+              const countEl = document.getElementById('comment-count');
+              countEl.textContent = parseInt(countEl.textContent || 0) + 1;
+            } else {
+              errEl.textContent = data.message || 'Erreur';
+            }
+          } catch { errEl.textContent = 'Erreur de connexion'; }
+          finally { btn.disabled = false; }
+        });
+      } else {
+        formArea.innerHTML = `
+          <div class="login-prompt">
+            <a href="../login.html">Connecte-toi</a> pour laisser un commentaire.
+          </div>`;
+      }
+
+      // ── Afficher les commentaires ──────────────────────────────────────────
+      const list = document.getElementById('comment-list');
+      if (!comments.length) {
+        list.innerHTML = '<div class="no-comments">Aucun commentaire pour l\'instant. Sois le premier !</div>';
+      } else {
+        comments.forEach(c => addCommentToList(c));
+      }
+
+    } catch (err) {
+      page.innerHTML = '<div class="center">Impossible de charger l\'article.</div>';
+    }
+  }
+
+  function addCommentToList(c, prepend = false) {
+    const list = document.getElementById('comment-list');
+    const noComments = list.querySelector('.no-comments');
+    if (noComments) noComments.remove();
+
+    const el = document.createElement('div');
+    el.className = 'comment-item';
+    el.innerHTML = `
+      <div class="comment-avatar" style="background:linear-gradient(${avatarColor(c.user.name)})">${initial(c.user.name)}</div>
+      <div class="comment-bubble">
+        <div class="comment-author">${c.user.name} <span class="comment-date">${formatDate(c.created_at)}</span></div>
+        <div class="comment-text">${c.body}</div>
+      </div>`;
+    if (prepend) list.insertBefore(el, list.firstChild);
+    else list.appendChild(el);
+  }
+
+  loadArticle();
+</script>
+</body>
+</html>

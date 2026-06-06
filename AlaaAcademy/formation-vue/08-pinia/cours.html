@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V08 — Pinia | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V08 — Pinia</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V08 — Pinia</div>
+    <a href="#s1" class="nav-link">1. Pourquoi un store ?</a>
+    <a href="#s2" class="nav-link">2. Installation CDN</a>
+    <a href="#s3" class="nav-link">3. State, Getters, Actions</a>
+    <a href="#s4" class="nav-link">4. Options vs Composition</a>
+    <a href="#s5" class="nav-link">5. storeToRefs()</a>
+    <a href="#s6" class="nav-link">6. Persistance localStorage</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="exercices.html" class="nav-link" style="color:var(--vue)">→ Exercices</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=V08" class="nav-link" style="color:var(--purple)">→ QCM</a>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ══════════════════════════════════════════════
+         S1 — Pourquoi un store ?
+    ═══════════════════════════════════════════════ -->
+    <section id="s1" class="section">
+      <h2>🤔 Pourquoi un store ?</h2>
+      <p>Dans une application Vue, les données peuvent être locales à un composant (<code>ref()</code>) ou partagées via props/emits. Mais quand plusieurs composants <strong>non liés</strong> doivent accéder aux mêmes données, le passage de props devient laborieux (prop drilling).</p>
+
+      <h3>Le problème du prop drilling</h3>
+      <pre><code class="language-html">&lt;!-- ❌ Prop drilling sur 4 niveaux --&gt;
+&lt;App user="..." /&gt;
+  &lt;Header user="..." /&gt;
+    &lt;Nav user="..." /&gt;
+      &lt;Avatar user="..." /&gt;  &lt;!-- Seulement Avatar a besoin de user --&gt;</code></pre>
+
+      <h3>Quand utiliser un store ?</h3>
+      <ul>
+        <li>Données partagées entre des composants <strong>non liés</strong> (panier, utilisateur connecté, thème)</li>
+        <li>État global persisté (localStorage)</li>
+        <li>Données chargées depuis une API et utilisées partout</li>
+        <li>Logique complexe avec plusieurs actions</li>
+      </ul>
+
+      <div class="info">💡 Pour les données locales à un composant (un compteur, un formulaire), continuez d'utiliser <code>ref()</code> et <code>reactive()</code> locaux — inutile de tout mettre dans un store.</div>
+
+      <h3>Pinia vs Vuex</h3>
+      <table>
+        <thead><tr><th>Pinia</th><th>Vuex</th></tr></thead>
+        <tbody>
+          <tr><td>API simple et intuitive</td><td>Mutations séparées des actions</td></tr>
+          <tr><td>TypeScript natif</td><td>Typage laborieux</td></tr>
+          <tr><td>Devtools Vue intégrés</td><td>Devtools séparés</td></tr>
+          <tr><td>Stores modulaires par défaut</td><td>Modules complexes</td></tr>
+          <tr><td>Officiellement recommandé par Vue</td><td>Legacy (non recommandé pour nouveaux projets)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S2 — Installation CDN
+    ═══════════════════════════════════════════════ -->
+    <section id="s2" class="section">
+      <h2>📦 Installation CDN &amp; createPinia</h2>
+      <p>En CDN, Pinia est disponible via unpkg. L'ordre de chargement est important : Vue d'abord, puis Pinia.</p>
+
+      <h3>Chargement via CDN</h3>
+      <pre><code class="language-html">&lt;script src="https://unpkg.com/vue@3/dist/vue.global.js"&gt;&lt;/script&gt;
+&lt;script src="https://unpkg.com/pinia/dist/pinia.iife.js"&gt;&lt;/script&gt;
+
+&lt;script&gt;
+// Destructurer depuis l'objet global Pinia
+const { createPinia, defineStore, storeToRefs } = Pinia;
+const { createApp, ref, computed } = Vue;
+&lt;/script&gt;</code></pre>
+
+      <h3>Brancher Pinia sur l'application</h3>
+      <pre><code class="language-javascript">// ⚠️ Créer le pinia AVANT createApp (ou juste avant app.use)
+const pinia = createPinia();
+
+const app = createApp(App);
+app.use(pinia);   // Enregistrer Pinia comme plugin
+app.mount('#app');</code></pre>
+
+      <div class="warn">⚠️ <code>createPinia()</code> doit être appelé avant <code>app.mount()</code>. Et <code>defineStore()</code> peut être défini avant la création de l'app — mais le store ne peut être <em>utilisé</em> (appelé) qu'après <code>app.use(pinia)</code>.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S3 — State, Getters, Actions
+    ═══════════════════════════════════════════════ -->
+    <section id="s3" class="section">
+      <h2>🏗️ State, Getters, Actions</h2>
+      <p>Un store Pinia est structuré autour de trois concepts fondamentaux.</p>
+
+      <h3>Les 3 piliers de Pinia (Options Store)</h3>
+      <pre><code class="language-javascript">const useCounterStore = defineStore('counter', {
+
+  // STATE — données réactives du store (comme data() dans un composant)
+  state: () => ({
+    count: 0,
+    nom: 'Compteur',
+  }),
+
+  // GETTERS — valeurs dérivées calculées (comme computed dans un composant)
+  getters: {
+    double: (state) => state.count * 2,
+    isPositive: (state) => state.count > 0,
+    // Getter qui utilise un autre getter (via this en Options Store)
+    doublePositive() {
+      return this.isPositive ? this.double : 0;
+    },
+  },
+
+  // ACTIONS — fonctions qui modifient l'état (comme methods dans un composant)
+  actions: {
+    increment() {
+      this.count++;    // 'this' = le store, accès direct au state
+    },
+    decrement() {
+      this.count--;
+    },
+    reset() {
+      this.count = 0;
+    },
+    // Les actions peuvent être asynchrones
+    async fetchFromAPI() {
+      const data = await fetch('/api/counter').then(r => r.json());
+      this.count = data.value;
+    },
+  },
+});</code></pre>
+
+      <h3>Utiliser le store dans un composant</h3>
+      <pre><code class="language-javascript">const MonComposant = {
+  setup() {
+    const counter = useCounterStore();
+
+    // Accès direct aux propriétés (réactif)
+    // counter.count, counter.double, counter.isPositive
+
+    // Appel des actions
+    function augmenter() { counter.increment(); }
+    function reinitialiser() { counter.reset(); }
+
+    return { counter, augmenter, reinitialiser };
+  },
+  template: `
+    &lt;div&gt;
+      &lt;p&gt;Compteur : {{ counter.count }}&lt;/p&gt;
+      &lt;p&gt;Double : {{ counter.double }}&lt;/p&gt;
+      &lt;button @click="augmenter"&gt;+&lt;/button&gt;
+      &lt;button @click="reinitialiser"&gt;Reset&lt;/button&gt;
+    &lt;/div&gt;
+  `
+};</code></pre>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S4 — Composition vs Options Store
+    ═══════════════════════════════════════════════ -->
+    <section id="s4" class="section">
+      <h2>🔄 Options Store vs Composition Store</h2>
+      <p>Pinia supporte deux syntaxes pour définir un store — l'une ressemble à l'Options API Vue 2, l'autre à la Composition API Vue 3.</p>
+
+      <h3>Options Store (style Vue 2)</h3>
+      <pre><code class="language-javascript">const useUserStore = defineStore('user', {
+  state: () => ({
+    nom: '',
+    email: '',
+    role: 'user',
+  }),
+  getters: {
+    nomComplet: (state) => state.nom || 'Anonyme',
+    isAdmin: (state) => state.role === 'admin',
+  },
+  actions: {
+    seConnecter(credentials) {
+      this.nom = credentials.nom;
+      this.email = credentials.email;
+    },
+    seDeconnecter() {
+      this.$reset();  // Méthode spéciale qui remet le state à son état initial
+    },
+  },
+});</code></pre>
+
+      <h3>Composition Store (style Vue 3 — recommandé)</h3>
+      <pre><code class="language-javascript">const useUserStore = defineStore('user', () => {
+  // STATE — refs
+  const nom   = ref('');
+  const email = ref('');
+  const role  = ref('user');
+
+  // GETTERS — computed
+  const nomComplet = computed(() => nom.value || 'Anonyme');
+  const isAdmin    = computed(() => role.value === 'admin');
+
+  // ACTIONS — fonctions normales
+  function seConnecter(credentials) {
+    nom.value   = credentials.nom;
+    email.value = credentials.email;
+  }
+
+  function seDeconnecter() {
+    nom.value   = '';
+    email.value = '';
+    role.value  = 'user';
+  }
+
+  return { nom, email, role, nomComplet, isAdmin, seConnecter, seDeconnecter };
+});</code></pre>
+
+      <div class="tip">✅ La Composition Store est recommandée pour les nouveaux projets : meilleure inférence TypeScript, logique plus flexible, cohérence avec les composants Composition API.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S5 — storeToRefs
+    ═══════════════════════════════════════════════ -->
+    <section id="s5" class="section">
+      <h2>🔗 storeToRefs() — déstructuration réactive</h2>
+      <p>Si vous déstructurez directement un store Pinia, les propriétés perdent leur réactivité. <code>storeToRefs()</code> résout ce problème.</p>
+
+      <h3>Le problème</h3>
+      <pre><code class="language-javascript">const store = useCounterStore();
+
+// ❌ Déstructuration classique — PERD la réactivité
+const { count, double } = store;
+// count et double sont des valeurs ordinaires, pas des refs
+// Ils ne se mettent pas à jour quand store.count change !</code></pre>
+
+      <h3>La solution — storeToRefs()</h3>
+      <pre><code class="language-javascript">const store = useCounterStore();
+
+// ✅ storeToRefs — déstructuration RÉACTIVE
+const { count, double } = storeToRefs(store);
+// count et double sont des refs — ils restent synchronisés avec le store
+
+// Les ACTIONS ne sont PAS des refs — les déstructurer directement
+const { increment, reset } = store;  // ← directement depuis store, pas storeToRefs
+
+return { count, double, increment, reset };</code></pre>
+
+      <h3>Récapitulatif</h3>
+      <table>
+        <thead><tr><th>Ce qu'on déstructure</th><th>Comment</th></tr></thead>
+        <tbody>
+          <tr><td>State et Getters (réactifs)</td><td><code>storeToRefs(store)</code></td></tr>
+          <tr><td>Actions (fonctions)</td><td>Directement depuis <code>store</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S6 — Persistance localStorage
+    ═══════════════════════════════════════════════ -->
+    <section id="s6" class="section">
+      <h2>💾 Persistance avec localStorage</h2>
+      <p>Pinia ne persiste pas le state automatiquement, mais c'est facile à implémenter avec des actions <code>sauvegarder()</code> / <code>charger()</code> ou avec un <code>watch</code>.</p>
+
+      <h3>Approche 1 — actions save/load</h3>
+      <pre><code class="language-javascript">const STORAGE_KEY = 'mon-store';
+
+const useMonStore = defineStore('monStore', {
+  state: () => ({
+    items: [],
+    preferences: { theme: 'dark' },
+  }),
+  actions: {
+    sauvegarder() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        items: this.items,
+        preferences: this.preferences,
+      }));
+    },
+    charger() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (data.items)       this.items       = data.items;
+        if (data.preferences) this.preferences = data.preferences;
+      } catch (e) {
+        console.error('Erreur de chargement:', e);
+      }
+    },
+  },
+});</code></pre>
+
+      <h3>Approche 2 — watch automatique (recommandée)</h3>
+      <pre><code class="language-javascript">const useMonStore = defineStore('monStore', () => {
+  const items = ref([]);
+
+  // Charger depuis localStorage au démarrage
+  function init() {
+    try {
+      const saved = localStorage.getItem('mon-store-items');
+      if (saved) items.value = JSON.parse(saved);
+    } catch {}
+  }
+
+  // Sauvegarder automatiquement à chaque changement
+  watch(items, (newItems) => {
+    localStorage.setItem('mon-store-items', JSON.stringify(newItems));
+  }, { deep: true }); // deep: true car c'est un tableau/objet
+
+  init(); // Charger au démarrage
+
+  return { items };
+});</code></pre>
+
+      <div class="tip">✅ En production, utilisez le plugin officiel <strong>pinia-plugin-persistedstate</strong> qui gère automatiquement la persistance, la sérialisation, et supporte plusieurs stockages (sessionStorage, IndexedDB...).</div>
+
+      <div style="margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">✏️ Exercices V08</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet Panier</a>
+        <a href="../09-composables/cours.html" class="btn btn-ghost">Suivant : Composables →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V08 Pinia</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

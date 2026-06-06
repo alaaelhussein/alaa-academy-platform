@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>C04 — Couleurs &amp; Arrière-plans · Formation CSS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    .sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.4rem 1rem; background: rgba(10,14,26,0.6); }
+    .sidebar-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--faint); margin-bottom: 1rem; font-weight: 600; }
+    .nav-link { display: block; padding: 0.48rem 0.75rem; border-radius: 7px; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: var(--transition); margin-bottom: 2px; }
+    .nav-link:hover { background: var(--glass-hover); color: var(--text); }
+    .nav-link.active { background: rgba(38,77,228,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .module-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(38,77,228,0.10); color: var(--css); font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid rgba(38,77,228,0.25); display: inline-block; margin-bottom: 0.8rem; }
+    .module-header h1 { font-size: 1.9rem; font-weight: 800; color: var(--css); margin-bottom: 0.4rem; }
+    .module-header p { color: var(--muted); font-size: 0.92rem; }
+    .section { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.4rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--css); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h2 .num { background: rgba(38,77,228,0.12); color: var(--css); font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 1.2rem 0 0.6rem; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    .gen-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    .gen-table th { background: rgba(38,77,228,0.08); border: 1px solid var(--border); padding: 0.55rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .gen-table td { border: 1px solid var(--border); padding: 0.55rem 0.8rem; }
+    .gen-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .gen-table code { background: rgba(38,77,228,0.10); color: var(--css); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: monospace; font-size: 0.82rem; }
+    .color-swatches { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+    .swatch { width: 64px; height: 64px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: flex-end; padding: 4px; font-size: 0.6rem; color: rgba(255,255,255,0.7); }
+    .gradient-demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .grad-demo { height: 80px; border-radius: var(--radius-sm); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: rgba(255,255,255,0.8); font-weight: 600; }
+    .filter-demos { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+    .filter-box { width: 90px; height: 90px; border-radius: var(--radius-sm); background: linear-gradient(135deg, #264de4, #2965f1, #a855f7); display: flex; align-items: center; justify-content: center; font-size: 0.68rem; color: white; font-weight: 600; text-align: center; padding: 4px; }
+    .mini-projet-banner { background: rgba(63,185,80,0.07); border: 1px solid rgba(63,185,80,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .mini-projet-banner h3 { color: var(--green); margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mini-projet-banner p { margin: 0; font-size: 0.85rem; }
+    .next-module { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+    .next-module p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .next-module strong { color: var(--css); }
+    .prev-link { font-size: 0.82rem; color: var(--muted); text-decoration: none; }
+    .prev-link:hover { color: var(--text); }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 0.8rem 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🎨 CSS — Module C04</span>
+  <span class="header-sub">Couleurs &amp; Arrière-plans ⭐</span>
+  <a class="back-link" href="../index.html">← Formation CSS</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="sidebar-title">Dans ce module</div>
+    <a href="#formats" class="nav-link active">1. Formats de couleur</a>
+    <a href="#opacity" class="nav-link">2. Opacité &amp; alpha</a>
+    <a href="#gradients" class="nav-link">3. Dégradés</a>
+    <a href="#background" class="nav-link">4. background avancé</a>
+    <a href="#filter" class="nav-link">5. filter</a>
+    <a href="#backdrop" class="nav-link">6. backdrop-filter</a>
+    <a href="#resume" class="nav-link">7. Résumé</a>
+  </nav>
+
+  <div class="content">
+    <div class="module-header">
+      <span class="module-badge">C04</span>
+      <h1>Couleurs &amp; Arrière-plans</h1>
+      <p>Formats hex/rgb/hsl/oklch, transparence, dégradés complexes, background-size/position, filter et backdrop-filter glassmorphism.</p>
+    </div>
+
+    <div class="premium-banner">⭐ Module Premium — Débloqué après le QCM C03 avec 80%+</div>
+
+    <div class="mini-projet-banner">
+      <div>
+        <h3>🛠️ Mini-projet : Thème de couleurs</h3>
+        <p>Construisez un système de couleurs complet avec dégradés et effets glassmorphism.</p>
+      </div>
+      <a href="mini-projet/index.html" class="btn btn-green">Ouvrir →</a>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section" id="formats">
+      <h2><span class="num">01</span> Formats de couleur</h2>
+      <p>CSS supporte de nombreux formats pour exprimer une couleur. Choisissez selon votre cas d'usage.</p>
+
+      <pre><code><span class="cm">/* Hexadécimal */</span>
+<span class="prop">color</span>: <span class="val">#e6edf3</span>;       <span class="cm">/* 6 chiffres hex */</span>
+<span class="prop">color</span>: <span class="val">#264de4</span>;       <span class="cm">/* bleu CSS */</span>
+<span class="prop">color</span>: <span class="val">#fff</span>;          <span class="cm">/* 3 chiffres (raccourci) */</span>
+<span class="prop">color</span>: <span class="val">#264de480</span>;     <span class="cm">/* 8 chiffres : avec alpha 50% */</span>
+
+<span class="cm">/* RGB */</span>
+<span class="prop">color</span>: <span class="val">rgb(38, 77, 228)</span>;
+<span class="prop">color</span>: <span class="val">rgba(38, 77, 228, 0.5)</span>;  <span class="cm">/* alpha 0→1 */</span>
+<span class="prop">color</span>: <span class="val">rgb(38 77 228 / 50%)</span>;   <span class="cm">/* syntaxe moderne */</span>
+
+<span class="cm">/* HSL — teinte, saturation, luminosité */</span>
+<span class="prop">color</span>: <span class="val">hsl(228, 73%, 52%)</span>;
+<span class="prop">color</span>: <span class="val">hsl(228 73% 52% / 0.8)</span>; <span class="cm">/* avec alpha */</span>
+
+<span class="cm">/* oklch — espace colorimétrique perceptuel (moderne) */</span>
+<span class="prop">color</span>: <span class="val">oklch(0.55 0.25 264)</span>;    <span class="cm">/* luminosité chroma teinte */</span>
+<span class="prop">color</span>: <span class="val">oklch(0.55 0.25 264 / 0.9)</span>;
+
+<span class="cm">/* Mots-clés */</span>
+<span class="prop">color</span>: <span class="val">currentColor</span>;  <span class="cm">/* valeur de color du parent */</span>
+<span class="prop">color</span>: <span class="val">transparent</span>;   <span class="cm">/* rgba(0,0,0,0) */</span></code></pre>
+
+      <div class="color-swatches">
+        <div class="swatch" style="background:#264de4">#264de4</div>
+        <div class="swatch" style="background:#2965f1">#2965f1</div>
+        <div class="swatch" style="background:#a855f7">#a855f7</div>
+        <div class="swatch" style="background:#3fb950">#3fb950</div>
+        <div class="swatch" style="background:#f85149">#f85149</div>
+        <div class="swatch" style="background:#fbbf24">#fbbf24</div>
+        <div class="swatch" style="background:hsl(210,30%,15%)">hsl</div>
+        <div class="swatch" style="background:oklch(0.55 0.25 264)">oklch</div>
+      </div>
+
+      <div class="tip">Préférez <code>oklch()</code> pour générer des palettes harmonieuses — les variations de luminosité sont perceptuellement uniformes (contrairement à HSL).</div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section" id="opacity">
+      <h2><span class="num">02</span> Opacité et canal alpha</h2>
+
+      <pre><code><span class="cm">/* opacity — affecte l'élément ET ses enfants */</span>
+<span class="sel">.card</span>         { <span class="prop">opacity</span>: <span class="val">1</span>; }     <span class="cm">/* opaque */</span>
+<span class="sel">.card.disabled</span>{ <span class="prop">opacity</span>: <span class="val">0.5</span>; }  <span class="cm">/* semi-transparent */</span>
+<span class="sel">.card.hidden</span>  { <span class="prop">opacity</span>: <span class="val">0</span>; }    <span class="cm">/* invisible mais garde l'espace */</span>
+
+<span class="cm">/* Canal alpha dans la couleur — n'affecte que cette propriété */</span>
+<span class="sel">.glass</span> {
+  <span class="prop">background</span>: <span class="val">rgba(22, 27, 34, 0.70)</span>;  <span class="cm">/* fond semi-transparent */</span>
+  <span class="prop">border</span>: <span class="val">1px solid rgba(255,255,255,0.08)</span>;
+  <span class="prop">color</span>: <span class="val">rgb(230 237 243 / 100%)</span>;  <span class="cm">/* couleur opaque */</span>
+}
+
+<span class="cm">/* mix-blend-mode — mélange avec ce qui est en dessous */</span>
+<span class="sel">.overlay</span> { <span class="prop">mix-blend-mode</span>: <span class="val">multiply</span>; }
+<span class="sel">.overlay</span> { <span class="prop">mix-blend-mode</span>: <span class="val">screen</span>; }
+<span class="sel">.overlay</span> { <span class="prop">mix-blend-mode</span>: <span class="val">overlay</span>; }</code></pre>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section" id="gradients">
+      <h2><span class="num">03</span> Dégradés</h2>
+      <p>Les dégradés CSS sont des <strong>images générées</strong> : elles s'utilisent avec <code>background</code>, pas <code>color</code>.</p>
+
+      <pre><code><span class="cm">/* linear-gradient */</span>
+<span class="prop">background</span>: <span class="val">linear-gradient(135deg, #264de4, #a855f7)</span>;
+<span class="prop">background</span>: <span class="val">linear-gradient(to right, #264de4 0%, #2965f1 50%, #a855f7 100%)</span>;
+
+<span class="cm">/* radial-gradient */</span>
+<span class="prop">background</span>: <span class="val">radial-gradient(circle at center, #264de4, transparent)</span>;
+<span class="prop">background</span>: <span class="val">radial-gradient(ellipse at 20% 80%, #a855f7 0%, transparent 60%)</span>;
+
+<span class="cm">/* conic-gradient — secteurs angulaires */</span>
+<span class="prop">background</span>: <span class="val">conic-gradient(#264de4 0% 25%, #a855f7 25% 50%, #3fb950 50% 75%, #fbbf24 75%)</span>;
+
+<span class="cm">/* Superposition de dégradés */</span>
+<span class="prop">background</span>:
+  <span class="val">radial-gradient(circle at 20% 20%, rgba(38,77,228,0.3) 0%, transparent 50%),
+  radial-gradient(circle at 80% 80%, rgba(168,85,247,0.2) 0%, transparent 50%),
+  #0a0e1a</span>;
+
+<span class="cm">/* Dégradé sur le texte */</span>
+<span class="sel">.gradient-text</span> {
+  <span class="prop">background</span>: <span class="val">linear-gradient(90deg, #264de4, #a855f7)</span>;
+  <span class="prop">-webkit-background-clip</span>: <span class="val">text</span>;
+  <span class="prop">-webkit-text-fill-color</span>: <span class="val">transparent</span>;
+  <span class="prop">background-clip</span>: <span class="val">text</span>;
+}</code></pre>
+
+      <div class="gradient-demos">
+        <div class="grad-demo" style="background:linear-gradient(135deg,#264de4,#a855f7)">linear 135°</div>
+        <div class="grad-demo" style="background:radial-gradient(circle,#264de4,#0a0e1a)">radial circle</div>
+        <div class="grad-demo" style="background:conic-gradient(#264de4 25%,#a855f7 25% 50%,#3fb950 50% 75%,#fbbf24 75%)">conic</div>
+        <div class="grad-demo" style="background:linear-gradient(90deg,#264de4,#2965f1,#a855f7)">multi-stop</div>
+      </div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section" id="background">
+      <h2><span class="num">04</span> background avancé</h2>
+
+      <pre><code><span class="sel">.hero</span> {
+  <span class="prop">background-image</span>:    <span class="val">url('/img/hero.jpg')</span>;
+  <span class="prop">background-size</span>:     <span class="val">cover</span>;     <span class="cm">/* couvre tout, recadre */</span>
+  <span class="prop">background-size</span>:     <span class="val">contain</span>;  <span class="cm">/* tient entièrement */</span>
+  <span class="prop">background-size</span>:     <span class="val">100% 300px</span>;
+  <span class="prop">background-position</span>: <span class="val">center</span>;
+  <span class="prop">background-position</span>: <span class="val">50% 30%</span>;
+  <span class="prop">background-repeat</span>:   <span class="val">no-repeat</span>;
+  <span class="prop">background-attachment</span>: <span class="val">fixed</span>;  <span class="cm">/* parallax basique */</span>
+}
+
+<span class="cm">/* Shorthand */</span>
+<span class="sel">.hero</span> {
+  <span class="prop">background</span>: <span class="val">url('/img/hero.jpg') center/cover no-repeat</span>;
+}
+
+<span class="cm">/* background-clip */</span>
+<span class="sel">.box</span> {
+  <span class="prop">background-clip</span>: <span class="val">border-box</span>;   <span class="cm">/* défaut — sous la bordure */</span>
+  <span class="prop">background-clip</span>: <span class="val">padding-box</span>;  <span class="cm">/* s'arrête au padding */</span>
+  <span class="prop">background-clip</span>: <span class="val">content-box</span>; <span class="cm">/* seulement le contenu */</span>
+}
+
+<span class="cm">/* background-origin */</span>
+<span class="sel">.pattern</span> {
+  <span class="prop">background-image</span>: <span class="val">url('/pattern.svg')</span>;
+  <span class="prop">background-origin</span>: <span class="val">padding-box</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section" id="filter">
+      <h2><span class="num">05</span> filter</h2>
+      <p>La propriété <code>filter</code> applique des <strong>effets graphiques</strong> sur un élément et son contenu.</p>
+
+      <pre><code><span class="sel">.img</span> {
+  <span class="prop">filter</span>: <span class="val">blur(4px)</span>;                    <span class="cm">/* flou */</span>
+  <span class="prop">filter</span>: <span class="val">brightness(1.2)</span>;              <span class="cm">/* luminosité */</span>
+  <span class="prop">filter</span>: <span class="val">contrast(1.5)</span>;               <span class="cm">/* contraste */</span>
+  <span class="prop">filter</span>: <span class="val">saturate(0.5)</span>;               <span class="cm">/* saturation */</span>
+  <span class="prop">filter</span>: <span class="val">grayscale(1)</span>;                 <span class="cm">/* noir et blanc */</span>
+  <span class="prop">filter</span>: <span class="val">sepia(0.8)</span>;                  <span class="cm">/* effet vintage */</span>
+  <span class="prop">filter</span>: <span class="val">hue-rotate(120deg)</span>;          <span class="cm">/* rotation de teinte */</span>
+  <span class="prop">filter</span>: <span class="val">invert(1)</span>;                   <span class="cm">/* inversion couleurs */</span>
+  <span class="prop">filter</span>: <span class="val">drop-shadow(0 4px 12px rgba(38,77,228,0.5))</span>;
+
+  <span class="cm">/* Combinaisons */</span>
+  <span class="prop">filter</span>: <span class="val">brightness(0.8) saturate(1.3) contrast(1.1)</span>;
+}
+
+<span class="cm">/* Sur :hover */</span>
+<span class="sel">.img:hover</span> {
+  <span class="prop">filter</span>: <span class="val">brightness(1.1)</span>;
+  <span class="prop">transition</span>: <span class="val">filter 0.25s ease</span>;
+}</code></pre>
+
+      <div class="filter-demos">
+        <div class="filter-box" style="filter:none">normal</div>
+        <div class="filter-box" style="filter:blur(3px)">blur(3px)</div>
+        <div class="filter-box" style="filter:grayscale(1)">grayscale</div>
+        <div class="filter-box" style="filter:hue-rotate(90deg)">hue 90°</div>
+        <div class="filter-box" style="filter:saturate(0.2)">saturate .2</div>
+        <div class="filter-box" style="filter:brightness(1.5)">bright 1.5</div>
+      </div>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section" id="backdrop">
+      <h2><span class="num">06</span> backdrop-filter — Glassmorphism</h2>
+      <p><code>backdrop-filter</code> applique des filtres sur ce qui est <strong>derrière</strong> l'élément — parfait pour les effets de verre (glassmorphism).</p>
+
+      <pre><code><span class="cm">/* Effet glassmorphism */</span>
+<span class="sel">.glass-card</span> {
+  <span class="prop">background</span>: <span class="val">rgba(22, 27, 34, 0.70)</span>;
+  <span class="prop">backdrop-filter</span>: <span class="val">blur(20px)</span>;
+  <span class="prop">-webkit-backdrop-filter</span>: <span class="val">blur(20px)</span>;   <span class="cm">/* Safari */</span>
+  <span class="prop">border</span>: <span class="val">1px solid rgba(255,255,255,0.08)</span>;
+  <span class="prop">border-radius</span>: <span class="val">16px</span>;
+}
+
+<span class="cm">/* Header collant avec fond flouté */</span>
+<span class="sel">.site-header</span> {
+  <span class="prop">position</span>: <span class="val">sticky</span>; <span class="prop">top</span>: <span class="val">0</span>;
+  <span class="prop">background</span>: <span class="val">rgba(10, 14, 26, 0.88)</span>;
+  <span class="prop">backdrop-filter</span>: <span class="val">blur(20px) saturate(1.3)</span>;
+}
+
+<span class="cm">/* Superposition sur image */</span>
+<span class="sel">.image-overlay</span> {
+  <span class="prop">backdrop-filter</span>: <span class="val">blur(2px) brightness(0.8)</span>;
+}</code></pre>
+
+      <div class="tip"><code>backdrop-filter</code> nécessite que l'élément soit semi-transparent (background avec alpha) pour que le flou soit visible. Ajoutez toujours le préfixe <code>-webkit-</code> pour Safari.</div>
+    </div>
+
+    <!-- Résumé -->
+    <div class="section" id="resume">
+      <h2><span class="num">07</span> Résumé</h2>
+      <table class="gen-table">
+        <thead><tr><th>Propriété</th><th>Valeurs clés</th><th>Conseil</th></tr></thead>
+        <tbody>
+          <tr><td><code>color</code></td><td>hex, rgb(), hsl(), oklch()</td><td>oklch pour palettes harmonieuses</td></tr>
+          <tr><td><code>opacity</code></td><td>0–1</td><td>Affecte tous les enfants</td></tr>
+          <tr><td><code>background</code></td><td>color, gradient, url()</td><td>Superposer avec virgule</td></tr>
+          <tr><td><code>background-size</code></td><td>cover, contain, px/%</td><td>cover pour images plein fond</td></tr>
+          <tr><td><code>linear-gradient</code></td><td>angle, stops</td><td>Dégradé pour le texte avec clip</td></tr>
+          <tr><td><code>filter</code></td><td>blur, brightness, grayscale…</td><td>Combiner plusieurs fonctions</td></tr>
+          <tr><td><code>backdrop-filter</code></td><td>blur(), saturate()</td><td>Nécessite fond semi-transparent</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2rem;flex-wrap:wrap;gap:1rem;">
+      <a href="../03-typographie/cours.html" class="prev-link">← C03 Typographie</a>
+      <div class="next-module" style="margin:0;flex:1;max-width:360px">
+        <div>
+          <p>Module suivant <span class="badge badge-css" style="margin-left:.4rem">⭐ Premium</span></p>
+          <strong>C05 — Flexbox →</strong>
+        </div>
+        <a href="../05-flexbox/cours.html" class="btn btn-css">Continuer →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

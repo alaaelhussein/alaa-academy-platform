@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 03 — Twig &amp; Templates | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 03 — Twig &amp; Templates</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 03</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#syntaxe">Syntaxe Twig</a>
+    <a class="nav-link" href="#variables">Variables &amp; tests</a>
+    <a class="nav-link" href="#filtres">Filtres &amp; fonctions</a>
+    <a class="nav-link" href="#heritage">Héritage</a>
+    <a class="nav-link" href="#blocs">Blocs &amp; include</a>
+    <a class="nav-link" href="#macros">Macros</a>
+    <a class="nav-link" href="#extensions">Extensions Twig</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF03">🧠 QCM SF03</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Twig — le moteur de templates Symfony</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;">
+        <div class="card reveal">
+          <strong style="color:var(--twig);">🔒 Sécurisé</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">Échappe automatiquement toutes les variables — protection XSS par défaut</p>
+        </div>
+        <div class="card reveal">
+          <strong style="color:var(--symfony);">⚡ Performant</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">Compile en PHP pur — exécution aussi rapide que du PHP natif</p>
+        </div>
+        <div class="card reveal">
+          <strong style="color:var(--php);">🧩 Extensible</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">Filtres, fonctions, tags personnalisés — Symfony ajoute <code>path()</code>, <code>asset()</code>, etc.</p>
+        </div>
+      </div>
+      <pre><code class="language-twig">{# Commentaire Twig — non affiché dans le HTML #}
+
+{# 3 types de blocs #}
+{{ variable }}           {# affiche une variable (échappée) #}
+{% tag %}                {# logique : if, for, block, extends… #}
+{# commentaire #}        {# ignoré à la compilation #}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="syntaxe">
+      <h2>Syntaxe essentielle</h2>
+      <pre><code class="language-twig">{# Conditions #}
+{% if user.isAdmin %}
+  &lt;span&gt;Admin&lt;/span&gt;
+{% elseif user.isModerator %}
+  &lt;span&gt;Modo&lt;/span&gt;
+{% else %}
+  &lt;span&gt;Membre&lt;/span&gt;
+{% endif %}
+
+{# Opérateur ternaire #}
+{{ user.name ?? 'Anonyme' }}
+{{ isActive ? 'Actif' : 'Inactif' }}
+
+{# Boucles #}
+{% for article in articles %}
+  &lt;li&gt;{{ loop.index }}. {{ article.title }}&lt;/li&gt;
+{% else %}
+  &lt;p&gt;Aucun article.&lt;/p&gt;
+{% endfor %}
+
+{# loop.index, loop.index0, loop.first, loop.last, loop.length #}
+
+{# Définir une variable #}
+{% set total = items|length %}
+{% set name = 'Symfony' %}
+
+{# Concatenation #}
+{{ 'Bonjour ' ~ user.name ~ ' !' }}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="variables">
+      <h2>Variables &amp; tests</h2>
+      <pre><code class="language-twig">{# Accès aux propriétés (getters, propriétés publiques, __get) #}
+{{ user.name }}           {# appelle getName() ou $user->name #}
+{{ user['email'] }}       {# accès tableau #}
+{{ article.tags.0 }}      {# premier élément du tableau tags #}
+
+{# Tests is #}
+{% if articles is empty %}
+{% if user is defined %}
+{% if value is null %}
+{% if number is odd %}
+{% if number is divisible by(3) %}
+{% if 'admin' in user.roles %}
+
+{# Tests personnalisés Symfony #}
+{% if form.vars.valid %}
+{% if app.user %}   {# utilisateur connecté #}
+</code></pre>
+
+      <h3>Variable globale <code>app</code></h3>
+      <pre><code class="language-twig">{{ app.user }}           {# utilisateur connecté (ou null) #}
+{{ app.request }}        {# objet Request Symfony #}
+{{ app.session }}        {# Session #}
+{{ app.environment }}    {# 'dev', 'prod' #}
+{{ app.debug }}          {# true en dev #}
+{{ app.flashes }}        {# flash messages #}
+{{ app.token }}          {# token de sécurité #}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="filtres">
+      <h2>Filtres &amp; fonctions</h2>
+      <pre><code class="language-twig">{# Filtres courants #}
+{{ name|upper }}                   {# MAJUSCULES #}
+{{ name|lower }}                   {# minuscules #}
+{{ name|capitalize }}              {# Première lettre #}
+{{ text|slice(0, 100) ~ '…' }}     {# extrait #}
+{{ price|number_format(2, ',', ' ') }}  {# 1 234,56 #}
+{{ date|date('d/m/Y H:i') }}       {# 20/05/2026 10:30 #}
+{{ html|raw }}                     {# désactive l'échappement ! #}
+{{ items|length }}                 {# nombre d'éléments #}
+{{ items|first }}                  {# premier élément #}
+{{ items|last }}                   {# dernier élément #}
+{{ items|sort }}                   {# tri #}
+{{ items|join(', ') }}             {# 'a, b, c' #}
+{{ object|json_encode }}           {# sérialisation JSON #}
+
+{# Fonctions Twig #}
+{{ range(1, 5) }}                  {# [1,2,3,4,5] #}
+{{ max(1, 5, 3) }}                 {# 5 #}
+{{ random(10) }}                   {# 0..10 #}
+
+{# Fonctions Symfony #}
+{{ path('blog_show', {slug: article.slug}) }}    {# URL interne #}
+{{ url('blog_show', {slug: article.slug}) }}     {# URL absolue #}
+{{ asset('images/logo.png') }}                   {# asset public #}
+{{ csrf_token('delete-article') }}               {# token CSRF #}
+{{ is_granted('ROLE_ADMIN') }}                   {# droits #}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="heritage">
+      <h2>Héritage de templates</h2>
+      <div class="info-box">
+        L'héritage Twig est le concept le plus puissant : un template <em>enfant</em> étend un <em>parent</em> et remplit ses blocs.
+      </div>
+      <pre><code class="language-twig">{# templates/base.html.twig — layout principal #}
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;{% block title %}Mon Site{% endblock %}&lt;/title&gt;
+  {% block stylesheets %}
+    &lt;link rel="stylesheet" href="{{ asset('css/app.css') }}"&gt;
+  {% endblock %}
+&lt;/head&gt;
+&lt;body&gt;
+  {% block navbar %}
+    &lt;nav&gt;Navigation&lt;/nav&gt;
+  {% endblock %}
+
+  &lt;main&gt;
+    {% block content %}{% endblock %}
+  &lt;/main&gt;
+
+  {% block javascripts %}
+    &lt;script src="{{ asset('js/app.js') }}"&gt;&lt;/script&gt;
+  {% endblock %}
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+      <pre><code class="language-twig">{# templates/blog/show.html.twig — template enfant #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ article.title }} | Mon Blog{% endblock %}
+
+{% block content %}
+  &lt;article&gt;
+    &lt;h1&gt;{{ article.title }}&lt;/h1&gt;
+    &lt;p&gt;{{ article.body }}&lt;/p&gt;
+    &lt;p&gt;{{ parent() }}&lt;/p&gt;  {# inclut le contenu du bloc parent #}
+  &lt;/article&gt;
+{% endblock %}
+
+{% block javascripts %}
+  {{ parent() }}   {# hérite du JS parent PUIS ajoute le nôtre #}
+  &lt;script src="{{ asset('js/comments.js') }}"&gt;&lt;/script&gt;
+{% endblock %}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="blocs">
+      <h2>include &amp; embed</h2>
+      <pre><code class="language-twig">{# include — simple inclusion, partage le contexte #}
+{% include 'partials/_navbar.html.twig' %}
+{% include 'partials/_card.html.twig' with { article: article } only %}
+
+{# embed — inclusion avec override de blocs #}
+{% embed 'partials/_card.html.twig' %}
+  {% block card_title %}Mon titre custom{% endblock %}
+{% endembed %}
+
+{# render — appel d'un controller depuis Twig (ESI / fragments) #}
+{{ render(controller('App\\Controller\\WidgetController::sidebar')) }}
+{{ render(path('widget_sidebar')) }}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="macros">
+      <h2>Macros</h2>
+      <pre><code class="language-twig">{# templates/macros/forms.html.twig #}
+{% macro input(name, value, type = 'text', placeholder = '') %}
+  &lt;input
+    type="{{ type }}"
+    name="{{ name }}"
+    value="{{ value }}"
+    placeholder="{{ placeholder }}"
+    class="form-control"
+  &gt;
+{% endmacro %}
+
+{% macro alert(message, type = 'info') %}
+  &lt;div class="alert alert-{{ type }}"&gt;{{ message }}&lt;/div&gt;
+{% endmacro %}
+</code></pre>
+
+      <pre><code class="language-twig">{# Utilisation dans un autre template #}
+{% from 'macros/forms.html.twig' import input, alert %}
+
+{{ input('email', '', 'email', 'Votre email') }}
+{{ alert('Enregistrement réussi', 'success') }}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="extensions">
+      <h2>Créer une extension Twig</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Twig;
+
+use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
+use Twig\TwigFunction;
+
+class AppExtension extends AbstractExtension
+{
+    public function getFilters(): array
+    {
+        return [
+            new TwigFilter('price', [$this, 'formatPrice']),
+            new TwigFilter('markdown', [$this, 'parseMarkdown'], ['is_safe' =&gt; ['html']]),
+        ];
+    }
+
+    public function getFunctions(): array
+    {
+        return [
+            new TwigFunction('github_link', [$this, 'buildGithubLink']),
+        ];
+    }
+
+    public function formatPrice(float $number, string $currency = '€'): string
+    {
+        return number_format($number, 2, ',', ' ') . ' ' . $currency;
+    }
+}
+</code></pre>
+
+      <pre><code class="language-twig">{# Utilisation #}
+{{ product.price|price }}         {# 1 234,56 € #}
+{{ product.price|price('USD') }}  {# 1 234,56 USD #}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(63,185,80,0.05);border:1px solid rgba(63,185,80,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF03</a>
+          <a href="../quiz/quiz.html?module=SF03" class="btn">🧠 QCM SF03</a>
+          <a href="../04-doctrine-orm/cours.html" class="btn">Module 04 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

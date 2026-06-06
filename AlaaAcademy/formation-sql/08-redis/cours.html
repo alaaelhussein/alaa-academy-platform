@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 08 — Redis : Cache, Sessions, Temps Réel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #DC382D; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #DC382D40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #DC382D; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #DC382D; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #DC382D18; color: #DC382D; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #DC382D, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">08</span></div>
+    <div><h1>⚡ Redis</h1><p>Cache, sessions, temps réel</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="definition">
+      <h2><span class="num">01</span> C'est quoi Redis ?</h2>
+      <p>Redis est une base de données <strong>clé-valeur en mémoire</strong>. Contrairement à MySQL ou PostgreSQL qui stockent sur disque, Redis stocke tout en RAM — ce qui le rend <strong>extrêmement rapide</strong> (100 000+ opérations/seconde).</p>
+      <p>Redis n'est pas une BDD principale — c'est un <strong>complément</strong> à ta BDD SQL/NoSQL. Il gère tout ce qui doit être rapide et temporaire.</p>
+      <ul>
+        <li>Latence : <strong>sous la milliseconde</strong> vs 5-50ms pour une BDD sur disque</li>
+        <li>Cas d'usage : cache, sessions, rate limiting, queues, leaderboards, pub/sub</li>
+        <li>Persistance optionnelle : peut écrire sur disque périodiquement (RDB) ou par log (AOF)</li>
+      </ul>
+      <div class="tip">💡 <span>Redis est utilisé en production par Twitter, GitHub, Instagram, Stack Overflow. Sa simplicité et sa vitesse le rendent indispensable pour les applications à fort trafic.</span></div>
+    </section>
+
+    <section id="commandes">
+      <h2><span class="num">02</span> Commandes de base</h2>
+      <pre><code class="language-bash"># Lancer Redis (Docker)
+docker run -p 6379:6379 redis:latest
+
+# CLI Redis
+redis-cli
+
+# Commandes essentielles
+SET user:1:nom "Alaa"           # stocker une valeur
+GET user:1:nom                  # lire → "Alaa"
+DEL user:1:nom                  # supprimer
+
+SETEX session:abc123 3600 "data"  # SET + EXPIRE en 1 commande (3600s = 1h)
+EXPIRE user:1:cache 300           # définir TTL sur une clé existante
+TTL user:1:cache                  # voir le TTL restant (-1 = pas d'expiration, -2 = n'existe plus)
+
+INCR page:visits                  # incrémenter (atomique)
+INCRBY score:user:42 10           # incrémenter de 10
+DECR stock:product:5              # décrémenter
+
+EXISTS user:1:nom                 # 1 si existe, 0 sinon
+KEYS user:*                       # lister les clés (⚠️ n'utilise pas en prod)
+SCAN 0 MATCH "user:*" COUNT 100   # alternative sécurisée à KEYS</code></pre>
+    </section>
+
+    <section id="types">
+      <h2><span class="num">03</span> Types de données Redis</h2>
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Commandes clés</th><th>Usage typique</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>String</strong></td><td>SET, GET, SETEX, INCR</td><td>Cache simple, compteurs, sessions</td></tr>
+          <tr><td><strong>List</strong></td><td>LPUSH, RPUSH, LRANGE, LPOP</td><td>Files de messages, historique, flux</td></tr>
+          <tr><td><strong>Set</strong></td><td>SADD, SMEMBERS, SISMEMBER, SINTER</td><td>Tags uniques, followers, permissions</td></tr>
+          <tr><td><strong>Hash</strong></td><td>HSET, HGET, HGETALL, HDEL</td><td>Profils utilisateur, objets complexes</td></tr>
+          <tr><td><strong>Sorted Set</strong></td><td>ZADD, ZRANGE, ZRANK, ZSCORE</td><td>Leaderboards, classements, scores</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-bash"># Hash : stocker un objet
+HSET user:42 nom "Alaa" email "alaa@ex.com" score "95"
+HGET user:42 nom          # "Alaa"
+HGETALL user:42           # tous les champs
+
+# Sorted Set : leaderboard
+ZADD leaderboard 9500 "user:1"
+ZADD leaderboard 8200 "user:2"
+ZADD leaderboard 7800 "user:3"
+ZRANGE leaderboard 0 9 WITHSCORES REV   # top 10 (du plus haut au plus bas)
+ZRANK leaderboard "user:2"              # position de user:2</code></pre>
+    </section>
+
+    <section id="nodejs">
+      <h2><span class="num">04</span> Redis en Node.js avec ioredis</h2>
+      <pre><code class="language-bash">npm install ioredis</code></pre>
+      <pre><code class="language-javascript">import Redis from 'ioredis';
+
+const redis = new Redis(process.env.REDIS_URL);
+// ou : new Redis({ host: 'localhost', port: 6379 })
+
+// Opérations de base
+await redis.set('key', 'value');
+const val = await redis.get('key');
+
+// Avec TTL (setex = set + expire)
+await redis.setex('session:abc', 3600, JSON.stringify(sessionData));
+
+// Récupérer et parser
+const raw = await redis.get('session:abc');
+const session = raw ? JSON.parse(raw) : null;
+
+// Hash
+await redis.hset('user:42', { nom: 'Alaa', score: 95 });
+const user = await redis.hgetall('user:42');
+
+// Incrémenter un compteur
+await redis.incr('api:calls:total');
+await redis.incrby('user:42:points', 10);</code></pre>
+    </section>
+
+    <section id="cas-usage">
+      <h2><span class="num">05</span> Cas d'usage concrets</h2>
+      <pre><code class="language-javascript">// 1. CACHE d'une requête API (TTL 5 minutes)
+async function getCachedUsers() {
+  const cached = await redis.get('users:all');
+  if (cached) return JSON.parse(cached);  // cache hit
+
+  const users = await db.query('SELECT * FROM users');
+  await redis.setex('users:all', 300, JSON.stringify(users));  // cache miss
+  return users;
+}
+
+// Invalider le cache après une modification
+await db.query('UPDATE users SET ...');
+await redis.del('users:all');  // forcer le rechargement au prochain appel
+
+// 2. SESSIONS utilisateur
+async function createSession(userId, data) {
+  const token = crypto.randomUUID();
+  await redis.setex(`session:${token}`, 86400, JSON.stringify({ userId, ...data }));
+  return token;
+}
+
+async function getSession(token) {
+  const raw = await redis.get(`session:${token}`);
+  return raw ? JSON.parse(raw) : null;
+}
+
+// 3. RATE LIMITING (max 100 requêtes / minute par IP)
+async function rateLimiter(ip) {
+  const key = `ratelimit:${ip}:${Math.floor(Date.now() / 60000)}`;
+  const count = await redis.incr(key);
+  if (count === 1) await redis.expire(key, 60);  // expire après 1 minute
+  if (count > 100) throw new Error('Too Many Requests');
+}
+
+// 4. LEADERBOARD
+async function updateScore(userId, newScore) {
+  await redis.zadd('leaderboard', newScore, `user:${userId}`);
+}
+
+async function getTop10() {
+  return redis.zrange('leaderboard', 0, 9, 'WITHSCORES', 'REV');
+}</code></pre>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>Redis = base clé-valeur en mémoire, ultra-rapide, complémentaire à ta BDD principale</li>
+        <li>Commandes essentielles : <code>SET/GET</code>, <code>SETEX</code> (avec TTL), <code>EXPIRE/TTL</code>, <code>INCR</code>, <code>DEL</code></li>
+        <li>5 types de données : String, List, Set, Hash, Sorted Set</li>
+        <li>Cas d'usage : cache d'API, sessions, rate limiting, leaderboard, queues</li>
+        <li>Toujours utiliser <code>SCAN</code> plutôt que <code>KEYS *</code> en production (blocage du serveur)</li>
+        <li>Invalider le cache après chaque modification des données sources</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=08" class="btn-quiz">🧠 Passer le QCM du module 08</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

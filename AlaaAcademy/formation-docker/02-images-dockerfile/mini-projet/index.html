@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D02 Mini-projet — Dockerfile Builder</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:1000px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:2rem;}
+    .builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    @media(max-width:750px){.builder-grid{grid-template-columns:1fr;}}
+
+    /* Left panel — instructions */
+    .instructions-panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+    .instr-group{margin-bottom:1.2rem;}
+    .instr-label{font-size:0.78rem;color:#8b949e;margin-bottom:0.4rem;font-weight:600;}
+    .instr-select,.instr-input{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.45rem 0.7rem;color:#e6edf3;font-size:0.83rem;box-sizing:border-box;margin-bottom:0.4rem;}
+    .instr-select:focus,.instr-input:focus{outline:none;border-color:rgba(36,150,237,0.5);}
+    .instr-select option{background:#0d1117;}
+    .btn-add{background:rgba(36,150,237,0.1);color:var(--docker);border:1px solid rgba(36,150,237,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;font-weight:700;cursor:pointer;width:100%;}
+    .btn-add:hover{background:rgba(36,150,237,0.2);}
+
+    /* Layer visualizer */
+    .layers-panel{display:flex;flex-direction:column;gap:0.5rem;margin-top:1rem;}
+    .layer-item{background:#0d1117;border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:0.6rem 0.9rem;display:flex;align-items:center;gap:0.7rem;animation:slideIn 0.3s ease;}
+    @keyframes slideIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+    .layer-icon{font-size:1rem;width:24px;text-align:center;flex-shrink:0;}
+    .layer-text{flex:1;font-family:monospace;font-size:0.82rem;}
+    .layer-text .df-instr{color:#2496ED;font-weight:700;}
+    .layer-text .df-arg{color:#a5d6ff;}
+    .layer-size{font-size:0.70rem;color:#484f58;white-space:nowrap;}
+    .layer-remove{background:none;border:none;color:#484f58;cursor:pointer;font-size:0.85rem;padding:0.1rem 0.3rem;}
+    .layer-remove:hover{color:#f85149;}
+
+    /* Right panel — output */
+    .output-panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;display:flex;flex-direction:column;gap:1rem;}
+    .dockerfile-output{background:#0d1117;border:1px solid rgba(36,150,237,0.15);border-radius:10px;padding:1rem;font-family:'Consolas','Courier New',monospace;font-size:0.82rem;white-space:pre;overflow-x:auto;min-height:280px;line-height:1.7;}
+    .btn-dl{background:rgba(36,150,237,0.1);color:var(--docker);border:1px solid rgba(36,150,237,0.3);border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-dl:hover{background:rgba(36,150,237,0.2);}
+    .btn-clear{background:rgba(248,81,73,0.08);color:#f85149;border:1px solid rgba(248,81,73,0.25);border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;cursor:pointer;}
+
+    .size-estimate{display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:#8b949e;}
+    .size-bar{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+    .size-fill{height:100%;background:linear-gradient(90deg,#2496ED,#1a6db5);border-radius:3px;transition:width 0.4s;}
+
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:var(--docker);}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D02</a>
+  <h1>🏗️ Dockerfile Builder</h1>
+  <p class="subtitle">Construisez votre Dockerfile visuellement — ajoutez des instructions et visualisez les layers.</p>
+
+  <div class="builder-grid">
+    <div class="instructions-panel">
+      <div class="panel-title">Ajouter une instruction</div>
+
+      <div class="instr-group">
+        <div class="instr-label">Instruction</div>
+        <select class="instr-select" id="instr-type" onchange="updateInstrForm()">
+          <option value="FROM">FROM — image de base</option>
+          <option value="WORKDIR">WORKDIR — répertoire de travail</option>
+          <option value="COPY">COPY — copier des fichiers</option>
+          <option value="RUN">RUN — exécuter une commande</option>
+          <option value="ENV">ENV — variable d'environnement</option>
+          <option value="EXPOSE">EXPOSE — documenter un port</option>
+          <option value="ARG">ARG — argument de build</option>
+          <option value="CMD">CMD — commande par défaut</option>
+          <option value="ENTRYPOINT">ENTRYPOINT — point d'entrée</option>
+          <option value="LABEL">LABEL — métadonnée</option>
+          <option value="USER">USER — utilisateur</option>
+          <option value="VOLUME">VOLUME — volume</option>
+        </select>
+      </div>
+
+      <div class="instr-group" id="instr-form">
+        <div class="instr-label">Valeur</div>
+        <input type="text" class="instr-input" id="instr-val" placeholder="node:18-alpine">
+      </div>
+
+      <button class="btn-add" onclick="addInstruction()">+ Ajouter l'instruction</button>
+
+      <div style="margin-top:1.4rem;border-top:1px solid rgba(255,255,255,0.06);padding-top:1rem;">
+        <div class="panel-title">Layers (ordre de construction)</div>
+        <div class="layers-panel" id="layers-panel">
+          <div style="color:#484f58;font-size:0.8rem;text-align:center;padding:1rem;">Aucune instruction ajoutée</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-panel">
+      <div class="panel-title">Dockerfile généré</div>
+      <div class="dockerfile-output" id="df-output"><span style="color:#484f58"># Votre Dockerfile apparaîtra ici</span></div>
+
+      <div class="size-estimate">
+        <span>Taille estimée :</span>
+        <div class="size-bar"><div class="size-fill" id="size-fill" style="width:0%"></div></div>
+        <span id="size-label">0 MB</span>
+      </div>
+
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button class="btn-dl" onclick="downloadDockerfile()">⬇ Télécharger Dockerfile</button>
+        <button class="btn-clear" onclick="clearAll()">✕ Effacer tout</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LAYER_ICONS = {FROM:'📦',WORKDIR:'📁',COPY:'📋',RUN:'⚙️',ENV:'🔧',EXPOSE:'🔌',ARG:'📝',CMD:'▶',ENTRYPOINT:'🚀',LABEL:'🏷️',USER:'👤',VOLUME:'💾'};
+const LAYER_SIZES = {FROM:100,WORKDIR:0,COPY:5,RUN:50,ENV:0,EXPOSE:0,ARG:0,CMD:0,ENTRYPOINT:0,LABEL:0,USER:0,VOLUME:0};
+const PLACEHOLDERS = {
+  FROM:'node:18-alpine',WORKDIR:'/app',COPY:'package*.json ./',
+  RUN:'npm ci --only=production',ENV:'NODE_ENV=production',EXPOSE:'3000',
+  ARG:'BUILD_VERSION=1.0',CMD:'["node", "server.js"]',
+  ENTRYPOINT:'["node"]',LABEL:'maintainer="dev@example.com"',USER:'node',VOLUME:'/app/data'
+};
+
+let layers = [];
+
+function updateInstrForm(){
+  const type=document.getElementById('instr-type').value;
+  document.getElementById('instr-val').placeholder=PLACEHOLDERS[type]||'';
+}
+
+function addInstruction(){
+  const type=document.getElementById('instr-type').value;
+  const val=document.getElementById('instr-val').value.trim();
+  if(!val)return;
+  layers.push({type,val,id:Date.now()});
+  document.getElementById('instr-val').value='';
+  render();
+}
+
+function removeLayer(id){
+  layers=layers.filter(l=>l.id!==id);
+  render();
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function render(){
+  const lp=document.getElementById('layers-panel');
+  if(!layers.length){
+    lp.innerHTML='<div style="color:#484f58;font-size:0.8rem;text-align:center;padding:1rem;">Aucune instruction ajoutée</div>';
+    document.getElementById('df-output').innerHTML='<span style="color:#484f58"># Votre Dockerfile apparaîtra ici</span>';
+    document.getElementById('size-fill').style.width='0%';
+    document.getElementById('size-label').textContent='0 MB';
+    return;
+  }
+
+  lp.innerHTML=layers.map(l=>`
+    <div class="layer-item">
+      <span class="layer-icon">${LAYER_ICONS[l.type]||'📄'}</span>
+      <div class="layer-text"><span class="df-instr">${l.type}</span> <span class="df-arg">${esc(l.val)}</span></div>
+      <span class="layer-size">~${LAYER_SIZES[l.type]||0}MB</span>
+      <button class="layer-remove" onclick="removeLayer(${l.id})">✕</button>
+    </div>
+  `).join('');
+
+  const dfText = layers.map(l=>`<span style="color:#2496ED;font-weight:700">${l.type}</span> <span style="color:#a5d6ff">${esc(l.val)}</span>`).join('\n');
+  document.getElementById('df-output').innerHTML=dfText;
+
+  const totalSize = layers.reduce((s,l)=>s+(LAYER_SIZES[l.type]||0),0);
+  const maxSize = 500;
+  document.getElementById('size-fill').style.width=Math.min(100,totalSize/maxSize*100)+'%';
+  document.getElementById('size-label').textContent=totalSize+' MB';
+}
+
+function downloadDockerfile(){
+  if(!layers.length)return;
+  const content=layers.map(l=>`${l.type} ${l.val}`).join('\n');
+  const blob=new Blob([content],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Dockerfile';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function clearAll(){
+  layers=[];
+  render();
+}
+
+updateInstrForm();
+</script>
+</body>
+</html>

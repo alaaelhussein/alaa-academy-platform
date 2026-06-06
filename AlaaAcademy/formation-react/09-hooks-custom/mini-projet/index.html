@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R09 — Mini-projet : Hook Library | Formation React</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    header { max-width: 900px; margin: 0 auto 2rem; }
+    .back-link { color: #61dafb; text-decoration: none; font-size: 0.85rem; }
+    h1 { font-size: 1.3rem; color: #61dafb; margin-top: 0.5rem; }
+    #root { max-width: 900px; margin: 0 auto; }
+    footer { max-width: 900px; margin: 2rem auto 0; font-size: 0.78rem; color: #555; text-align: center; }
+    .dl-btn { display: inline-block; margin-top: 1.5rem; padding: 0.5rem 1.2rem; background: rgba(97,218,251,0.1); color: #61dafb; border: 1px solid rgba(97,218,251,0.3); border-radius: 8px; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../cours.html" class="back-link">← R09 Cours</a>
+  <h1>⚛️ Mini-projet — Hook Library : 6 custom hooks en action</h1>
+</header>
+<div id="root"></div>
+<div style="text-align:center"><button class="dl-btn" onclick="telechargerProjet()">⬇ Télécharger (.html)</button></div>
+<footer>Formation React — R09 Custom Hooks — Mini-projet</footer>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// ===== CUSTOM HOOKS =====
+
+function useToggle(initial = false) {
+  const [value, setValue] = useState(initial);
+  const toggle = useCallback(() => setValue(v => !v), []);
+  return [value, toggle];
+}
+
+function useLocalStorage(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    try {
+      const stored = localStorage.getItem(key);
+      return stored !== null ? JSON.parse(stored) : initialValue;
+    } catch { return initialValue; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }, [key, value]);
+  return [value, setValue];
+}
+
+function useDebounce(value, delay = 300) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
+function usePrevious(value) {
+  const ref = useRef(undefined);
+  useEffect(() => { ref.current = value; });
+  return ref.current;
+}
+
+function useWindowSize() {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const handler = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
+  return size;
+}
+
+function useClipboard() {
+  const [copied, setCopied] = useState(false);
+  const copy = useCallback(async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { setCopied(false); }
+  }, []);
+  return { copied, copy };
+}
+
+function useKeyPress(targetKey) {
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    const onDown = e => { if (e.key === targetKey) setPressed(true); };
+    const onUp   = e => { if (e.key === targetKey) setPressed(false); };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
+  }, [targetKey]);
+  return pressed;
+}
+
+// ===== DEMO CARDS =====
+
+const card = { background: 'rgba(22,27,34,0.8)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.25rem' };
+const badge = (text, color) => (
+  <span style={{ background: color + '22', color, border: '1px solid ' + color + '44', borderRadius: '4px', padding: '0.1rem 0.45rem', fontSize: '0.72rem', fontFamily: 'monospace' }}>
+    {text}
+  </span>
+);
+
+function DemoToggle() {
+  const [open, toggleOpen] = useToggle(false);
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#61dafb', fontSize: '0.95rem' }}>🔀 useToggle</h3>
+        {badge('useToggle', '#61dafb')}
+      </div>
+      <button onClick={toggleOpen} style={{ background: open ? 'rgba(97,218,251,0.15)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(97,218,251,0.3)', borderRadius: '8px', color: '#61dafb', padding: '0.5rem 1rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+        {open ? '✅ Ouvert — Cliquer pour fermer' : '❌ Fermé — Cliquer pour ouvrir'}
+      </button>
+      {open && (
+        <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'rgba(97,218,251,0.08)', borderRadius: '8px', fontSize: '0.83rem', color: '#8b949e' }}>
+          Contenu visible uniquement quand open = true
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DemoLocalStorage() {
+  const [notes, setNotes] = useLocalStorage('demo-notes', '');
+  const [count, setCount] = useLocalStorage('demo-count', 0);
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#3fb950', fontSize: '0.95rem' }}>💾 useLocalStorage</h3>
+        {badge('useLocalStorage', '#3fb950')}
+      </div>
+      <p style={{ color: '#8b949e', fontSize: '0.78rem', marginBottom: '0.75rem' }}>Les données persistent après F5 !</p>
+      <textarea
+        value={notes}
+        onChange={e => setNotes(e.target.value)}
+        placeholder="Tapez des notes... (sauvegardées automatiquement)"
+        rows="3"
+        style={{ width: '100%', background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem', fontSize: '0.83rem', resize: 'vertical' }}
+      />
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.5rem' }}>
+        <button onClick={() => setCount(c => c - 1)} style={{ background: 'rgba(248,81,73,0.1)', border: '1px solid rgba(248,81,73,0.2)', borderRadius: '6px', color: '#f85149', padding: '0.3rem 0.7rem', cursor: 'pointer' }}>-</button>
+        <span style={{ fontFamily: 'monospace', color: '#3fb950', fontSize: '1.1rem' }}>{count}</span>
+        <button onClick={() => setCount(c => c + 1)} style={{ background: 'rgba(63,185,80,0.1)', border: '1px solid rgba(63,185,80,0.2)', borderRadius: '6px', color: '#3fb950', padding: '0.3rem 0.7rem', cursor: 'pointer' }}>+</button>
+        <button onClick={() => { setNotes(''); setCount(0); }} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#8b949e', padding: '0.3rem 0.7rem', cursor: 'pointer', fontSize: '0.78rem' }}>Effacer tout</button>
+      </div>
+    </div>
+  );
+}
+
+function DemoDebounce() {
+  const [query, setQuery] = useState('');
+  const debounced = useDebounce(query, 500);
+  const prev = usePrevious(debounced);
+  const [searchCount, setSearchCount] = useState(0);
+
+  useEffect(() => {
+    if (debounced) setSearchCount(c => c + 1);
+  }, [debounced]);
+
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.3rem' }}>
+        <h3 style={{ color: '#ffa657', fontSize: '0.95rem' }}>⏱️ useDebounce + usePrevious</h3>
+        <div style={{ display: 'flex', gap: '0.3rem' }}>{badge('useDebounce', '#ffa657')}{badge('usePrevious', '#d2a8ff')}</div>
+      </div>
+      <input
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Tapez... l'API sera appelée 500ms après"
+        style={{ width: '100%', background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#e6edf3', padding: '0.5rem 0.8rem', fontSize: '0.85rem', outline: 'none' }}
+      />
+      <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#8b949e', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+        <span>Valeur brute : <strong style={{ color: '#e6edf3' }}>{query || '—'}</strong></span>
+        <span>Debouncée (500ms) : <strong style={{ color: '#ffa657' }}>{debounced || '—'}</strong></span>
+        <span>Précédente : <strong style={{ color: '#d2a8ff' }}>{prev || '—'}</strong></span>
+        <span>Appels API simulés : <strong style={{ color: '#3fb950' }}>{searchCount}</strong></span>
+      </div>
+    </div>
+  );
+}
+
+function DemoWindowSize() {
+  const { width, height } = useWindowSize();
+  const pct = Math.round((width / 1920) * 100);
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#d2a8ff', fontSize: '0.95rem' }}>📐 useWindowSize</h3>
+        {badge('useWindowSize', '#d2a8ff')}
+      </div>
+      <div style={{ fontFamily: 'monospace', fontSize: '1.5rem', color: '#d2a8ff', marginBottom: '0.5rem' }}>
+        {width} × {height}
+      </div>
+      <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', height: '6px' }}>
+        <div style={{ width: Math.min(pct, 100) + '%', height: '100%', background: '#d2a8ff', transition: 'width 0.3s' }} />
+      </div>
+      <p style={{ fontSize: '0.75rem', color: '#8b949e', marginTop: '0.4rem' }}>Redimensionnez la fenêtre pour voir les valeurs changer en temps réel</p>
+    </div>
+  );
+}
+
+function DemoClipboard() {
+  const { copied, copy } = useClipboard();
+  const snippets = [
+    { label: 'useToggle', code: 'const [open, toggle] = useToggle(false);' },
+    { label: 'useDebounce', code: 'const debounced = useDebounce(query, 300);' },
+    { label: 'useFetch', code: 'const { data, loading } = useFetch(url);' },
+  ];
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#f0883e', fontSize: '0.95rem' }}>📋 useClipboard</h3>
+        {badge('useClipboard', '#f0883e')}
+      </div>
+      {copied && <div style={{ background: 'rgba(63,185,80,0.1)', border: '1px solid rgba(63,185,80,0.2)', borderRadius: '6px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#3fb950', marginBottom: '0.75rem' }}>✅ Copié dans le presse-papier !</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        {snippets.map(s => (
+          <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <code style={{ flex: 1, background: 'rgba(22,27,34,0.6)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', padding: '0.3rem 0.6rem', fontSize: '0.75rem', color: '#e6edf3', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.code}</code>
+            <button onClick={() => copy(s.code)} style={{ background: 'rgba(240,136,62,0.1)', border: '1px solid rgba(240,136,62,0.2)', borderRadius: '6px', color: '#f0883e', padding: '0.25rem 0.6rem', cursor: 'pointer', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>📋 Copier</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DemoKeyPress() {
+  const enterPressed = useKeyPress('Enter');
+  const spacePressed = useKeyPress(' ');
+  const escPressed = useKeyPress('Escape');
+
+  const keys = [
+    { key: 'Entrée', pressed: enterPressed, color: '#61dafb' },
+    { key: 'Espace', pressed: spacePressed, color: '#3fb950' },
+    { key: 'Échap', pressed: escPressed, color: '#f85149' },
+  ];
+  return (
+    <div style={card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <h3 style={{ color: '#79c0ff', fontSize: '0.95rem' }}>⌨️ useKeyPress</h3>
+        {badge('useKeyPress', '#79c0ff')}
+      </div>
+      <p style={{ fontSize: '0.78rem', color: '#8b949e', marginBottom: '0.75rem' }}>Appuyez sur une touche du clavier</p>
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        {keys.map(({ key, pressed, color }) => (
+          <div key={key} style={{
+            padding: '0.6rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontFamily: 'monospace',
+            background: pressed ? color + '22' : 'rgba(255,255,255,0.04)',
+            border: '1px solid ' + (pressed ? color + '66' : 'rgba(255,255,255,0.08)'),
+            color: pressed ? color : '#8b949e',
+            transition: 'all 0.1s',
+          }}>
+            {pressed ? '▼' : '○'} {key}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <div>
+      <div style={{ background: 'rgba(22,27,34,0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+        <h2 style={{ color: '#61dafb', marginBottom: '0.5rem', fontSize: '1.1rem' }}>🪝 Hook Library — 6 custom hooks</h2>
+        <p style={{ color: '#8b949e', fontSize: '0.83rem' }}>
+          Chaque carte démontre un custom hook différent. Tous sont réutilisables dans n'importe quel composant React.
+        </p>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(380px,1fr))', gap: '1rem' }}>
+        <DemoToggle />
+        <DemoLocalStorage />
+        <DemoDebounce />
+        <DemoWindowSize />
+        <DemoClipboard />
+        <DemoKeyPress />
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'r09-hook-library.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

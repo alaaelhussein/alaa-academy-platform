@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>C02 — Box Model · Formation CSS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    .sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px);
+      overflow-y: auto; border-right: 1px solid var(--border);
+      padding: 1.4rem 1rem; background: rgba(10,14,26,0.6);
+    }
+    .sidebar-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--faint); margin-bottom: 1rem; font-weight: 600; }
+    .nav-link { display: block; padding: 0.48rem 0.75rem; border-radius: 7px; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: var(--transition); margin-bottom: 2px; }
+    .nav-link:hover { background: var(--glass-hover); color: var(--text); }
+    .nav-link.active { background: rgba(38,77,228,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .module-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(38,77,228,0.10); color: var(--css); font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid rgba(38,77,228,0.25); display: inline-block; margin-bottom: 0.8rem; }
+    .module-header h1 { font-size: 1.9rem; font-weight: 800; color: var(--css); margin-bottom: 0.4rem; }
+    .module-header p { color: var(--muted); font-size: 0.92rem; }
+    .section { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.4rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--css); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h2 .num { background: rgba(38,77,228,0.12); color: var(--css); font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 1.2rem 0 0.6rem; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    /* Box model visual */
+    .box-visual { display: flex; justify-content: center; margin: 1.5rem 0; }
+    .box-margin { background: rgba(248,81,73,0.12); border: 2px dashed rgba(248,81,73,0.4); padding: 20px; border-radius: 4px; text-align: center; }
+    .box-border { background: rgba(251,191,36,0.12); border: 4px solid rgba(251,191,36,0.5); padding: 20px; border-radius: 4px; }
+    .box-padding { background: rgba(63,185,80,0.12); border: 2px dashed rgba(63,185,80,0.4); padding: 20px; border-radius: 4px; }
+    .box-content { background: rgba(38,77,228,0.20); border: 2px solid rgba(38,77,228,0.5); padding: 16px 24px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: var(--css); }
+    .box-label { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+    .display-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .display-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem; }
+    .display-card code { color: var(--css); font-size: 0.85rem; }
+    .display-card p { font-size: 0.78rem; color: var(--muted); margin: 0.3rem 0 0; }
+    .gen-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    .gen-table th { background: rgba(38,77,228,0.08); border: 1px solid var(--border); padding: 0.55rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .gen-table td { border: 1px solid var(--border); padding: 0.55rem 0.8rem; }
+    .gen-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .gen-table code { background: rgba(38,77,228,0.10); color: var(--css); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: monospace; font-size: 0.82rem; }
+    .mini-projet-banner { background: rgba(63,185,80,0.07); border: 1px solid rgba(63,185,80,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .mini-projet-banner h3 { color: var(--green); margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mini-projet-banner p { margin: 0; font-size: 0.85rem; }
+    .next-module { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+    .next-module p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .next-module strong { color: var(--css); }
+    .prev-link { font-size: 0.82rem; color: var(--muted); text-decoration: none; }
+    .prev-link:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🎨 CSS — Module C02</span>
+  <span class="header-sub">Box Model</span>
+  <a class="back-link" href="../index.html">← Formation CSS</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="sidebar-title">Dans ce module</div>
+    <a href="#intro" class="nav-link active">1. Le Box Model</a>
+    <a href="#sizing" class="nav-link">2. box-sizing</a>
+    <a href="#display" class="nav-link">3. display</a>
+    <a href="#position" class="nav-link">4. position</a>
+    <a href="#overflow" class="nav-link">5. overflow</a>
+    <a href="#z-index" class="nav-link">6. z-index</a>
+    <a href="#resume" class="nav-link">7. Résumé</a>
+  </nav>
+
+  <div class="content">
+    <div class="module-header">
+      <span class="module-badge">C02</span>
+      <h1>Box Model</h1>
+      <p>Comprendre comment chaque élément HTML occupe de l'espace : contenu, padding, border, margin, box-sizing, display, overflow et positionnement.</p>
+    </div>
+
+    <div class="mini-projet-banner">
+      <div>
+        <h3>🛠️ Mini-projet : Carte de profil</h3>
+        <p>Construisez une carte de profil en contrôlant précisément chaque couche du box model.</p>
+      </div>
+      <a href="mini-projet/index.html" class="btn btn-green">Ouvrir →</a>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section" id="intro">
+      <h2><span class="num">01</span> Le Box Model</h2>
+      <p>Tout élément HTML est représenté comme une boîte rectangulaire composée de <strong>4 couches</strong> concentriques.</p>
+
+      <div class="box-visual">
+        <div class="box-margin">
+          <div class="box-label" style="color:#f85149">margin (espace extérieur)</div>
+          <div class="box-border">
+            <div class="box-label" style="color:#fbbf24">border (bordure)</div>
+            <div class="box-padding">
+              <div class="box-label" style="color:#3fb950">padding (espace intérieur)</div>
+              <div class="box-content">content</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <pre><code><span class="sel">.box</span> {
+  <span class="cm">/* Contenu */</span>
+  <span class="prop">width</span>: <span class="val">300px</span>;
+  <span class="prop">height</span>: <span class="val">200px</span>;
+
+  <span class="cm">/* Padding — espace intérieur (transparent, prend la bg-color) */</span>
+  <span class="prop">padding</span>: <span class="val">1rem</span>;              <span class="cm">/* tous côtés */</span>
+  <span class="prop">padding</span>: <span class="val">1rem 2rem</span>;         <span class="cm">/* haut/bas gauche/droite */</span>
+  <span class="prop">padding</span>: <span class="val">8px 16px 12px 4px</span>; <span class="cm">/* top right bottom left */</span>
+
+  <span class="cm">/* Border */</span>
+  <span class="prop">border</span>: <span class="val">1px solid rgba(255,255,255,0.1)</span>;
+  <span class="prop">border-radius</span>: <span class="val">12px</span>;
+
+  <span class="cm">/* Margin — espace extérieur (transparent, pas de bg-color) */</span>
+  <span class="prop">margin</span>: <span class="val">1rem</span>;
+  <span class="prop">margin</span>: <span class="val">0 auto</span>;  <span class="cm">/* centrage horizontal */</span>
+}</code></pre>
+
+      <div class="tip"><strong>Fusion des marges (margin collapse)</strong> : les marges verticales de deux éléments adjacents <em>fusionnent</em> et ne s'additionnent pas. Cela se produit entre blocs mais jamais entre flex/grid items.</div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section" id="sizing">
+      <h2><span class="num">02</span> box-sizing</h2>
+      <p>Par défaut (<code>content-box</code>), <code>width</code> ne compte que le contenu. Le padding et la border s'<em>ajoutent</em> en dehors. Avec <code>border-box</code>, ils sont <em>inclus</em> dans la largeur.</p>
+
+      <pre><code><span class="cm">/* Reset universel recommandé */</span>
+<span class="sel">*, *::before, *::after</span> {
+  <span class="prop">box-sizing</span>: <span class="val">border-box</span>;
+}
+
+<span class="cm">/* Avec content-box (défaut) :
+   width:300px + padding:20px + border:1px = 342px total */</span>
+<span class="sel">.content-box</span> {
+  <span class="prop">box-sizing</span>: <span class="val">content-box</span>;
+  <span class="prop">width</span>: <span class="val">300px</span>; <span class="prop">padding</span>: <span class="val">20px</span>; <span class="prop">border</span>: <span class="val">1px solid #fff</span>;
+  <span class="cm">/* Largeur réelle : 342px */</span>
+}
+
+<span class="cm">/* Avec border-box :
+   tout tient dans les 300px déclarés */</span>
+<span class="sel">.border-box</span> {
+  <span class="prop">box-sizing</span>: <span class="val">border-box</span>;
+  <span class="prop">width</span>: <span class="val">300px</span>; <span class="prop">padding</span>: <span class="val">20px</span>; <span class="prop">border</span>: <span class="val">1px solid #fff</span>;
+  <span class="cm">/* Largeur réelle : 300px */</span>
+}</code></pre>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section" id="display">
+      <h2><span class="num">03</span> display</h2>
+      <p>La propriété <code>display</code> détermine le <strong>type de boîte</strong> d'un élément et comment il interagit avec ses voisins.</p>
+
+      <div class="display-grid">
+        <div class="display-card"><code>block</code><p>Prend toute la largeur disponible, crée un retour à la ligne. Ex: div, p, h1</p></div>
+        <div class="display-card"><code>inline</code><p>S'intègre dans le flux de texte, pas de width/height. Ex: span, a, em</p></div>
+        <div class="display-card"><code>inline-block</code><p>Flux en ligne mais accepte width/height, padding vertical</p></div>
+        <div class="display-card"><code>flex</code><p>Conteneur flex — layout 1D (rangée ou colonne)</p></div>
+        <div class="display-card"><code>grid</code><p>Conteneur grid — layout 2D (lignes et colonnes)</p></div>
+        <div class="display-card"><code>none</code><p>Masque l'élément et le retire du flux (pas de place réservée)</p></div>
+      </div>
+
+      <pre><code><span class="cm">/* inline-block — boutons alignés qui acceptent le padding */</span>
+<span class="sel">.btn</span> {
+  <span class="prop">display</span>: <span class="val">inline-block</span>;
+  <span class="prop">padding</span>: <span class="val">0.5rem 1rem</span>;
+  <span class="prop">border-radius</span>: <span class="val">6px</span>;
+}
+
+<span class="cm">/* display:none vs visibility:hidden */</span>
+<span class="sel">.hidden</span>    { <span class="prop">display</span>: <span class="val">none</span>; }       <span class="cm">/* retire du flux */</span>
+<span class="sel">.invisible</span> { <span class="prop">visibility</span>: <span class="val">hidden</span>; } <span class="cm">/* garde l'espace */</span></code></pre>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section" id="position">
+      <h2><span class="num">04</span> position</h2>
+      <p>La propriété <code>position</code> contrôle comment un élément est <strong>placé dans le document</strong>.</p>
+
+      <table class="gen-table">
+        <thead><tr><th>Valeur</th><th>Comportement</th><th>Utilisation typique</th></tr></thead>
+        <tbody>
+          <tr><td><code>static</code></td><td>Flux normal (défaut), top/left ignorés</td><td>Tous les éléments par défaut</td></tr>
+          <tr><td><code>relative</code></td><td>Décalé par rapport à sa position normale, reste dans le flux</td><td>Créer un contexte pour absolute enfant</td></tr>
+          <tr><td><code>absolute</code></td><td>Retiré du flux, positionné par rapport à l'ancêtre positionné le plus proche</td><td>Badges, tooltips, menus déroulants</td></tr>
+          <tr><td><code>fixed</code></td><td>Par rapport à la fenêtre, ne scrolle pas</td><td>Header, footer, bouton retour haut</td></tr>
+          <tr><td><code>sticky</code></td><td>Suit le scroll jusqu'à une limite, puis se fixe</td><td>Header collant, sidebar</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code><span class="cm">/* Technique absolute dans relative */</span>
+<span class="sel">.card</span> {
+  <span class="prop">position</span>: <span class="val">relative</span>;  <span class="cm">/* contexte de positionnement */</span>
+}
+<span class="sel">.badge</span> {
+  <span class="prop">position</span>: <span class="val">absolute</span>;
+  <span class="prop">top</span>: <span class="val">-8px</span>; <span class="prop">right</span>: <span class="val">-8px</span>;
+  <span class="prop">background</span>: <span class="val">var(--css)</span>;
+  <span class="prop">border-radius</span>: <span class="val">50%</span>;
+}
+
+<span class="cm">/* Header sticky */</span>
+<span class="sel">.site-header</span> {
+  <span class="prop">position</span>: <span class="val">sticky</span>;
+  <span class="prop">top</span>: <span class="val">0</span>;
+  <span class="prop">z-index</span>: <span class="val">100</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section" id="overflow">
+      <h2><span class="num">05</span> overflow</h2>
+      <p>Contrôle ce qui se passe quand le contenu dépasse les dimensions de son conteneur.</p>
+
+      <pre><code><span class="sel">.container</span> {
+  <span class="prop">overflow</span>: <span class="val">visible</span>;   <span class="cm">/* défaut — déborde */</span>
+  <span class="prop">overflow</span>: <span class="val">hidden</span>;    <span class="cm">/* coupe le contenu */</span>
+  <span class="prop">overflow</span>: <span class="val">scroll</span>;    <span class="cm">/* toujours scrollbar */</span>
+  <span class="prop">overflow</span>: <span class="val">auto</span>;      <span class="cm">/* scrollbar si besoin */</span>
+
+  <span class="cm">/* Axes séparés */</span>
+  <span class="prop">overflow-x</span>: <span class="val">auto</span>;    <span class="cm">/* scroll horizontal */</span>
+  <span class="prop">overflow-y</span>: <span class="val">hidden</span>;  <span class="cm">/* bloque le scroll vertical */</span>
+}
+
+<span class="cm">/* Ellipsis — texte trop long */</span>
+<span class="sel">.truncate</span> {
+  <span class="prop">white-space</span>: <span class="val">nowrap</span>;
+  <span class="prop">overflow</span>: <span class="val">hidden</span>;
+  <span class="prop">text-overflow</span>: <span class="val">ellipsis</span>;
+}
+
+<span class="cm">/* Texte multi-lignes avec coupure */</span>
+<span class="sel">.clamp-3</span> {
+  <span class="prop">display</span>: <span class="val">-webkit-box</span>;
+  <span class="prop">-webkit-line-clamp</span>: <span class="val">3</span>;
+  <span class="prop">-webkit-box-orient</span>: <span class="val">vertical</span>;
+  <span class="prop">overflow</span>: <span class="val">hidden</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section" id="z-index">
+      <h2><span class="num">06</span> z-index et contexte d'empilement</h2>
+      <p>Le <code>z-index</code> contrôle l'ordre de superposition des éléments sur l'axe Z (profondeur). Il ne fonctionne que sur les éléments <strong>positionnés</strong> (pas <code>static</code>).</p>
+
+      <pre><code><span class="cm">/* Bon usage des z-index — valeurs cohérentes */</span>
+<span class="sel">:root</span> {
+  <span class="prop">--z-dropdown</span>: <span class="val">10</span>;
+  <span class="prop">--z-sticky</span>:   <span class="val">100</span>;
+  <span class="prop">--z-modal</span>:    <span class="val">1000</span>;
+  <span class="prop">--z-toast</span>:    <span class="val">9999</span>;
+}
+
+<span class="sel">.header</span>  { <span class="prop">position</span>: <span class="val">sticky</span>; <span class="prop">z-index</span>: <span class="val">var(--z-sticky)</span>; }
+<span class="sel">.modal</span>   { <span class="prop">position</span>: <span class="val">fixed</span>;  <span class="prop">z-index</span>: <span class="val">var(--z-modal)</span>; }
+<span class="sel">.tooltip</span> { <span class="prop">position</span>: <span class="val">absolute</span>; <span class="prop">z-index</span>: <span class="val">var(--z-dropdown)</span>; }
+
+<span class="cm">/* isolation — crée un nouveau contexte d'empilement
+   empêche les enfants de se superposer aux éléments externes */</span>
+<span class="sel">.card</span> { <span class="prop">isolation</span>: <span class="val">isolate</span>; }</code></pre>
+
+      <div class="warn">Un <code>z-index: 9999</code> partout n'est pas une solution ! Définissez des couches sémantiques avec des variables CSS et respectez-les.</div>
+    </div>
+
+    <!-- Section résumé -->
+    <div class="section" id="resume">
+      <h2><span class="num">07</span> Résumé</h2>
+      <table class="gen-table">
+        <thead><tr><th>Propriété</th><th>Valeurs clés</th><th>Astuce</th></tr></thead>
+        <tbody>
+          <tr><td><code>padding</code></td><td>px, rem, em, %</td><td>Utilise la largeur parent pour les %</td></tr>
+          <tr><td><code>margin</code></td><td>px, rem, auto</td><td><code>0 auto</code> centre les blocs</td></tr>
+          <tr><td><code>box-sizing</code></td><td><code>border-box</code></td><td>Toujours appliquer avec *</td></tr>
+          <tr><td><code>display</code></td><td>block, inline, flex, grid, none</td><td>flex/grid pour les layouts</td></tr>
+          <tr><td><code>position</code></td><td>relative, absolute, fixed, sticky</td><td>absolute nécessite un parent relative</td></tr>
+          <tr><td><code>overflow</code></td><td>hidden, auto, scroll</td><td>auto = scroll seulement si besoin</td></tr>
+          <tr><td><code>z-index</code></td><td>nombre entier</td><td>Définir des variables pour les couches</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2rem;flex-wrap:wrap;gap:1rem;">
+      <a href="../01-selecteurs/cours.html" class="prev-link">← C01 Sélecteurs</a>
+      <div class="next-module" style="margin:0;flex:1;max-width:360px">
+        <div>
+          <p>Module suivant</p>
+          <strong>C03 — Typographie →</strong>
+        </div>
+        <a href="../03-typographie/cours.html" class="btn btn-css">Continuer →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

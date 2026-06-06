@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet TE01 — Test Pyramid Builder</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .lab { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.2rem; }
+    .lab-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.5rem; }
+    .lab-h { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.8rem; }
+    .slider-row { display: flex; align-items: center; gap: 1rem; margin: 0.5rem 0; }
+    .slider-label { width: 130px; font-size: 0.82rem; color: var(--muted); }
+    input[type=range] { flex: 1; accent-color: var(--tests); }
+    .slider-val { width: 50px; text-align: right; font-weight: 700; color: var(--tests-lite); font-size: 0.85rem; }
+    .pyramid-vis { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 1.2rem 0; }
+    .pyr-bar {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; font-size: 0.77rem; font-weight: 700;
+      transition: all 0.4s ease; height: 38px;
+    }
+    .pyr-e2e   { background: rgba(248,81,73,0.18); border: 1px solid rgba(248,81,73,0.4); color: #f87171; }
+    .pyr-int   { background: rgba(240,196,25,0.14); border: 1px solid rgba(240,196,25,0.3); color: #fde68a; }
+    .pyr-unit  { background: rgba(110,159,24,0.16); border: 1px solid rgba(110,159,24,0.35); color: #a3e635; }
+    .score-badge { display: inline-block; padding: 0.3rem 0.7rem; border-radius: 20px; font-size: 0.78rem; font-weight: 800; }
+    .score-good { background: rgba(110,159,24,0.15); border: 1px solid rgba(110,159,24,0.4); color: #a3e635; }
+    .score-warn { background: rgba(240,196,25,0.12); border: 1px solid rgba(240,196,25,0.35); color: #fde68a; }
+    .score-bad  { background: rgba(248,81,73,0.12); border: 1px solid rgba(248,81,73,0.35); color: #f87171; }
+    .test-card { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem 1rem; margin: 0.4rem 0; font-size: 0.8rem; }
+    .phase-badge { font-size: 0.65rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 0.1rem 0.4rem; border-radius: 3px; margin-right: 0.5rem; }
+    .phase-arr { background: rgba(121,192,255,0.15); color: #79c0ff; }
+    .phase-act { background: rgba(210,168,255,0.15); color: #d2a8ff; }
+    .phase-ass { background: rgba(110,159,24,0.15); color: #a3e635; }
+    textarea.code-in { width: 100%; background: var(--bg-3); border: 1px solid var(--border); color: var(--text); font-family: 'Consolas', monospace; font-size: 0.8rem; padding: 0.7rem; border-radius: var(--radius-sm); resize: vertical; min-height: 90px; }
+    textarea.code-in:focus { outline: none; border-color: var(--tests); }
+    .aaa-out { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem 1rem; font-size: 0.8rem; min-height: 60px; white-space: pre-wrap; font-family: 'Consolas', monospace; color: var(--text); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Mini-projet TE01 — Pyramid Builder</span>
+  <a class="back-link" href="../cours.html">← TE01 Cours</a>
+</header>
+<div class="container">
+  <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:0.3rem">🔬 Test Pyramid Builder</h2>
+  <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1.5rem">Explorez l'impact de la répartition des tests sur la vitesse et la fiabilité de votre CI.</p>
+
+  <!-- Lab 1 — Pyramid visualizer -->
+  <div class="lab">
+    <div class="lab-title">Lab 01</div>
+    <div class="lab-h">Construire la pyramide idéale</div>
+    <p style="font-size:0.81rem;color:var(--muted);margin-bottom:0.8rem">Ajustez le nombre de tests par couche et observez si votre répartition est saine.</p>
+
+    <div class="slider-row">
+      <span class="slider-label">Tests Unitaires</span>
+      <input type="range" id="slUnit" min="0" max="200" value="70" oninput="updatePyramid()">
+      <span class="slider-val" id="valUnit">70</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Tests Intégration</span>
+      <input type="range" id="slInt" min="0" max="100" value="20" oninput="updatePyramid()">
+      <span class="slider-val" id="valInt">20</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Tests E2E</span>
+      <input type="range" id="slE2e" min="0" max="50" value="10" oninput="updatePyramid()">
+      <span class="slider-val" id="valE2e">10</span>
+    </div>
+
+    <div class="pyramid-vis">
+      <div class="pyr-bar pyr-e2e"  id="barE2e"  style="width:260px">E2E · <span id="lblE2e">10</span></div>
+      <div class="pyr-bar pyr-int"  id="barInt"  style="width:380px">Intégration · <span id="lblInt">20</span></div>
+      <div class="pyr-bar pyr-unit" id="barUnit" style="width:560px">Unitaires · <span id="lblUnit">70</span></div>
+    </div>
+
+    <div id="pyramidScore" style="margin-top:0.5rem;font-size:0.82rem"></div>
+  </div>
+
+  <!-- Lab 2 — AAA Pattern builder -->
+  <div class="lab">
+    <div class="lab-title">Lab 02</div>
+    <div class="lab-h">Identifier les phases AAA</div>
+    <p style="font-size:0.81rem;color:var(--muted);margin-bottom:0.8rem">Décrivez votre scénario de test. L'outil identifie les phases Arrange / Act / Assert.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:0.6rem">
+      <div>
+        <label style="font-size:0.73rem;color:var(--blue)">🔵 Arrange (contexte)</label>
+        <textarea class="code-in" id="inArrange" placeholder="const cart = new Cart()&#10;cart.add({id:1, price:50})" rows="3"></textarea>
+      </div>
+      <div>
+        <label style="font-size:0.73rem;color:var(--purple)">🟣 Act (action)</label>
+        <textarea class="code-in" id="inAct" placeholder="const total = cart.getTotal()" rows="3"></textarea>
+      </div>
+      <div>
+        <label style="font-size:0.73rem;color:var(--tests-lite)">🟢 Assert (vérification)</label>
+        <textarea class="code-in" id="inAssert" placeholder="expect(total).toBe(50)" rows="3"></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="margin-bottom:0.6rem" onclick="buildAAA()">🔨 Générer le test</button>
+    <div class="aaa-out" id="aaaOut">— Remplissez les champs et cliquez sur Générer</div>
+  </div>
+
+  <!-- Lab 3 — Test naming -->
+  <div class="lab">
+    <div class="lab-title">Lab 03</div>
+    <div class="lab-h">Nommage des tests</div>
+    <p style="font-size:0.81rem;color:var(--muted);margin-bottom:0.8rem">Exemples de bons et mauvais noms de tests. Cliquez sur chacun pour voir l'évaluation.</p>
+    <div id="namingList"></div>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+function updatePyramid() {
+  const unit = +document.getElementById('slUnit').value;
+  const int  = +document.getElementById('slInt').value;
+  const e2e  = +document.getElementById('slE2e').value;
+  const total = unit + int + e2e || 1;
+
+  document.getElementById('valUnit').textContent = unit;
+  document.getElementById('valInt').textContent  = int;
+  document.getElementById('valE2e').textContent  = e2e;
+
+  document.getElementById('lblUnit').textContent = unit;
+  document.getElementById('lblInt').textContent  = int;
+  document.getElementById('lblE2e').textContent  = e2e;
+
+  const pUnit = unit / total;
+  const pInt  = int  / total;
+  const pE2e  = e2e  / total;
+
+  const maxW = 600;
+  document.getElementById('barUnit').style.width = Math.max(80, pUnit * maxW) + 'px';
+  document.getElementById('barInt').style.width  = Math.max(60, pInt  * maxW) + 'px';
+  document.getElementById('barE2e').style.width  = Math.max(50, pE2e  * maxW) + 'px';
+
+  const scoreEl = document.getElementById('pyramidScore');
+  let msg = '', cls = '';
+  if (pUnit >= 0.60 && pE2e <= 0.15) {
+    msg = '✅ Pyramide saine — bonne répartition (unitaires &gt;60%, E2E ≤15%)';
+    cls = 'score-good';
+  } else if (pE2e > 0.40) {
+    msg = '⚠️ Cornet de glace ! Trop de E2E — CI lente et fragile';
+    cls = 'score-bad';
+  } else if (pUnit < 0.40) {
+    msg = '⚠️ Pas assez de tests unitaires — couverture logique métier insuffisante';
+    cls = 'score-warn';
+  } else {
+    msg = '🔶 Équilibre moyen — essayez d\'augmenter les unitaires';
+    cls = 'score-warn';
+  }
+  scoreEl.innerHTML = `<span class="score-badge ${cls}">${msg}</span>`;
+}
+
+function buildAAA() {
+  const arr = document.getElementById('inArrange').value.trim();
+  const act = document.getElementById('inAct').value.trim();
+  const ass = document.getElementById('inAssert').value.trim();
+  if (!arr && !act && !ass) return;
+
+  const lines = [];
+  lines.push("it('should behave correctly', () => {");
+  if (arr) {
+    lines.push('  // ── Arrange');
+    arr.split('\n').forEach(l => lines.push('  ' + l));
+  }
+  if (act) {
+    lines.push('');
+    lines.push('  // ── Act');
+    act.split('\n').forEach(l => lines.push('  ' + l));
+  }
+  if (ass) {
+    lines.push('');
+    lines.push('  // ── Assert');
+    ass.split('\n').forEach(l => lines.push('  ' + l));
+  }
+  lines.push('});');
+  document.getElementById('aaaOut').textContent = lines.join('\n');
+}
+
+const namingExamples = [
+  { name: "test 1",                          good: false, reason: "Vague — que teste exactement ce test ?" },
+  { name: "should work",                     good: false, reason: "Aucune information sur le comportement attendu" },
+  { name: "additionne deux entiers positifs", good: true,  reason: "Clair — on sait exactement ce qui est testé" },
+  { name: "retourne null pour input vide",    good: true,  reason: "Décrit le comportement + le cas limite" },
+  { name: "gère les erreurs",                good: false, reason: "Trop générique — quel type d'erreur ?" },
+  { name: "lance une TypeError si price < 0",good: true,  reason: "Précis : quoi, quand, résultat attendu" },
+];
+
+const nl = document.getElementById('namingList');
+namingExamples.forEach(ex => {
+  const d = document.createElement('div');
+  d.className = 'test-card';
+  d.style.cursor = 'pointer';
+  d.innerHTML = `<span style="font-family:'Consolas',monospace;font-size:0.82rem;color:var(--text)">'${ex.name}'</span>
+    <span style="float:right;font-size:0.72rem;color:var(--muted)">cliquez pour évaluer</span>`;
+  let revealed = false;
+  d.addEventListener('click', () => {
+    if (revealed) return;
+    revealed = true;
+    const icon = ex.good ? '✅' : '❌';
+    const color = ex.good ? 'var(--tests-lite)' : '#f87171';
+    d.innerHTML += `<div style="margin-top:0.4rem;font-size:0.76rem;color:${color}">${icon} ${ex.reason}</div>`;
+  });
+  nl.appendChild(d);
+});
+
+updatePyramid();
+</script>
+</body>
+</html>

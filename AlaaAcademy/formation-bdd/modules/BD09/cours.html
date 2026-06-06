@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD09 — Prisma ORM</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(90,103,216,.2); color: var(--prisma); }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid var(--prisma); padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: var(--prisma); color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD09</h3>
+    <a href="#schema" class="nav-link">schema.prisma</a>
+    <a href="#migrations" class="nav-link">Migrations</a>
+    <a href="#client" class="nav-link">Prisma Client CRUD</a>
+    <a href="#relations" class="nav-link">Relations & include</a>
+    <a href="#transactions" class="nav-link">$transaction</a>
+    <a href="#raw" class="nav-link">$queryRaw</a>
+    <a href="#middleware" class="nav-link">Middleware</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:var(--prisma);text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🔷 BD09 — Prisma ORM</h1>
+    <div class="module-meta">
+      <span class="badge badge-prisma">Prisma 5</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h30</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">TypeScript-first</span>
+    </div>
+
+    <section id="schema" class="reveal">
+      <h2>1. schema.prisma</h2>
+      <pre><code class="language-bash">npm install prisma @prisma/client
+npx prisma init</code></pre>
+      <pre><code class="language prisma">// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  uuid      String   @default(uuid()) @unique
+  email     String   @unique
+  name      String?
+  role      Role     @default(USER)
+  posts     Post[]
+  profile   Profile?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@map("users")
+}
+
+model Profile {
+  id     Int    @id @default(autoincrement())
+  bio    String?
+  userId Int    @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Post {
+  id         Int      @id @default(autoincrement())
+  title      String
+  content    String?
+  published  Boolean  @default(false)
+  authorId   Int
+  author     User     @relation(fields: [authorId], references: [id])
+  tags       Tag[]
+  createdAt  DateTime @default(now())
+
+  @@index([authorId])
+  @@map("posts")
+}
+
+model Tag {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  posts Post[]
+}
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}</code></pre>
+    </section>
+
+    <section id="migrations" class="reveal">
+      <h2>2. Migrations</h2>
+      <pre><code class="language-bash"># Créer et appliquer une migration
+npx prisma migrate dev --name init
+
+# Appliquer en production
+npx prisma migrate deploy
+
+# Reset complet (dev uniquement)
+npx prisma migrate reset
+
+# Synchroniser sans migration (prototypes)
+npx prisma db push
+
+# Générer le client après modification du schema
+npx prisma generate
+
+# Interface GUI (Prisma Studio)
+npx prisma studio
+
+# Introspection d'une base existante
+npx prisma db pull</code></pre>
+    </section>
+
+    <section id="client" class="reveal">
+      <h2>3. Prisma Client CRUD</h2>
+      <pre><code class="language-javascript">const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient({ log: ['query', 'error'] });
+
+// CREATE
+const user = await prisma.user.create({
+  data: {
+    email: 'alice@example.com',
+    name: 'Alice Dupont',
+    role: 'ADMIN'
+  }
+});
+
+// READ — findUnique, findFirst, findMany
+const byEmail = await prisma.user.findUnique({ where: { email: 'alice@example.com' } });
+const admins  = await prisma.user.findMany({
+  where: { role: 'ADMIN', deletedAt: null },
+  orderBy: { createdAt: 'desc' },
+  take: 10,
+  skip: 0,
+  select: { id: true, name: true, email: true }
+});
+
+// UPDATE
+const updated = await prisma.user.update({
+  where: { id: 1 },
+  data: { name: 'Alice Martin', updatedAt: new Date() }
+});
+
+// UPSERT
+const upserted = await prisma.user.upsert({
+  where: { email: 'bob@example.com' },
+  update: { name: 'Bob' },
+  create: { email: 'bob@example.com', name: 'Bob' }
+});
+
+// DELETE
+await prisma.user.delete({ where: { id: 1 } });
+
+// deleteMany / updateMany
+await prisma.post.updateMany({
+  where: { authorId: 1, published: false },
+  data: { published: true }
+});
+
+// count / aggregate
+const total = await prisma.post.count({ where: { published: true } });
+const stats = await prisma.post.aggregate({
+  _count: true, _avg: { viewCount: true }, _max: { createdAt: true }
+});</code></pre>
+    </section>
+
+    <section id="relations" class="reveal">
+      <h2>4. Relations & include</h2>
+      <pre><code class="language-javascript">// include — charger les relations
+const userWithPosts = await prisma.user.findUnique({
+  where: { id: 1 },
+  include: {
+    posts: {
+      where: { published: true },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      include: { tags: true }
+    },
+    profile: true
+  }
+});
+
+// select imbriqué
+const light = await prisma.user.findMany({
+  select: {
+    id: true,
+    name: true,
+    _count: { select: { posts: true } }
+  }
+});
+
+// Relation create imbriquée
+const newUser = await prisma.user.create({
+  data: {
+    email: 'charlie@example.com',
+    name: 'Charlie',
+    posts: {
+      create: [
+        { title: 'Premier article', published: true },
+        { title: 'Brouillon' }
+      ]
+    },
+    profile: { create: { bio: 'Développeur full-stack' } }
+  },
+  include: { posts: true, profile: true }
+});</code></pre>
+    </section>
+
+    <section id="transactions" class="reveal">
+      <h2>5. $transaction</h2>
+      <pre><code class="language-javascript">// Transaction séquentielle
+const [transfer, log] = await prisma.$transaction([
+  prisma.account.update({
+    where: { id: 1 },
+    data: { balance: { decrement: 100 } }
+  }),
+  prisma.account.update({
+    where: { id: 2 },
+    data: { balance: { increment: 100 } }
+  })
+]);
+
+// Transaction interactive (avec logique)
+const result = await prisma.$transaction(async (tx) => {
+  const sender = await tx.account.findUnique({ where: { id: 1 } });
+  if (sender.balance < 100) throw new Error('Solde insuffisant');
+
+  await tx.account.update({ where: { id: 1 }, data: { balance: { decrement: 100 } } });
+  await tx.account.update({ where: { id: 2 }, data: { balance: { increment: 100 } } });
+
+  return tx.transaction.create({
+    data: { fromId: 1, toId: 2, amount: 100, status: 'completed' }
+  });
+}, { timeout: 10000, maxWait: 5000 });</code></pre>
+    </section>
+
+    <section id="raw" class="reveal">
+      <h2>6. $queryRaw & $executeRaw</h2>
+      <pre><code class="language-javascript">// Requête SQL brute (retourne les résultats)
+const products = await prisma.$queryRaw`
+  SELECT p.*, c.name AS category_name
+  FROM products p
+  JOIN categories c ON c.id = p.category_id
+  WHERE p.price BETWEEN ${10} AND ${100}
+  ORDER BY p.price ASC
+  LIMIT ${20}
+`;
+
+// $executeRaw (pas de retour de données)
+await prisma.$executeRaw`
+  UPDATE products SET updated_at = NOW()
+  WHERE category_id = ${categoryId}
+`;</code></pre>
+    </section>
+
+    <section id="middleware" class="reveal">
+      <h2>7. Middleware Prisma</h2>
+      <pre><code class="language-javascript">// Soft delete middleware
+prisma.$use(async (params, next) => {
+  if (params.model === 'User') {
+    if (params.action === 'delete') {
+      params.action = 'update';
+      params.args.data = { deletedAt: new Date() };
+    }
+    if (params.action === 'deleteMany') {
+      params.action = 'updateMany';
+      params.args.data = { deletedAt: new Date() };
+    }
+    if (['findUnique','findFirst','findMany'].includes(params.action)) {
+      params.args.where = { ...params.args.where, deletedAt: null };
+    }
+  }
+  return next(params);
+});
+
+// Logging middleware
+prisma.$use(async (params, next) => {
+  const before = Date.now();
+  const result = await next(params);
+  const after = Date.now();
+  console.log(`${params.model}.${params.action} — ${after - before}ms`);
+  return result;
+});</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD08/cours.html" class="btn-nav-page">← BD08</a>
+        <a href="../../quiz/quiz.html?module=BD09" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD09</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD09 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

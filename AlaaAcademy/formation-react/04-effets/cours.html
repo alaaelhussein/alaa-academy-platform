@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R04 — useEffect | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R04 — useEffect</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R04 — useEffect</div>
+    <a href="#intro" class="nav-link">1. Pourquoi useEffect ?</a>
+    <a href="#syntax" class="nav-link">2. Syntaxe de base</a>
+    <a href="#deps" class="nav-link">3. Tableau de dépendances</a>
+    <a href="#cleanup" class="nav-link">4. Nettoyage (cleanup)</a>
+    <a href="#fetch" class="nav-link">5. Fetch de données</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R04" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="intro" class="section">
+      <h2>🔄 Pourquoi useEffect ?</h2>
+      <p><code>useEffect</code> sert à synchroniser un composant avec des <strong>effets de bord</strong> — des opérations qui ne font pas partie du rendu JSX pur : fetch de données, timers, abonnements, manipulation du DOM...</p>
+      <ul>
+        <li>Appels API et fetch de données</li>
+        <li>Abonnements (WebSocket, EventSource)</li>
+        <li>Timers (<code>setTimeout</code>, <code>setInterval</code>)</li>
+        <li>Modification du <code>document.title</code></li>
+        <li>Écouteurs d'événements sur <code>window</code></li>
+      </ul>
+      <div class="warn">⚠️ Ne jamais effectuer d'effets de bord directement dans le corps du composant — ils seraient exécutés à chaque rendu et pourraient créer des boucles infinies.</div>
+    </section>
+
+    <section id="syntax" class="section">
+      <h2>📝 Syntaxe de base</h2>
+      <pre><code class="language-jsx">import { useState, useEffect } from 'react';
+
+function Exemple() {
+  const [count, setCount] = useState(0);
+
+  // Effet sans dépendances — s'exécute à chaque rendu
+  useEffect(() => {
+    document.title = 'Compteur : ' + count;
+  });
+
+  // Effet avec [] — s'exécute une seule fois (montage)
+  useEffect(() => {
+    console.log('Composant monté');
+  }, []);
+
+  // Effet avec dépendances — s'exécute quand count change
+  useEffect(() => {
+    console.log('count a changé :', count);
+  }, [count]);
+
+  return &lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/button&gt;;
+}
+</code></pre>
+    </section>
+
+    <section id="deps" class="section">
+      <h2>📌 Tableau de dépendances</h2>
+      <p>Le deuxième argument de <code>useEffect</code> contrôle quand l'effet se ré-exécute.</p>
+      <pre><code class="language-jsx">// 1. Pas de tableau — s'exécute à CHAQUE rendu
+useEffect(() => { /* ... */ });
+
+// 2. Tableau vide [] — s'exécute UNE FOIS au montage
+useEffect(() => {
+  // Idéal pour : fetch initial, abonnements one-shot
+}, []);
+
+// 3. Avec dépendances — s'exécute quand une dep change
+useEffect(() => {
+  fetchUser(userId);
+}, [userId]);  // Re-exécute si userId change
+
+// ⚠️ ESLint eslint-plugin-react-hooks vérifie que
+// toutes les valeurs utilisées dans l'effet sont dans le tableau
+</code></pre>
+      <div class="tip">✅ Règle : inclure dans le tableau toutes les valeurs du composant utilisées dans l'effet (state, props, fonctions).</div>
+    </section>
+
+    <section id="cleanup" class="section">
+      <h2>🧹 Nettoyage (cleanup)</h2>
+      <p>L'effet peut retourner une <strong>fonction de nettoyage</strong> qui s'exécute avant le prochain effet ou au démontage du composant.</p>
+      <pre><code class="language-jsx">// Timer — nettoyage pour éviter les fuites mémoire
+useEffect(() => {
+  const intervalId = setInterval(() => {
+    setTemps(t =&gt; t + 1);
+  }, 1000);
+
+  return () =&gt; clearInterval(intervalId); // cleanup
+}, []);
+
+// EventListener sur window
+useEffect(() => {
+  function handleResize() {
+    setWidth(window.innerWidth);
+  }
+  window.addEventListener('resize', handleResize);
+  return () =&gt; window.removeEventListener('resize', handleResize);
+}, []);
+
+// AbortController pour annuler un fetch
+useEffect(() => {
+  const controller = new AbortController();
+
+  fetch('/api/data', { signal: controller.signal })
+    .then(res =&gt; res.json())
+    .then(data =&gt; setData(data))
+    .catch(err =&gt; { if (err.name !== 'AbortError') setError(err); });
+
+  return () =&gt; controller.abort(); // annule le fetch si le composant démonte
+}, []);
+</code></pre>
+    </section>
+
+    <section id="fetch" class="section">
+      <h2>🌐 Fetch de données avec useEffect</h2>
+      <pre><code class="language-jsx">function ListeUtilisateurs() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchUsers() {
+      try {
+        setLoading(true);
+        const res = await fetch('https://jsonplaceholder.typicode.com/users', {
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error('Erreur réseau ' + res.status);
+        const data = await res.json();
+        setUsers(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchUsers();
+    return () =&gt; controller.abort();
+  }, []); // [] = une seule fois au montage
+
+  if (loading) return &lt;p&gt;Chargement...&lt;/p&gt;;
+  if (error) return &lt;p style={{ color: 'red' }}&gt;{error}&lt;/p&gt;;
+
+  return (
+    &lt;ul&gt;
+      {users.map(u =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}
+    &lt;/ul&gt;
+  );
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R04</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Weather Widget</a>
+        <a href="../quiz/quiz.html?module=R04" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R04</a>
+        <a href="../05-evenements/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Événements →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — R04 useEffect</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

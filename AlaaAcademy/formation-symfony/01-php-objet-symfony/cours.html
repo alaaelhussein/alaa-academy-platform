@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 01 — PHP Objet &amp; Symfony Bootstrap | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 01 — PHP Objet &amp; Bootstrap</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 01</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#poo">POO PHP 8</a>
+    <a class="nav-link" href="#interfaces">Interfaces &amp; abstraites</a>
+    <a class="nav-link" href="#traits">Traits</a>
+    <a class="nav-link" href="#composer">Composer &amp; PSR-4</a>
+    <a class="nav-link" href="#install">Installer Symfony</a>
+    <a class="nav-link" href="#structure">Structure projet</a>
+    <a class="nav-link" href="#console">bin/console</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF01">🧠 QCM SF01</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Pourquoi Symfony ?</h2>
+      <div style="background:linear-gradient(135deg,rgba(10,110,180,0.10),rgba(136,146,190,0.06));border:1px solid rgba(10,110,180,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.1rem;font-weight:700;color:var(--symfony);margin-bottom:0.5rem;">Le framework PHP le plus utilisé en entreprise.</p>
+        <p style="color:var(--muted);font-size:0.86rem;">Symfony 7 propulse Laravel, Drupal, API Platform. Ses composants réutilisables sont la base de l'écosystème PHP moderne. PHP 8.3 + Symfony 7 = stack enterprise performante.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;">
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🏗️</div>
+          <strong style="color:var(--symfony);font-size:0.88rem;">Composants</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">HttpFoundation, Routing, DI, Console, Security… utilisés par tout l'écosystème</p>
+        </div>
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">⚡</div>
+          <strong style="color:var(--php);font-size:0.88rem;">Performance</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">OPcache + compilateur Symfony = démarrage &lt; 2ms en production</p>
+        </div>
+        <div class="card reveal">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🔧</div>
+          <strong style="color:var(--twig);font-size:0.88rem;">Flex &amp; Recettes</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">Installation automatisée via Symfony Flex — zéro configuration manuelle</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge badge-symfony">Symfony 7.x</span>
+        <span class="badge badge-doctrine">PHP 8.3</span>
+        <span class="badge badge-twig">PSR-4</span>
+        <span class="badge badge-api">Composer 2</span>
+      </div>
+    </div>
+
+    <!-- POO PHP 8 -->
+    <div class="section reveal" id="poo">
+      <h2>POO PHP 8 — les bases indispensables</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Symfony exploite à fond PHP 8 : attributs natifs, types stricts, readonly, énumérations.</p>
+
+      <h3>Déclaration de classe moderne</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\StatusEnum;
+
+class Product
+{
+    // Constructor Promotion (PHP 8.0)
+    public function __construct(
+        private readonly int    $id,
+        private string          $name,
+        private float           $price,
+        private StatusEnum      $status = StatusEnum::Active,
+    ) {}
+
+    public function getId(): int   { return $this-&gt;id; }
+    public function getName(): string { return $this-&gt;name; }
+
+    public function setName(string $name): static
+    {
+        $this-&gt;name = $name;
+        return $this; // fluent interface
+    }
+
+    // Named arguments (PHP 8.0)
+    public static function create(string $name, float $price): static
+    {
+        return new static(id: 0, name: $name, price: $price);
+    }
+}
+</code></pre>
+
+      <h3>Enums (PHP 8.1)</h3>
+      <pre><code class="language-php">&lt;?php
+namespace App\Enum;
+
+enum StatusEnum: string
+{
+    case Active   = 'active';
+    case Inactive = 'inactive';
+    case Pending  = 'pending';
+
+    public function label(): string
+    {
+        return match($this) {
+            self::Active   =&gt; 'Actif',
+            self::Inactive =&gt; 'Inactif',
+            self::Pending  =&gt; 'En attente',
+        };
+    }
+}
+
+// Usage
+$status = StatusEnum::Active;
+echo $status-&gt;value;   // 'active'
+echo $status-&gt;label(); // 'Actif'
+</code></pre>
+
+      <h3>Attributs PHP 8 (Annotations remplacées)</h3>
+      <pre><code class="language-php">&lt;?php
+// PHP 8+ — attributs natifs, remplacent les annotations Doctrine/Symfony
+#[Attribute(Attribute::TARGET_CLASS)]
+class MyCustomAttribute
+{
+    public function __construct(public readonly string $name) {}
+}
+
+#[MyCustomAttribute(name: 'product')]
+class Product { /* ... */ }
+
+// Symfony et Doctrine utilisent massivement les attributs :
+use Symfony\Component\Routing\Attribute\Route;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'products')]
+class ProductEntity
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 255)]
+    private string $name = '';
+}
+</code></pre>
+    </div>
+
+    <!-- INTERFACES -->
+    <div class="section reveal" id="interfaces">
+      <h2>Interfaces &amp; classes abstraites</h2>
+
+      <div class="info-box">
+        Symfony est basé sur l'injection de dépendances — tout repose sur des interfaces. Comprendre la différence interface / abstract est fondamental.
+      </div>
+
+      <pre><code class="language-php">&lt;?php
+// Interface : contrat pur (méthodes sans implémentation)
+interface PaymentProcessorInterface
+{
+    public function charge(float $amount, string $currency): bool;
+    public function refund(string $transactionId): bool;
+}
+
+// Classe abstraite : implémentation partielle
+abstract class AbstractNotifier
+{
+    abstract protected function send(string $message, string $recipient): void;
+
+    public function notify(string $message, array $recipients): void
+    {
+        foreach ($recipients as $recipient) {
+            $this-&gt;send($message, $recipient);
+        }
+    }
+}
+
+// Implémentation concrète
+class StripeProcessor implements PaymentProcessorInterface
+{
+    public function charge(float $amount, string $currency): bool
+    {
+        // appel API Stripe
+        return true;
+    }
+
+    public function refund(string $transactionId): bool
+    {
+        return true;
+    }
+}
+
+// Service Symfony : inject l'interface, pas la classe concrète
+class OrderService
+{
+    public function __construct(
+        private readonly PaymentProcessorInterface $paymentProcessor
+    ) {}
+
+    public function checkout(float $total): bool
+    {
+        return $this-&gt;paymentProcessor-&gt;charge($total, 'EUR');
+    }
+}
+</code></pre>
+    </div>
+
+    <!-- TRAITS -->
+    <div class="section reveal" id="traits">
+      <h2>Traits</h2>
+      <p style="color:var(--muted);margin-bottom:1rem;">Les traits permettent la réutilisation horizontale de code. Symfony les utilise (ex: <code>ServiceSubscriberTrait</code>).</p>
+
+      <pre><code class="language-php">&lt;?php
+trait TimestampableTrait
+{
+    private \DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $updatedAt;
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this-&gt;createdAt;
+    }
+
+    public function initTimestamps(): void
+    {
+        $this-&gt;createdAt = new \DateTimeImmutable();
+        $this-&gt;updatedAt = new \DateTimeImmutable();
+    }
+
+    public function touch(): void
+    {
+        $this-&gt;updatedAt = new \DateTimeImmutable();
+    }
+}
+
+trait SoftDeleteTrait
+{
+    private ?\DateTimeImmutable $deletedAt = null;
+
+    public function softDelete(): void
+    {
+        $this-&gt;deletedAt = new \DateTimeImmutable();
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this-&gt;deletedAt !== null;
+    }
+}
+
+// Utilisation
+class Article
+{
+    use TimestampableTrait, SoftDeleteTrait;
+
+    public function __construct(private string $title)
+    {
+        $this-&gt;initTimestamps();
+    }
+}
+</code></pre>
+    </div>
+
+    <!-- COMPOSER -->
+    <div class="section reveal" id="composer">
+      <h2>Composer &amp; PSR-4</h2>
+
+      <pre><code class="language-json">// composer.json (extrait Symfony)
+{
+    "require": {
+        "php": "&gt;=8.2",
+        "symfony/framework-bundle": "7.2.*",
+        "symfony/console": "7.2.*",
+        "doctrine/orm": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
+</code></pre>
+
+      <pre><code class="language-bash"># Commandes essentielles Composer
+composer install           # installe les dépendances (depuis composer.lock)
+composer require symfony/mailer   # ajoute un paquet
+composer require --dev phpunit/phpunit
+composer update            # met à jour selon composer.json
+composer dump-autoload     # régénère l'autoloader
+</code></pre>
+
+      <div class="info-box">
+        <strong>PSR-4</strong> : <code>App\Entity\Product</code> → <code>src/Entity/Product.php</code>. Le namespace correspond au chemin fichier depuis <code>src/</code>.
+      </div>
+    </div>
+
+    <!-- INSTALL -->
+    <div class="section reveal" id="install">
+      <h2>Installer Symfony 7</h2>
+
+      <pre><code class="language-bash"># Via Symfony CLI (recommandé)
+symfony new mon-projet --version="7.2.*" --webapp
+
+# Via Composer
+composer create-project symfony/skeleton:"7.2.*" mon-projet
+cd mon-projet
+composer require webapp  # meta-paquet webapp (twig, doctrine, security...)
+
+# Lancer le serveur de développement
+symfony serve            # https://127.0.0.1:8000
+# ou
+php -S localhost:8000 -t public/
+</code></pre>
+
+      <h3>Variables d'environnement (.env)</h3>
+      <pre><code class="language-bash"># .env (commité — valeurs de développement)
+APP_ENV=dev
+APP_SECRET=un-secret-random-32chars
+DATABASE_URL="postgresql://app:!ChangeMe!@127.0.0.1:5432/app?serverVersion=16"
+
+# .env.local (ignoré par git — override local)
+DATABASE_URL="mysql://root:@127.0.0.1:3306/mydb?serverVersion=8.0"
+</code></pre>
+    </div>
+
+    <!-- STRUCTURE -->
+    <div class="section reveal" id="structure">
+      <h2>Structure d'un projet Symfony</h2>
+
+      <pre><code class="language-bash">mon-projet/
+├── bin/
+│   └── console              # CLI Symfony
+├── config/
+│   ├── packages/            # configuration des bundles (yaml)
+│   ├── routes/              # routes supplémentaires
+│   └── services.yaml        # DI container
+├── migrations/              # migrations Doctrine
+├── public/
+│   └── index.php            # point d'entrée HTTP (front controller)
+├── src/
+│   ├── Controller/          # controllers HTTP
+│   ├── Entity/              # entités Doctrine
+│   ├── Repository/          # repositories Doctrine
+│   ├── Service/             # services métier
+│   ├── Form/                # Form Types
+│   ├── Security/            # Voters, Authenticators
+│   └── Kernel.php           # noyau Symfony
+├── templates/               # templates Twig
+├── tests/                   # tests PHPUnit
+├── var/
+│   ├── cache/               # cache compilé
+│   └── log/                 # logs
+├── vendor/                  # dépendances Composer
+├── .env
+└── composer.json
+</code></pre>
+
+      <div class="tip-box">
+        Tout le code applicatif va dans <code>src/</code>. Les templates dans <code>templates/</code>. La configuration dans <code>config/</code>. Jamais de logique dans <code>public/</code>.
+      </div>
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="section reveal" id="console">
+      <h2>bin/console — la CLI Symfony</h2>
+      <p style="color:var(--muted);margin-bottom:1rem;">La commande <code>bin/console</code> est votre outil quotidien. Listing des commandes les plus utilisées :</p>
+
+      <pre><code class="language-bash"># Informations
+php bin/console list                     # toutes les commandes
+php bin/console debug:router             # routes enregistrées
+php bin/console debug:container          # services DI
+php bin/console debug:config framework   # config active
+
+# Génération (MakerBundle)
+php bin/console make:controller BlogController
+php bin/console make:entity Product
+php bin/console make:form ProductType
+php bin/console make:migration
+php bin/console make:voter PostVoter
+
+# Doctrine
+php bin/console doctrine:migrations:migrate
+php bin/console doctrine:schema:update --force   # dev seulement
+php bin/console doctrine:fixtures:load
+
+# Cache
+php bin/console cache:clear
+php bin/console cache:warmup
+
+# Sécurité
+php bin/console security:hash-password
+</code></pre>
+
+      <h3>Créer sa propre commande</h3>
+      <pre><code class="language-php">&lt;?php
+namespace App\Command;
+
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+
+#[AsCommand(name: 'app:hello', description: 'Commande de démonstration')]
+class HelloCommand extends Command
+{
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $output-&gt;writeln('&lt;info&gt;Bonjour depuis Symfony !&lt;/info&gt;');
+        return Command::SUCCESS;
+    }
+}
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(10,110,180,0.05);border:1px solid rgba(10,110,180,0.15);border-radius:var(--radius);text-align:center;">
+        <p style="font-weight:700;margin-bottom:0.5rem;">Prêt à coder ?</p>
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF01</a>
+          <a href="../quiz/quiz.html?module=SF01" class="btn">🧠 QCM SF01</a>
+          <a href="../02-routing-controllers/cours.html" class="btn">Module 02 →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

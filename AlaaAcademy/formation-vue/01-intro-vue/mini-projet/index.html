@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V01 — Mini-projet : Carte de profil | Formation Vue 3</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .profil-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    @media (max-width: 640px) {
+      .profil-wrapper { grid-template-columns: 1fr; }
+    }
+    .form-panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      backdrop-filter: var(--blur);
+    }
+    .form-panel h2 {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      font-weight: 600;
+    }
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 0.55rem 0.8rem;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      border-color: var(--vue);
+      box-shadow: 0 0 0 2px rgba(66,184,131,0.18);
+    }
+    .form-group input[type="color"] {
+      padding: 0.2rem;
+      height: 2.2rem;
+      cursor: pointer;
+    }
+    .color-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .color-row input[type="text"] {
+      flex: 1;
+    }
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+    }
+    .card-profil {
+      border-radius: var(--radius-lg);
+      padding: 1.8rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-profil::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 80px;
+      opacity: 0.18;
+    }
+    .avatar-cercle {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+      border: 3px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+    .card-nom {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+    .card-poste {
+      font-size: 0.88rem;
+      opacity: 0.7;
+      margin-bottom: 1rem;
+    }
+    .card-bio {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      opacity: 0.85;
+      max-width: 260px;
+      margin-bottom: 1.2rem;
+    }
+    .card-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin: 0.2rem;
+      background: rgba(255,255,255,0.12);
+    }
+    .card-stats {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      width: 100%;
+      justify-content: center;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    .stat-lbl {
+      font-size: 0.72rem;
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .theme-palette {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .theme-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .theme-btn:hover { transform: scale(1.2); }
+    .theme-btn.actif { border-color: white; transform: scale(1.15); }
+    .placeholder-text {
+      opacity: 0.35;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V01 — Mini-projet : Carte de profil</span>
+  <a class="back-link" href="../cours.html">← V01 Cours</a>
+</header>
+
+<div id="app" style="max-width:900px;margin:2rem auto;padding:0 1rem">
+  <div style="text-align:center;margin-bottom:1.5rem">
+    <div style="font-size:0.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--vue);margin-bottom:0.4rem">MINI-PROJET V01</div>
+    <h1 style="font-size:1.6rem;margin-bottom:0.3rem">Carte de profil interactive</h1>
+    <p style="color:var(--muted);font-size:0.9rem">Modifie le formulaire — la carte se met à jour en temps réel avec <strong>v-model</strong> et <strong>:style</strong>.</p>
+  </div>
+
+  <div class="profil-wrapper">
+
+    <!-- Formulaire -->
+    <div class="form-panel">
+      <h2>✏️ Personnaliser</h2>
+
+      <div class="form-group">
+        <label>Nom complet</label>
+        <input v-model="profil.nom" type="text" placeholder="Alice Dupont" maxlength="40">
+      </div>
+
+      <div class="form-group">
+        <label>Poste / Titre</label>
+        <input v-model="profil.poste" type="text" placeholder="Développeur·se Vue 3" maxlength="50">
+      </div>
+
+      <div class="form-group">
+        <label>Bio</label>
+        <textarea v-model="profil.bio" rows="3" placeholder="Une courte description..." maxlength="200" style="resize:vertical"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Emoji avatar</label>
+        <input v-model="profil.emoji" type="text" placeholder="🧑‍💻" maxlength="4" style="font-size:1.4rem;text-align:center">
+      </div>
+
+      <div class="form-group">
+        <label>Couleur de thème</label>
+        <div class="color-row">
+          <input v-model="profil.couleur" type="color">
+          <input v-model="profil.couleur" type="text" placeholder="#42b883">
+        </div>
+        <div class="theme-palette">
+          <button
+            v-for="c in paletteCoins"
+            :key="c"
+            class="theme-btn"
+            :class="{ actif: profil.couleur === c }"
+            :style="{ backgroundColor: c }"
+            @click="profil.couleur = c"
+            :title="c"
+          ></button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Compétences (séparées par des virgules)</label>
+        <input v-model="profil.competences" type="text" placeholder="Vue 3, JavaScript, CSS">
+      </div>
+
+      <div class="form-group">
+        <label>Projets réalisés</label>
+        <input v-model.number="profil.projets" type="number" min="0" max="999" placeholder="12">
+      </div>
+
+      <div class="form-group">
+        <label>Followers</label>
+        <input v-model.number="profil.followers" type="number" min="0" placeholder="1024">
+      </div>
+
+      <button class="btn btn-ghost btn-sm" @click="reinitialiser" style="margin-top:0.5rem;width:100%">🔄 Réinitialiser</button>
+    </div>
+
+    <!-- Carte de prévisualisation -->
+    <div class="preview-panel">
+      <div
+        class="card-profil"
+        :style="{
+          background: 'linear-gradient(135deg, ' + couleurSombre + ' 0%, ' + couleurMoyen + ' 100%)',
+          border: '1px solid ' + profil.couleur + '44',
+          boxShadow: '0 8px 40px ' + profil.couleur + '33'
+        }"
+      >
+        <!-- Bande de couleur top -->
+        <div :style="{ position:'absolute',top:0,left:0,right:0,height:'6px',background:profil.couleur,borderRadius:'16px 16px 0 0' }"></div>
+
+        <!-- Avatar -->
+        <div
+          class="avatar-cercle"
+          :style="{ background: profil.couleur + '33', color: profil.couleur }"
+        >
+          {{ profil.emoji || '👤' }}
+        </div>
+
+        <!-- Nom -->
+        <div class="card-nom" :style="{ color: profil.couleur }">
+          {{ profil.nom || 'Votre Nom' }}
+        </div>
+
+        <!-- Poste -->
+        <div class="card-poste">
+          {{ profil.poste || 'Votre poste' }}
+        </div>
+
+        <!-- Bio -->
+        <div class="card-bio" :class="{ 'placeholder-text': !profil.bio }">
+          {{ profil.bio || 'Votre bio apparaîtra ici...' }}
+        </div>
+
+        <!-- Badges compétences -->
+        <div v-if="listeCompetences.length > 0" style="margin-bottom:0.8rem">
+          <span
+            v-for="comp in listeCompetences"
+            :key="comp"
+            class="card-badge"
+            :style="{ color: profil.couleur, border: '1px solid ' + profil.couleur + '44' }"
+          >{{ comp.trim() }}</span>
+        </div>
+
+        <!-- Stats -->
+        <div class="card-stats">
+          <div class="stat-item">
+            <div class="stat-num" :style="{ color: profil.couleur }">{{ profil.projets || 0 }}</div>
+            <div class="stat-lbl">Projets</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" :style="{ color: profil.couleur }">{{ formatFollowers }}</div>
+            <div class="stat-lbl">Followers</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" :style="{ color: profil.couleur }">{{ listeCompetences.length }}</div>
+            <div class="stat-lbl">Skills</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicateur Vue -->
+      <div style="margin-top:1rem;background:var(--glass-lite);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.8rem;font-size:0.82rem;color:var(--muted)">
+        <div style="color:var(--vue);font-weight:700;margin-bottom:0.4rem">⚡ Concepts Vue utilisés ici :</div>
+        <div>• <strong>v-model</strong> — liaison bidirectionnelle sur tous les inputs</div>
+        <div>• <strong>:style</strong> — couleurs dynamiques via objet JS</div>
+        <div>• <strong>:class</strong> — classe conditionnelle (placeholder)</div>
+        <div>• <strong>v-for</strong> — badges et palette de couleurs</div>
+        <div>• <strong>computed</strong> — listeCompetences, formatFollowers, couleurs</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding-bottom:2rem">
+  <button class="btn btn-vue" onclick="telechargerProjet()" style="margin-top:0.5rem">⬇ Télécharger (.html)</button>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V01 — Mini-projet : Carte de profil</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+const { createApp, ref, computed } = Vue;
+
+createApp({
+  setup() {
+    const profil = ref({
+      nom: 'Alice Dupont',
+      poste: 'Développeur·se Vue 3',
+      bio: 'Passionnée de JavaScript et de frameworks modernes. J\'adore construire des interfaces réactives et élégantes.',
+      emoji: '🧑‍💻',
+      couleur: '#42b883',
+      competences: 'Vue 3, JavaScript, CSS, Git',
+      projets: 12,
+      followers: 1024
+    });
+
+    const paletteCoins = ref([
+      '#42b883', '#f0c419', '#79c0ff',
+      '#d2a8ff', '#f85149', '#f78166',
+      '#3fb950', '#ff7eb6', '#ffa657'
+    ]);
+
+    // Computed : liste des compétences depuis la chaîne
+    const listeCompetences = computed(() => {
+      if (!profil.value.competences) return [];
+      return profil.value.competences
+        .split(',')
+        .map(s => s.trim())
+        .filter(s => s.length > 0)
+        .slice(0, 6);
+    });
+
+    // Computed : formater les followers (1024 → 1.0K)
+    const formatFollowers = computed(() => {
+      const n = profil.value.followers || 0;
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+      return n;
+    });
+
+    // Computed : teinter le fond selon la couleur choisie
+    const couleurSombre = computed(() => {
+      return hexToRgba(profil.value.couleur, 0.08);
+    });
+    const couleurMoyen = computed(() => {
+      return hexToRgba(profil.value.couleur, 0.04);
+    });
+
+    // Utilitaire : hex → rgba
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1,3), 16);
+      const g = parseInt(hex.slice(3,5), 16);
+      const b = parseInt(hex.slice(5,7), 16);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function reinitialiser() {
+      profil.value = {
+        nom: '',
+        poste: '',
+        bio: '',
+        emoji: '👤',
+        couleur: '#42b883',
+        competences: '',
+        projets: 0,
+        followers: 0
+      };
+    }
+
+    return {
+      profil,
+      paletteCoins,
+      listeCompetences,
+      formatFollowers,
+      couleurSombre,
+      couleurMoyen,
+      reinitialiser
+    };
+  }
+}).mount('#app');
+</script>
+
+<script>
+function telechargerProjet() {
+  fetch(window.location.href).then(r => r.text()).then(html => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'v01-mini-projet-carte-profil.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+</script>
+</body>
+</html>

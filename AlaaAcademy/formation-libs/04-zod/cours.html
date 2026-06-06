@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>L04 — Zod | Formation Librairies</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">📦 Formation Librairies</span>
+  <span class="header-sub">L04 — Zod</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">L04 — Zod</div>
+    <a href="#intro" class="nav-link">1. Pourquoi Zod ?</a>
+    <a href="#primitifs" class="nav-link">2. Types primitifs</a>
+    <a href="#validateurs" class="nav-link">3. Validateurs</a>
+    <a href="#objets" class="nav-link">4. Objets &amp; tableaux</a>
+    <a href="#parse" class="nav-link">5. parse vs safeParse</a>
+    <a href="#avance" class="nav-link">6. Avancé</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--lib)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ══ SECTION 1 ══ -->
+    <section class="section reveal" id="intro">
+      <div class="section-label">L04 · Section 1</div>
+      <h2>Pourquoi Zod ?</h2>
+      <p>
+        Zod est une librairie de <strong>validation de schémas TypeScript-first</strong>
+        qui fonctionne également en JavaScript pur. Elle permet de valider des données
+        à l'exécution et d'en inférer les types TypeScript automatiquement.
+      </p>
+
+      <h3>Le problème sans Zod</h3>
+      <pre><code>// Vous recevez des données d'une API — aucune garantie sur la structure
+const data = await fetch('/api/user').then(r => r.json());
+
+// Vous supposez que data.name est une string... mais si c'est null ?
+const username = data.name.toUpperCase(); // 💥 TypeError potentielle
+
+// Sans validation, les bugs sont silencieux et difficiles à tracer</code></pre>
+
+      <h3>La solution avec Zod</h3>
+      <pre><code>import { z } from 'zod'; // CommonJS/ESM
+// OU via CDN : const { z } = Zod;
+
+const UserSchema = z.object({
+  name: z.string(),
+  email: z.string().email(),
+  age: z.number().optional()
+});
+
+// Validation explicite avant utilisation
+const user = UserSchema.parse(data); // 🛡️ Lance une erreur si invalide
+const username = user.name.toUpperCase(); // ✅ Sûr !</code></pre>
+
+      <h3>Comparaison avec les alternatives</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Librairie</th><th>TypeScript</th><th>Poids</th><th>API</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Zod</strong></td><td>✅ natif</td><td>~14KB</td><td>Chaînage fluide</td></tr>
+            <tr><td>Joi</td><td>❌ types séparés</td><td>~24KB</td><td>Similaire</td></tr>
+            <tr><td>Yup</td><td>Partiel</td><td>~18KB</td><td>Similaire</td></tr>
+            <tr><td>validator.js</td><td>❌</td><td>~4KB</td><td>Fonctions</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        <strong>CDN (browser) :</strong>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/zod/lib/index.umd.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const { z } = Zod; // Accès au namespace global
+&lt;/script&gt;</code></pre>
+      </div>
+    </section>
+
+    <!-- ══ SECTION 2 ══ -->
+    <section class="section reveal" id="primitifs">
+      <div class="section-label">L04 · Section 2</div>
+      <h2>Types primitifs</h2>
+
+      <pre><code>const { z } = Zod;
+
+// Types de base
+z.string()      // Toute chaîne de caractères
+z.number()      // Tout nombre (entier ou flottant)
+z.boolean()     // true ou false
+z.date()        // Objet Date JavaScript
+z.null()        // Exactement null
+z.undefined()   // Exactement undefined
+z.any()         // N'importe quelle valeur (pas de validation)
+z.unknown()     // Valeur inconnue — doit être castée avant usage
+z.never()       // N'accepte aucune valeur (impossible)
+
+// Literal — valeur exacte
+z.literal('admin')     // Exactement la string 'admin'
+z.literal(42)          // Exactement le nombre 42
+z.literal(true)        // Exactement true
+
+// Enum — liste de valeurs autorisées
+const Role = z.enum(['admin', 'user', 'moderator']);
+type Role = z.infer&lt;typeof Role&gt;; // 'admin' | 'user' | 'moderator'</code></pre>
+
+      <h3>Exemples pratiques</h3>
+      <pre><code>// Valider des types simples
+z.string().parse('Bonjour');    // ✅ 'Bonjour'
+z.number().parse(42);           // ✅ 42
+z.boolean().parse(true);        // ✅ true
+z.string().parse(42);           // ❌ ZodError: Expected string, received number
+
+// Coercition (conversion automatique)
+z.coerce.number().parse('42');  // ✅ 42 (string → number)
+z.coerce.date().parse('2024-01-15'); // ✅ Date object</code></pre>
+    </section>
+
+    <!-- ══ SECTION 3 ══ -->
+    <section class="section reveal" id="validateurs">
+      <div class="section-label">L04 · Section 3</div>
+      <h2>Validateurs</h2>
+      <p>Les validateurs s'appliquent en chaîne sur les types primitifs.</p>
+
+      <h3>Validateurs string</h3>
+      <pre><code>z.string()
+  .min(2, 'Minimum 2 caractères')
+  .max(50, 'Maximum 50 caractères')
+  .email('Email invalide')
+  .url('URL invalide')
+  .regex(/^[a-z]+$/, 'Lettres minuscules seulement')
+  .startsWith('https://')
+  .endsWith('.com')
+  .includes('@')
+  .length(10)          // Exactement 10 chars
+  .trim()              // Supprime les espaces en bordure (transform)
+  .toLowerCase()       // Convertit en minuscules (transform)</code></pre>
+
+      <h3>Validateurs number</h3>
+      <pre><code>z.number()
+  .min(0, 'Doit être positif')
+  .max(100, 'Maximum 100')
+  .int('Doit être un entier')
+  .positive()          // > 0
+  .nonnegative()       // >= 0
+  .negative()          // < 0
+  .multipleOf(5)       // Multiple de 5</code></pre>
+
+      <h3>optional, nullable, default</h3>
+      <pre><code>// .optional() — la valeur peut être undefined
+const schema = z.string().optional();
+schema.parse(undefined);  // ✅ undefined
+schema.parse('hello');    // ✅ 'hello'
+schema.parse(null);       // ❌ null n'est pas undefined
+
+// .nullable() — la valeur peut être null
+const schema2 = z.string().nullable();
+schema2.parse(null);      // ✅ null
+schema2.parse(undefined); // ❌
+
+// .default(val) — valeur par défaut si undefined
+const schema3 = z.string().default('Inconnu');
+schema3.parse(undefined); // ✅ 'Inconnu'
+
+// Combinaisons
+z.string().optional().nullable() // string | null | undefined</code></pre>
+    </section>
+
+    <!-- ══ SECTION 4 ══ -->
+    <section class="section reveal" id="objets">
+      <div class="section-label">L04 · Section 4</div>
+      <h2>Objets et tableaux</h2>
+
+      <h3>z.object()</h3>
+      <pre><code>const UserSchema = z.object({
+  id:    z.number().int().positive(),
+  name:  z.string().min(2).max(50),
+  email: z.string().email(),
+  role:  z.enum(['admin', 'user']).default('user'),
+  bio:   z.string().max(200).optional(),
+});
+
+// Inférence de type TypeScript (en TS)
+// type User = z.infer&lt;typeof UserSchema&gt;
+
+// Méthodes sur les objets
+UserSchema.strict()    // Rejette les propriétés inconnues
+UserSchema.partial()   // Rend tous les champs optionnels
+UserSchema.required()  // Rend tous les champs obligatoires
+UserSchema.extend({ age: z.number() })  // Ajouter des champs
+UserSchema.pick({ name: true, email: true })  // Garder seulement name, email
+UserSchema.omit({ bio: true })           // Exclure bio</code></pre>
+
+      <h3>z.array()</h3>
+      <pre><code>// Tableau de strings
+z.array(z.string())
+
+// Tableau d'objets
+const TagsSchema = z.array(z.string().min(1)).min(1).max(10);
+
+// Validations sur les tableaux
+z.array(z.number())
+  .min(1, 'Au moins 1 élément')
+  .max(100, 'Maximum 100 éléments')
+  .nonempty('Tableau vide interdit')
+
+// Premier élément typé différemment (tuple)
+z.tuple([z.string(), z.number()])  // [string, number]</code></pre>
+
+      <h3>Imbrication</h3>
+      <pre><code>const PostSchema = z.object({
+  id:     z.number(),
+  title:  z.string(),
+  author: z.object({           // Objet imbriqué
+    id:   z.number(),
+    name: z.string(),
+  }),
+  tags:   z.array(z.string()), // Tableau imbriqué
+  meta: z.record(z.string()),  // { [key: string]: string }
+});</code></pre>
+    </section>
+
+    <!-- ══ SECTION 5 ══ -->
+    <section class="section reveal" id="parse">
+      <div class="section-label">L04 · Section 5</div>
+      <h2>parse vs safeParse</h2>
+
+      <h3>.parse() — Lance une exception</h3>
+      <pre><code>const UserSchema = z.object({
+  name:  z.string().min(2),
+  email: z.string().email(),
+});
+
+try {
+  const user = UserSchema.parse({ name: 'A', email: 'invalide' });
+} catch (err) {
+  if (err instanceof ZodError) {
+    console.log(err.issues);
+    // [
+    //   { code: 'too_small', path: ['name'], message: 'String must contain at least 2 character(s)' },
+    //   { code: 'invalid_string', path: ['email'], message: 'Invalid email' }
+    // ]
+  }
+}</code></pre>
+
+      <h3>.safeParse() — Retourne un résultat</h3>
+      <pre><code>const result = UserSchema.safeParse({ name: 'A', email: 'invalide' });
+
+if (result.success) {
+  // TypeScript sait que result.data est valide ici
+  console.log('Données valides :', result.data);
+} else {
+  // result.error est un ZodError
+  console.log('Erreurs :', result.error.issues);
+  // Formater les erreurs par champ
+  const erreurs = {};
+  result.error.issues.forEach(issue => {
+    const champ = issue.path.join('.');
+    erreurs[champ] = issue.message;
+  });
+  console.log(erreurs); // { name: '...', email: '...' }
+}</code></pre>
+
+      <div class="info">
+        <strong>Règle :</strong> Utilisez <code>safeParse</code> pour valider les entrées utilisateur
+        (formulaires, paramètres URL) car vous pouvez afficher les erreurs sans crasher.
+        Utilisez <code>parse</code> pour des données supposées valides (ex: variables d'environnement).
+      </div>
+    </section>
+
+    <!-- ══ SECTION 6 ══ -->
+    <section class="section reveal" id="avance">
+      <div class="section-label">L04 · Section 6</div>
+      <h2>Transformations &amp; validations avancées</h2>
+
+      <h3>.transform() — Transformer les données</h3>
+      <pre><code>// Normaliser à la validation
+const EmailSchema = z.string()
+  .email()
+  .transform(val => val.toLowerCase().trim());
+
+EmailSchema.parse('  Alice@Example.COM  ');
+// ✅ 'alice@example.com'
+
+// Transformer un nombre en string
+const StrNumberSchema = z.string().transform(val => parseInt(val, 10));
+StrNumberSchema.parse('42'); // ✅ 42</code></pre>
+
+      <h3>.refine() — Validation personnalisée</h3>
+      <pre><code>// Validation simple
+const PasswordSchema = z.string()
+  .min(8)
+  .refine(val => /[A-Z]/.test(val), 'Doit contenir une majuscule')
+  .refine(val => /[0-9]/.test(val), 'Doit contenir un chiffre');
+
+// Validation inter-champs (passwords must match)
+const RegisterSchema = z.object({
+  password:        z.string().min(8),
+  confirmPassword: z.string(),
+}).refine(
+  data => data.password === data.confirmPassword,
+  {
+    message: 'Les mots de passe ne correspondent pas',
+    path: ['confirmPassword'],  // Champ sur lequel afficher l'erreur
+  }
+);</code></pre>
+
+      <h3>z.union() — Types multiples</h3>
+      <pre><code>// Accepter plusieurs types
+const IdSchema = z.union([z.string(), z.number()]);
+IdSchema.parse('abc-123');  // ✅
+IdSchema.parse(42);          // ✅
+IdSchema.parse(true);        // ❌
+
+// Union discriminée (plus performant)
+const EventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('login'),  userId: z.string() }),
+  z.object({ type: z.literal('logout'), userId: z.string(), duration: z.number() }),
+]);
+
+// Messages d'erreur personnalisés
+const NameSchema = z.string({
+  required_error: 'Le nom est requis',
+  invalid_type_error: 'Le nom doit être une chaîne',
+}).min(2, 'Trop court').max(50, 'Trop long');</code></pre>
+
+      <div style="margin-top:2rem;padding:1.2rem;background:rgba(245,158,11,0.06);border-radius:12px;border:1px solid rgba(245,158,11,0.2)">
+        <div style="color:var(--lib);font-weight:700;margin-bottom:0.8rem">✅ Récapitulatif L04</div>
+        <ul style="color:var(--muted);line-height:1.8;font-size:0.87rem;list-style:none;padding:0">
+          <li>🛡️ <strong>Types primitifs</strong> — string, number, boolean, date, literal, enum</li>
+          <li>🔧 <strong>Validateurs</strong> — .min(), .max(), .email(), .optional(), .nullable()</li>
+          <li>📦 <strong>Structures</strong> — z.object(), z.array(), .strict(), .partial(), .extend()</li>
+          <li>⚡ <strong>parse vs safeParse</strong> — throw vs résultat structuré</li>
+          <li>🔄 <strong>transform + refine</strong> — normaliser et valider selon logique métier</li>
+        </ul>
+      </div>
+
+      <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-lib">→ Exercices L04</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">→ Mini-projet Formulaire</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="../shared.js" defer></script>
+</body>
+</html>

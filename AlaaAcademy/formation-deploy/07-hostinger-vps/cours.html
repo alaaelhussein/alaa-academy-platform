@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W07 — Hostinger & VPS</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement Web</span>
+  <span class="header-sub">W07 — Hostinger & VPS</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">W07 — Hostinger VPS</div>
+    <a href="#shared-vps" class="nav-link">1. Shared vs VPS</a>
+    <a href="#ssh" class="nav-link">2. Connexion SSH</a>
+    <a href="#node" class="nav-link">3. Node.js & PM2</a>
+    <a href="#nginx" class="nav-link">4. Nginx reverse proxy</a>
+    <a href="#ssl" class="nav-link">5. SSL avec Certbot</a>
+    <a href="#workflow" class="nav-link">6. Workflow de déploiement</a>
+    <hr style="border-color:var(--border);margin:0.8rem 0;">
+    <a href="exercices.html" class="nav-link">→ Exercices W07</a>
+    <a href="mini-projet/index.html" class="nav-link">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=W07" class="nav-link" style="color:#a78bfa">→ QCM W07</a>
+  </nav>
+
+  <main class="content">
+    <div style="margin-bottom:1.5rem;">
+      <span class="module-num">W07</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-top:0.5rem;">Hostinger &amp; VPS</h1>
+      <p style="color:var(--muted);font-size:0.9rem;">SSH, Nginx reverse proxy, PM2, Certbot — déploiement sur serveur Ubuntu.</p>
+    </div>
+
+    <section class="section" id="shared-vps">
+      <h2>🏠 1. Hostinger Shared vs VPS</h2>
+      <table>
+        <thead><tr><th>Critère</th><th>Shared</th><th>VPS</th></tr></thead>
+        <tbody>
+          <tr><td>Contrôle</td><td>Limité (hPanel)</td><td>Total (root SSH)</td></tr>
+          <tr><td>Node.js</td><td>Non disponible</td><td>Oui</td></tr>
+          <tr><td>Base de données</td><td>MySQL via phpMyAdmin</td><td>Toute BDD</td></tr>
+          <tr><td>Prix</td><td>~2-4€/mois</td><td>~5-20€/mois</td></tr>
+          <tr><td>Usage</td><td>WordPress, PHP, HTML statique</td><td>Node.js, API, apps custom</td></tr>
+        </tbody>
+      </table>
+      <div class="info">Pour déployer une app React + API Node.js, vous avez besoin d'un <strong>VPS</strong>. L'hébergement mutualisé ne supporte pas Node.js.</div>
+    </section>
+
+    <section class="section" id="ssh">
+      <h2>🔌 2. Connexion SSH & Configuration initiale</h2>
+      <pre><code><span class="deploy-comment"># Connexion SSH au VPS</span>
+<span class="deploy-cmd">ssh ubuntu@203.0.113.42</span>
+
+<span class="deploy-comment"># Mise à jour du système</span>
+<span class="deploy-cmd">sudo apt update && sudo apt upgrade -y</span>
+
+<span class="deploy-comment"># Installer NVM pour Node.js</span>
+<span class="deploy-cmd">curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash</span>
+<span class="deploy-cmd">source ~/.bashrc</span>
+<span class="deploy-cmd">nvm install 20</span>
+<span class="deploy-cmd">nvm use 20</span>
+<span class="deploy-cmd">node --version</span>
+
+<span class="deploy-comment"># Installer Git</span>
+<span class="deploy-cmd">sudo apt install git -y</span>
+
+<span class="deploy-comment"># Cloner votre dépôt</span>
+<span class="deploy-cmd">git clone https://github.com/username/mon-app.git /var/www/mon-app</span>
+<span class="deploy-cmd">cd /var/www/mon-app && npm ci && npm run build</span></code></pre>
+    </section>
+
+    <section class="section" id="node">
+      <h2>⚡ 3. Node.js & PM2</h2>
+      <p>PM2 est le gestionnaire de processus de référence pour Node.js en production.</p>
+      <pre><code><span class="deploy-comment"># Installer PM2 globalement</span>
+<span class="deploy-cmd">npm install -g pm2</span>
+
+<span class="deploy-comment"># Démarrer une app</span>
+<span class="deploy-cmd">pm2 start dist/server.js --name mon-api</span>
+
+<span class="deploy-comment"># Avec des options</span>
+<span class="deploy-cmd">pm2 start dist/server.js --name mon-api --watch --max-memory-restart 300M</span>
+
+<span class="deploy-comment"># Sauvegarder & démarrage automatique au reboot</span>
+<span class="deploy-cmd">pm2 save</span>
+<span class="deploy-cmd">pm2 startup</span>  <span class="deploy-comment"># Copier-coller la commande générée</span>
+
+<span class="deploy-comment"># Gestion des processus</span>
+<span class="deploy-cmd">pm2 list</span>
+<span class="deploy-cmd">pm2 logs mon-api --lines 50</span>
+<span class="deploy-cmd">pm2 restart mon-api</span>
+<span class="deploy-cmd">pm2 stop mon-api</span>
+<span class="deploy-cmd">pm2 delete mon-api</span>
+<span class="deploy-cmd">pm2 monit</span>  <span class="deploy-comment"># Interface de monitoring temps réel</span></code></pre>
+    </section>
+
+    <section class="section" id="nginx">
+      <h2>🌐 4. Nginx comme reverse proxy</h2>
+      <pre><code><span class="deploy-comment"># Installer Nginx</span>
+<span class="deploy-cmd">sudo apt install nginx -y</span>
+
+<span class="deploy-comment"># Créer la config pour votre site</span>
+<span class="deploy-cmd">sudo nano /etc/nginx/sites-available/monsite.fr</span></code></pre>
+      <pre><code><span class="nginx-comment"># /etc/nginx/sites-available/monsite.fr</span>
+
+<span class="nginx-directive">server</span> {
+    <span class="nginx-directive">listen</span> <span class="nginx-value">80</span>;
+    <span class="nginx-directive">server_name</span> <span class="nginx-value">monsite.fr www.monsite.fr</span>;
+    <span class="nginx-directive">return</span> <span class="nginx-value">301 https://$server_name$request_uri</span>;
+}
+
+<span class="nginx-directive">server</span> {
+    <span class="nginx-directive">listen</span> <span class="nginx-value">443 ssl http2</span>;
+    <span class="nginx-directive">server_name</span> <span class="nginx-value">monsite.fr www.monsite.fr</span>;
+
+    <span class="nginx-directive">ssl_certificate</span> <span class="nginx-value">/etc/letsencrypt/live/monsite.fr/fullchain.pem</span>;
+    <span class="nginx-directive">ssl_certificate_key</span> <span class="nginx-value">/etc/letsencrypt/live/monsite.fr/privkey.pem</span>;
+
+    <span class="nginx-comment"># App Node.js (reverse proxy)</span>
+    <span class="nginx-directive">location</span> <span class="nginx-value">/</span> {
+        <span class="nginx-directive">proxy_pass</span> <span class="nginx-value">http://localhost:3000</span>;
+        <span class="nginx-directive">proxy_http_version</span> <span class="nginx-value">1.1</span>;
+        <span class="nginx-directive">proxy_set_header</span> <span class="nginx-value">Upgrade $http_upgrade</span>;
+        <span class="nginx-directive">proxy_set_header</span> <span class="nginx-value">Connection 'upgrade'</span>;
+        <span class="nginx-directive">proxy_set_header</span> <span class="nginx-value">Host $host</span>;
+        <span class="nginx-directive">proxy_cache_bypass</span> <span class="nginx-value">$http_upgrade</span>;
+    }
+
+    <span class="nginx-comment"># Assets statiques</span>
+    <span class="nginx-directive">location</span> <span class="nginx-value">/static/</span> {
+        <span class="nginx-directive">root</span> <span class="nginx-value">/var/www/mon-app/dist</span>;
+        <span class="nginx-directive">expires</span> <span class="nginx-value">1y</span>;
+        <span class="nginx-directive">add_header</span> <span class="nginx-value">Cache-Control "public, immutable"</span>;
+    }
+}</code></pre>
+      <pre><code><span class="deploy-comment"># Activer le site</span>
+<span class="deploy-cmd">sudo ln -s /etc/nginx/sites-available/monsite.fr /etc/nginx/sites-enabled/</span>
+
+<span class="deploy-comment"># Tester la configuration</span>
+<span class="deploy-cmd">sudo nginx -t</span>
+
+<span class="deploy-comment"># Recharger Nginx</span>
+<span class="deploy-cmd">sudo systemctl reload nginx</span></code></pre>
+    </section>
+
+    <section class="section" id="ssl">
+      <h2>🔐 5. SSL avec Certbot</h2>
+      <pre><code><span class="deploy-comment"># Installer Certbot</span>
+<span class="deploy-cmd">sudo apt install certbot python3-certbot-nginx -y</span>
+
+<span class="deploy-comment"># Obtenir un certificat + configurer Nginx automatiquement</span>
+<span class="deploy-cmd">sudo certbot --nginx -d monsite.fr -d www.monsite.fr</span>
+
+<span class="deploy-comment"># Vérifier le renouvellement automatique</span>
+<span class="deploy-cmd">sudo certbot renew --dry-run</span>
+
+<span class="deploy-comment"># Le cron de renouvellement est automatiquement créé</span>
+<span class="deploy-cmd">cat /etc/cron.d/certbot</span></code></pre>
+    </section>
+
+    <section class="section" id="workflow">
+      <h2>🔄 6. Workflow de déploiement VPS</h2>
+      <pre><code><span class="deploy-comment"># Script de déploiement (deploy.sh)</span>
+<span class="deploy-cmd">cd /var/www/mon-app</span>
+<span class="deploy-cmd">git pull origin main</span>
+<span class="deploy-cmd">npm ci --production</span>
+<span class="deploy-cmd">npm run build</span>
+<span class="deploy-cmd">pm2 restart mon-api</span></code></pre>
+      <div class="tip">Automatisez ce script avec GitHub Actions + SSH. À chaque push sur main, Actions se connecte au VPS et exécute le script de déploiement. Voir module W08.</div>
+
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+        <a href="exercices.html" class="btn btn-deploy">→ Exercices W07</a>
+        <a href="mini-projet/index.html" class="btn btn-ghost">🔧 Mini-projet</a>
+        <a href="../08-cicd-automatisation/cours.html" class="btn btn-ghost">W08 : CI/CD →</a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      W07 Hostinger &amp; VPS &nbsp;·&nbsp;
+      <a href="exercices.html">Exercices</a> &nbsp;·&nbsp;
+      <a href="mini-projet/index.html">Mini-projet</a> &nbsp;·&nbsp;
+      <a href="../quiz/quiz.html?module=W07">QCM →</a>
+    </footer>
+  </main>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

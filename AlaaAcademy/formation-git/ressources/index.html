@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Ressources — Formation Git & GitHub</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--git:#f05033;--git-dark:#bd2b0c;--bg:#0a0e1a;--surface:rgba(22,27,34,0.70);--border:rgba(255,255,255,0.08);--text:#e6edf3;--muted:#8b949e;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+    main{max-width:1100px;margin:2rem auto;padding:0 1.5rem;}
+    h1{font-size:1.5rem;color:var(--git);margin-bottom:0.3rem;}
+    .subtitle{color:var(--muted);font-size:0.88rem;margin-bottom:2rem;}
+
+    /* Filter tabs */
+    .filter-tabs{display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .ftab{padding:0.4rem 0.9rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;font-size:0.82rem;transition:all 0.2s;}
+    .ftab.active,.ftab:hover{color:var(--git);border-color:rgba(240,80,51,0.4);background:rgba(240,80,51,0.07);}
+
+    /* Section */
+    .section{margin-bottom:2.5rem;}
+    .section-header{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+
+    /* Cheatsheet grid */
+    .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;}
+    .cs-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;overflow:hidden;}
+    .cs-card h3{font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:0.8rem;display:flex;align-items:center;gap:0.4rem;}
+    .cs-card h3 span{font-size:0.75rem;font-weight:500;color:var(--muted);}
+
+    /* Code table */
+    .cmd-table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    .cmd-table tr:not(:last-child) td{border-bottom:1px solid rgba(255,255,255,0.04);}
+    .cmd-table td{padding:0.38rem 0;}
+    .cmd-table td:first-child{font-family:monospace;color:#f05033;padding-right:0.8rem;white-space:nowrap;font-weight:500;}
+    .cmd-table td:last-child{color:var(--muted);}
+
+    /* YAML block */
+    pre.yaml-block{background:rgba(10,14,26,0.8);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.78rem;overflow-x:auto;margin:0;line-height:1.6;}
+    .yaml-key{color:#79c0ff;}
+    .yaml-str{color:#a5d6ff;}
+    .yaml-val{color:#3fb950;}
+    .yaml-comment{color:#8b949e;font-style:italic;}
+    .yaml-anchor{color:#f0c419;}
+
+    /* Badge pills */
+    .pill{display:inline-block;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.72rem;font-family:monospace;margin:0.15rem;}
+    .pill-git{background:rgba(240,80,51,0.1);color:#f05033;border:1px solid rgba(240,80,51,0.2);}
+    .pill-green{background:rgba(63,185,80,0.1);color:#3fb950;border:1px solid rgba(63,185,80,0.2);}
+    .pill-blue{background:rgba(121,192,255,0.1);color:#79c0ff;border:1px solid rgba(121,192,255,0.2);}
+    .pill-yellow{background:rgba(240,196,25,0.1);color:#f0c419;border:1px solid rgba(240,196,25,0.2);}
+    .pill-purple{background:rgba(188,140,255,0.1);color:#bc8cff;border:1px solid rgba(188,140,255,0.2);}
+
+    /* Convention cards */
+    .conv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0.8rem;}
+    .conv-card{background:rgba(10,14,26,0.7);border:1px solid var(--border);border-radius:8px;padding:1rem;}
+    .conv-card h4{font-size:0.85rem;font-weight:600;margin-bottom:0.5rem;}
+    .conv-card p{font-size:0.82rem;color:var(--muted);line-height:1.5;}
+    .conv-card code{background:rgba(240,80,51,0.1);color:#f05033;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.78rem;}
+
+    /* Search */
+    .search-box{background:rgba(22,27,34,0.8);border:1px solid var(--border);border-radius:8px;padding:0.55rem 1rem;color:var(--text);font-size:0.88rem;width:100%;max-width:400px;margin-bottom:1.5rem;outline:none;}
+    .search-box:focus{border-color:rgba(240,80,51,0.4);}
+    .search-box::placeholder{color:var(--muted);}
+
+    /* Download btn */
+    .btn-dl{display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.9rem;border-radius:6px;border:1px solid rgba(240,80,51,0.3);background:rgba(240,80,51,0.08);color:#f05033;font-size:0.82rem;cursor:pointer;text-decoration:none;margin-bottom:1.5rem;}
+    .btn-dl:hover{background:rgba(240,80,51,0.15);}
+
+    .hidden-section{display:none;}
+    .highlight{background:rgba(240,196,25,0.2);border-radius:2px;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">Ressources & Cheatsheets</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main>
+  <h1>Ressources & Cheatsheets</h1>
+  <p class="subtitle">Toutes les commandes, conventions et patterns Git en un seul endroit.</p>
+
+  <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+    <input type="search" class="search-box" id="search" placeholder="🔍 Rechercher une commande (ex: rebase, YAML, feat…)" oninput="filterAll()">
+    <button class="btn-dl" onclick="telechargerCheatsheet()">⬇ Télécharger .md</button>
+  </div>
+
+  <div class="filter-tabs">
+    <div class="ftab active" onclick="showSection('all')">Tout</div>
+    <div class="ftab" onclick="showSection('git-base')">Git Base</div>
+    <div class="ftab" onclick="showSection('git-avance')">Git Avancé</div>
+    <div class="ftab" onclick="showSection('github')">GitHub / Remote</div>
+    <div class="ftab" onclick="showSection('actions')">GitHub Actions</div>
+    <div class="ftab" onclick="showSection('conventions')">Conventions</div>
+  </div>
+
+  <!-- GIT BASE -->
+  <div class="section" id="sec-git-base">
+    <div class="section-header">🌱 Git — Commandes de base</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🚀 Initialisation & Configuration</h3>
+        <table class="cmd-table">
+          <tr><td>git init</td><td>Initialiser un dépôt</td></tr>
+          <tr><td>git clone &lt;url&gt;</td><td>Cloner un dépôt distant</td></tr>
+          <tr><td>git config --global user.name</td><td>Configurer le nom</td></tr>
+          <tr><td>git config --global user.email</td><td>Configurer l'email</td></tr>
+          <tr><td>git config --list</td><td>Voir toute la configuration</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>📂 Staging & Commit</h3>
+        <table class="cmd-table">
+          <tr><td>git status</td><td>État du working tree</td></tr>
+          <tr><td>git add .</td><td>Stager tous les fichiers</td></tr>
+          <tr><td>git add -p</td><td>Stager par blocs (patch)</td></tr>
+          <tr><td>git commit -m "msg"</td><td>Créer un commit</td></tr>
+          <tr><td>git commit --amend</td><td>Modifier le dernier commit</td></tr>
+          <tr><td>git stash</td><td>Mettre en cache les modifs</td></tr>
+          <tr><td>git stash pop</td><td>Restaurer le stash</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔍 Historique & Diff</h3>
+        <table class="cmd-table">
+          <tr><td>git log --oneline</td><td>Historique compact</td></tr>
+          <tr><td>git log --graph --all</td><td>Arbre de branches ASCII</td></tr>
+          <tr><td>git diff</td><td>Diff unstaged vs staging</td></tr>
+          <tr><td>git diff --staged</td><td>Diff staging vs HEAD</td></tr>
+          <tr><td>git show &lt;hash&gt;</td><td>Détails d'un commit</td></tr>
+          <tr><td>git blame &lt;file&gt;</td><td>Qui a écrit chaque ligne</td></tr>
+          <tr><td>git reflog</td><td>Historique de HEAD</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>↩️ Annuler des changements</h3>
+        <table class="cmd-table">
+          <tr><td>git restore &lt;file&gt;</td><td>Annuler modifs unstaged</td></tr>
+          <tr><td>git restore --staged &lt;file&gt;</td><td>Désindexer un fichier</td></tr>
+          <tr><td>git revert HEAD</td><td>Annuler sans réécrire l'historique</td></tr>
+          <tr><td>git reset --soft HEAD~1</td><td>Défaire commit, garder staging</td></tr>
+          <tr><td>git reset --mixed HEAD~1</td><td>Défaire commit et staging</td></tr>
+          <tr><td>git reset --hard HEAD~1</td><td>⚠️ Défaire tout (irréversible)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIT AVANCÉ -->
+  <div class="section" id="sec-git-avance">
+    <div class="section-header">🔄 Git — Commandes avancées</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🌿 Branches</h3>
+        <table class="cmd-table">
+          <tr><td>git branch</td><td>Lister les branches locales</td></tr>
+          <tr><td>git branch -a</td><td>Locales + distantes</td></tr>
+          <tr><td>git switch -c feature/x</td><td>Créer + basculer</td></tr>
+          <tr><td>git switch main</td><td>Changer de branche</td></tr>
+          <tr><td>git branch -d feature/x</td><td>Supprimer (si mergée)</td></tr>
+          <tr><td>git branch -D feature/x</td><td>Forcer la suppression</td></tr>
+          <tr><td>git branch -m old new</td><td>Renommer</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔀 Merge & Rebase</h3>
+        <table class="cmd-table">
+          <tr><td>git merge feature/x</td><td>Merge (avec FF si possible)</td></tr>
+          <tr><td>git merge --no-ff feature/x</td><td>Forcer un commit de merge</td></tr>
+          <tr><td>git merge --squash feature/x</td><td>Condenser en un commit</td></tr>
+          <tr><td>git rebase main</td><td>Rebaser sur main</td></tr>
+          <tr><td>git rebase -i HEAD~3</td><td>Rebase interactif (3 commits)</td></tr>
+          <tr><td>git cherry-pick &lt;hash&gt;</td><td>Appliquer un commit précis</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔖 Tags & Versions</h3>
+        <table class="cmd-table">
+          <tr><td>git tag -a v1.2.0 -m "msg"</td><td>Tag annoté SemVer</td></tr>
+          <tr><td>git tag</td><td>Lister les tags</td></tr>
+          <tr><td>git show v1.2.0</td><td>Détails du tag</td></tr>
+          <tr><td>git push origin --tags</td><td>Pousser tous les tags</td></tr>
+          <tr><td>git push origin v1.2.0</td><td>Pousser un tag précis</td></tr>
+          <tr><td>git tag -d v1.0.0</td><td>Supprimer un tag local</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔎 Débogage avancé</h3>
+        <table class="cmd-table">
+          <tr><td>git bisect start</td><td>Démarrer la recherche binaire</td></tr>
+          <tr><td>git bisect bad</td><td>Marquer le commit courant mauvais</td></tr>
+          <tr><td>git bisect good v1.0</td><td>Marquer un commit bon</td></tr>
+          <tr><td>git bisect reset</td><td>Terminer la session bisect</td></tr>
+          <tr><td>git log -S "terme"</td><td>Chercher dans le contenu des commits</td></tr>
+          <tr><td>git log --author="Alaa"</td><td>Filtrer par auteur</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GITHUB / REMOTE -->
+  <div class="section" id="sec-github">
+    <div class="section-header">🐙 GitHub & Remote</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🔗 Remotes</h3>
+        <table class="cmd-table">
+          <tr><td>git remote -v</td><td>Lister les remotes</td></tr>
+          <tr><td>git remote add origin &lt;url&gt;</td><td>Ajouter un remote</td></tr>
+          <tr><td>git remote remove origin</td><td>Supprimer un remote</td></tr>
+          <tr><td>git fetch origin</td><td>Télécharger sans intégrer</td></tr>
+          <tr><td>git pull --rebase</td><td>Fetch + rebase (historique linéaire)</td></tr>
+          <tr><td>git push -u origin main</td><td>Push + configurer tracking</td></tr>
+          <tr><td>git push --force-with-lease</td><td>Force push sécurisé</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔀 gh CLI — Pull Requests</h3>
+        <table class="cmd-table">
+          <tr><td>gh pr create</td><td>Créer une PR</td></tr>
+          <tr><td>gh pr list</td><td>Lister les PRs ouvertes</td></tr>
+          <tr><td>gh pr view 42</td><td>Voir les détails de la PR #42</td></tr>
+          <tr><td>gh pr checkout 42</td><td>Tester la PR en local</td></tr>
+          <tr><td>gh pr diff 42</td><td>Voir le diff</td></tr>
+          <tr><td>gh pr review 42 --approve</td><td>Approuver une PR</td></tr>
+          <tr><td>gh pr merge --squash</td><td>Merger en squash</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🏷️ gh CLI — Releases & Issues</h3>
+        <table class="cmd-table">
+          <tr><td>gh release create v1.0.0</td><td>Créer une release</td></tr>
+          <tr><td>gh release list</td><td>Lister les releases</td></tr>
+          <tr><td>gh issue create</td><td>Créer une issue</td></tr>
+          <tr><td>gh issue list</td><td>Lister les issues</td></tr>
+          <tr><td>gh repo clone owner/repo</td><td>Cloner un dépôt</td></tr>
+          <tr><td>gh repo fork</td><td>Forker le dépôt courant</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>📋 Fichiers GitHub importants</h3>
+        <table class="cmd-table">
+          <tr><td>.github/CODEOWNERS</td><td>Reviewers automatiques par fichier</td></tr>
+          <tr><td>.github/PULL_REQUEST_TEMPLATE.md</td><td>Template de description PR</td></tr>
+          <tr><td>.github/ISSUE_TEMPLATE/</td><td>Templates d'issues</td></tr>
+          <tr><td>.github/workflows/*.yml</td><td>Workflows GitHub Actions</td></tr>
+          <tr><td>.gitignore</td><td>Fichiers exclus du suivi</td></tr>
+          <tr><td>.gitattributes</td><td>Règles d'attributs par fichier</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GITHUB ACTIONS -->
+  <div class="section" id="sec-actions">
+    <div class="section-header">⚡ GitHub Actions — Syntaxe YAML</div>
+    <div class="cs-grid">
+
+      <div class="cs-card" style="grid-column:1/-1">
+        <h3>📄 Structure d'un workflow complet</h3>
+        <pre class="yaml-block"><span class="yaml-key">name</span>: <span class="yaml-str">CI/CD Pipeline</span>
+
+<span class="yaml-key">on</span>:
+  <span class="yaml-key">push</span>:
+    <span class="yaml-key">branches</span>: [<span class="yaml-str">main</span>, <span class="yaml-str">develop</span>]
+  <span class="yaml-key">pull_request</span>:
+    <span class="yaml-key">branches</span>: [<span class="yaml-str">main</span>]
+  <span class="yaml-key">workflow_dispatch</span>: <span class="yaml-comment"># Déclenchement manuel</span>
+  <span class="yaml-key">schedule</span>:
+    - <span class="yaml-key">cron</span>: <span class="yaml-str">'0 8 * * 1'</span>  <span class="yaml-comment"># Lundi 8h UTC</span>
+
+<span class="yaml-key">jobs</span>:
+  <span class="yaml-key">test</span>:
+    <span class="yaml-key">runs-on</span>: <span class="yaml-str">ubuntu-latest</span>
+    <span class="yaml-key">strategy</span>:
+      <span class="yaml-key">matrix</span>:
+        <span class="yaml-key">node</span>: [<span class="yaml-val">18</span>, <span class="yaml-val">20</span>]
+      <span class="yaml-key">fail-fast</span>: <span class="yaml-val">false</span>
+    <span class="yaml-key">steps</span>:
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/checkout@v4</span>
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/setup-node@v4</span>
+        <span class="yaml-key">with</span>:
+          <span class="yaml-key">node-version</span>: <span class="yaml-str">${{ matrix.node }}</span>
+          <span class="yaml-key">cache</span>: <span class="yaml-str">npm</span>
+      - <span class="yaml-key">run</span>: <span class="yaml-str">npm ci</span>
+      - <span class="yaml-key">run</span>: <span class="yaml-str">npm test</span>
+        <span class="yaml-key">env</span>:
+          <span class="yaml-key">API_KEY</span>: <span class="yaml-str">${{ secrets.API_KEY }}</span>
+
+  <span class="yaml-key">deploy</span>:
+    <span class="yaml-key">needs</span>: [<span class="yaml-str">test</span>]
+    <span class="yaml-key">runs-on</span>: <span class="yaml-str">ubuntu-latest</span>
+    <span class="yaml-key">if</span>: <span class="yaml-str">github.ref == 'refs/heads/main'</span>
+    <span class="yaml-key">environment</span>: <span class="yaml-str">production</span>
+    <span class="yaml-key">steps</span>:
+      - <span class="yaml-key">uses</span>: <span class="yaml-str">actions/checkout@v4</span>
+      - <span class="yaml-key">run</span>: <span class="yaml-str">echo "Deploying to production..."</span></pre>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔑 Contextes & Expressions</h3>
+        <table class="cmd-table">
+          <tr><td>${{ secrets.NAME }}</td><td>Accéder à un secret</td></tr>
+          <tr><td>${{ github.ref }}</td><td>Nom de la ref (branche/tag)</td></tr>
+          <tr><td>${{ github.sha }}</td><td>SHA du commit</td></tr>
+          <tr><td>${{ github.actor }}</td><td>Utilisateur déclencheur</td></tr>
+          <tr><td>${{ github.event_name }}</td><td>Type d'événement (push, pr…)</td></tr>
+          <tr><td>${{ matrix.node }}</td><td>Valeur de la matrice</td></tr>
+          <tr><td>${{ env.MY_VAR }}</td><td>Variable d'environnement</td></tr>
+          <tr><td>${{ GITHUB_TOKEN }}</td><td>Token automatique du workflow</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>⚙️ Déclencheurs (on:)</h3>
+        <table class="cmd-table">
+          <tr><td>push</td><td>À chaque push</td></tr>
+          <tr><td>pull_request</td><td>Ouverture/màj d'une PR</td></tr>
+          <tr><td>workflow_dispatch</td><td>Déclenchement manuel</td></tr>
+          <tr><td>schedule: cron:</td><td>Planification horaire</td></tr>
+          <tr><td>workflow_call</td><td>Appelé par un autre workflow</td></tr>
+          <tr><td>release: types: [published]</td><td>À la publication d'une release</td></tr>
+          <tr><td>issue_comment</td><td>Commentaire sur une issue</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🎛️ Options de jobs et steps</h3>
+        <table class="cmd-table">
+          <tr><td>needs: [job-name]</td><td>Dépendance entre jobs</td></tr>
+          <tr><td>if: condition</td><td>Condition d'exécution</td></tr>
+          <tr><td>environment: prod</td><td>Lier à un environnement</td></tr>
+          <tr><td>continue-on-error: true</td><td>Ne pas bloquer si erreur</td></tr>
+          <tr><td>timeout-minutes: 30</td><td>Timeout du job</td></tr>
+          <tr><td>runs-on: self-hosted</td><td>Runner personnalisé</td></tr>
+          <tr><td>concurrency: group</td><td>Éviter les runs parallèles</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONVENTIONS -->
+  <div class="section" id="sec-conventions">
+    <div class="section-header">📝 Conventions — Conventional Commits, SemVer & GitFlow</div>
+
+    <div class="cs-card" style="margin-bottom:1rem">
+      <h3>✍️ Conventional Commits — Types</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.8rem">
+        <span class="pill pill-git">feat</span>
+        <span class="pill pill-green">fix</span>
+        <span class="pill pill-blue">docs</span>
+        <span class="pill pill-blue">style</span>
+        <span class="pill pill-purple">refactor</span>
+        <span class="pill pill-yellow">test</span>
+        <span class="pill pill-yellow">chore</span>
+        <span class="pill pill-green">perf</span>
+        <span class="pill pill-blue">ci</span>
+        <span class="pill pill-blue">build</span>
+      </div>
+      <table class="cmd-table">
+        <tr><td>feat(scope): desc</td><td>Nouvelle fonctionnalité → MINOR SemVer</td></tr>
+        <tr><td>fix(scope): desc</td><td>Correction de bug → PATCH SemVer</td></tr>
+        <tr><td>feat!: desc</td><td>Breaking change → MAJOR SemVer</td></tr>
+        <tr><td>BREAKING CHANGE: footer</td><td>Breaking change dans le footer</td></tr>
+        <tr><td>docs: desc</td><td>Documentation uniquement</td></tr>
+        <tr><td>chore: desc</td><td>Maintenance, dépendances, config</td></tr>
+        <tr><td>refactor: desc</td><td>Restructuration sans nouvelle feature</td></tr>
+        <tr><td>perf: desc</td><td>Amélioration de performance</td></tr>
+        <tr><td>ci: desc</td><td>Configuration CI/CD</td></tr>
+        <tr><td>test: desc</td><td>Ajout ou modification de tests</td></tr>
+      </table>
+    </div>
+
+    <div class="conv-grid">
+      <div class="conv-card">
+        <h4>📦 SemVer — MAJOR.MINOR.PATCH</h4>
+        <p>
+          <code>MAJOR</code> : breaking change — v1.0.0 → v2.0.0<br>
+          <code>MINOR</code> : nouvelle feature rétrocompatible — v1.0.0 → v1.1.0<br>
+          <code>PATCH</code> : bugfix — v1.0.0 → v1.0.1<br>
+          <code>Pre-release</code> : v1.0.0-alpha.1, v2.0.0-rc.1
+        </p>
+      </div>
+
+      <div class="conv-card">
+        <h4>🌿 GitFlow — Branches</h4>
+        <p>
+          <code>main</code> : production stable, tags de release<br>
+          <code>develop</code> : intégration des features<br>
+          <code>feature/nom</code> : nouvelle fonctionnalité<br>
+          <code>release/x.y.z</code> : stabilisation avant release<br>
+          <code>hotfix/x.y.z</code> : correctif urgent depuis main
+        </p>
+      </div>
+
+      <div class="conv-card">
+        <h4>🔀 GitHub Flow — Règles</h4>
+        <p>
+          <code>main</code> est toujours déployable<br>
+          Une branche = une feature ou un fix<br>
+          <code>PR</code> obligatoire avant tout merge dans main<br>
+          Déployer depuis main immédiatement après merge<br>
+          Branches courtes (&lt; quelques jours)
+        </p>
+      </div>
+
+      <div class="conv-card">
+        <h4>🚀 Trunk-Based Dev — Principes</h4>
+        <p>
+          Commits fréquents sur <code>main</code> (trunk)<br>
+          Branches de courte durée : &lt; 24h<br>
+          <code>Feature flags</code> pour masquer le code incomplet<br>
+          CI obligatoire : tests auto avant merge<br>
+          Déploiement continu automatisé depuis main
+        </p>
+      </div>
+
+      <div class="conv-card">
+        <h4>🪝 Git Hooks utiles</h4>
+        <p>
+          <code>commit-msg</code> : valider le format du message<br>
+          <code>pre-commit</code> : lint, tests rapides<br>
+          <code>pre-push</code> : tests complets avant push<br>
+          <code>post-merge</code> : npm install si package.json changé<br>
+          Emplacement : <code>.git/hooks/</code> ou Husky
+        </p>
+      </div>
+
+      <div class="conv-card">
+        <h4>📋 CODEOWNERS — Syntaxe</h4>
+        <p>
+          <code>* @equipe-dev</code> — tous les fichiers<br>
+          <code>*.tsx @equipe-frontend</code> — par extension<br>
+          <code>src/api/ @equipe-backend</code> — par répertoire<br>
+          <code>.github/ @equipe-devops</code> — CI/CD<br>
+          Le dernier pattern gagne en cas de conflit
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../shared.js" defer></script>
+<script>
+  let currentFilter = 'all';
+  const sectionMap = {
+    'git-base':    'sec-git-base',
+    'git-avance':  'sec-git-avance',
+    'github':      'sec-github',
+    'actions':     'sec-actions',
+    'conventions': 'sec-conventions'
+  };
+
+  function showSection(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.ftab').forEach((t, i) => {
+      const filters = ['all', 'git-base', 'git-avance', 'github', 'actions', 'conventions'];
+      t.classList.toggle('active', filters[i] === filter);
+    });
+    Object.values(sectionMap).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = (filter === 'all' || sectionMap[filter] === id) ? '' : 'none';
+    });
+  }
+
+  function filterAll() {
+    const term = document.getElementById('search').value.toLowerCase().trim();
+    if (!term) { showSection(currentFilter); return; }
+
+    // Show all sections for search
+    Object.values(sectionMap).forEach(id => {
+      const el = document.getElementById(id); if (el) el.style.display = '';
+    });
+
+    // Highlight matching rows
+    document.querySelectorAll('.cmd-table tr').forEach(row => {
+      const text = row.textContent.toLowerCase();
+      row.style.display = text.includes(term) ? '' : 'none';
+    });
+  }
+
+  const CHEATSHEET_MD = `# Formation Git & GitHub — Cheatsheet
+
+## Git Base
+| Commande | Description |
+|----------|-------------|
+| git init | Initialiser un dépôt |
+| git clone <url> | Cloner un dépôt distant |
+| git status | État du working tree |
+| git add . | Stager tous les fichiers |
+| git commit -m "msg" | Créer un commit |
+| git stash | Mettre en cache les modifs |
+| git log --oneline | Historique compact |
+| git restore <file> | Annuler modifs unstaged |
+| git revert HEAD | Annuler sans réécrire l'historique |
+
+## Branches
+| Commande | Description |
+|----------|-------------|
+| git switch -c feature/x | Créer + basculer |
+| git merge --no-ff feature/x | Merge avec commit |
+| git rebase -i HEAD~3 | Rebase interactif |
+| git cherry-pick <hash> | Appliquer un commit précis |
+| git bisect start | Démarrer la recherche binaire |
+
+## Tags SemVer
+| Commande | Description |
+|----------|-------------|
+| git tag -a v1.2.0 -m "msg" | Tag annoté |
+| git push origin --tags | Pousser tous les tags |
+
+## GitHub CLI
+| Commande | Description |
+|----------|-------------|
+| gh pr create | Créer une PR |
+| gh pr checkout 42 | Tester une PR en local |
+| gh pr merge --squash | Merger en squash |
+| gh release create v1.0.0 | Créer une release |
+
+## Conventional Commits
+- feat: nouvelle fonctionnalité → MINOR SemVer
+- fix: correction de bug → PATCH SemVer
+- feat!: breaking change → MAJOR SemVer
+- docs, chore, refactor, test, perf, ci, build, style
+
+## SemVer : MAJOR.MINOR.PATCH
+- MAJOR : breaking change
+- MINOR : nouvelle feature rétrocompatible
+- PATCH : bugfix
+
+## GitFlow Branches
+- main : production stable
+- develop : intégration
+- feature/nom : depuis develop
+- release/x.y.z : stabilisation
+- hotfix/x.y.z : correctif depuis main
+`;
+
+  function telechargerCheatsheet() {
+    const blob = new Blob([CHEATSHEET_MD], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'git-cheatsheet.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+</script>
+</body>
+</html>

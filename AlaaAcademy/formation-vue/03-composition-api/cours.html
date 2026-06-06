@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V03 — Composition API | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V03 — Composition API</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V03 — Composition API</div>
+    <a href="#s1" class="nav-link">1. setup()</a>
+    <a href="#s2" class="nav-link">2. ref()</a>
+    <a href="#s3" class="nav-link">3. reactive()</a>
+    <a href="#s4" class="nav-link">4. computed()</a>
+    <a href="#s5" class="nav-link">5. watch() &amp; watchEffect()</a>
+    <a href="#s6" class="nav-link">6. toRefs()</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V03" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- ═══ SECTION 1 ═══ -->
+    <section id="s1" class="section reveal">
+      <h2>1. setup() — Point d'entrée de la Composition API</h2>
+      <p>
+        La fonction <code>setup()</code> est le cœur de la Composition API.
+        Elle s'exécute <strong>avant</strong> que le composant soit monté, remplace <code>data</code>, <code>methods</code>, <code>computed</code> et <code>watch</code>, et doit retourner un objet contenant tout ce qu'on veut rendre accessible dans le template.
+      </p>
+      <pre><code class="language-javascript">const { createApp, ref, computed, watch } = Vue;
+
+createApp({
+  setup() {
+    // 1. Déclarer l'état réactif avec ref() ou reactive()
+    const compteur = ref(0);
+    const message = ref('Bonjour !');
+
+    // 2. Déclarer des fonctions (équivalent de methods)
+    function incrementer() {
+      compteur.value++;
+    }
+
+    // 3. TOUT ce qui est utilisé dans le template
+    //    doit être retourné
+    return {
+      compteur,
+      message,
+      incrementer
+    };
+  }
+}).mount('#app');</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">setup() vs Options API — Comparaison directe</h3>
+      <pre><code class="language-javascript">// ── Options API ──────────────────────────────────────
+createApp({
+  data()    { return { n: 0, nom: 'Alice' }; },
+  methods:  { doubler() { this.n *= 2; } },
+  computed: { nDouble() { return this.n * 2; } },
+  watch:    { n(val) { console.log('n =', val); } }
+}).mount('#app');
+
+// ── Composition API ──────────────────────────────────
+const { ref, computed, watch } = Vue;
+createApp({
+  setup() {
+    const n    = ref(0);
+    const nom  = ref('Alice');
+
+    function doubler() { n.value *= 2; }                   // méthode
+    const nDouble = computed(() => n.value * 2);           // computed
+    watch(n, val => console.log('n =', val));               // watch
+
+    return { n, nom, doubler, nDouble };
+  }
+}).mount('#app');</code></pre>
+
+      <div class="info">💡 Dans la Composition API, on accède aux refs avec <code>.value</code> en JavaScript — mais pas dans les templates ! Vue déréférence automatiquement dans le HTML.</div>
+      <pre><code class="language-html">&lt;!-- Dans le template : PAS de .value --&gt;
+&lt;p&gt;{{ compteur }}&lt;/p&gt;        &lt;!-- ✅ --&gt;
+&lt;p&gt;{{ compteur.value }}&lt;/p&gt;  &lt;!-- ❌ Déjà déréférencé --&gt;
+
+&lt;!-- Dans setup() : .value obligatoire --&gt;</code></pre>
+      <pre><code class="language-javascript">function incrementer() {
+  compteur.value++;   // ✅ .value obligatoire en JS
+}</code></pre>
+      <div class="warn">⚠️ L'erreur la plus courante en débutant avec la Composition API : oublier <code>.value</code> dans le code JavaScript de <code>setup()</code>.</div>
+    </section>
+
+    <!-- ═══ SECTION 2 ═══ -->
+    <section id="s2" class="section reveal">
+      <h2>2. ref() — Valeurs primitives réactives</h2>
+      <p>
+        <code>ref()</code> crée un objet réactif avec une propriété <code>.value</code>.
+        Il est utilisé pour <strong>toutes les valeurs primitives</strong> (number, string, boolean) et peut aussi envelopper des tableaux ou objets.
+      </p>
+      <pre><code class="language-javascript">const { ref } = Vue;
+
+// Primitives
+const compteur  = ref(0);        // number
+const nom       = ref('Alice');   // string
+const estActif  = ref(true);      // boolean
+const notes     = ref([14, 18, 12]); // tableau
+const config    = ref({ theme: 'dark', lang: 'fr' }); // objet
+
+// Lire la valeur
+console.log(compteur.value);   // 0
+console.log(nom.value);        // 'Alice'
+
+// Modifier la valeur
+compteur.value++;              // 1
+nom.value = 'Bob';             // 'Bob'
+estActif.value = !estActif.value; // false
+notes.value.push(16);          // [14, 18, 12, 16]
+
+// Remplacer un tableau (aussi réactif)
+notes.value = notes.value.filter(n => n >= 14); // [14, 18, 16]</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">ref() avec des objets complexes</h3>
+      <pre><code class="language-javascript">const utilisateur = ref({
+  prenom: 'Alice',
+  age: 28,
+  competences: ['Vue', 'JavaScript']
+});
+
+// Modifier une propriété d'un objet dans une ref
+utilisateur.value.age++;
+utilisateur.value.prenom = 'Bob';
+utilisateur.value.competences.push('TypeScript');
+
+// Remplacer tout l'objet
+utilisateur.value = { prenom: 'Charlie', age: 30, competences: [] };</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Template vs JavaScript</h3>
+      <pre><code class="language-html">&lt;!-- Template : Vue déréférence automatiquement --&gt;
+&lt;p&gt;{{ nom }}&lt;/p&gt;         &lt;!-- affiche 'Alice', pas [object] --&gt;
+&lt;p&gt;{{ compteur }}&lt;/p&gt;    &lt;!-- affiche 0, pas { value: 0 } --&gt;
+&lt;button @click="compteur++"&gt;+&lt;/button&gt;  &lt;!-- ✅ sans .value --&gt;</code></pre>
+      <div class="tip">✅ Règle simple : <strong>dans setup()</strong> = <code>.value</code> partout. <strong>Dans le template HTML</strong> = jamais de <code>.value</code>.</div>
+    </section>
+
+    <!-- ═══ SECTION 3 ═══ -->
+    <section id="s3" class="section reveal">
+      <h2>3. reactive() — Objets réactifs</h2>
+      <p>
+        <code>reactive()</code> crée un objet réactif <strong>profond</strong> (deep reactive).
+        Contrairement à <code>ref()</code>, il n'a pas de <code>.value</code> — on accède directement aux propriétés.
+        Il est conçu pour les <strong>objets et tableaux</strong>, pas les primitives.
+      </p>
+      <pre><code class="language-javascript">const { reactive } = Vue;
+
+// Créer un objet réactif
+const etat = reactive({
+  compteur: 0,
+  nom: 'Alice',
+  options: {
+    theme: 'dark',
+    notifications: true
+  },
+  tags: ['Vue', 'JavaScript']
+});
+
+// Accès direct (pas de .value !)
+console.log(etat.compteur);       // 0
+console.log(etat.options.theme);  // 'dark'
+
+// Modification directe
+etat.compteur++;
+etat.nom = 'Bob';
+etat.options.theme = 'light';
+etat.tags.push('TypeScript');</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Réactivité profonde</h3>
+      <pre><code class="language-javascript">const state = reactive({
+  user: {
+    profile: {
+      nom: 'Alice',      // ← réactif !
+      avatar: 'img.png'  // ← réactif !
+    }
+  }
+});
+
+// Même les propriétés imbriquées sont réactives
+state.user.profile.nom = 'Bob';  // Déclenche le re-render ✅</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">ref() vs reactive() — Choisir</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.8rem">
+        <div style="background:var(--glass-lite);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem">
+          <div style="color:var(--vue);font-weight:700;margin-bottom:0.5rem">ref()</div>
+          <ul style="font-size:0.88rem;line-height:1.9;list-style:none">
+            <li>✅ Primitives (string, number, bool)</li>
+            <li>✅ Tableaux simples</li>
+            <li>✅ Valeur qui peut être remplacée</li>
+            <li>✅ Retourné depuis composables</li>
+            <li>⚠️ Nécessite <code>.value</code> en JS</li>
+          </ul>
+        </div>
+        <div style="background:var(--glass-lite);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem">
+          <div style="color:var(--yellow);font-weight:700;margin-bottom:0.5rem">reactive()</div>
+          <ul style="font-size:0.88rem;line-height:1.9;list-style:none">
+            <li>✅ Objets complexes et imbriqués</li>
+            <li>✅ Formulaires (plusieurs champs)</li>
+            <li>✅ État de composant groupé</li>
+            <li>✅ Pas de <code>.value</code></li>
+            <li>⚠️ Ne pas déstructurer directement</li>
+          </ul>
+        </div>
+      </div>
+      <pre><code class="language-javascript">// ❌ La déstructuration casse la réactivité de reactive()
+const { nom, age } = reactive({ nom: 'Alice', age: 28 });
+// nom et age ne sont plus réactifs !
+
+// ✅ Solution 1 : accès via l'objet
+const etat = reactive({ nom: 'Alice', age: 28 });
+etat.nom; // réactif ✅
+
+// ✅ Solution 2 : toRefs() (voir section 6)
+const { nom, age } = toRefs(etat); // refs réactives ✅</code></pre>
+      <div class="warn">⚠️ Ne jamais remplacer un objet <code>reactive()</code> entier : <code>etat = { nouveauObj }</code> casse la réactivité. Modifie les propriétés une par une.</div>
+    </section>
+
+    <!-- ═══ SECTION 4 ═══ -->
+    <section id="s4" class="section reveal">
+      <h2>4. computed() — Propriétés calculées mémoïsées</h2>
+      <p>
+        <code>computed()</code> crée une valeur dérivée qui est <strong>mémoïsée</strong> : elle ne se recalcule que quand ses dépendances réactives changent.
+        Elle retourne un objet ref en lecture seule (ou lecture/écriture avec getter+setter).
+      </p>
+      <pre><code class="language-javascript">const { ref, computed } = Vue;
+
+const items = ref([
+  { nom: 'Alice', age: 28, actif: true },
+  { nom: 'Bob',   age: 17, actif: false },
+  { nom: 'Clara', age: 32, actif: true }
+]);
+
+const recherche = ref('');
+
+// computed simple (lecture seule)
+const itemsFiltres = computed(() => {
+  return items.value
+    .filter(i => i.actif)
+    .filter(i => i.nom.toLowerCase().includes(recherche.value.toLowerCase()));
+});
+
+const total = computed(() => items.value.length);
+const totalActifs = computed(() => items.value.filter(i => i.actif).length);
+
+// Accès comme une ref
+console.log(itemsFiltres.value); // tableau filtré
+console.log(total.value);        // 3</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">computed avec getter ET setter</h3>
+      <pre><code class="language-javascript">const prenom = ref('Alice');
+const nom    = ref('Dupont');
+
+// Computed en lecture/écriture
+const nomComplet = computed({
+  // get : calcule la valeur
+  get() {
+    return `${prenom.value} ${nom.value}`;
+  },
+  // set : décompose la valeur quand on assigne
+  set(valeur) {
+    const parties = valeur.split(' ');
+    prenom.value = parties[0] ?? '';
+    nom.value    = parties[1] ?? '';
+  }
+});
+
+console.log(nomComplet.value);  // 'Alice Dupont'
+nomComplet.value = 'Bob Martin'; // modifie prenom et nom
+console.log(prenom.value);       // 'Bob'
+console.log(nom.value);          // 'Martin'</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Mémoïsation vs méthode — La différence clé</h3>
+      <pre><code class="language-javascript">const items = ref([/* 1000 items */]);
+
+// ✅ computed — calculé UNE SEULE FOIS si items ne change pas
+const total = computed(() => {
+  console.log('Calcul !'); // s'exécute seulement si items change
+  return items.value.reduce((s, i) => s + i.prix, 0);
+});
+
+// Accédé 1000 fois dans le template → calculé 1 seule fois
+// total.value; total.value; total.value; ... → 1 seul "Calcul !"
+
+// ❌ méthode — recalculée à chaque accès
+function calculerTotal() {
+  console.log('Calcul !'); // s'exécute À CHAQUE appel
+  return items.value.reduce((s, i) => s + i.prix, 0);
+}
+// calculerTotal() × 1000 → 1000 "Calcul !"</code></pre>
+      <div class="tip">✅ Utilise <code>computed()</code> pour tout calcul dérivé de l'état. Utilise les méthodes pour les actions avec effets de bord.</div>
+    </section>
+
+    <!-- ═══ SECTION 5 ═══ -->
+    <section id="s5" class="section reveal">
+      <h2>5. watch() et watchEffect() — Réagir aux changements</h2>
+      <p>
+        <code>watch()</code> observe des sources réactives spécifiques et déclenche une callback quand elles changent.
+        <code>watchEffect()</code> découvre automatiquement ses dépendances en s'exécutant.
+      </p>
+
+      <h3 style="margin-top:1rem;color:var(--vue)">watch() — Observation ciblée</h3>
+      <pre><code class="language-javascript">const { ref, watch } = Vue;
+const compteur = ref(0);
+const nom = ref('Alice');
+
+// Observer une ref
+watch(compteur, (nouvelleVal, ancienneVal) => {
+  console.log(`Compteur : ${ancienneVal} → ${nouvelleVal}`);
+});
+
+// Observer plusieurs sources (tableau)
+watch([compteur, nom], ([newCount, newNom], [oldCount, oldNom]) => {
+  console.log('Changement détecté');
+});
+
+// Observer une propriété d'un reactive (getter function)
+const etat = reactive({ n: 0, texte: '' });
+watch(() => etat.n, (val) => {
+  console.log('etat.n changé :', val);
+});
+
+// Options de watch
+watch(compteur, (val) => {
+  console.log('Immédiat :', val);
+}, {
+  immediate: true, // s'exécute immédiatement au montage
+  deep: true,      // observe les changements profonds d'un objet
+  once: true       // s'exécute une seule fois (Vue 3.4+)
+});</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">watchEffect() — Tracking automatique</h3>
+      <pre><code class="language-javascript">const { ref, watchEffect } = Vue;
+const id = ref(1);
+const titre = ref('');
+
+// watchEffect découvre ses dépendances automatiquement
+// S'exécute immédiatement (pas besoin de immediate: true)
+const stop = watchEffect(async () => {
+  // Lit id.value → devient une dépendance automatique
+  const data = await fetch(`/api/posts/${id.value}`);
+  titre.value = (await data.json()).titre;
+  // Quand id.value change → cette fonction se ré-exécute
+});
+
+// Arrêter le watcher manuellement
+stop(); // plus aucune observation</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">watch vs watchEffect</h3>
+      <div style="overflow-x:auto;margin-top:0.6rem">
+        <table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--muted)">Critère</th>
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--vue)">watch()</th>
+              <th style="padding:0.5rem 0.8rem;text-align:left;color:var(--yellow)">watchEffect()</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Dépendances</td>
+              <td style="padding:0.5rem 0.8rem">Déclarées explicitement</td>
+              <td style="padding:0.5rem 0.8rem">Détectées automatiquement</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Exécution initiale</td>
+              <td style="padding:0.5rem 0.8rem">Non (sauf <code>immediate</code>)</td>
+              <td style="padding:0.5rem 0.8rem">Oui, immédiate</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Ancienne valeur</td>
+              <td style="padding:0.5rem 0.8rem">Disponible</td>
+              <td style="padding:0.5rem 0.8rem">Non disponible</td>
+            </tr>
+            <tr>
+              <td style="padding:0.5rem 0.8rem;color:var(--muted)">Usage typique</td>
+              <td style="padding:0.5rem 0.8rem">Comparaison, logs, validations</td>
+              <td style="padding:0.5rem 0.8rem">Fetch, synchronisation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="info">💡 <code>watchEffect</code> est idéal pour les effets de bord simples qui dépendent de plusieurs réfs. <code>watch</code> est meilleur quand tu as besoin de l'ancienne valeur ou d'un contrôle précis.</div>
+    </section>
+
+    <!-- ═══ SECTION 6 ═══ -->
+    <section id="s6" class="section reveal">
+      <h2>6. toRefs() — Déstructurer un reactive sans perdre la réactivité</h2>
+      <p>
+        <code>toRefs()</code> convertit chaque propriété d'un objet <code>reactive()</code> en une <code>ref()</code> individuelle.
+        Cela permet de déstructurer l'objet sans perdre la liaison réactive.
+      </p>
+
+      <h3 style="margin-top:1rem;color:var(--vue)">Le problème de la déstructuration</h3>
+      <pre><code class="language-javascript">const { reactive, toRefs } = Vue;
+
+const etat = reactive({ nom: 'Alice', age: 28, score: 100 });
+
+// ❌ Déstructuration directe : perd la réactivité !
+const { nom, age } = etat;
+nom; // 'Alice' — mais ce n'est plus une ref réactive
+// Si etat.nom change, nom ne se met pas à jour dans le template
+
+// ✅ toRefs() : chaque propriété devient une ref
+const { nom, age, score } = toRefs(etat);
+nom.value;   // 'Alice' — ref réactive liée à etat.nom
+age.value;   // 28     — ref réactive liée à etat.age
+
+// Modifier via la ref ou l'objet reactive → même effet
+nom.value = 'Bob'; // etat.nom === 'Bob' ✅
+etat.age = 30;     // age.value === 30   ✅</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Usage dans setup()</h3>
+      <pre><code class="language-javascript">const { reactive, computed, toRefs } = Vue;
+
+createApp({
+  setup() {
+    const etat = reactive({
+      prenom: 'Alice',
+      nom: 'Dupont',
+      age: 28,
+      estActif: true
+    });
+
+    const nomComplet = computed(() => `${etat.prenom} ${etat.nom}`);
+
+    // Retourner avec toRefs pour exposer les propriétés individuellement
+    return {
+      ...toRefs(etat), // prenom, nom, age, estActif — tous réactifs
+      nomComplet
+    };
+    // Équivalent à : return { prenom, nom, age, estActif, nomComplet }
+    // où chaque variable est une ref liée à etat
+  }
+}).mount('#app');</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">toRef() — Variante pour une seule propriété</h3>
+      <pre><code class="language-javascript">const { reactive, toRef } = Vue;
+
+const etat = reactive({ nom: 'Alice', age: 28 });
+
+// toRef() pour une seule propriété
+const nomRef = toRef(etat, 'nom');
+nomRef.value;         // 'Alice'
+nomRef.value = 'Bob'; // etat.nom === 'Bob' ✅
+
+// Utile pour passer une propriété réactive à un composable
+// ou en tant que prop d'un composant enfant</code></pre>
+
+      <h3 style="margin-top:1.2rem;color:var(--vue)">Récapitulatif Composition API</h3>
+      <pre><code class="language-javascript">const { createApp, ref, reactive, computed, watch, watchEffect, toRefs } = Vue;
+
+createApp({
+  setup() {
+    // État réactif
+    const compteur  = ref(0);
+    const nom       = ref('Alice');
+    const formulaire = reactive({ email: '', password: '' });
+
+    // Computed
+    const estValide = computed(() =>
+      formulaire.email.includes('@') && formulaire.password.length >= 6
+    );
+
+    // Watch
+    watch(compteur, (val, old) => {
+      console.log(`${old} → ${val}`);
+    });
+
+    // WatchEffect
+    watchEffect(() => {
+      document.title = `Compteur : ${compteur.value}`;
+    });
+
+    // Méthodes (fonctions normales)
+    function reinitialiser() {
+      compteur.value = 0;
+      formulaire.email = '';
+      formulaire.password = '';
+    }
+
+    // Retourner TOUT ce qui doit être accessible dans le template
+    return {
+      compteur,
+      nom,
+      ...toRefs(formulaire),
+      estValide,
+      reinitialiser
+    };
+  }
+}).mount('#app');</code></pre>
+      <div class="tip">✅ Résumé Composition API : <strong>ref()</strong> pour les primitives · <strong>reactive()</strong> pour les objets · <strong>computed()</strong> pour les valeurs dérivées · <strong>watch()</strong> pour les effets de bord ciblés · <strong>toRefs()</strong> pour déstructurer.</div>
+
+      <!-- Navigation -->
+      <div style="display:flex;gap:1rem;margin-top:2.5rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">📝 Exercices V03</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=V03" class="btn" style="color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM V03</a>
+        <a href="../02-template-directives/cours.html" class="btn btn-ghost">← V02</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Vue 3 — V03 Composition API</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

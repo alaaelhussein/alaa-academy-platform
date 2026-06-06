@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Security Headers Analyzer · F03 Mini-Projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .analyzer-wrap{max-width:900px;margin:0 auto;padding:1.5rem 1rem;}
+    .site-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0.6rem;margin-bottom:1.2rem;}
+    .site-preset{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;cursor:pointer;transition:border-color 0.18s;}
+    .site-preset:hover{border-color:rgba(139,92,246,0.4);}
+    .site-name{font-size:0.85rem;font-weight:700;}
+    .site-desc{font-size:0.71rem;color:var(--muted);margin-top:0.2rem;}
+    .header-input{background:rgba(7,11,20,0.85);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;font-family:monospace;font-size:0.8rem;width:100%;color:var(--text);resize:vertical;min-height:180px;outline:none;}
+    .header-input:focus{border-color:rgba(139,92,246,0.45);}
+    .score-circle{width:80px;height:80px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid var(--sec);background:rgba(139,92,246,0.08);}
+    .score-grade{font-size:2rem;font-weight:900;line-height:1;color:var(--sec);}
+    .score-label{font-size:0.62rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+    .header-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.9rem;margin-bottom:0.6rem;display:flex;align-items:flex-start;gap:0.8rem;}
+    .hc-status{font-size:1.1rem;flex-shrink:0;margin-top:0.1rem;}
+    .hc-name{font-size:0.82rem;font-weight:700;font-family:monospace;color:var(--sec);}
+    .hc-val{font-size:0.75rem;color:#a5d6ff;font-family:monospace;margin-top:0.15rem;word-break:break-all;}
+    .hc-msg{font-size:0.75rem;color:var(--muted);margin-top:0.2rem;}
+    .results-grid{display:grid;grid-template-columns:80px 1fr;gap:1rem;align-items:start;margin-bottom:1rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Frontend</span>
+  <span class="header-sub">F03 — Security Headers Analyzer</span>
+  <a class="back-link" href="../cours.html">← F03 Cours</a>
+</header>
+
+<div class="analyzer-wrap">
+  <div style="margin-bottom:1.2rem;">
+    <h2 style="font-size:1.2rem;font-weight:800;margin-bottom:0.3rem;">📋 Security Headers Analyzer</h2>
+    <p style="font-size:0.84rem;color:var(--muted);">Analysez la configuration des en-têtes de sécurité d'une réponse HTTP simulée et obtenez un score A+ à F.</p>
+  </div>
+
+  <div style="margin-bottom:0.8rem;font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);">Présets simulés</div>
+  <div class="site-presets" id="presets"></div>
+
+  <div style="margin-bottom:1rem;">
+    <label style="font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.5rem;">En-têtes HTTP (un par ligne : Nom: Valeur)</label>
+    <textarea class="header-input" id="headers-input" placeholder="Strict-Transport-Security: max-age=31536000; includeSubDomains&#10;Content-Security-Policy: default-src 'self'&#10;X-Content-Type-Options: nosniff&#10;..."></textarea>
+    <div style="display:flex;gap:0.6rem;margin-top:0.7rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="analyze()">🔍 Analyser</button>
+      <button class="btn" onclick="document.getElementById('headers-input').value='';clearResults()">🗑️ Effacer</button>
+    </div>
+  </div>
+
+  <div id="results" style="display:none;">
+    <div class="results-grid">
+      <div class="score-circle" id="score-circle">
+        <div class="score-grade" id="score-grade">?</div>
+        <div class="score-label">Score</div>
+      </div>
+      <div>
+        <div id="score-summary" style="font-size:0.88rem;margin-bottom:0.5rem;"></div>
+        <div id="score-bar-outer" class="progress-bar-outer"><div class="progress-bar-inner" id="score-bar-inner" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div id="header-cards"></div>
+  </div>
+</div>
+
+<footer class="site-footer">F03 — Security Headers Analyzer · Sécurité Frontend S05</footer>
+<script src="../../shared.js" defer></script>
+<script>
+const PRESETS = [
+  { name: 'Score A+ (Idéal)', desc: 'Tous les en-têtes configurés correctement', score: 'A+', headers: {
+    'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  }},
+  { name: 'Score B (Basique)', desc: 'En-têtes essentiels seulement', score: 'B', headers: {
+    'Strict-Transport-Security': 'max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+  }},
+  { name: 'Score D (Faible)', desc: 'Configuration minimale', score: 'D', headers: {
+    'X-Content-Type-Options': 'nosniff',
+  }},
+  { name: 'Score F (Aucun)', desc: 'Aucun en-tête de sécurité', score: 'F', headers: {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Server': 'Apache/2.4.41',
+  }},
+  { name: 'HSTS incorrect', desc: 'max-age trop court', score: 'C', headers: {
+    'Strict-Transport-Security': 'max-age=300',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+  }},
+];
+
+const CHECKS = [
+  { name: 'Strict-Transport-Security', weight: 20, check: (v) => {
+    if (!v) return { ok: false, msg: 'En-tête absent — downgrade HTTP possible' };
+    const maxAge = parseInt((v.match(/max-age=(\d+)/)||[])[1]||0);
+    if (maxAge < 15768000) return { ok: false, msg: `max-age trop court (${maxAge}s) — recommandé : 31536000s (1 an)` };
+    return { ok: true, msg: 'Configuré correctement' + (v.includes('includeSubDomains') ? ' avec includeSubDomains' : '') };
+  }},
+  { name: 'Content-Security-Policy', weight: 25, check: (v) => {
+    if (!v) return { ok: false, msg: "Absent — pas de protection XSS/injection" };
+    if (v.includes("'unsafe-inline'") && !v.includes('nonce')) return { ok: false, msg: "'unsafe-inline' présent sans nonce — protection XSS réduite" };
+    if (v.includes('*')) return { ok: false, msg: "Wildcard * dans CSP — directive trop permissive" };
+    return { ok: true, msg: 'CSP présente et restrictive' };
+  }},
+  { name: 'X-Content-Type-Options', weight: 10, check: (v) => {
+    if (!v || v.toLowerCase() !== 'nosniff') return { ok: false, msg: "Absent ou incorrect — MIME sniffing possible" };
+    return { ok: true, msg: 'nosniff — MIME sniffing désactivé' };
+  }},
+  { name: 'X-Frame-Options', weight: 15, check: (v) => {
+    if (!v) return { ok: false, msg: "Absent — clickjacking possible (mais frame-ancestors CSP est préférable)" };
+    const upper = v.toUpperCase();
+    if (upper === 'DENY' || upper === 'SAMEORIGIN') return { ok: true, msg: v };
+    return { ok: false, msg: 'Valeur non reconnue (utiliser DENY ou SAMEORIGIN)' };
+  }},
+  { name: 'Referrer-Policy', weight: 10, check: (v) => {
+    if (!v) return { ok: false, msg: "Absent — fuite d'URL Referer possible" };
+    const safe = ['no-referrer','strict-origin','strict-origin-when-cross-origin','same-origin','origin'];
+    if (safe.some(s => v.toLowerCase().includes(s))) return { ok: true, msg: v };
+    if (v.toLowerCase() === 'unsafe-url') return { ok: false, msg: 'unsafe-url — envoie toute l\'URL en referer' };
+    return { ok: true, msg: v };
+  }},
+  { name: 'Permissions-Policy', weight: 10, check: (v) => {
+    if (!v) return { ok: false, msg: "Absent — APIs sensibles (caméra, micro, géoloc) accessibles" };
+    return { ok: true, msg: 'Présent — fonctionnalités sensibles restreintes' };
+  }},
+  { name: 'Cross-Origin-Opener-Policy', weight: 10, check: (v) => {
+    if (!v) return { ok: false, msg: "Absent — pas d'isolation cross-origin (risque Spectre)" };
+    return { ok: true, msg: v };
+  }},
+];
+
+function renderPresets() {
+  document.getElementById('presets').innerHTML = PRESETS.map((p, i) => `
+    <div class="site-preset" onclick="loadPreset(${i})">
+      <div class="site-name">${p.name}</div>
+      <div class="site-desc">${p.desc}</div>
+    </div>`).join('');
+}
+
+function loadPreset(i) {
+  const p = PRESETS[i];
+  const lines = Object.entries(p.headers).map(([k, v]) => `${k}: ${v}`).join('\n');
+  document.getElementById('headers-input').value = lines;
+  analyze();
+}
+
+function parseHeaders(raw) {
+  const headers = {};
+  raw.split('\n').forEach(line => {
+    const idx = line.indexOf(':');
+    if (idx > 0) {
+      const k = line.slice(0, idx).trim().toLowerCase();
+      const v = line.slice(idx + 1).trim();
+      headers[k] = v;
+    }
+  });
+  return headers;
+}
+
+function analyze() {
+  const raw = document.getElementById('headers-input').value;
+  if (!raw.trim()) return;
+  const headers = parseHeaders(raw);
+
+  let totalScore = 0;
+  let totalWeight = CHECKS.reduce((s, c) => s + c.weight, 0);
+  const cardResults = [];
+
+  CHECKS.forEach(check => {
+    const val = headers[check.name.toLowerCase()];
+    const result = check.check(val);
+    if (result.ok) totalScore += check.weight;
+    cardResults.push({ name: check.name, val: val || null, ok: result.ok, msg: result.msg });
+  });
+
+  const pct = Math.round((totalScore / totalWeight) * 100);
+  const grade = pct >= 90 ? 'A+' : pct >= 75 ? 'A' : pct >= 60 ? 'B' : pct >= 45 ? 'C' : pct >= 30 ? 'D' : 'F';
+  const gradeColor = pct >= 75 ? '#3fb950' : pct >= 45 ? '#8b5cf6' : '#f87171';
+
+  const circle = document.getElementById('score-circle');
+  circle.style.borderColor = gradeColor;
+  circle.style.background = `rgba(${gradeColor === '#3fb950' ? '63,185,80' : gradeColor === '#8b5cf6' ? '139,92,246' : '248,113,113'},0.09)`;
+  document.getElementById('score-grade').textContent = grade;
+  document.getElementById('score-grade').style.color = gradeColor;
+  document.getElementById('score-summary').textContent = `Score : ${pct}% (${totalScore}/${totalWeight} points) — ${cardResults.filter(c=>c.ok).length}/${CHECKS.length} en-têtes valides`;
+  document.getElementById('score-bar-inner').style.width = pct + '%';
+  document.getElementById('score-bar-inner').style.background = gradeColor;
+
+  document.getElementById('header-cards').innerHTML = cardResults.map(r => `
+    <div class="header-card" style="border-color:${r.ok ? 'rgba(63,185,80,0.30)' : 'rgba(248,113,113,0.25)'};">
+      <div class="hc-status">${r.ok ? '✓' : '✗'}</div>
+      <div style="flex:1;">
+        <div class="hc-name">${r.name}</div>
+        ${r.val ? `<div class="hc-val">${r.val}</div>` : ''}
+        <div class="hc-msg" style="color:${r.ok ? '#86efac' : '#fca5a5'}">${r.msg}</div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('results').style.display = 'block';
+}
+
+function clearResults() {
+  document.getElementById('results').style.display = 'none';
+}
+
+renderPresets();
+</script>
+</body>
+</html>

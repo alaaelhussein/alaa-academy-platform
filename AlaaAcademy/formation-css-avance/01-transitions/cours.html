@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA01 — Transitions | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+
+    .demo-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.2rem 0; }
+    .demo-box {
+      width: 80px; height: 80px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.30); color: var(--css);
+    }
+
+    .timing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.8rem; margin: 1.2rem 0; }
+    .timing-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem; }
+    .timing-name { font-size: 0.8rem; font-weight: 700; color: var(--css); font-family: 'Consolas', monospace; margin-bottom: 0.25rem; }
+    .timing-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+
+    .what-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 1rem 0; }
+    .what-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.85rem; }
+    .what-card h4 { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .what-card.ok h4  { color: var(--green); }
+    .what-card.nok h4 { color: var(--red); }
+    .what-card li { font-size: 0.79rem; color: var(--muted); margin-bottom: 0.22rem; font-family: 'Consolas', monospace; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA01 — Transitions</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA01 · Transitions</span>
+  <a class="nav-link" href="#intro">Introduction</a>
+  <a class="nav-link" href="#proprietes">Propriétés</a>
+  <a class="nav-link" href="#timing">Timing Functions</a>
+  <a class="nav-link" href="#steps">Steps()</a>
+  <a class="nav-link" href="#ce-qui-transite">Ce qui transite</a>
+  <a class="nav-link" href="#interactions">Interactions JS</a>
+  <a class="nav-link" href="#perf">Performance</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA01">🎯 QCM CA01</a>
+  <a class="nav-link" href="../02-animations/cours.html">CA02 →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section" id="intro">
+    <h2 class="section-title"><span class="module-num">CA01</span> Introduction aux Transitions</h2>
+    <p style="margin-bottom:1rem">Les <strong>transitions CSS</strong> permettent d'animer le changement d'une propriété CSS d'un état à un autre — sans JavaScript. Elles se déclenchent sur un événement (hover, focus, classe toggle).</p>
+    <pre><code><span class="sel">.btn</span> {
+  <span class="prop">background</span>: <span class="val">var(--css)</span>;
+  <span class="prop">transition</span>: <span class="val">background 0.3s ease</span>;
+}
+<span class="sel">.btn:hover</span> {
+  <span class="prop">background</span>: <span class="val">var(--css-2)</span>;
+}</code></pre>
+    <div class="tip">La transition est déclarée sur l'état <em>initial</em> (pas sur :hover), pour qu'elle s'applique dans les deux sens (aller et retour).</div>
+  </div>
+
+  <div class="section" id="proprietes">
+    <h2 class="section-title">Propriétés de transition</h2>
+    <table>
+      <thead><tr><th>Propriété</th><th>Valeur(s)</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td><code>transition-property</code></td><td><code>all</code>, <code>opacity</code>, <code>transform</code>…</td><td>Quelle(s) propriété(s) animer</td></tr>
+        <tr><td><code>transition-duration</code></td><td><code>0.3s</code>, <code>300ms</code></td><td>Durée de la transition</td></tr>
+        <tr><td><code>transition-timing-function</code></td><td><code>ease</code>, <code>cubic-bezier()</code>…</td><td>Courbe d'accélération</td></tr>
+        <tr><td><code>transition-delay</code></td><td><code>0s</code>, <code>0.1s</code></td><td>Délai avant démarrage</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:1rem;font-size:0.88rem;color:var(--muted)">Le <strong>shorthand</strong> combine tout en une ligne :</p>
+    <pre><code><span class="cm">/* property duration timing-function delay */</span>
+<span class="prop">transition</span>: <span class="val">opacity 0.3s ease-out 0.1s</span>;
+
+<span class="cm">/* Plusieurs transitions séparées par des virgules */</span>
+<span class="prop">transition</span>: <span class="val">opacity 0.3s ease, transform 0.3s ease-out 0.05s</span>;</code></pre>
+    <div class="warn">Évitez <code>transition: all 0.3s</code> — cela anime toutes les propriétés, y compris <code>width</code>, <code>height</code> qui causent des reflows coûteux.</div>
+  </div>
+
+  <div class="section" id="timing">
+    <h2 class="section-title">Timing Functions</h2>
+    <p style="margin-bottom:1rem">La timing function définit la <strong>courbe d'accélération</strong> — comment l'animation progresse dans le temps.</p>
+    <div class="timing-grid">
+      <div class="timing-card"><div class="timing-name">ease</div><div class="timing-desc">Démarre lentement, accélère, ralentit. Valeur par défaut naturelle.</div></div>
+      <div class="timing-card"><div class="timing-name">linear</div><div class="timing-desc">Vitesse constante. Adapté aux rotations continues.</div></div>
+      <div class="timing-card"><div class="timing-name">ease-in</div><div class="timing-desc">Démarre lentement, finit vite. Bonne pour la disparition.</div></div>
+      <div class="timing-card"><div class="timing-name">ease-out</div><div class="timing-desc">Démarre vite, ralentit. Bonne pour l'apparition.</div></div>
+      <div class="timing-card"><div class="timing-name">ease-in-out</div><div class="timing-desc">Lent au début et à la fin. Fluide et naturel.</div></div>
+      <div class="timing-card"><div class="timing-name">cubic-bezier()</div><div class="timing-desc">Courbe personnalisée avec 4 points de contrôle.</div></div>
+    </div>
+    <pre><code><span class="cm">/* Courbe de Bézier personnalisée */</span>
+<span class="prop">transition</span>: <span class="val">transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)</span>;
+<span class="cm">/* Effet "bounce" : dépasse légèrement puis revient */</span>
+
+<span class="cm">/* Outil en ligne : cubic-bezier.com */</span></code></pre>
+    <div class="tip">Utilisez <a href="https://cubic-bezier.com" style="color:var(--css)">cubic-bezier.com</a> pour visualiser et tester vos courbes personnalisées.</div>
+  </div>
+
+  <div class="section" id="steps">
+    <h2 class="section-title">La fonction steps()</h2>
+    <p style="margin-bottom:1rem"><code>steps()</code> crée une animation <strong>discrète</strong> (par sauts) plutôt que continue. Parfait pour les sprites, les cadrans, les animations frame-by-frame.</p>
+    <pre><code><span class="cm">/* 4 étapes, sans intermédiaire */</span>
+<span class="prop">transition</span>: <span class="val">background 0.8s steps(4)</span>;
+
+<span class="cm">/* Avec point de saut : start ou end (par défaut) */</span>
+<span class="prop">transition</span>: <span class="val">transform 1s steps(8, start)</span>;
+<span class="prop">transition</span>: <span class="val">transform 1s steps(8, end)</span>;</code></pre>
+    <div class="info">Les valeurs <code>step-start</code> et <code>step-end</code> sont des alias de <code>steps(1, start)</code> et <code>steps(1, end)</code>.</div>
+  </div>
+
+  <div class="section" id="ce-qui-transite">
+    <h2 class="section-title">Ce qui peut (et ne peut pas) transiter</h2>
+    <div class="what-grid">
+      <div class="what-card ok">
+        <h4>✅ Peut transiter</h4>
+        <ul>
+          <li>opacity</li>
+          <li>transform (translate, scale, rotate)</li>
+          <li>color, background-color</li>
+          <li>border-color, box-shadow</li>
+          <li>width, height (mais déclenche reflow)</li>
+          <li>max-height (astuce pour accordéons)</li>
+          <li>filter (blur, brightness…)</li>
+        </ul>
+      </div>
+      <div class="what-card nok">
+        <h4>❌ Ne peut PAS transiter</h4>
+        <ul>
+          <li>display (block ↔ none)</li>
+          <li>visibility (partiellement)</li>
+          <li>position (static ↔ absolute)</li>
+          <li>font-family</li>
+          <li>z-index (discret)</li>
+          <li>background-image (url → url)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip">Pour remplacer <code>display: none</code> : combinez <code>opacity: 0</code> + <code>visibility: hidden</code> + <code>pointer-events: none</code>. Ou utilisez <code>@starting-style</code> (CSS moderne).</div>
+  </div>
+
+  <div class="section" id="interactions">
+    <h2 class="section-title">Interactions — Hover, Focus, JS Toggle</h2>
+    <p style="margin-bottom:1rem">Les transitions se déclenchent sur tout changement d'état CSS :</p>
+    <pre><code><span class="cm">/* 1. Hover */</span>
+<span class="sel">.card</span> { <span class="prop">transform</span>: <span class="val">translateY(0)</span>; <span class="prop">transition</span>: <span class="val">transform 0.25s ease</span>; }
+<span class="sel">.card:hover</span> { <span class="prop">transform</span>: <span class="val">translateY(-6px)</span>; }
+
+<span class="cm">/* 2. Focus (accessibilité) */</span>
+<span class="sel">.input</span> { <span class="prop">border-color</span>: <span class="val">transparent</span>; <span class="prop">transition</span>: <span class="val">border-color 0.2s, box-shadow 0.2s</span>; }
+<span class="sel">.input:focus</span> { <span class="prop">border-color</span>: <span class="val">var(--css)</span>; <span class="prop">box-shadow</span>: <span class="val">0 0 0 3px rgba(168,85,247,0.20)</span>; }
+
+<span class="cm">/* 3. :checked (checkbox / radio) */</span>
+<span class="sel">.toggle</span> { <span class="prop">transform</span>: <span class="val">translateX(0)</span>; <span class="prop">transition</span>: <span class="val">transform 0.3s ease</span>; }
+<span class="sel">input:checked ~ .toggle</span> { <span class="prop">transform</span>: <span class="val">translateX(24px)</span>; }
+
+<span class="cm">/* 4. JS : ajout/suppression de classe */</span>
+<span class="sel">.panel</span> { <span class="prop">max-height</span>: <span class="val">0</span>; <span class="prop">overflow</span>: <span class="val">hidden</span>; <span class="prop">transition</span>: <span class="val">max-height 0.35s ease</span>; }
+<span class="sel">.panel.open</span> { <span class="prop">max-height</span>: <span class="val">400px</span>; }</code></pre>
+  </div>
+
+  <div class="section" id="perf">
+    <h2 class="section-title">Performance des transitions</h2>
+    <p style="margin-bottom:1rem">Toutes les propriétés CSS ne sont pas égales en coût de rendu :</p>
+    <table>
+      <thead><tr><th>Propriété</th><th>Coût</th><th>Pourquoi</th></tr></thead>
+      <tbody>
+        <tr><td><code>transform</code>, <code>opacity</code></td><td style="color:var(--green)">Très faible</td><td>Compositing uniquement — GPU, pas de reflow</td></tr>
+        <tr><td><code>color</code>, <code>background-color</code></td><td style="color:var(--yellow)">Faible</td><td>Repaint uniquement, pas de reflow</td></tr>
+        <tr><td><code>width</code>, <code>height</code>, <code>padding</code></td><td style="color:var(--red)">Coûteux</td><td>Déclenche Layout → Paint → Composite</td></tr>
+        <tr><td><code>box-shadow</code>, <code>filter</code></td><td style="color:var(--yellow)">Moyen</td><td>Paint uniquement, peut être accéléré GPU</td></tr>
+      </tbody>
+    </table>
+    <pre><code><span class="cm">/* Préférez transform à left/top/margin */</span>
+<span class="cm">/* ❌ Coûteux */</span>
+<span class="sel">.el:hover</span> { <span class="prop">margin-top</span>: <span class="val">-6px</span>; }
+
+<span class="cm">/* ✅ Performant */</span>
+<span class="sel">.el</span> { <span class="prop">transition</span>: <span class="val">transform 0.25s ease</span>; }
+<span class="sel">.el:hover</span> { <span class="prop">transform</span>: <span class="val">translateY(-6px)</span>; }</code></pre>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA01</h2>
+    <table>
+      <thead><tr><th>Concept</th><th>Syntaxe clé</th></tr></thead>
+      <tbody>
+        <tr><td>Transition de base</td><td><code>transition: property duration timing delay</code></td></tr>
+        <tr><td>Timing naturel</td><td><code>ease-out</code> pour l'entrée, <code>ease-in</code> pour la sortie</td></tr>
+        <tr><td>Courbe custom</td><td><code>cubic-bezier(x1,y1,x2,y2)</code></td></tr>
+        <tr><td>Animation discrète</td><td><code>steps(N)</code></td></tr>
+        <tr><td>Ne transite pas</td><td><code>display</code>, <code>font-family</code>, <code>position</code></td></tr>
+        <tr><td>Performant</td><td>Animer <code>transform</code> et <code>opacity</code> uniquement</td></tr>
+        <tr><td>JS toggle</td><td>Ajouter/retirer une classe, CSS gère l'animation</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA01</a>
+      <a href="../quiz/quiz.html?module=CA01" class="btn btn-css">🎯 QCM CA01</a>
+      <a href="../02-animations/cours.html" class="btn">CA02 — Animations →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

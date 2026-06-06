@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V09 — Composables | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V09 — Composables</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V09 — Composables</div>
+    <a href="#s1" class="nav-link">1. Qu'est-ce qu'un composable ?</a>
+    <a href="#s2" class="nav-link">2. Conventions useXxx</a>
+    <a href="#s3" class="nav-link">3. useLocalStorage</a>
+    <a href="#s4" class="nav-link">4. useFetch</a>
+    <a href="#s5" class="nav-link">5. useDebounce</a>
+    <a href="#s6" class="nav-link">6. useEventListener</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="exercices.html" class="nav-link" style="color:var(--vue)">→ Exercices</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=V09" class="nav-link" style="color:var(--purple)">→ QCM</a>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ══════════════════════════════════════════════
+         S1 — Qu'est-ce qu'un composable ?
+    ═══════════════════════════════════════════════ -->
+    <section id="s1" class="section">
+      <h2>🔄 Qu'est-ce qu'un composable ?</h2>
+      <p>Un <strong>composable</strong> est une fonction JavaScript qui utilise la Composition API de Vue pour encapsuler et réutiliser de la <strong>logique stateful</strong> (avec état) entre plusieurs composants.</p>
+
+      <h3>La situation sans composable</h3>
+      <pre><code class="language-javascript">// ❌ Duplication : même logique dans deux composants
+const ComponentA = {
+  setup() {
+    const x = ref(0);
+    const y = ref(0);
+    function update(event) { x.value = event.pageX; y.value = event.pageY; }
+    window.addEventListener('mousemove', update);
+    onUnmounted(() => window.removeEventListener('mousemove', update));
+    return { x, y };
+  }
+};
+
+const ComponentB = {
+  setup() {
+    // Exactement la même logique copiée-collée...
+    const x = ref(0);
+    const y = ref(0);
+    // ...
+  }
+};</code></pre>
+
+      <h3>Avec un composable</h3>
+      <pre><code class="language-javascript">// ✅ Logique extraite dans un composable réutilisable
+function useMouse() {
+  const x = ref(0);
+  const y = ref(0);
+
+  function update(event) {
+    x.value = event.pageX;
+    y.value = event.pageY;
+  }
+
+  onMounted(()  => window.addEventListener('mousemove', update));
+  onUnmounted(() => window.removeEventListener('mousemove', update));
+
+  return { x, y };  // Retourner les refs pour que l'appelant reste réactif
+}
+
+// Utilisation dans n'importe quel composant
+const ComponentA = {
+  setup() {
+    const { x, y } = useMouse();  // Propre, réutilisable
+    return { x, y };
+  }
+};</code></pre>
+
+      <h3>Composables vs Mixins (Vue 2)</h3>
+      <table>
+        <thead><tr><th>Composables</th><th>Mixins Vue 2</th></tr></thead>
+        <tbody>
+          <tr><td>Pas de conflits de noms — on nomme ce qu'on reçoit</td><td>Conflits possibles si deux mixins ont la même prop</td></tr>
+          <tr><td>Source des données explicite</td><td>Origine obscure (magic props)</td></tr>
+          <tr><td>Paramétrable facilement</td><td>Configuration globale laborieuse</td></tr>
+          <tr><td>Compatible TypeScript</td><td>Typage difficile</td></tr>
+        </tbody>
+      </table>
+
+      <div class="info">💡 Les composables sont l'une des meilleures fonctionnalités de Vue 3. Ils permettent de partager n'importe quelle logique réactive — timer, fetch, événements, formulaire — sous forme de fonctions pures et testables.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S2 — Conventions
+    ═══════════════════════════════════════════════ -->
+    <section id="s2" class="section">
+      <h2>📐 Conventions des composables</h2>
+
+      <h3>Règles à respecter</h3>
+      <pre><code class="language-javascript">// ✅ 1. Nommer avec le préfixe "use"
+function useToggle() { /* ... */ }
+function useLocalStorage() { /* ... */ }
+function useFetch() { /* ... */ }
+
+// ✅ 2. Retourner des refs et des fonctions (pas des valeurs brutes)
+function useCounter() {
+  const count = ref(0);
+  function increment() { count.value++; }
+  return { count, increment };  // count est une ref — reste réactif après déstructuration
+}
+
+// ✅ 3. Accepter des paramètres réactifs (ref ou computed)
+function useDouble(n) {
+  // Accepter n comme ref ou valeur brute grâce à toValue()
+  const { toValue } = Vue;
+  return computed(() => toValue(n) * 2);
+}
+
+// ❌ 4. Ne PAS appeler dans des if, for, ou setTimeout
+function setup() {
+  if (condition) {
+    const { x } = useMouse(); // ❌ Interdit — doit être au niveau racine
+  }
+
+  // ✅ Correct
+  const { x } = useMouse();
+  // Ensuite utiliser x dans un computed ou watch conditionnel
+}</code></pre>
+
+      <h3>Structure type d'un composable</h3>
+      <pre><code class="language-javascript">const { ref, onMounted, onUnmounted, watch } = Vue;
+
+function useXxx(param) {
+  // 1. State local au composable
+  const data    = ref(null);
+  const loading = ref(false);
+  const error   = ref(null);
+
+  // 2. Logique (watchers, lifecycle hooks, etc.)
+  onMounted(() => {
+    // Initialisation
+  });
+
+  onUnmounted(() => {
+    // Nettoyage — crucial pour éviter les fuites mémoire !
+  });
+
+  // 3. Fonctions exposées
+  function faire() { /* ... */ }
+
+  // 4. Retourner l'API publique du composable
+  return { data, loading, error, faire };
+}</code></pre>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S3 — useLocalStorage
+    ═══════════════════════════════════════════════ -->
+    <section id="s3" class="section">
+      <h2>💾 useLocalStorage</h2>
+      <p>Synchroniser automatiquement une <code>ref</code> avec <code>localStorage</code> : lecture au démarrage, sauvegarde à chaque changement.</p>
+
+      <pre><code class="language-javascript">const { ref, watch } = Vue;
+
+function useLocalStorage(key, valeurDefaut) {
+  // Initialiser depuis localStorage ou avec la valeur par défaut
+  function lire() {
+    try {
+      const item = localStorage.getItem(key);
+      return item !== null ? JSON.parse(item) : valeurDefaut;
+    } catch {
+      return valeurDefaut;
+    }
+  }
+
+  const data = ref(lire());
+
+  // Sauvegarder automatiquement à chaque changement
+  watch(data, (nouvelleValeur) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(nouvelleValeur));
+    } catch {}
+  }, { deep: true }); // deep: true pour les objets/tableaux
+
+  return data;  // Retourner la ref directement (pas un objet)
+}
+
+// Utilisation
+const compteur = useLocalStorage('compteur', 0);
+const prefs    = useLocalStorage('prefs', { theme: 'dark', langue: 'fr' });
+
+// Modifier : synchronisé automatiquement avec localStorage
+compteur.value++;
+prefs.value.theme = 'light';</code></pre>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S4 — useFetch
+    ═══════════════════════════════════════════════ -->
+    <section id="s4" class="section">
+      <h2>🌐 useFetch</h2>
+      <p>Encapsuler une requête HTTP avec gestion automatique de <code>loading</code> et <code>error</code>.</p>
+
+      <pre><code class="language-javascript">const { ref, watch, toValue, isRef } = Vue;
+
+function useFetch(url) {
+  const data    = ref(null);
+  const loading = ref(false);
+  const error   = ref(null);
+
+  async function fetchData() {
+    // Résoudre l'URL (peut être une string, une ref, ou un computed)
+    const urlValue = isRef(url) ? url.value : url;
+    if (!urlValue) return;
+
+    loading.value = true;
+    error.value   = null;
+    data.value    = null;
+
+    try {
+      const response = await fetch(urlValue);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      data.value = await response.json();
+    } catch (err) {
+      error.value = err.message;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // Refetch si l'URL change (utile si url est une ref)
+  if (isRef(url)) {
+    watch(url, fetchData, { immediate: true });
+  } else {
+    fetchData();
+  }
+
+  return { data, loading, error, refetch: fetchData };
+}
+
+// Utilisation
+const { data, loading, error } = useFetch('https://jsonplaceholder.typicode.com/todos/1');
+
+// Avec URL réactive
+const todoId = ref(1);
+const url = computed(() => \`https://jsonplaceholder.typicode.com/todos/\${todoId.value}\`);
+const { data: todo } = useFetch(url); // Refetch automatiquement quand todoId change</code></pre>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S5 — useDebounce
+    ═══════════════════════════════════════════════ -->
+    <section id="s5" class="section">
+      <h2>⏱️ useDebounce</h2>
+      <p>Retarder la propagation d'une valeur pour éviter des appels trop fréquents (saisie dans un champ de recherche, resize...).</p>
+
+      <pre><code class="language-javascript">const { ref, watch } = Vue;
+
+function useDebounce(source, delai = 300) {
+  const debounced = ref(typeof source === 'object' ? source.value : source);
+  let timer = null;
+
+  watch(
+    () => (source && typeof source === 'object' ? source.value : source),
+    (nouvelleValeur) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        debounced.value = nouvelleValeur;
+      }, delai);
+    }
+  );
+
+  return debounced;
+}
+
+// Utilisation classique — champ de recherche
+const recherche   = ref('');            // Valeur immédiate (liée à l'input)
+const rechercheDB = useDebounce(recherche, 400); // Valeur retardée de 400ms
+
+// rechercheDB ne change qu'après 400ms d'inactivité
+watch(rechercheDB, (valeur) => {
+  // API appelée seulement quand l'utilisateur s'arrête de taper
+  fetchResultats(valeur);
+});</code></pre>
+
+      <div class="tip">✅ Sans debounce, taper "Vue.js" dans un champ de recherche déclencherait 6 appels API (v, vu, vue, vue., vue.j, vue.js). Avec debounce à 300ms, un seul appel est fait.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S6 — useEventListener
+    ═══════════════════════════════════════════════ -->
+    <section id="s6" class="section">
+      <h2>🎯 useEventListener</h2>
+      <p>Ajouter et retirer des écouteurs d'événements proprement, avec nettoyage automatique quand le composant est démonté.</p>
+
+      <pre><code class="language-javascript">const { onMounted, onUnmounted, isRef } = Vue;
+
+function useEventListener(cible, evenement, handler) {
+  // cible peut être window, document, un ref d'élément...
+  function getCible() {
+    return isRef(cible) ? cible.value : cible;
+  }
+
+  onMounted(() => {
+    getCible()?.addEventListener(evenement, handler);
+  });
+
+  onUnmounted(() => {
+    // Nettoyage obligatoire pour éviter les fuites mémoire
+    getCible()?.removeEventListener(evenement, handler);
+  });
+}
+
+// ─── Exemples d'utilisation ───
+
+// Détecter la touche Escape
+function useKeyPress(touche) {
+  const appuyee = ref(false);
+  useEventListener(window, 'keydown', (e) => {
+    appuyee.value = (e.key === touche);
+  });
+  useEventListener(window, 'keyup', (e) => {
+    if (e.key === touche) appuyee.value = false;
+  });
+  return appuyee;
+}
+
+// Taille de la fenêtre réactive
+function useWindowSize() {
+  const width  = ref(window.innerWidth);
+  const height = ref(window.innerHeight);
+  useEventListener(window, 'resize', () => {
+    width.value  = window.innerWidth;
+    height.value = window.innerHeight;
+  });
+  return { width, height };
+}</code></pre>
+
+      <div class="warn">⚠️ Sans <code>onUnmounted</code>, les événements restent actifs même après la destruction du composant. Cela provoque des fuites mémoire et peut déclencher des erreurs sur des composants déjà supprimés.</div>
+
+      <div style="margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">✏️ Exercices V09</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet Dashboard</a>
+        <a href="../10-lifecycle-watchers/cours.html" class="btn btn-ghost">Suivant : Lifecycle →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V09 Composables</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

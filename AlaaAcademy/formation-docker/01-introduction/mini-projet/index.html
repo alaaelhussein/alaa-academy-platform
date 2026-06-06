@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D01 Mini-projet — Simulateur Cycle de Vie Docker</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:900px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:2rem;}
+
+    .simulator{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    @media(max-width:700px){.simulator{grid-template-columns:1fr;}}
+
+    /* Container panel */
+    .container-panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+    .container-list{display:flex;flex-direction:column;gap:0.6rem;min-height:200px;}
+    .container-item{background:#0d1117;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:0.8rem 1rem;display:flex;align-items:center;gap:0.8rem;transition:all 0.3s;}
+    .container-item.running{border-color:rgba(63,185,80,0.4);}
+    .container-item.stopped{border-color:rgba(248,81,73,0.3);opacity:0.7;}
+    .container-item.paused{border-color:rgba(210,153,34,0.4);}
+    .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+    .status-dot.running{background:#3fb950;box-shadow:0 0 6px rgba(63,185,80,0.6);}
+    .status-dot.stopped{background:#f85149;}
+    .status-dot.paused{background:#d29922;animation:pulse 1.5s ease infinite;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+    .ct-info{flex:1;}
+    .ct-name{font-weight:600;font-size:0.88rem;}
+    .ct-status{font-size:0.72rem;color:#8b949e;margin-top:0.1rem;}
+    .ct-actions{display:flex;gap:0.4rem;}
+    .ct-btn{padding:0.25rem 0.55rem;border-radius:6px;border:none;font-size:0.72rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .ct-btn.start{background:rgba(63,185,80,0.12);color:#3fb950;border:1px solid rgba(63,185,80,0.3);}
+    .ct-btn.stop{background:rgba(248,81,73,0.12);color:#f85149;border:1px solid rgba(248,81,73,0.3);}
+    .ct-btn.pause{background:rgba(210,153,34,0.12);color:#d29922;border:1px solid rgba(210,153,34,0.3);}
+    .ct-btn.remove{background:rgba(255,255,255,0.04);color:#8b949e;border:1px solid rgba(255,255,255,0.1);}
+
+    /* Create form */
+    .create-form{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .form-group{margin-bottom:0.8rem;}
+    .form-label{font-size:0.78rem;color:#8b949e;margin-bottom:0.3rem;display:block;}
+    .form-input,.form-select{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.5rem 0.8rem;color:#e6edf3;font-size:0.85rem;box-sizing:border-box;}
+    .form-input:focus,.form-select:focus{outline:none;border-color:rgba(36,150,237,0.5);}
+    .form-select option{background:#0d1117;}
+    .btn-create{width:100%;background:rgba(36,150,237,0.15);color:var(--docker);border:1px solid rgba(36,150,237,0.4);border-radius:8px;padding:0.6rem;font-weight:700;font-size:0.86rem;cursor:pointer;transition:all 0.2s;margin-top:0.3rem;}
+    .btn-create:hover{background:rgba(36,150,237,0.25);}
+
+    /* Terminal log */
+    .terminal{background:#0d1117;border:1px solid rgba(36,150,237,0.15);border-radius:12px;padding:1rem;font-family:'Consolas','Courier New',monospace;font-size:0.8rem;height:160px;overflow-y:auto;margin-top:1.5rem;}
+    .log-entry{margin-bottom:0.2rem;line-height:1.5;}
+    .log-entry .ts{color:#484f58;}
+    .log-entry .ok{color:#3fb950;}
+    .log-entry .err{color:#f85149;}
+    .log-entry .info{color:#2496ed;}
+    .log-entry .warn{color:#d29922;}
+
+    /* Stats bar */
+    .stats-row{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .stat-chip{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.5rem 1rem;text-align:center;flex:1;min-width:80px;}
+    .stat-chip .val{font-size:1.3rem;font-weight:700;color:var(--docker);}
+    .stat-chip .lbl{font-size:0.68rem;color:#8b949e;display:block;}
+
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:var(--docker);}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D01</a>
+  <h1>🐳 Simulateur — Cycle de Vie Docker</h1>
+  <p class="subtitle">Créez et gérez des conteneurs simulés pour comprendre les états : running, paused, stopped.</p>
+
+  <div class="stats-row">
+    <div class="stat-chip"><span class="val" id="st-running">0</span><span class="lbl">Running</span></div>
+    <div class="stat-chip"><span class="val" id="st-paused">0</span><span class="lbl">Paused</span></div>
+    <div class="stat-chip"><span class="val" id="st-stopped">0</span><span class="lbl">Stopped</span></div>
+    <div class="stat-chip"><span class="val" id="st-total">0</span><span class="lbl">Total</span></div>
+  </div>
+
+  <div class="simulator">
+    <div class="container-panel">
+      <div class="panel-title">Conteneurs</div>
+      <div class="container-list" id="ct-list">
+        <div style="color:#484f58;font-size:0.83rem;text-align:center;padding:2rem 0;">Aucun conteneur — créez-en un →</div>
+      </div>
+    </div>
+
+    <div class="create-form">
+      <div class="panel-title">Créer un conteneur</div>
+      <div class="form-group">
+        <label class="form-label">Nom du conteneur</label>
+        <input type="text" class="form-input" id="ct-name" placeholder="mon-app" maxlength="30">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Image</label>
+        <select class="form-select" id="ct-image">
+          <option value="nginx:alpine">nginx:alpine</option>
+          <option value="ubuntu:22.04">ubuntu:22.04</option>
+          <option value="node:18-alpine">node:18-alpine</option>
+          <option value="postgres:15">postgres:15</option>
+          <option value="redis:7-alpine">redis:7-alpine</option>
+          <option value="python:3.11-slim">python:3.11-slim</option>
+          <option value="hello-world">hello-world</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Port mapping (optionnel)</label>
+        <input type="text" class="form-input" id="ct-port" placeholder="ex: 8080:80">
+      </div>
+      <button class="btn-create" onclick="createContainer()">+ Créer &amp; Démarrer</button>
+
+      <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.06);">
+        <div class="panel-title">Commande équivalente</div>
+        <div style="background:#0d1117;border-radius:8px;padding:0.7rem;font-family:monospace;font-size:0.78rem;color:#8b949e;" id="cmd-preview">
+          docker run -d --name &lt;nom&gt; &lt;image&gt;
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal" id="terminal">
+    <div class="log-entry"><span class="ts">[00:00:00]</span> <span class="info">Simulateur Docker prêt. Créez un conteneur pour commencer.</span></div>
+  </div>
+</div>
+
+<script>
+  let containers = [];
+  let logCount = 0;
+
+  function ts(){
+    const d=new Date();
+    return `[${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}]`;
+  }
+
+  function log(msg, type='info'){
+    const t=document.getElementById('terminal');
+    const div=document.createElement('div');
+    div.className='log-entry';
+    div.innerHTML=`<span class="ts">${ts()}</span> <span class="${type}">${msg}</span>`;
+    t.appendChild(div);
+    t.scrollTop=t.scrollHeight;
+    logCount++;
+    if(logCount>100){t.removeChild(t.children[0]);}
+  }
+
+  function updateStats(){
+    const r=containers.filter(c=>c.status==='running').length;
+    const p=containers.filter(c=>c.status==='paused').length;
+    const s=containers.filter(c=>c.status==='stopped').length;
+    document.getElementById('st-running').textContent=r;
+    document.getElementById('st-paused').textContent=p;
+    document.getElementById('st-stopped').textContent=s;
+    document.getElementById('st-total').textContent=containers.length;
+  }
+
+  function updateCmdPreview(){
+    const name=document.getElementById('ct-name').value||'<nom>';
+    const image=document.getElementById('ct-image').value;
+    const port=document.getElementById('ct-port').value;
+    const portFlag=port?`-p ${port} `:'';
+    document.getElementById('cmd-preview').textContent=`docker run -d --name ${name} ${portFlag}${image}`;
+  }
+
+  document.getElementById('ct-name').addEventListener('input',updateCmdPreview);
+  document.getElementById('ct-image').addEventListener('change',updateCmdPreview);
+  document.getElementById('ct-port').addEventListener('input',updateCmdPreview);
+
+  function shortId(){return Math.random().toString(16).slice(2,10);}
+
+  function createContainer(){
+    const name=document.getElementById('ct-name').value.trim()||'container-'+shortId();
+    const image=document.getElementById('ct-image').value;
+    const port=document.getElementById('ct-port').value.trim();
+    if(containers.find(c=>c.name===name)){
+      log(`Erreur: le nom "${name}" est déjà utilisé.`,'err'); return;
+    }
+    const ct={id:shortId(),name,image,port,status:'running',created:new Date()};
+    containers.push(ct);
+    log(`docker run -d --name ${name} ${port?'-p '+port+' ':''}${image}`,'info');
+    setTimeout(()=>{ log(`Conteneur ${ct.id.slice(0,12)} créé — statut: running`,'ok'); render(); },400);
+    document.getElementById('ct-name').value='';
+    document.getElementById('ct-port').value='';
+    updateCmdPreview();
+  }
+
+  function startCt(id){
+    const ct=containers.find(c=>c.id===id);
+    if(!ct||ct.status==='running')return;
+    ct.status='running';
+    log(`docker start ${ct.name} → running`,'ok');
+    render();
+  }
+  function stopCt(id){
+    const ct=containers.find(c=>c.id===id);
+    if(!ct||ct.status==='stopped')return;
+    ct.status='stopped';
+    log(`docker stop ${ct.name} → exited`,'warn');
+    render();
+  }
+  function pauseCt(id){
+    const ct=containers.find(c=>c.id===id);
+    if(!ct||ct.status!=='running')return;
+    ct.status='paused';
+    log(`docker pause ${ct.name} → paused`,'warn');
+    render();
+  }
+  function removeCt(id){
+    const ct=containers.find(c=>c.id===id);
+    if(!ct)return;
+    if(ct.status==='running'){log(`Erreur: impossible de supprimer ${ct.name} (running). Arrêtez-le d'abord.`,'err');return;}
+    containers=containers.filter(c=>c.id!==id);
+    log(`docker rm ${ct.name} → supprimé`,'ok');
+    render();
+  }
+
+  function render(){
+    const list=document.getElementById('ct-list');
+    if(!containers.length){
+      list.innerHTML='<div style="color:#484f58;font-size:0.83rem;text-align:center;padding:2rem 0;">Aucun conteneur — créez-en un →</div>';
+      updateStats();return;
+    }
+    list.innerHTML=containers.map(ct=>`
+      <div class="container-item ${ct.status}">
+        <div class="status-dot ${ct.status}"></div>
+        <div class="ct-info">
+          <div class="ct-name">${ct.name}</div>
+          <div class="ct-status">${ct.image} · ${ct.status}${ct.port?' · :'+ct.port:''}</div>
+        </div>
+        <div class="ct-actions">
+          ${ct.status!=='running'?`<button class="ct-btn start" onclick="startCt('${ct.id}')">▶</button>`:''}
+          ${ct.status==='running'?`<button class="ct-btn pause" onclick="pauseCt('${ct.id}')">⏸</button>`:''}
+          ${ct.status!=='stopped'?`<button class="ct-btn stop" onclick="stopCt('${ct.id}')">■</button>`:''}
+          <button class="ct-btn remove" onclick="removeCt('${ct.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+    updateStats();
+  }
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D06 — Docker Compose | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D06 — Docker Compose</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D06 — Compose</div>
+    <a href="#intro" class="nav-link">1. Qu'est-ce que Compose ?</a>
+    <a href="#syntax" class="nav-link">2. Structure du fichier</a>
+    <a href="#services" class="nav-link">3. Services</a>
+    <a href="#depends" class="nav-link">4. depends_on &amp; healthcheck</a>
+    <a href="#cmds" class="nav-link">5. Commandes Compose</a>
+    <a href="#profiles" class="nav-link">6. Profiles &amp; Override</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D06" class="nav-link" style="color:#79c0ff">→ QCM D06</a>
+  </nav>
+  <main class="content">
+
+    <section id="intro" class="section reveal">
+      <h2>1. Qu'est-ce que Docker Compose ?</h2>
+      <p>Docker Compose permet de <strong>définir et gérer des applications multi-conteneurs</strong> avec un seul fichier YAML. Au lieu de lancer chaque conteneur manuellement avec <code>docker run</code>, vous déclarez toute votre stack dans <code>docker-compose.yml</code>.</p>
+      <pre><code><span class="cm"># Sans Compose — 4 commandes manuelles</span>
+<span class="docker-cmd">docker network create</span> <span class="docker-arg">app-net</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">db</span> <span class="docker-flag">--network</span> <span class="docker-arg">app-net -e POSTGRES_PASSWORD=secret postgres</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">redis</span> <span class="docker-flag">--network</span> <span class="docker-arg">app-net redis:alpine</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">--name</span> <span class="docker-arg">api</span>  <span class="docker-flag">--network</span> <span class="docker-arg">app-net -p 3000:3000 monapi</span>
+
+<span class="cm"># Avec Compose — 1 commande</span>
+<span class="docker-cmd">docker compose up</span> <span class="docker-flag">-d</span></code></pre>
+    </section>
+
+    <section id="syntax" class="section reveal">
+      <h2>2. Structure du fichier docker-compose.yml</h2>
+      <pre><code><span class="cm"># docker-compose.yml</span>
+<span class="compose-key">services:</span>
+  <span class="compose-key">api:</span>
+    <span class="compose-key">build:</span> <span class="compose-str">.</span>
+    <span class="compose-key">ports:</span>
+      - <span class="compose-str">"3000:3000"</span>
+    <span class="compose-key">environment:</span>
+      - <span class="compose-str">NODE_ENV=production</span>
+      - <span class="compose-str">DB_HOST=db</span>
+    <span class="compose-key">depends_on:</span>
+      - <span class="compose-str">db</span>
+    <span class="compose-key">networks:</span>
+      - <span class="compose-str">app-net</span>
+
+  <span class="compose-key">db:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">postgres:15</span>
+    <span class="compose-key">environment:</span>
+      <span class="compose-key">POSTGRES_PASSWORD:</span> <span class="compose-str">secret</span>
+      <span class="compose-key">POSTGRES_DB:</span> <span class="compose-str">myapp</span>
+    <span class="compose-key">volumes:</span>
+      - <span class="compose-str">pgdata:/var/lib/postgresql/data</span>
+    <span class="compose-key">networks:</span>
+      - <span class="compose-str">app-net</span>
+
+<span class="compose-key">volumes:</span>
+  <span class="compose-key">pgdata:</span>
+
+<span class="compose-key">networks:</span>
+  <span class="compose-key">app-net:</span>
+    <span class="compose-key">driver:</span> <span class="compose-str">bridge</span></code></pre>
+    </section>
+
+    <section id="services" class="section reveal">
+      <h2>3. Configuration des services</h2>
+      <pre><code><span class="compose-key">services:</span>
+  <span class="compose-key">webapp:</span>
+    <span class="cm"># Build depuis un Dockerfile</span>
+    <span class="compose-key">build:</span>
+      <span class="compose-key">context:</span> <span class="compose-str">./app</span>
+      <span class="compose-key">dockerfile:</span> <span class="compose-str">Dockerfile.prod</span>
+      <span class="compose-key">args:</span>
+        <span class="compose-key">BUILD_ENV:</span> <span class="compose-str">production</span>
+
+    <span class="cm"># Ou utiliser une image existante</span>
+    <span class="compose-key">image:</span> <span class="compose-str">nginx:alpine</span>
+
+    <span class="compose-key">container_name:</span> <span class="compose-str">my-webapp</span>
+    <span class="compose-key">restart:</span> <span class="compose-str">unless-stopped</span>
+
+    <span class="compose-key">ports:</span>
+      - <span class="compose-str">"80:80"</span>
+      - <span class="compose-str">"443:443"</span>
+
+    <span class="compose-key">volumes:</span>
+      - <span class="compose-str">./config/nginx.conf:/etc/nginx/nginx.conf:ro</span>
+      - <span class="compose-str">static-files:/usr/share/nginx/html</span>
+
+    <span class="compose-key">environment:</span>
+      <span class="compose-key">NODE_ENV:</span> <span class="compose-str">production</span>
+    <span class="compose-key">env_file:</span>
+      - <span class="compose-str">.env</span>
+
+    <span class="compose-key">deploy:</span>
+      <span class="compose-key">resources:</span>
+        <span class="compose-key">limits:</span>
+          <span class="compose-key">memory:</span> <span class="compose-str">512M</span>
+          <span class="compose-key">cpus:</span> <span class="compose-num">'1.0'</span></code></pre>
+    </section>
+
+    <section id="depends" class="section reveal">
+      <h2>4. depends_on &amp; healthcheck</h2>
+      <pre><code><span class="compose-key">services:</span>
+  <span class="compose-key">api:</span>
+    <span class="compose-key">depends_on:</span>
+      <span class="compose-key">db:</span>
+        <span class="compose-key">condition:</span> <span class="compose-str">service_healthy</span>  <span class="cm"># attend que db soit healthy</span>
+    <span class="compose-key">image:</span> <span class="compose-str">monapi</span>
+
+  <span class="compose-key">db:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">postgres:15</span>
+    <span class="compose-key">healthcheck:</span>
+      <span class="compose-key">test:</span> <span class="compose-str">["CMD-SHELL", "pg_isready -U postgres"]</span>
+      <span class="compose-key">interval:</span> <span class="compose-str">10s</span>
+      <span class="compose-key">timeout:</span> <span class="compose-str">5s</span>
+      <span class="compose-key">retries:</span> <span class="compose-num">5</span>
+      <span class="compose-key">start_period:</span> <span class="compose-str">30s</span></code></pre>
+    </section>
+
+    <section id="cmds" class="section reveal">
+      <h2>5. Commandes Docker Compose</h2>
+      <pre><code><span class="docker-cmd">docker compose up</span>              <span class="cm"># Démarrer (foreground)</span>
+<span class="docker-cmd">docker compose up</span>    <span class="docker-flag">-d</span>         <span class="cm"># Démarrer en arrière-plan</span>
+<span class="docker-cmd">docker compose up</span>    <span class="docker-flag">--build</span>    <span class="cm"># Rebuilder les images</span>
+<span class="docker-cmd">docker compose down</span>             <span class="cm"># Arrêter et supprimer</span>
+<span class="docker-cmd">docker compose down</span>  <span class="docker-flag">-v</span>         <span class="cm"># + supprimer les volumes</span>
+<span class="docker-cmd">docker compose ps</span>               <span class="cm"># Statut des services</span>
+<span class="docker-cmd">docker compose logs</span>             <span class="cm"># Logs de tous les services</span>
+<span class="docker-cmd">docker compose logs</span>  <span class="docker-flag">-f</span> <span class="docker-arg">api</span>   <span class="cm"># Logs du service api</span>
+<span class="docker-cmd">docker compose exec</span>  <span class="docker-arg">api bash</span>  <span class="cm"># Shell dans le service</span>
+<span class="docker-cmd">docker compose build</span>            <span class="cm"># Construire les images</span>
+<span class="docker-cmd">docker compose pull</span>             <span class="cm"># Télécharger les images</span>
+<span class="docker-cmd">docker compose restart</span> <span class="docker-arg">api</span>    <span class="cm"># Redémarrer un service</span>
+<span class="docker-cmd">docker compose scale</span>  <span class="docker-arg">api=3</span>   <span class="cm"># Scaler à 3 instances</span></code></pre>
+    </section>
+
+    <section id="profiles" class="section reveal">
+      <h2>6. Profiles &amp; Override</h2>
+      <pre><code><span class="cm"># Profiles — services optionnels</span>
+<span class="compose-key">services:</span>
+  <span class="compose-key">app:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">monapp</span>
+
+  <span class="compose-key">debug-tools:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">busybox</span>
+    <span class="compose-key">profiles:</span>
+      - <span class="compose-str">debug</span>
+
+<span class="cm"># Démarrer avec le profile debug</span>
+<span class="docker-cmd">docker compose</span> <span class="docker-flag">--profile</span> <span class="docker-arg">debug up</span>
+
+<span class="cm"># Override — docker-compose.override.yml (auto-merge)</span>
+<span class="cm"># docker-compose.yml (base)</span>
+<span class="compose-key">services:</span>
+  <span class="compose-key">api:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">monapi:prod</span>
+
+<span class="cm"># docker-compose.override.yml (dev, appliqué en plus)</span>
+<span class="compose-key">services:</span>
+  <span class="compose-key">api:</span>
+    <span class="compose-key">image:</span> <span class="compose-str">monapi:dev</span>
+    <span class="compose-key">volumes:</span>
+      - <span class="compose-str">./src:/app/src</span>  <span class="cm"># hot reload</span></code></pre>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">D06 — Docker Compose &nbsp;·&nbsp;<a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;<a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;<a href="../quiz/quiz.html?module=D06">QCM →</a></footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

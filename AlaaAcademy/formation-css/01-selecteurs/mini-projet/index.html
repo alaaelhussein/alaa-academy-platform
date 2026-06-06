@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet C01 — Palette de sélecteurs</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    .panel-body { padding: 0; }
+    textarea.code-editor {
+      width: 100%; min-height: 400px; background: #070b14; color: #e6edf3;
+      border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem;
+      line-height: 1.65; resize: vertical; outline: none; tab-size: 2;
+    }
+    .preview-frame { width: 100%; height: 400px; border: none; background: #fff; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(38,77,228,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours C01</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Palette de sélecteurs</div>
+    <div class="header-sub">Module C01 · Sélecteurs CSS</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>Ciblez tous les <code>&lt;h2&gt;</code> et donnez-leur la couleur <code>#264de4</code></li>
+      <li>Ajoutez un fond sur les éléments de classe <code>.highlight</code></li>
+      <li>Stylisez le lien avec <code>id="special"</code> différemment des autres liens</li>
+      <li>Utilisez <code>:nth-child(odd)</code> pour alterner les couleurs des <code>&lt;li&gt;</code></li>
+      <li>Ajoutez <code>::before</code> sur les <code>.card</code> pour afficher un accent coloré en haut</li>
+      <li>Utilisez <code>[data-level="hard"]</code> pour styliser la carte difficile</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">✏️ CSS — Éditeur</span>
+      <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+    </div>
+    <div class="panel-body">
+      <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Votre CSS ici — le HTML est fourni ci-dessous */
+
+/* 1. Ciblez tous les h2 */
+
+
+/* 2. Éléments avec class .highlight */
+
+
+/* 3. Lien avec id="special" */
+
+
+/* 4. Éléments li en alternance (odd) */
+
+
+/* 5. ::before sur .card */
+
+
+/* 6. Sélecteur d'attribut [data-level="hard"] */
+
+</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn" onclick="resetCSS()">↺ Reset</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">👁️ Aperçu</span>
+    </div>
+    <div class="panel-body">
+      <iframe id="previewFrame" class="preview-frame"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+const HTML_CONTENT = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { font-family: system-ui, sans-serif; padding: 1.5rem; background: #f8fafc; color: #1a1a2e; }
+  .card { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.2rem; margin-bottom: 1rem; position: relative; overflow: hidden; }
+  a { color: #264de4; }
+  ul { padding-left: 1.5rem; }
+</style>
+</head>
+<body>
+  <h2>Sélecteurs de base</h2>
+  <p>Apprenez à cibler précisément les éléments HTML.</p>
+
+  <div class="card" data-level="easy">
+    <h2>Module Facile</h2>
+    <p class="highlight">Ce paragraphe a la classe .highlight</p>
+    <p>Ce paragraphe n'a pas de classe spéciale</p>
+    <ul>
+      <li>Élément 1</li>
+      <li>Élément 2</li>
+      <li>Élément 3</li>
+      <li>Élément 4</li>
+    </ul>
+    <a href="#">Lien normal</a> · <a id="special" href="#">Lien spécial</a>
+  </div>
+
+  <div class="card" data-level="hard">
+    <h2>Module Difficile</h2>
+    <p>Cette carte a <code>data-level="hard"</code></p>
+    <p class="highlight">Un autre .highlight ici</p>
+  </div>
+</body>
+</html>`;
+
+const SOLUTION_CSS = `/* 1. Ciblez tous les h2 */
+h2 {
+  color: #264de4;
+  font-size: 1.2rem;
+}
+
+/* 2. Éléments avec class .highlight */
+.highlight {
+  background: rgba(38,77,228,0.1);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  border-left: 3px solid #264de4;
+}
+
+/* 3. Lien avec id="special" */
+#special {
+  color: #a855f7;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* 4. Éléments li en alternance (odd) */
+li:nth-child(odd) {
+  background: rgba(38,77,228,0.05);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+
+/* 5. ::before sur .card */
+.card::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, #264de4, #a855f7);
+  margin-bottom: 1rem;
+  border-radius: 3px;
+}
+
+/* 6. Sélecteur d'attribut [data-level="hard"] */
+[data-level="hard"] {
+  border-color: #f85149;
+  background: #fff5f5;
+}
+[data-level="hard"] h2 {
+  color: #f85149;
+}`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  const frame = document.getElementById('previewFrame');
+  const html = HTML_CONTENT.replace('</style>', css + '</style>');
+  frame.srcdoc = html;
+}
+
+function resetCSS() {
+  document.getElementById('cssEditor').value = `/* Votre CSS ici — le HTML est fourni ci-dessous */
+
+/* 1. Ciblez tous les h2 */
+
+
+/* 2. Éléments avec class .highlight */
+
+
+/* 3. Lien avec id="special" */
+
+
+/* 4. Éléments li en alternance (odd) */
+
+
+/* 5. ::before sur .card */
+
+
+/* 6. Sélecteur d'attribut [data-level="hard"] */
+`;
+  updatePreview();
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = SOLUTION_CSS;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

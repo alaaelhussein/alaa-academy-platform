@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O05 — Pull Requests &amp; Code Review · Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(240,80,51,0.07) 0%, transparent 65%);
+      background-attachment: fixed;
+    }
+    .pr-anatomy {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden; margin: 1rem 0;
+    }
+    .pr-anatomy-header {
+      background: rgba(240,80,51,0.07);
+      border-bottom: 1px solid var(--border);
+      padding: 0.8rem 1.2rem;
+      display: flex; align-items: center; gap: 0.7rem;
+    }
+    .pr-anatomy-header .pr-title { font-weight: 700; font-size: 0.95rem; }
+    .pr-anatomy-body { padding: 1rem 1.2rem; }
+    .pr-meta-row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+      margin-bottom: 0.8rem; font-size: 0.80rem;
+    }
+    .pr-meta-item { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
+    .pr-meta-item strong { color: var(--text); }
+
+    .merge-strategies { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; margin: 1rem 0; }
+    @media(max-width:600px){ .merge-strategies{ grid-template-columns:1fr; } }
+    .strategy-card {
+      background: rgba(7,11,20,0.80);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+    }
+    .strategy-card h4 { font-size: 0.88rem; margin-bottom: 0.5rem; }
+    .strategy-card p  { font-size: 0.80rem; color: var(--muted); margin: 0 0 0.5rem; }
+    .strategy-card .sc-when { font-size: 0.76rem; color: var(--faint); }
+    .strategy-card.merge  h4 { color: var(--text); }
+    .strategy-card.squash h4 { color: var(--yellow); }
+    .strategy-card.rebase h4 { color: var(--blue); }
+
+    .protection-list { list-style: none; padding: 0; }
+    .protection-list li {
+      display: flex; gap: 0.7rem; align-items: flex-start;
+      padding: 0.55rem 0.8rem; border-radius: 6px;
+      margin-bottom: 0.3rem; font-size: 0.86rem;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+    }
+    .protection-list li .p-icon { font-size: 1rem; flex-shrink: 0; }
+    .protection-list li .p-text span { color: var(--muted); font-size: 0.82rem; display: block; margin-top: 0.1rem; }
+
+    .review-types { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; margin: 1rem 0; }
+    @media(max-width:600px){ .review-types{ grid-template-columns:1fr; } }
+    .review-card {
+      background: rgba(7,11,20,0.80);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem;
+      text-align: center;
+    }
+    .review-card .rv-icon { font-size: 1.8rem; display: block; margin-bottom: 0.4rem; }
+    .review-card h4 { font-size: 0.88rem; margin-bottom: 0.35rem; }
+    .review-card p  { font-size: 0.78rem; color: var(--muted); margin: 0; }
+    .review-card.approve { border-top: 3px solid var(--green); }
+    .review-card.request { border-top: 3px solid var(--red); }
+    .review-card.comment { border-top: 3px solid var(--muted); }
+
+    .org-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 1rem 0; }
+    @media(max-width:580px){ .org-grid{ grid-template-columns:1fr; } }
+    .org-card {
+      background: rgba(7,11,20,0.80); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1rem;
+    }
+    .org-card h4 { font-size: 0.88rem; color: var(--text); margin-bottom: 0.5rem; }
+    .org-card ul { padding-left: 1.2rem; }
+    .org-card li { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.22rem; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">Formation Git &amp; GitHub</span>
+  <span class="header-sub">O05 — Pull Requests &amp; Code Review</span>
+  <a href="../index.html" class="back-link">← Accueil</a>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav class="sidebar">
+    <p class="sidebar-title">Sections</p>
+    <a href="#s1" class="nav-link active">1 · Anatomie PR</a>
+    <a href="#s2" class="nav-link">2 · Templates PR</a>
+    <a href="#s3" class="nav-link">3 · Stratégies merge</a>
+    <a href="#s4" class="nav-link">4 · Code Review</a>
+    <a href="#s5" class="nav-link">5 · Branch Protection</a>
+    <a href="#s6" class="nav-link">6 · Organisation</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git);">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow);">→ Mini-projet</a>
+  </nav>
+
+  <!-- ── Content ── -->
+  <main class="content">
+
+    <div class="section-title reveal">
+      <span class="module-num">O05</span>
+      Pull Requests &amp; Code Review
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:2rem;">
+      Les Pull Requests sont le coeur de la collaboration sur GitHub. Ce module couvre leur anatomie, les stratégies de merge, la code review et la protection des branches.
+    </p>
+
+    <!-- ──────────── S1 : Anatomie PR ──────────── -->
+    <section class="section reveal" id="s1">
+      <h2>1 · Anatomie d'une Pull Request</h2>
+
+      <p>Une PR est bien plus qu'une simple demande de merge — c'est un espace de conversation et de validation.</p>
+
+      <!-- Simulated PR -->
+      <div class="pr-anatomy">
+        <div class="pr-anatomy-header">
+          <span style="color:var(--green);font-size:1.1rem;">⬤</span>
+          <span class="pr-title">feat: ajout authentification JWT #47</span>
+          <span class="badge badge-tip" style="margin-left:auto">Open</span>
+        </div>
+        <div class="pr-anatomy-body">
+          <div class="pr-meta-row">
+            <div class="pr-meta-item">👤 <strong>Alaa EL HUSSEIN</strong></div>
+            <div class="pr-meta-item">🌿 <code>feature/jwt-auth</code> → <code>main</code></div>
+            <div class="pr-meta-item">📁 <strong>5</strong> fichiers modifiés, <strong>+247</strong> / <strong>-12</strong></div>
+          </div>
+          <div class="pr-meta-row">
+            <div class="pr-meta-item">🏷️ <span class="badge badge-js">enhancement</span> <span class="badge badge-tip">ready for review</span></div>
+            <div class="pr-meta-item">👥 Reviewers: <strong>team-backend</strong></div>
+            <div class="pr-meta-item">🔗 Closes #23, #31</div>
+          </div>
+          <div class="pr-meta-row">
+            <div class="pr-meta-item">✅ CI: <span style="color:var(--green)">3 checks passed</span></div>
+            <div class="pr-meta-item">💬 <strong>4</strong> commentaires</div>
+            <div class="pr-meta-item">✅ <strong>2</strong> approbations</div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Composants clés d'une PR</h3>
+      <ul>
+        <li><strong>Titre</strong> — Suivre les Conventional Commits : <code>feat: ...</code>, <code>fix: ...</code>, <code>docs: ...</code></li>
+        <li><strong>Description</strong> — What (quoi), Why (pourquoi), How (comment), Test plan</li>
+        <li><strong>Liste des commits</strong> — Chaque commit visible individuellement</li>
+        <li><strong>Files changed</strong> — Diff complet, ligne par ligne, commentable</li>
+        <li><strong>Checks CI</strong> — Tests automatiques, linting, build</li>
+        <li><strong>Reviewers</strong> — Personnes assignées pour valider</li>
+        <li><strong>Labels</strong> — Catégorisation : bug, enhancement, breaking-change…</li>
+        <li><strong>Linked issues</strong> — <code>Closes #42</code> ferme l'issue au merge</li>
+      </ul>
+
+      <h3>Draft Pull Request</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Créer une PR en mode brouillon (work in progress)</span>
+<span class="git-cmd">gh pr create</span> <span class="git-flag">--draft</span> <span class="git-flag">--title</span> <span class="git-arg">"feat: [WIP] authentification JWT"</span>
+
+<span class="git-comment"># Convertir en PR normale quand prêt</span>
+<span class="git-comment"># → GitHub : bouton "Ready for review"</span>
+<span class="git-cmd">gh pr ready</span></code></pre>
+
+      <div class="tip">
+        <strong>Draft PR :</strong> Idéal pour partager du travail en cours, recevoir un feedback précoce, et montrer l'avancement sans que la PR soit mergeable.
+      </div>
+    </section>
+
+    <!-- ──────────── S2 : Templates PR ──────────── -->
+    <section class="section reveal" id="s2">
+      <h2>2 · Templates de Pull Request</h2>
+
+      <p>Un template PR standardise les informations à fournir à chaque contribution.</p>
+
+      <h3>Emplacement du fichier</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code>.github/PULL_REQUEST_TEMPLATE.md
+<span class="git-comment"># ou pour plusieurs templates :</span>
+.github/PULL_REQUEST_TEMPLATE/feature.md
+.github/PULL_REQUEST_TEMPLATE/bugfix.md</code></pre>
+
+      <h3>Template complet recommandé</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="yaml-comment">## What — Qu'est-ce que cette PR fait ?</span>
+<!-- Décrivez les changements implémentés -->
+
+<span class="yaml-comment">## Why — Pourquoi ces changements sont-ils nécessaires ?</span>
+<!-- Contexte métier ou technique, lien avec les issues -->
+Closes #
+
+<span class="yaml-comment">## How — Comment avez-vous implémenté la solution ?</span>
+<!-- Architecture, choix techniques, compromis -->
+
+<span class="yaml-comment">## Test plan</span>
+- [ ] Tests unitaires ajoutés / mis à jour
+- [ ] Tests end-to-end validés
+- [ ] Testé manuellement en local
+- [ ] Pas de régression sur les features existantes
+
+<span class="yaml-comment">## Screenshots (si changements UI)</span>
+| Avant | Après |
+|-------|-------|
+| ...   | ...   |
+
+<span class="yaml-comment">## Checklist</span>
+- [ ] Code auto-documenté (commentaires pertinents)
+- [ ] Pas de secrets dans le code
+- [ ] CHANGELOG mis à jour si breaking change</code></pre>
+
+      <div class="info">
+        <strong>Astuce :</strong> Un bon template réduit les aller-retours en code review et accélère le cycle de validation.
+      </div>
+    </section>
+
+    <!-- ──────────── S3 : Stratégies de merge ──────────── -->
+    <section class="section reveal" id="s3">
+      <h2>3 · Stratégies de merge</h2>
+
+      <p>GitHub propose 3 façons de merger une Pull Request, chacune avec un impact différent sur l'historique.</p>
+
+      <div class="merge-strategies">
+        <div class="strategy-card merge">
+          <h4>🔀 Merge commit</h4>
+          <p>Crée un commit de merge. Conserve l'historique complet de la branche.</p>
+          <div class="sc-when">✅ Idéal pour : features importantes, branches longues, audit trail</div>
+        </div>
+        <div class="strategy-card squash">
+          <h4>⬜ Squash and merge</h4>
+          <p>Fusionne tous les commits en 1 seul. Historique linéaire et propre.</p>
+          <div class="sc-when">✅ Idéal pour : PRs avec commits "WIP", historique de main propre</div>
+        </div>
+        <div class="strategy-card rebase">
+          <h4>↕️ Rebase and merge</h4>
+          <p>Rejoue chaque commit de la branche sur main. Linéaire sans squash.</p>
+          <div class="sc-when">✅ Idéal pour : commits atomiques bien structurés, pas de merge commits</div>
+        </div>
+      </div>
+
+      <h3>Comparaison de l'historique résultant</h3>
+      <table>
+        <thead>
+          <tr><th>Stratégie</th><th>Commits ajoutés</th><th>Historique</th><th>SHA modifiés</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Merge commit</td><td>N commits + 1 merge</td><td>Non linéaire</td><td>Non</td></tr>
+          <tr><td>Squash and merge</td><td>1 seul commit</td><td>Linéaire</td><td>Oui (nouveau)</td></tr>
+          <tr><td>Rebase and merge</td><td>N commits</td><td>Linéaire</td><td>Oui (replay)</td></tr>
+        </tbody>
+      </table>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Merger via GitHub CLI</span>
+<span class="git-cmd">gh pr merge</span> <span class="git-arg">47</span> <span class="git-flag">--merge</span>       <span class="git-comment"># merge commit</span>
+<span class="git-cmd">gh pr merge</span> <span class="git-arg">47</span> <span class="git-flag">--squash</span>      <span class="git-comment"># squash and merge</span>
+<span class="git-cmd">gh pr merge</span> <span class="git-arg">47</span> <span class="git-flag">--rebase</span>      <span class="git-comment"># rebase and merge</span>
+
+<span class="git-comment"># Avec suppression automatique de la branche</span>
+<span class="git-cmd">gh pr merge</span> <span class="git-arg">47</span> <span class="git-flag">--squash</span> <span class="git-flag">--delete-branch</span></code></pre>
+    </section>
+
+    <!-- ──────────── S4 : Code Review ──────────── -->
+    <section class="section reveal" id="s4">
+      <h2>4 · Code Review</h2>
+
+      <div class="review-types">
+        <div class="review-card approve">
+          <span class="rv-icon">✅</span>
+          <h4>Approve</h4>
+          <p>Code validé. Comptabilisé pour les règles de protection de branche.</p>
+        </div>
+        <div class="review-card request">
+          <span class="rv-icon">🔄</span>
+          <h4>Request changes</h4>
+          <p>Modifications obligatoires avant de pouvoir merger.</p>
+        </div>
+        <div class="review-card comment">
+          <span class="rv-icon">💬</span>
+          <h4>Comment</h4>
+          <p>Feedback neutre. Ne bloque ni n'approuve le merge.</p>
+        </div>
+      </div>
+
+      <h3>Suggestion de code</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Dans un commentaire de review sur GitHub :</span>
+<span class="git-comment"># Cliquer sur le "+" en face d'une ligne → "Add a suggestion"</span>
+<span class="git-comment"># Ou écrire manuellement :</span>
+
+```suggestion
+const userEmail = input.trim().toLowerCase();
+const isValid   = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail);
+```
+
+<span class="git-comment"># L'auteur peut appliquer en 1 clic → commit automatique dans la PR</span>
+<span class="git-comment"># Plusieurs suggestions peuvent être groupées en 1 commit</span></code></pre>
+
+      <h3>Checklist du reviewer</h3>
+      <ul>
+        <li><strong>Logique</strong> — Le code fait-il ce qu'il est censé faire ?</li>
+        <li><strong>Sécurité</strong> — Y a-t-il des injections, failles XSS, données sensibles exposées ?</li>
+        <li><strong>Performance</strong> — N+1 queries, boucles inutiles, fuite mémoire ?</li>
+        <li><strong>Tests</strong> — Les cas limites sont-ils couverts ?</li>
+        <li><strong>Lisibilité</strong> — Noms de variables clairs, fonctions courtes ?</li>
+        <li><strong>DRY</strong> — Code dupliqué qui pourrait être factorisé ?</li>
+      </ul>
+
+      <h3>CODEOWNERS — reviewers automatiques</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># .github/CODEOWNERS</span>
+<span class="git-comment"># Format : &lt;pattern&gt; @owner ou @org/team</span>
+
+<span class="git-comment"># Tout le code — team lead reviewe tout</span>
+* @team-lead
+
+<span class="git-comment"># API backend — team backend</span>
+/src/api/**   @org/backend
+
+<span class="git-comment"># Frontend — team frontend</span>
+/src/ui/**    @org/frontend
+
+<span class="git-comment"># Sécurité — toujours revue par le secops</span>
+/src/auth/**  @secops-team @team-lead
+
+<span class="git-comment"># Infrastructure</span>
+*.tf          @devops
+docker*.yml   @devops</code></pre>
+
+      <div class="tip">
+        <strong>Convention :</strong> Distinguez les bloquants (<code>MUST:</code>) des suggestions (<code>NIT:</code> pour nitpick ou <code>OPTIONAL:</code>) dans vos commentaires.
+      </div>
+    </section>
+
+    <!-- ──────────── S5 : Branch Protection ──────────── -->
+    <section class="section reveal" id="s5">
+      <h2>5 · Branch Protection Rules</h2>
+
+      <p>Les règles de protection empêchent les modifications directes sur les branches importantes et garantissent la qualité.</p>
+
+      <ul class="protection-list">
+        <li>
+          <span class="p-icon">👥</span>
+          <div class="p-text">
+            <strong>Required pull request reviews</strong>
+            <span>Minimum 2 approbations avant le merge. Les "Dismiss stale reviews" annule les approbations si un nouveau push est fait.</span>
+          </div>
+        </li>
+        <li>
+          <span class="p-icon">✅</span>
+          <div class="p-text">
+            <strong>Required status checks</strong>
+            <span>La CI (tests, lint, build) doit passer. "Require branches to be up to date" force le rebase avant merge.</span>
+          </div>
+        </li>
+        <li>
+          <span class="p-icon">🔒</span>
+          <div class="p-text">
+            <strong>Restrict direct pushes</strong>
+            <span>Interdit les commits directs sur main — tout passe par une PR.</span>
+          </div>
+        </li>
+        <li>
+          <span class="p-icon">📏</span>
+          <div class="p-text">
+            <strong>Require linear history</strong>
+            <span>Interdit les merge commits — force Squash or Rebase. Maintient un historique propre.</span>
+          </div>
+        </li>
+        <li>
+          <span class="p-icon">🗑️</span>
+          <div class="p-text">
+            <strong>Restrict deletions</strong>
+            <span>Empêche la suppression de la branche protégée.</span>
+          </div>
+        </li>
+      </ul>
+
+      <h3>Configuration via API / GitHub CLI</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Voir la protection d'une branche</span>
+<span class="git-cmd">gh api</span> <span class="git-arg">repos/OWNER/REPO/branches/main/protection</span>
+
+<span class="git-comment"># Exemple de config JSON (via Settings > Branches sur GitHub)</span>
+{
+  <span class="yaml-key">"required_status_checks"</span>: {
+    <span class="yaml-key">"strict"</span>: <span class="num">true</span>,
+    <span class="yaml-key">"contexts"</span>: [<span class="str">"ci/tests"</span>, <span class="str">"ci/lint"</span>]
+  },
+  <span class="yaml-key">"required_pull_request_reviews"</span>: {
+    <span class="yaml-key">"required_approving_review_count"</span>: <span class="num">2</span>,
+    <span class="yaml-key">"dismiss_stale_reviews"</span>: <span class="num">true</span>
+  },
+  <span class="yaml-key">"restrictions"</span>: <span class="num">null</span>,
+  <span class="yaml-key">"enforce_admins"</span>: <span class="num">true</span>
+}</code></pre>
+
+      <div class="warn">
+        <strong>Attention :</strong> Activez <code>enforce_admins: true</code> pour que les règles s'appliquent aussi aux administrateurs du dépôt — sinon ils peuvent bypasser la protection.
+      </div>
+    </section>
+
+    <!-- ──────────── S6 : Organisation ──────────── -->
+    <section class="section reveal" id="s6">
+      <h2>6 · Labels, Assignees, Reviewers &amp; Issues liées</h2>
+
+      <div class="org-grid">
+        <div class="org-card">
+          <h4>🏷️ Labels</h4>
+          <ul>
+            <li><code>bug</code> — défaut à corriger</li>
+            <li><code>enhancement</code> — nouvelle fonctionnalité</li>
+            <li><code>documentation</code> — docs seulement</li>
+            <li><code>breaking-change</code> — incompatibilité</li>
+            <li><code>good first issue</code> — pour débutants</li>
+            <li><code>help wanted</code> — aide bienvenue</li>
+            <li><code>blocked</code> — bloqué par autre chose</li>
+          </ul>
+        </div>
+        <div class="org-card">
+          <h4>🎯 Milestones</h4>
+          <ul>
+            <li>Regrouper PR/issues par version</li>
+            <li>Ex : <em>v2.0.0</em>, <em>Sprint 5</em></li>
+            <li>Suivi de progression (% closed)</li>
+            <li>Date d'échéance configurable</li>
+          </ul>
+        </div>
+        <div class="org-card">
+          <h4>📋 GitHub Projects</h4>
+          <ul>
+            <li>Tableau Kanban intégré (To Do / In Progress / Done)</li>
+            <li>Lier issues ET pull requests</li>
+            <li>Automatisation : PR mergée → carte Done</li>
+            <li>Vues table, board, roadmap</li>
+          </ul>
+        </div>
+        <div class="org-card">
+          <h4>🤖 Automatisations</h4>
+          <ul>
+            <li><code>Closes #42</code> dans PR → issue fermée au merge</li>
+            <li>CODEOWNERS → reviewers auto-assignés</li>
+            <li>Stale bot → alerte PR inactives</li>
+            <li>GitHub Actions → checks auto</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Workflow labeling recommandé</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Ajouter un label via CLI</span>
+<span class="git-cmd">gh pr edit</span> <span class="git-arg">47</span> <span class="git-flag">--add-label</span> <span class="git-arg">"enhancement,ready for review"</span>
+
+<span class="git-comment"># Assigner des reviewers</span>
+<span class="git-cmd">gh pr edit</span> <span class="git-arg">47</span> <span class="git-flag">--add-reviewer</span> <span class="git-arg">"collègue1,collègue2"</span>
+
+<span class="git-comment"># Checker l'état des PR</span>
+<span class="git-cmd">gh pr list</span> <span class="git-flag">--state open</span> <span class="git-flag">--label "bug"</span>
+
+<span class="git-comment"># Voir une PR spécifique</span>
+<span class="git-cmd">gh pr view</span> <span class="git-arg">47</span> <span class="git-flag">--web</span></code></pre>
+
+    </section>
+
+    <!-- Navigation -->
+    <div style="display:flex;gap:1rem;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <a href="../04-github-remote/cours.html" class="btn btn-ghost">← O04 : GitHub Remote</a>
+      <div style="display:flex;gap:0.6rem;">
+        <a href="exercices.html" class="btn btn-git">Exercices O05 →</a>
+        <a href="../index.html" class="btn btn-ghost">Accueil →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  Formation Git &amp; GitHub — Module O05 · Pull Requests &amp; Code Review
+</footer>
+
+<script>
+const sections = document.querySelectorAll('.section[id]');
+const navLinks  = document.querySelectorAll('.nav-link');
+const observer  = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const a = document.querySelector('.nav-link[href="#' + e.target.id + '"]');
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.35 });
+sections.forEach(s => observer.observe(s));
+
+const reveals = document.querySelectorAll('.reveal');
+const revObs  = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revObs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+reveals.forEach(r => revObs.observe(r));
+
+function copyCode(btn) {
+  const pre  = btn.closest('pre');
+  const text = pre.querySelector('code').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copié !'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+</script>
+</body>
+</html>

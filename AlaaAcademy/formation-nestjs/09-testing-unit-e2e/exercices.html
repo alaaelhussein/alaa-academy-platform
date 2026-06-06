@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 09 — Testing | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 09 — Testing</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 09</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Testing Unit &amp; E2E · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Tests unitaires d'un service</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Écrivez les tests unitaires complets pour un <code>AuthService</code> avec les méthodes <code>validateUser</code> et <code>login</code>. Mockez le repository et le JwtService. Couvrez les cas happy path et error path.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">describe('AuthService', () => {
+  let service: AuthService;
+  let usersService: jest.Mocked&lt;UsersService&gt;;
+  let jwtService: jest.Mocked&lt;JwtService&gt;;
+
+  const mockUser = { id: 1, email: 'test@test.com', password: 'hashed', role: 'user' } as User;
+
+  beforeEach(async () => {
+    const module = await Test.createTestingModule({
+      providers: [
+        AuthService,
+        { provide: UsersService, useValue: { findByEmail: jest.fn(), findOne: jest.fn() } },
+        { provide: JwtService, useValue: { sign: jest.fn(), signAsync: jest.fn() } },
+      ],
+    }).compile();
+
+    service = module.get(AuthService);
+    usersService = module.get(UsersService);
+    jwtService = module.get(JwtService);
+  });
+
+  describe('validateUser', () => {
+    it('should return user when credentials are valid', async () => {
+      usersService.findByEmail.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+      const result = await service.validateUser('test@test.com', 'password');
+      expect(result).toEqual(mockUser);
+    });
+
+    it('should return null when user not found', async () => {
+      usersService.findByEmail.mockResolvedValue(null);
+      const result = await service.validateUser('bad@test.com', 'password');
+      expect(result).toBeNull();
+    });
+
+    it('should return null when password is wrong', async () => {
+      usersService.findByEmail.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
+      const result = await service.validateUser('test@test.com', 'wrongpass');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('login', () => {
+    it('should return access token', async () => {
+      jwtService.sign.mockReturnValue('mock-jwt-token');
+      const result = await service.login(mockUser);
+      expect(result).toHaveProperty('accessToken');
+      expect(result.accessToken).toBe('mock-jwt-token');
+    });
+  });
+});</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Tests d'un controller avec Guards mockés</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Testez un <code>UsersController</code> en mockant le <code>JwtAuthGuard</code>. Vérifiez que les méthodes appelent bien le service avec les bons arguments et retournent la bonne réponse.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">describe('UsersController', () => {
+  let controller: UsersController;
+  let service: jest.Mocked&lt;UsersService&gt;;
+
+  beforeEach(async () => {
+    const module = await Test.createTestingModule({
+      controllers: [UsersController],
+      providers: [{
+        provide: UsersService,
+        useValue: { findAll: jest.fn(), findOne: jest.fn(), create: jest.fn() },
+      }],
+    })
+    .overrideGuard(JwtAuthGuard).useValue({ canActivate: () => true })
+    .compile();
+
+    controller = module.get(UsersController);
+    service = module.get(UsersService);
+  });
+
+  it('findAll should call service.findAll()', async () => {
+    service.findAll.mockResolvedValue([]);
+    const result = await controller.findAll();
+    expect(service.findAll).toHaveBeenCalledTimes(1);
+    expect(result).toEqual([]);
+  });
+
+  it('create should pass dto to service', async () => {
+    const dto = { name: 'Alice', email: 'a@test.com', password: 'Pass1!' };
+    const mockUser = { id: 1, ...dto } as User;
+    service.create.mockResolvedValue(mockUser);
+
+    const result = await controller.create(dto as any);
+    expect(service.create).toHaveBeenCalledWith(dto);
+    expect(result).toEqual(mockUser);
+  });
+});</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Test E2E — flux d'authentification</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Écrivez un test E2E complet qui teste le flux complet : register → login → accès route protégée → refresh → logout.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">describe('Auth Flow (e2e)', () => {
+  let app: INestApplication;
+  let accessToken: string;
+  let refreshToken: string;
+
+  beforeAll(async () => {
+    const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  it('POST /auth/register — should create a new user', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ name: 'Alice', email: 'alice@e2e.com', password: 'Alice123!' })
+      .expect(201);
+    expect(res.body).toHaveProperty('id');
+  });
+
+  it('POST /auth/login — should return tokens', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'alice@e2e.com', password: 'Alice123!' })
+      .expect(200);
+    expect(res.body).toHaveProperty('accessToken');
+    expect(res.body).toHaveProperty('refreshToken');
+    accessToken = res.body.accessToken;
+    refreshToken = res.body.refreshToken;
+  });
+
+  it('GET /auth/me — should return current user with token', () => {
+    return request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200)
+      .expect(res => expect(res.body.email).toBe('alice@e2e.com'));
+  });
+
+  it('GET /auth/me — should return 401 without token', () => {
+    return request(app.getHttpServer()).get('/auth/me').expect(401);
+  });
+
+  it('POST /auth/refresh — should return new tokens', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .set('Authorization', `Bearer ${refreshToken}`)
+      .expect(200);
+    expect(res.body).toHaveProperty('accessToken');
+  });
+});</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Test d'un interceptor</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Testez unitairement un <code>TransformInterceptor</code>. Vérifiez que la réponse est bien enveloppée dans <code>{ data, statusCode, timestamp }</code> et que les observables sont correctement gérés.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">import { of } from 'rxjs';
+
+describe('TransformInterceptor', () => {
+  let interceptor: TransformInterceptor&lt;any&gt;;
+
+  const mockContext = {
+    switchToHttp: () => ({
+      getRequest: () => ({ url: '/test' }),
+      getResponse: () => ({ statusCode: 200 }),
+    }),
+  } as ExecutionContext;
+
+  beforeEach(() => {
+    interceptor = new TransformInterceptor();
+  });
+
+  it('should wrap response in API format', done => {
+    const handler = { handle: () => of({ id: 1, name: 'Test' }) } as CallHandler;
+
+    interceptor.intercept(mockContext, handler).subscribe(result => {
+      expect(result).toHaveProperty('data');
+      expect(result).toHaveProperty('statusCode', 200);
+      expect(result).toHaveProperty('timestamp');
+      expect(result.data).toEqual({ id: 1, name: 'Test' });
+      done();
+    });
+  });
+
+  it('should handle array responses', done => {
+    const handler = { handle: () => of([1, 2, 3]) } as CallHandler;
+
+    interceptor.intercept(mockContext, handler).subscribe(result => {
+      expect(Array.isArray(result.data)).toBe(true);
+      expect(result.data).toHaveLength(3);
+      done();
+    });
+  });
+});</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Coverage 80% minimum</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Configurez Jest pour exiger un coverage minimum de 80% sur branches/functions/lines. Ajoutez des tests manquants sur le <code>ProductsService</code> pour atteindre cet objectif.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-json">// package.json
+{
+  "jest": {
+    "coverageThreshold": {
+      "global": {
+        "branches": 80,
+        "functions": 80,
+        "lines": 80,
+        "statements": 80
+      },
+      "./src/products/": {
+        "branches": 90,
+        "functions": 95
+      }
+    },
+    "collectCoverageFrom": [
+      "src/**/*.ts",
+      "!src/**/*.spec.ts",
+      "!src/**/*.dto.ts",
+      "!src/**/*.entity.ts",
+      "!src/main.ts"
+    ]
+  }
+}</code></pre>
+      <pre style="margin-top:0.5rem;"><code class="language-typescript">// Tests supplémentaires pour couvrir les branches manquantes
+describe('ProductsService — edge cases', () => {
+  it('findAll should apply pagination correctly', async () => {
+    productRepo.findAndCount.mockResolvedValue([[...Array(15)].map((_, i) =>
+      ({ ...mockProduct, id: String(i) })
+    ), 15]);
+
+    const result = await service.findAll(2, 10);
+    expect(result.page).toBe(2);
+    expect(result.totalPages).toBe(2);
+  });
+
+  it('create should throw ConflictException for duplicate SKU', async () => {
+    productRepo.findOneBy.mockResolvedValue(mockProduct);
+    await expect(service.create({ ...mockDto, sku: 'EXISTING-SKU' }))
+      .rejects.toThrow(ConflictException);
+  });
+
+  it('update should throw NotFoundException for missing product', async () => {
+    productRepo.findOne.mockResolvedValue(null);
+    await expect(service.update('non-existent', {})).rejects.toThrow(NotFoundException);
+  });
+});</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../10-deploiement-docker-cicd/exercices.html" class="btn">Module 10 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

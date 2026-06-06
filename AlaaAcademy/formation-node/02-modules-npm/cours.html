@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N02 — Modules &amp; NPM | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N02 — Modules &amp; NPM</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N02 — Modules &amp; NPM</div>
+    <a href="#s1" class="nav-link">1. CommonJS vs ES Modules</a>
+    <a href="#s2" class="nav-link">2. Modules natifs essentiels</a>
+    <a href="#s3" class="nav-link">3. npm — Gestion packages</a>
+    <a href="#s4" class="nav-link">4. package.json en détail</a>
+    <a href="#s5" class="nav-link">5. Semantic Versioning</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N02" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. CommonJS vs ES Modules</h2>
+      <p>
+        Node.js supporte deux systèmes de modules : <strong>CommonJS (CJS)</strong>, le système historique,
+        et <strong>ES Modules (ESM)</strong>, le standard moderne du JavaScript. Comprendre leurs différences
+        est essentiel pour choisir le bon système dans vos projets.
+      </p>
+
+      <h3>CommonJS (CJS) — Le système historique</h3>
+      <pre><code class="language-javascript">// math-cjs.js — CommonJS
+function additionner(a, b) { return a + b; }
+const PI = 3.14159;
+
+module.exports = { additionner, PI };
+
+// Dans un autre fichier :
+const { additionner, PI } = require('./math-cjs');
+console.log(additionner(2, 3)); // 5</code></pre>
+
+      <h3>ES Modules (ESM) — Le standard moderne</h3>
+      <pre><code class="language-javascript">// math-esm.mjs — ES Modules (extension .mjs)
+// OU avec "type": "module" dans package.json → .js fonctionne aussi
+
+export function additionner(a, b) { return a + b; }
+export const PI = 3.14159;
+export default function soustraire(a, b) { return a - b; }
+
+// Dans un autre fichier :
+import { additionner, PI } from './math-esm.mjs';
+import soustraire from './math-esm.mjs';
+console.log(additionner(2, 3)); // 5
+
+// Top-level await possible avec ESM !
+const data = await fetch('https://api.example.com/data').then(r => r.json());</code></pre>
+
+      <h3>Comparatif CJS vs ESM</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Critère</th><th>CommonJS (CJS)</th><th>ES Modules (ESM)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Import</td><td><code>require()</code></td><td><code>import</code></td></tr>
+            <tr><td>Export</td><td><code>module.exports</code></td><td><code>export</code> / <code>export default</code></td></tr>
+            <tr><td>Chargement</td><td>Synchrone</td><td>Asynchrone (statique)</td></tr>
+            <tr><td>Extension</td><td><code>.js</code> (par défaut)</td><td><code>.mjs</code> ou <code>"type":"module"</code></td></tr>
+            <tr><td>Top-level await</td><td style="color:var(--red)">Non</td><td style="color:var(--green)">Oui</td></tr>
+            <tr><td>Tree-shaking</td><td style="color:var(--red)">Non</td><td style="color:var(--green)">Oui</td></tr>
+            <tr><td>Browser natif</td><td style="color:var(--red)">Non</td><td style="color:var(--green)">Oui</td></tr>
+            <tr><td>Usage Node.js</td><td>Projets existants, scripts</td><td>Nouveaux projets recommandé</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Activer ESM dans package.json</h3>
+      <pre><code class="language-json">{
+  "name": "mon-projet",
+  "version": "1.0.0",
+  "type": "module"
+}
+// Avec "type": "module", tous les fichiers .js sont traités comme ESM
+// Les fichiers .cjs restent CommonJS</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 <strong>Recommandation :</strong> Pour les nouveaux projets Node.js, préférez ESM.
+        Pour les projets existants ou les scripts rapides, CJS reste parfaitement valide.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. Modules natifs essentiels</h2>
+      <p>
+        Node.js embarque de nombreux modules natifs. Pas besoin de npm pour ces fonctionnalités de base.
+        Voici les plus importants à connaître.
+      </p>
+
+      <h3>fs — Système de fichiers</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+// Lire un fichier (synchrone pour les scripts)
+const contenu = fs.readFileSync('config.json', 'utf8');
+const config = JSON.parse(contenu);
+
+// Écrire (asynchrone avec callback)
+fs.writeFile('output.txt', 'Hello !', (err) => {
+  if (err) throw err;
+  console.log('Fichier écrit !');
+});</code></pre>
+
+      <h3>path — Manipulation de chemins</h3>
+      <pre><code class="language-javascript">const path = require('path');
+
+// Joindre des segments de chemin (cross-platform !)
+const fichier = path.join(__dirname, 'data', 'users.json');
+// Windows : C:\projet\data\users.json
+// Linux   : /projet/data/users.json
+
+console.log(path.basename('/home/user/photo.jpg'));  // 'photo.jpg'
+console.log(path.extname('index.html'));              // '.html'
+console.log(path.dirname('/home/user/photo.jpg'));    // '/home/user'
+console.log(path.resolve('config.json'));             // Chemin absolu depuis CWD</code></pre>
+
+      <h3>os — Informations système</h3>
+      <pre><code class="language-javascript">const os = require('os');
+
+console.log('OS         :', os.type());          // 'Linux', 'Windows_NT', 'Darwin'
+console.log('Platform   :', os.platform());      // 'linux', 'win32', 'darwin'
+console.log('Hostname   :', os.hostname());       // Nom de la machine
+console.log('CPU(s)     :', os.cpus().length);   // Nombre de coeurs
+console.log('RAM totale :', (os.totalmem() / 1073741824).toFixed(1) + ' Go');
+console.log('RAM libre  :', (os.freemem()  / 1073741824).toFixed(1) + ' Go');
+console.log('Dossier home :', os.homedir());     // /home/user ou C:\Users\user</code></pre>
+
+      <h3>crypto — Hachage et sécurité</h3>
+      <pre><code class="language-javascript">const crypto = require('crypto');
+
+// Hash SHA-256
+const hash = crypto.createHash('sha256')
+  .update('mon texte secret')
+  .digest('hex');
+console.log('SHA-256 :', hash);
+
+// UUID aléatoire (Node.js >= 14.17)
+const uuid = crypto.randomUUID();
+console.log('UUID :', uuid); // ex: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d'
+
+// Octets aléatoires (pour tokens)
+const token = crypto.randomBytes(32).toString('hex');
+console.log('Token :', token);</code></pre>
+
+      <h3>events — EventEmitter</h3>
+      <pre><code class="language-javascript">const EventEmitter = require('events');
+
+// Créer un émetteur personnalisé
+class MonEmetteur extends EventEmitter {}
+const emetteur = new MonEmetteur();
+
+// Écouter des événements
+emetteur.on('data', (payload) => {
+  console.log('Données reçues :', payload);
+});
+emetteur.once('connect', () => {
+  console.log('Connecté ! (une seule fois)');
+});
+
+// Émettre des événements
+emetteur.emit('connect');
+emetteur.emit('data', { user: 'Alice', timestamp: Date.now() });
+emetteur.emit('data', { user: 'Bob',   timestamp: Date.now() });</code></pre>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. npm — Gestion des packages</h2>
+      <p>
+        npm est le gestionnaire de packages officiel de Node.js avec plus de 2 millions de packages.
+        Voici les commandes essentielles à maîtriser.
+      </p>
+
+      <h3>Installer et désinstaller</h3>
+      <pre><code class="language-bash"># Installer une dépendance de production
+npm install express
+npm i express           # Raccourci
+
+# Installer plusieurs packages
+npm install express dotenv cors
+
+# Dépendance de développement uniquement
+npm install --save-dev nodemon
+npm i -D nodemon        # Raccourci
+
+# Installer une version précise
+npm install express@4.18.2
+
+# Désinstaller
+npm uninstall express
+npm un express          # Raccourci</code></pre>
+
+      <h3>Lister et mettre à jour</h3>
+      <pre><code class="language-bash"># Lister les packages installés
+npm list
+npm list --depth=0      # Sans les sous-dépendances
+
+# Voir les packages obsolètes
+npm outdated
+
+# Mettre à jour
+npm update              # Selon les ranges semver
+npm update express      # Package spécifique
+
+# Voir les infos d'un package
+npm info dayjs
+npm info dayjs version  # Dernière version seulement</code></pre>
+
+      <h3>Sécurité et audit</h3>
+      <pre><code class="language-bash"># Vérifier les vulnérabilités
+npm audit
+
+# Corriger automatiquement
+npm audit fix
+npm audit fix --force   # ⚠️  Peut casser des APIs</code></pre>
+
+      <h3>npx — Exécuter sans installer</h3>
+      <pre><code class="language-bash"># Exécuter un package sans l'installer globalement
+npx create-react-app mon-app
+npx eslint src/
+npx prettier --write src/
+
+# Exécuter une version spécifique
+npx node@18 --version
+
+# Liste des packages globaux installés
+npm list -g --depth=0</code></pre>
+
+      <h3>Exemple : utiliser dayjs</h3>
+      <pre><code class="language-javascript">// Après : npm install dayjs
+const dayjs = require('dayjs');
+require('dayjs/locale/fr');
+dayjs.locale('fr');
+
+const maintenant = dayjs();
+console.log(maintenant.format('dddd D MMMM YYYY'));  // vendredi 15 novembre 2024
+console.log(maintenant.add(7, 'day').format('DD/MM/YYYY'));  // Dans 7 jours
+console.log(dayjs('2024-01-01').fromNow());          // Il y a X mois</code></pre>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. package.json en détail</h2>
+      <p>
+        Le fichier <code>package.json</code> est le manifeste de votre projet Node.js.
+        Il décrit le projet, ses dépendances et ses scripts.
+      </p>
+
+      <h3>Champs principaux</h3>
+      <pre><code class="language-json">{
+  "name": "mon-api-node",          // Identifiant unique (lowercase, tirets)
+  "version": "1.2.3",             // SemVer obligatoire
+  "description": "API REST Node", // Description courte
+  "main": "src/index.js",         // Point d'entrée du module
+  "type": "module",               // "module" pour ESM, omis pour CJS
+
+  "scripts": {
+    "start":  "node src/index.js",         // npm start
+    "dev":    "nodemon src/index.js",      // npm run dev
+    "test":   "node tests/run.js",         // npm test
+    "lint":   "eslint src/",               // npm run lint
+    "build":  "node scripts/build.js"      // npm run build
+  },
+
+  "dependencies": {
+    "express": "^4.18.2",         // Prod : nécessaire au runtime
+    "dotenv":  "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",          // Dev : uniquement en développement
+    "eslint":  "^8.56.0"
+  },
+
+  "engines": {
+    "node": ">=18.0.0",           // Version Node.js minimale requise
+    "npm":  ">=9.0.0"
+  },
+
+  "private": true,                // Empêche la publication sur npm
+  "license": "MIT",
+  "author": "Alaa EL HUSSEIN <alaa@example.com>"
+}</code></pre>
+
+      <h3>dependencies vs devDependencies</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Quand utiliser</th><th>Exemple</th><th>Installé en prod ?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dependencies</code></td><td>Nécessaire au runtime</td><td>express, dotenv, mongoose</td><td style="color:var(--green)">Oui</td></tr>
+            <tr><td><code>devDependencies</code></td><td>Build, tests, outils dev</td><td>nodemon, eslint, jest</td><td style="color:var(--red)">Non (avec --production)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 En production, installez avec <code>npm install --production</code> ou <code>NODE_ENV=production npm install</code>
+        pour n'installer que les <code>dependencies</code> et économiser de l'espace.
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Semantic Versioning (SemVer)</h2>
+      <p>
+        Le versionnage sémantique définit comment les numéros de version communiquent l'impact des changements.
+        Comprendre SemVer est indispensable pour gérer les dépendances de façon sûre.
+      </p>
+
+      <h3>Structure d'une version</h3>
+      <pre><code class="language-text">    1   .   2   .   3
+    ↑       ↑       ↑
+MAJEURE   MINEURE   PATCH
+
+MAJEURE : Changement incompatible (breaking change)
+MINEURE : Nouvelle fonctionnalité, rétrocompatible
+PATCH   : Correction de bug, rétrocompatible</code></pre>
+
+      <h3>Opérateurs de range</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Notation</th><th>Range acceptée</th><th>Exemple concret</th><th>Utilisation</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>1.2.3</code></td><td>Exactement 1.2.3</td><td>Uniquement 1.2.3</td><td>Reproductibilité totale</td></tr>
+            <tr><td><code>^1.2.3</code></td><td>&gt;=1.2.3 &lt;2.0.0</td><td>1.2.3 à 1.x.x</td><td>Par défaut npm — sûr</td></tr>
+            <tr><td><code>~1.2.3</code></td><td>&gt;=1.2.3 &lt;1.3.0</td><td>1.2.3 à 1.2.x</td><td>Conservateur</td></tr>
+            <tr><td><code>*</code></td><td>Toute version</td><td>Dernière stable</td><td style="color:var(--red)">⚠️ Risqué</td></tr>
+            <tr><td><code>&gt;=1.0.0</code></td><td>1.0.0 et plus</td><td>Toutes >= 1.0.0</td><td>Rare</td></tr>
+            <tr><td><code>1.2.x</code></td><td>&gt;=1.2.0 &lt;1.3.0</td><td>Équivalent à ~1.2.0</td><td>Explicit</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>package-lock.json — Verrouillage des versions</h3>
+      <pre><code class="language-bash"># package.json dit : "express": "^4.18.2"
+# → npm peut installer 4.19.0, 4.20.1, etc.
+
+# package-lock.json dit : express@4.18.2 exactement
+# → npm install réinstalle EXACTEMENT la même version
+
+# Toujours committer package-lock.json !
+# Ne pas modifier package-lock.json manuellement.
+
+# Régénérer le lock (après conflit git par ex.) :
+rm package-lock.json
+npm install</code></pre>
+
+      <h3>Versions pre-release et tags</h3>
+      <pre><code class="language-bash"># Installer une version pre-release
+npm install express@next
+npm install react@canary
+
+# Publier avec un tag (pour les auteurs de packages)
+npm publish --tag beta    # Version beta
+npm publish --tag latest  # Production (défaut)</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ <strong>Bonne pratique :</strong> Après chaque <code>npm install</code>, vérifiez ce qui a changé
+        avec <code>npm outdated</code>. Mettez à jour régulièrement et testez après chaque mise à jour majeure.
+      </div>
+    </section>
+
+    <!-- Navigation bas -->
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../01-intro-node/cours.html" class="btn btn-ghost">← N01 Intro Node.js</a>
+      <a href="exercices.html" class="btn btn-node">Exercices →</a>
+    </div>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

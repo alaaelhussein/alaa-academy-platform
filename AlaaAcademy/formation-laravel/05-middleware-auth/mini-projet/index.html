@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 05 — Auth RBAC | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 05 — Auth &amp; RBAC</span>
+  <a class="back-link" href="../cours.html">← Module 05</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#roles">Matrice des rôles</a>
+    <a class="nav-link" href="#consignes">Consignes</a>
+    <a class="nav-link" href="#solution">Solution</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Sécuriser le blog avec un système <strong>RBAC complet</strong> : middleware custom, policies Eloquent, tokens Sanctum, et une API d'authentification complète (register/login/logout/me).</p>
+      <table>
+        <thead><tr><th>Concept</th><th>Mis en pratique</th></tr></thead>
+        <tbody>
+          <tr><td>Middleware</td><td><code>CheckRole</code> enregistré dans <code>bootstrap/app.php</code></td></tr>
+          <tr><td>Gates</td><td>Accès zone admin</td></tr>
+          <tr><td>Policy</td><td><code>ArticlePolicy</code> : before() admin bypass + méthodes CRUD</td></tr>
+          <tr><td>Sanctum</td><td>Token API avec abilities <code>read</code> / <code>write</code></td></tr>
+          <tr><td>Auth API</td><td>register / login / logout / me dans <code>AuthController</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="roles">
+      <h2>Matrice des rôles</h2>
+      <table>
+        <thead><tr><th>Action</th><th>Guest</th><th>User</th><th>Author</th><th>Editor</th><th>Admin</th></tr></thead>
+        <tbody>
+          <tr><td>Lire articles publiés</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+          <tr><td>Créer un article</td><td>❌</td><td>❌</td><td>✅</td><td>✅</td><td>✅</td></tr>
+          <tr><td>Modifier son article</td><td>❌</td><td>❌</td><td>✅</td><td>✅</td><td>✅</td></tr>
+          <tr><td>Modifier tout article</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td><td>✅</td></tr>
+          <tr><td>Supprimer tout article</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
+          <tr><td>Accès /admin</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td>✅</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="consignes">
+      <h2>Consignes</h2>
+      <ol>
+        <li>Ajouter la colonne <code>role</code> (default: 'user') à la table users via migration</li>
+        <li>Créer <code>CheckRole</code> middleware avec <code>string ...$roles</code> variadic</li>
+        <li>Enregistrer l'alias <code>'role'</code> dans <code>bootstrap/app.php</code></li>
+        <li>Créer <code>ArticlePolicy</code> : méthodes view, create, update, delete + <code>before()</code> pour admin</li>
+        <li>Créer <code>AuthController</code> avec register/login/logout/me pour l'API Sanctum</li>
+        <li>Protéger les routes API avec <code>auth:sanctum</code> et les abilities</li>
+      </ol>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution commentée</h2>
+      <pre><code class="language-php">// app/Http/Middleware/CheckRole.php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class CheckRole
+{
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        if (!$request->user()) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Non authentifié.'], 401)
+                : redirect()->route('login');
+        }
+
+        if (!$request->user()->hasRole(...$roles)) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Accès refusé.'], 403)
+                : abort(403);
+        }
+
+        return $next($request);
+    }
+}
+
+// bootstrap/app.php — Laravel 11
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->alias([
+        'role' => \App\Http\Middleware\CheckRole::class,
+    ]);
+})</code></pre>
+
+      <pre><code class="language-php">// app/Policies/ArticlePolicy.php
+namespace App\Policies;
+
+use App\Models\Article;
+use App\Models\User;
+
+class ArticlePolicy
+{
+    // Admins passent partout
+    public function before(User $user): ?bool {
+        return $user->isAdmin() ? true : null;
+    }
+
+    public function viewAny(?User $user): bool { return true; }
+
+    public function view(?User $user, Article $article): bool {
+        return $article->isPublished() || $user?->id === $article->author_id;
+    }
+
+    public function create(User $user): bool {
+        return $user->hasRole('author', 'editor', 'admin');
+    }
+
+    public function update(User $user, Article $article): bool {
+        return $user->id === $article->author_id || $user->hasRole('editor');
+    }
+
+    public function delete(User $user, Article $article): bool {
+        return $user->id === $article->author_id && $user->hasRole('author', 'editor');
+    }
+}
+
+// app/Models/User.php — méthodes helper
+public function isAdmin(): bool  { return $this->role === 'admin'; }
+public function isEditor(): bool { return in_array($this->role, ['editor', 'admin']); }
+
+public function hasRole(string ...$roles): bool {
+    return in_array($this->role, $roles);
+}</code></pre>
+
+      <pre><code class="language-php">// app/Http/Controllers/Api/AuthController.php
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class AuthController extends Controller
+{
+    public function register(Request $request): JsonResponse {
+        $data = $request->validate([
+            'name'                  => 'required|string|max:255',
+            'email'                 => 'required|email|unique:users',
+            'password'              => 'required|min:8|confirmed',
+        ]);
+
+        $user  = User::create([...$data, 'password' => bcrypt($data['password'])]);
+        $token = $user->createToken('api-token', ['read']);
+
+        return response()->json([
+            'token'      => $token->plainTextToken,
+            'token_type' => 'Bearer',
+        ], 201);
+    }
+
+    public function login(Request $request): JsonResponse {
+        $credentials = $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (!auth()->attempt($credentials)) {
+            return response()->json(['message' => 'Identifiants incorrects.'], 401);
+        }
+
+        $user  = auth()->user();
+        $abilities = $user->hasRole('author', 'editor', 'admin') ? ['read', 'write'] : ['read'];
+        $token = $user->createToken('api-token', $abilities);
+
+        return response()->json([
+            'token'      => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'user'       => ['id' => $user->id, 'name' => $user->name, 'role' => $user->role],
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Déconnecté.']);
+    }
+
+    public function me(Request $request): JsonResponse {
+        return response()->json(['data' => $request->user()]);
+    }
+}
+
+// routes/api.php
+Route::prefix('v1')->group(function () {
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login',    [AuthController::class, 'login']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/auth/me',      [AuthController::class, 'me']);
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        Route::middleware('ability:read')->group(function () {
+            Route::apiResource('articles', ArticleController::class)->only(['index', 'show']);
+        });
+
+        Route::middleware('ability:write')->group(function () {
+            Route::apiResource('articles', ArticleController::class)->except(['index', 'show']);
+        });
+    });
+});</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../cours.html" class="btn">← Cours Module 05</a>
+        <a href="../../quiz/quiz.html?module=LA05" class="btn btn-php">🧠 QCM</a>
+        <a href="../../06-api-rest-sanctum/cours.html" class="btn">Module 06 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

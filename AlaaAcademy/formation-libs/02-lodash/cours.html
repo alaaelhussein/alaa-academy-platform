@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>L02 — Lodash | Formation Librairies</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">📦 Formation Librairies</span>
+  <span class="header-sub">L02 — Lodash</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">L02 — Lodash</div>
+    <a href="#intro" class="nav-link">1. Pourquoi Lodash ?</a>
+    <a href="#collections" class="nav-link">2. Collections</a>
+    <a href="#arrays" class="nav-link">3. Arrays avancés</a>
+    <a href="#objets" class="nav-link">4. Objets</a>
+    <a href="#chaines" class="nav-link">5. Chaînes &amp; Nombres</a>
+    <a href="#fonctions" class="nav-link">6. Fonctions utilitaires</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--lib)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="intro" class="section reveal">
+      <h2>1. Pourquoi Lodash ?</h2>
+      <p>
+        <strong style="color:var(--lib)">Lodash</strong> est une bibliothèque utilitaire JavaScript proposant
+        plus de 200 fonctions pour manipuler arrays, objets, chaînes de caractères et fonctions.
+        Malgré l'évolution d'ES6+, Lodash reste pertinent pour sa concision, sa lisibilité et ses cas
+        d'usage avancés non couverts nativement.
+      </p>
+
+      <h3>ES6+ natif vs Lodash — quand utiliser quoi ?</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Opération</th><th>ES6+ natif</th><th>Lodash</th><th>Avantage Lodash</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Map simple</td><td><code>[].map(fn)</code></td><td><code>_.map(arr, fn)</code></td><td>Fonctionne sur objets aussi</td></tr>
+            <tr><td>Clone profond</td><td>Non natif</td><td><code>_.cloneDeep(obj)</code></td><td>Copie récursive complète</td></tr>
+            <tr><td>Grouper par clé</td><td>Non natif</td><td><code>_.groupBy(arr, key)</code></td><td>Une ligne vs 10 lignes</td></tr>
+            <tr><td>Debounce</td><td>Non natif</td><td><code>_.debounce(fn, ms)</code></td><td>Production-ready, testé</td></tr>
+            <tr><td>Accès sécurisé</td><td><code>obj?.a?.b?.c</code></td><td><code>_.get(obj, 'a.b.c', défaut)</code></td><td>Défaut + chemin dynamique</td></tr>
+            <tr><td>Fusion profonde</td><td>Spread partiel</td><td><code>_.merge(dest, src)</code></td><td>Récursif, pas d'écrasement</td></tr>
+            <tr><td>Pipeline de données</td><td>Enchaînement manuel</td><td><code>_.chain(data)...value()</code></td><td>Lisible, paresseux</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Installation</h3>
+      <pre><code class="language-bash"># Via npm
+npm install lodash
+
+# Import partiel (recommandé pour réduire le bundle)
+import groupBy from 'lodash/groupBy';
+import debounce from 'lodash/debounce';
+
+# Via CDN (navigateur)
+&lt;script src="https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js"&gt;&lt;/script&gt;
+# → disponible comme variable globale _</code></pre>
+
+      <div class="info">
+        Lodash est disponible via la variable globale <code>_</code> (underscore). Toutes les fonctions
+        s'appellent avec <code>_.nomFonction()</code>. La bibliothèque pèse environ 24KB minifiée + gzippée.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="collections" class="section reveal">
+      <h2>2. Collections</h2>
+      <p>
+        Les fonctions de collection fonctionnent sur les <strong>arrays ET les objets</strong>, ce qui les rend
+        plus universelles que leurs équivalents natifs. Elles sont au cœur de la manipulation de données.
+      </p>
+
+      <h3>_.map() — Transformer chaque élément</h3>
+      <pre><code class="language-js">const utilisateurs = [
+  { id: 1, nom: 'Alice', age: 28 },
+  { id: 2, nom: 'Bob', age: 35 },
+  { id: 3, nom: 'Carol', age: 22 }
+];
+
+// Extraire une propriété
+const noms = _.map(utilisateurs, 'nom');
+// ['Alice', 'Bob', 'Carol']
+
+// Transformer avec une fonction
+const ages = _.map(utilisateurs, u => u.age * 2);
+// [56, 70, 44]
+
+// Fonctionne aussi sur les objets
+const scores = { alice: 85, bob: 92, carol: 78 };
+const passesSeuil = _.map(scores, (score, nom) => `${nom}: ${score >= 80 ? 'Admis' : 'Recalé'}`);
+// ['alice: Admis', 'bob: Admis', 'carol: Recalé']</code></pre>
+
+      <h3>_.filter() — Garder selon une condition</h3>
+      <pre><code class="language-js">// Avec une fonction prédicat
+const adultes = _.filter(utilisateurs, u => u.age >= 18);
+
+// Avec un objet de correspondance (matching shorthand)
+const produits = [
+  { id: 1, categorie: 'electronique', actif: true },
+  { id: 2, categorie: 'mode', actif: false },
+  { id: 3, categorie: 'electronique', actif: true }
+];
+const electroniquesActifs = _.filter(produits, { categorie: 'electronique', actif: true });
+// [{ id: 1, ... }, { id: 3, ... }]</code></pre>
+
+      <h3>_.find() — Trouver le premier élément</h3>
+      <pre><code class="language-js">// Retourne le premier élément correspondant, ou undefined
+const alice = _.find(utilisateurs, { nom: 'Alice' });
+// { id: 1, nom: 'Alice', age: 28 }
+
+const premierAdulte = _.find(utilisateurs, u => u.age > 30);
+// { id: 2, nom: 'Bob', age: 35 }</code></pre>
+
+      <h3>_.reduce() — Accumuler une valeur</h3>
+      <pre><code class="language-js">const commandes = [
+  { produit: 'Livre', prix: 15.90, qte: 2 },
+  { produit: 'Stylo', prix: 3.50, qte: 5 },
+  { produit: 'Cahier', prix: 8.00, qte: 3 }
+];
+
+const totalPanier = _.reduce(commandes, (total, item) => {
+  return total + (item.prix * item.qte);
+}, 0);
+// 15.90*2 + 3.50*5 + 8.00*3 = 73.30
+
+// Construire un objet indexé
+const index = _.reduce(utilisateurs, (acc, u) => {
+  acc[u.id] = u;
+  return acc;
+}, {});
+// { 1: { id:1, nom:'Alice'... }, 2: ... }</code></pre>
+
+      <h3>_.forEach() — Itérer sans retour</h3>
+      <pre><code class="language-js">// Équivalent à .forEach() natif mais fonctionne sur objets
+_.forEach(utilisateurs, (u, index) => {
+  console.log(`${index + 1}. ${u.nom} (${u.age} ans)`);
+});
+
+// Sur un objet
+const config = { host: 'localhost', port: 3000, debug: true };
+_.forEach(config, (valeur, clé) => {
+  console.log(`${clé} = ${valeur}`);
+});</code></pre>
+    </section>
+
+    <!-- S3 -->
+    <section id="arrays" class="section reveal">
+      <h2>3. Arrays avancés</h2>
+      <p>
+        Lodash enrichit considérablement la manipulation des tableaux avec des fonctions qui nécessiteraient
+        plusieurs lignes de code natif.
+      </p>
+
+      <h3>_.groupBy() — Regrouper par critère</h3>
+      <pre><code class="language-js">const produits = [
+  { nom: 'iPhone', categorie: 'Electronique', prix: 899 },
+  { nom: 'Jeans', categorie: 'Mode', prix: 59 },
+  { nom: 'Laptop', categorie: 'Electronique', prix: 1299 },
+  { nom: 'T-shirt', categorie: 'Mode', prix: 25 },
+  { nom: 'Casque', categorie: 'Electronique', prix: 199 }
+];
+
+const parCategorie = _.groupBy(produits, 'categorie');
+// {
+//   Electronique: [{ nom: 'iPhone'... }, { nom: 'Laptop'... }, { nom: 'Casque'... }],
+//   Mode: [{ nom: 'Jeans'... }, { nom: 'T-shirt'... }]
+// }
+
+// Grouper par tranche d'âge
+const parTranche = _.groupBy(utilisateurs, u => u.age < 30 ? 'Jeune' : 'Senior');</code></pre>
+
+      <h3>_.sortBy() — Trier selon des critères</h3>
+      <pre><code class="language-js">// Trier par une propriété
+const parPrix = _.sortBy(produits, 'prix');
+// Du moins cher au plus cher
+
+// Trier par plusieurs critères
+const parCatPuisPrix = _.sortBy(produits, ['categorie', 'prix']);
+// Alphabétique par catégorie, puis par prix dans chaque catégorie
+
+// Tri décroissant : utiliser _.orderBy
+const plusCherEnPremier = _.orderBy(produits, ['prix'], ['desc']);
+const multiTri = _.orderBy(produits, ['categorie', 'prix'], ['asc', 'desc']);</code></pre>
+
+      <h3>_.uniq() et _.uniqBy() — Supprimer les doublons</h3>
+      <pre><code class="language-js">// Valeurs primitives
+const nombres = [1, 2, 2, 3, 1, 4, 3];
+const uniques = _.uniq(nombres); // [1, 2, 3, 4]
+
+// Par propriété d'objet
+const tags = [
+  { id: 1, nom: 'javascript' },
+  { id: 2, nom: 'css' },
+  { id: 1, nom: 'javascript' } // doublon
+];
+const tagsUniques = _.uniqBy(tags, 'id'); // garder le premier avec id: 1
+// [{ id: 1, nom: 'javascript' }, { id: 2, nom: 'css' }]</code></pre>
+
+      <h3>_.flatten() et _.flattenDeep()</h3>
+      <pre><code class="language-js">const matrice = [[1, 2], [3, [4, 5]], [6]];
+
+_.flatten(matrice);    // [1, 2, 3, [4, 5], 6] — un seul niveau
+_.flattenDeep(matrice); // [1, 2, 3, 4, 5, 6] — tous les niveaux</code></pre>
+
+      <h3>_.chunk() — Diviser en pages</h3>
+      <pre><code class="language-js">const articles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+const pages = _.chunk(articles, 3);
+// [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10]]
+
+// Pagination pratique
+const PAGE_SIZE = 9;
+const tousLesProduits = obtenirProduits();
+const pages = _.chunk(tousLesProduits, PAGE_SIZE);
+const page1 = pages[0]; // 9 premiers produits
+const page2 = pages[1]; // produits 10 à 18</code></pre>
+
+      <div class="tip">
+        <code>_.chunk()</code> est idéal pour la pagination côté client. Combinez-le avec
+        <code>_.filter()</code> et <code>_.sortBy()</code> pour créer une liste filtrée et paginée entièrement en JS.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="objets" class="section reveal">
+      <h2>4. Objets</h2>
+      <p>
+        Lodash propose des utilitaires puissants pour manipuler les objets : sélection de propriétés,
+        clonage profond, fusion récursive et accès sécurisé via des chemins de propriétés.
+      </p>
+
+      <h3>_.pick() et _.omit()</h3>
+      <pre><code class="language-js">const utilisateur = {
+  id: 1,
+  nom: 'Alice',
+  email: 'alice@example.com',
+  motDePasse: 'hash_secret',
+  token: 'jwt_123',
+  role: 'admin'
+};
+
+// Garder seulement certaines propriétés
+const profilPublic = _.pick(utilisateur, ['id', 'nom', 'role']);
+// { id: 1, nom: 'Alice', role: 'admin' }
+
+// Exclure certaines propriétés (inverse de pick)
+const sansMdp = _.omit(utilisateur, ['motDePasse', 'token']);
+// { id: 1, nom: 'Alice', email: '...', role: 'admin' }</code></pre>
+
+      <h3>_.merge() — Fusion récursive</h3>
+      <pre><code class="language-js">const configDefaut = {
+  serveur: { host: 'localhost', port: 3000 },
+  db: { pool: 5, timeout: 30000 },
+  debug: false
+};
+
+const configProduction = {
+  serveur: { host: 'prod.api.com', port: 443 },
+  db: { pool: 20 },
+  debug: false
+};
+
+// _.merge fusionne récursivement (ne supprime pas les clés non mentionnées)
+const config = _.merge({}, configDefaut, configProduction);
+// {
+//   serveur: { host: 'prod.api.com', port: 443 },  // host ET port mergés
+//   db: { pool: 20, timeout: 30000 },               // timeout conservé !
+//   debug: false
+// }
+
+// ⚠️ Object.assign et spread ne font qu'un niveau de profondeur :
+// { ...configDefaut, ...configProduction }
+// → serveur serait entièrement remplacé (perte de port: 3000)</code></pre>
+
+      <h3>_.cloneDeep() — Copie profonde</h3>
+      <pre><code class="language-js">const original = {
+  nom: 'Alice',
+  adresse: { ville: 'Paris', cp: '75001' },
+  tags: ['dev', 'frontend']
+};
+
+// Copie superficielle — problème : adresse et tags sont partagés
+const copieShallow = { ...original };
+copieShallow.adresse.ville = 'Lyon'; // modifie AUSSI original.adresse.ville !
+
+// Copie profonde — tout est indépendant
+const copieDeep = _.cloneDeep(original);
+copieDeep.adresse.ville = 'Lyon';   // original.adresse.ville reste 'Paris' ✅
+copieDeep.tags.push('backend');     // original.tags non modifié ✅</code></pre>
+
+      <h3>_.get() et _.set() — Accès sécurisé</h3>
+      <pre><code class="language-js">const data = {
+  utilisateur: {
+    profil: {
+      avatar: { url: 'https://cdn.example.com/alice.jpg' }
+    }
+  }
+};
+
+// Sans Lodash — risque de TypeError si chemin inexistant
+// const url = data.utilisateur.profil.avatar.url; // peut crasher
+
+// _.get avec valeur par défaut
+const url = _.get(data, 'utilisateur.profil.avatar.url', '/default.jpg');
+// 'https://cdn.example.com/alice.jpg'
+
+const manquant = _.get(data, 'utilisateur.preferences.theme', 'dark');
+// 'dark' — pas d'erreur même si preferences n'existe pas
+
+// _.set — modifier une propriété imbriquée
+const nouvellesData = _.cloneDeep(data);
+_.set(nouvellesData, 'utilisateur.profil.avatar.url', '/nouveau.jpg');
+
+// Accès par index avec chemin
+const premier = _.get({ items: [{ nom: 'A' }] }, 'items[0].nom');
+// 'A'</code></pre>
+
+      <div class="warn">
+        <strong>_.merge() modifie l'objet destination.</strong> Passez toujours un objet vide <code>{}</code>
+        comme premier argument pour éviter de muter l'objet original :
+        <code>_.merge({}, defaults, overrides)</code>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="chaines" class="section reveal">
+      <h2>5. Chaînes &amp; Nombres</h2>
+      <p>
+        Lodash propose des utilitaires pratiques pour formater les chaînes de caractères et manipuler
+        les nombres avec précision.
+      </p>
+
+      <h3>Fonctions de chaînes</h3>
+      <pre><code class="language-js">// Mise en forme
+_.capitalize('bonjour monde');   // 'Bonjour monde' (seule 1ère lettre)
+_.startCase('nomDeFonction');    // 'Nom De Fonction'
+_.camelCase('ma variable');      // 'maVariable'
+_.kebabCase('Ma Variable');      // 'ma-variable'
+_.snakeCase('Ma Variable');      // 'ma_variable'
+
+// _.truncate — tronquer intelligemment
+_.truncate('Ce texte est très long et doit être tronqué', { length: 30 });
+// 'Ce texte est très long et...'
+
+_.truncate('Texte long...', {
+  length: 20,
+  omission: ' [lire la suite]'
+});
+// 'Texte... [lire la suite]'
+
+// Vérifications
+_.startsWith('Bonjour', 'Bon');  // true
+_.endsWith('fichier.js', '.js'); // true
+_.includes('hello world', 'world'); // true</code></pre>
+
+      <h3>Fonctions numériques</h3>
+      <pre><code class="language-js">// _.round — arrondir avec précision
+_.round(4.7864, 2);   // 4.79
+_.round(4.7864, 0);   // 5
+_.round(4789, -2);    // 4800
+
+// _.clamp — contraindre dans un intervalle [min, max]
+_.clamp(42, 0, 100);   // 42  (dans l'intervalle)
+_.clamp(-5, 0, 100);   // 0   (minimum)
+_.clamp(150, 0, 100);  // 100 (maximum)
+
+// Utile pour les barres de progression, volumes...
+const volume = _.clamp(valeurUtilisateur, 0, 100);
+
+// _.range — générer une séquence
+_.range(5);          // [0, 1, 2, 3, 4]
+_.range(1, 6);       // [1, 2, 3, 4, 5]
+_.range(0, 30, 5);   // [0, 5, 10, 15, 20, 25]
+_.range(10, 0, -2);  // [10, 8, 6, 4, 2]
+
+// Générer des pages
+const pageNumbers = _.range(1, totalPages + 1); // [1, 2, 3, ...]</code></pre>
+
+      <div class="info">
+        <code>_.clamp()</code> est très utile dans les interfaces utilisateur pour s'assurer qu'une
+        valeur (zoom, volume, pourcentage) reste dans des limites acceptables sans if/else.
+      </div>
+    </section>
+
+    <!-- S6 -->
+    <section id="fonctions" class="section reveal">
+      <h2>6. Fonctions Utilitaires</h2>
+      <p>
+        Les utilitaires de fonctions de Lodash sont parmi les plus précieux pour les performances
+        des interfaces utilisateur et la conception de code robuste.
+      </p>
+
+      <h3>_.debounce() — Limiter les appels répétés</h3>
+      <pre><code class="language-js">// Attendre que l'utilisateur arrête de taper avant d'envoyer la requête
+const rechercherDebounced = _.debounce(async (terme) => {
+  const response = await axios.get('/api/search', { params: { q: terme } });
+  afficherResultats(response.data);
+}, 300); // attendre 300ms sans nouvelle frappe
+
+document.getElementById('search').addEventListener('input', (e) => {
+  rechercherDebounced(e.target.value);
+});
+
+// Options avancées
+const fn = _.debounce(callback, 500, {
+  leading: true,    // exécuter immédiatement la PREMIÈRE fois
+  trailing: true,   // exécuter aussi après le délai
+  maxWait: 2000     // forcer l'exécution après 2s même si l'utilisateur continue
+});</code></pre>
+
+      <h3>_.throttle() — Limiter la fréquence</h3>
+      <pre><code class="language-js">// _.throttle garantit une exécution MAX toutes les N ms (même si appelé plus souvent)
+const onScroll = _.throttle(() => {
+  const scrollY = window.scrollY;
+  // Mise à jour barre de progression, sticky header...
+}, 100); // au maximum 10 fois par seconde
+
+window.addEventListener('scroll', onScroll);
+
+// Différence debounce vs throttle :
+// debounce → attend que les appels s'arrêtent (utile: recherche, resize final)
+// throttle → exécute régulièrement même si les appels continuent (utile: scroll, mouse)</code></pre>
+
+      <h3>_.once() — Exécuter une seule fois</h3>
+      <pre><code class="language-js">// La fonction ne s'exécute qu'une seule fois, retourne toujours le même résultat
+const initialiser = _.once(() => {
+  console.log('Initialisation de la base de données...');
+  connexionDB = creerConnexion();
+  return connexionDB;
+});
+
+initialiser(); // 'Initialisation...' → retourne connexion
+initialiser(); // rien affiché → retourne la même connexion
+initialiser(); // rien affiché → retourne la même connexion</code></pre>
+
+      <h3>_.memoize() — Mémoïsation</h3>
+      <pre><code class="language-js">// Met en cache le résultat pour chaque jeu d'arguments
+function calculerFibonacci(n) {
+  if (n <= 1) return n;
+  return calculerFibonacci(n - 1) + calculerFibonacci(n - 2);
+}
+
+const fibMemo = _.memoize(calculerFibonacci);
+fibMemo(40); // Calculé une fois (long)
+fibMemo(40); // Instantané — résultat mis en cache
+
+// Clé de cache personnalisée (pour arguments objets)
+const trouverUtilisateur = _.memoize(
+  (id) => fetch(`/api/users/${id}`).then(r => r.json()),
+  (id) => `user_${id}` // clé de cache
+);</code></pre>
+
+      <h3>_.chain() — Pipeline de transformations</h3>
+      <pre><code class="language-js">const donnees = [
+  { nom: 'Alice', dept: 'Dev', salaire: 4500 },
+  { nom: 'Bob', dept: 'Design', salaire: 3800 },
+  { nom: 'Carol', dept: 'Dev', salaire: 5200 },
+  { nom: 'Dave', dept: 'Design', salaire: 4100 },
+  { nom: 'Eve', dept: 'Dev', salaire: 4800 }
+];
+
+// Sans chain — difficile à lire
+const resultat = _.map(
+  _.sortBy(_.filter(donnees, { dept: 'Dev' }), 'salaire'),
+  'nom'
+);
+
+// Avec chain — pipeline lisible
+const resultat2 = _.chain(donnees)
+  .filter({ dept: 'Dev' })
+  .sortBy('salaire')
+  .map('nom')
+  .value(); // IMPORTANT : .value() déclenche l'exécution
+// ['Alice', 'Eve', 'Carol']
+
+// Pipeline plus complexe
+const stats = _.chain(donnees)
+  .groupBy('dept')
+  .mapValues(employes => ({
+    count: employes.length,
+    salaireTotal: _.sumBy(employes, 'salaire'),
+    salaireMoyen: _.meanBy(employes, 'salaire')
+  }))
+  .value();</code></pre>
+
+      <div class="tip">
+        <code>_.chain()</code> utilise l'<strong>évaluation paresseuse</strong> : aucun traitement n'est
+        effectué tant que <code>.value()</code> n'est pas appelé. Cela optimise les performances sur
+        les grandes collections.
+      </div>
+
+      <!-- Navigation bas -->
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+        <a href="exercices.html" class="btn btn-lib">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="../shared.js" defer></script>
+</body>
+</html>

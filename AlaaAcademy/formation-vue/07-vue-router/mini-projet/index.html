@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V07 — Mini-projet Blog SPA | Formation Vue 3</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+    /* Header */
+    .app-header {
+      background: rgba(10,14,26,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 0.75rem 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .app-logo { color: #42b883; font-weight: 800; font-size: 1.05rem; }
+    .app-nav { display: flex; gap: 0.25rem; margin-left: 1.5rem; flex: 1; }
+    .nav-item {
+      display: inline-block;
+      padding: 0.38rem 0.85rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.84rem;
+      color: #8b949e;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { color: #e6edf3; background: rgba(255,255,255,0.06); }
+    .nav-item.router-link-exact-active {
+      color: #42b883;
+      background: rgba(66,184,131,0.10);
+      border-color: rgba(66,184,131,0.25);
+    }
+    .nav-badge {
+      display: inline-block;
+      background: rgba(66,184,131,0.15);
+      color: #42b883;
+      font-size: 0.68rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 20px;
+      margin-left: 0.3rem;
+    }
+    .back-btn {
+      margin-left: auto;
+      color: #8b949e;
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { color: #e6edf3; border-color: rgba(255,255,255,0.2); }
+
+    /* Layout */
+    .app-body { display: flex; min-height: calc(100vh - 54px); }
+
+    /* Sidebar logs */
+    .log-panel {
+      width: 240px;
+      flex-shrink: 0;
+      border-left: 1px solid rgba(255,255,255,0.07);
+      background: rgba(13,17,23,0.6);
+      padding: 1rem;
+      overflow-y: auto;
+      max-height: calc(100vh - 54px);
+      position: sticky;
+      top: 54px;
+    }
+    .log-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #484f58;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .log-entry {
+      font-size: 0.73rem;
+      color: #8b949e;
+      font-family: 'Consolas', monospace;
+      padding: 0.35rem 0.5rem;
+      border-left: 2px solid rgba(66,184,131,0.2);
+      margin-bottom: 0.35rem;
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 4px 4px 0;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+    .log-entry span { color: #42b883; }
+
+    /* Page contenu */
+    .page-content { flex: 1; padding: 2rem 2.5rem; max-width: 760px; }
+
+    /* Styles pages */
+    .page-hero { margin-bottom: 2rem; }
+    .page-hero h1 { font-size: 1.8rem; font-weight: 700; color: #e6edf3; margin-bottom: 0.5rem; }
+    .page-hero p { color: #8b949e; font-size: 0.9rem; }
+
+    /* Grille articles */
+    .articles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+    .article-card {
+      background: rgba(22,27,34,0.7);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .article-card:hover {
+      border-color: rgba(66,184,131,0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    }
+    .article-card-cat {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #42b883;
+      margin-bottom: 0.6rem;
+      font-weight: 600;
+    }
+    .article-card h3 { font-size: 0.97rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .article-card p { font-size: 0.82rem; color: #8b949e; line-height: 1.55; }
+    .article-card-meta {
+      margin-top: 0.8rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: #484f58;
+    }
+
+    /* Détail article */
+    .article-detail { max-width: 640px; }
+    .article-detail .back { color: #42b883; text-decoration: none; font-size: 0.84rem; margin-bottom: 1.2rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+    .article-detail .back:hover { text-decoration: underline; }
+    .article-detail .cat { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #42b883; font-weight: 700; margin-bottom: 0.7rem; }
+    .article-detail h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.75rem; line-height: 1.25; }
+    .article-detail .meta { font-size: 0.78rem; color: #8b949e; margin-bottom: 1.5rem; }
+    .article-detail .body { font-size: 0.88rem; color: #c9d1d9; line-height: 1.75; }
+    .article-detail .body p { margin-bottom: 1rem; }
+
+    /* About */
+    .about-card {
+      background: rgba(22,27,34,0.7);
+      border: 1px solid rgba(66,184,131,0.2);
+      border-radius: 14px;
+      padding: 2rem;
+      max-width: 500px;
+    }
+    .about-card h2 { color: #42b883; margin-bottom: 0.7rem; }
+    .about-card p { color: #8b949e; font-size: 0.87rem; line-height: 1.65; margin-bottom: 0.7rem; }
+    .tech-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .tech-badge {
+      background: rgba(66,184,131,0.09);
+      color: #42b883;
+      border: 1px solid rgba(66,184,131,0.2);
+      border-radius: 20px;
+      padding: 0.2rem 0.65rem;
+      font-size: 0.73rem;
+      font-family: monospace;
+    }
+
+    /* 404 */
+    .not-found { text-align: center; padding: 4rem 2rem; }
+    .not-found .code-404 { font-size: 5rem; font-weight: 800; color: rgba(66,184,131,0.2); line-height: 1; }
+    .not-found h2 { color: #e6edf3; margin: 1rem 0 0.5rem; }
+    .not-found p { color: #8b949e; font-size: 0.87rem; margin-bottom: 1.5rem; }
+    .not-found .btn { display: inline-block; padding: 0.55rem 1.2rem; background: rgba(66,184,131,0.12); color: #42b883; border: 1px solid rgba(66,184,131,0.3); border-radius: 8px; text-decoration: none; font-size: 0.84rem; }
+
+    /* Home */
+    .home-feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .home-feature {
+      background: rgba(22,27,34,0.6);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px;
+      padding: 1.1rem;
+    }
+    .home-feature-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .home-feature h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .home-feature p { font-size: 0.79rem; color: #8b949e; line-height: 1.5; }
+
+    /* Download btn */
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.45rem 1rem;
+      background: rgba(66,184,131,0.1);
+      color: #42b883;
+      border: 1px solid rgba(66,184,131,0.28);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-top: 2rem;
+      transition: all 0.2s;
+    }
+    .dl-btn:hover { background: rgba(66,184,131,0.2); }
+
+    footer { text-align: center; color: #484f58; font-size: 0.75rem; padding: 1.5rem; border-top: 1px solid rgba(255,255,255,0.06); }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
+<script>
+const { createApp, ref, computed, watch } = Vue;
+const { createRouter, createWebHashHistory, RouterLink, RouterView, useRoute, useRouter } = VueRouter;
+
+// ═══════════════════════════════════════════════
+// DATA — Articles du blog
+// ═══════════════════════════════════════════════
+const ARTICLES = [
+  {
+    id: 1, categorie: 'Vue.js',
+    titre: 'Débuter avec Vue 3 et la Composition API',
+    resume: 'Découvrez comment setup(), ref() et reactive() transforment la façon d\'écrire des composants Vue modernes.',
+    contenu: `Vue 3 introduit la Composition API comme alternative à l'Options API. Avec setup(), vous organisez votre logique par fonctionnalité plutôt que par type d'option.\n\nref() crée une référence réactive pour les valeurs primitives. reactive() est pour les objets complexes. La puissance réside dans la colocalization — tout le code d'une fonctionnalité est au même endroit.\n\nLes computed() sont paresseux et mis en cache. watch() observe des sources réactives. C'est plus flexible, plus testable, et mieux composable que l'Options API.`,
+    auteur: 'Marie Dupont', date: '12 mai 2026', lecture: '5 min'
+  },
+  {
+    id: 2, categorie: 'Vue Router',
+    titre: 'Vue Router 4 : navigation SPA sans rechargement',
+    resume: 'RouterLink, RouterView, useRoute et useRouter : tout ce qu\'il faut pour créer une SPA fluide avec Vue Router 4.',
+    contenu: `Vue Router 4 est conçu pour Vue 3. La grande nouveauté : l'intégration avec la Composition API via useRoute() et useRouter().\n\ncreateWebHashHistory() est parfait pour les projets sans serveur — l'URL contient un # mais tout fonctionne sans configuration back-end.\n\nLes navigation guards permettent de protéger les routes. beforeEach() s'exécute avant chaque navigation et peut rediriger ou annuler. meta.requiresAuth est une convention populaire pour les routes protégées.`,
+    auteur: 'Jean Martin', date: '10 mai 2026', lecture: '7 min'
+  },
+  {
+    id: 3, categorie: 'Pinia',
+    titre: 'Pinia : le state management officiel de Vue',
+    resume: 'Remplaçant de Vuex, Pinia est plus simple, plus typé et mieux intégré avec la Composition API.',
+    contenu: `Pinia a remplacé Vuex comme solution officielle de state management pour Vue 3. Sa force : la simplicité.\n\ndefineStore() crée un store avec state (données), getters (computed) et actions (mutations + async). storeToRefs() permet de déstructurer sans perdre la réactivité.\n\nLa persistance dans localStorage est facile à ajouter. Et contrairement à Vuex, pas de mutations séparées des actions — on modifie le state directement dans les actions.`,
+    auteur: 'Sophie Lambert', date: '8 mai 2026', lecture: '6 min'
+  },
+  {
+    id: 4, categorie: 'JavaScript',
+    titre: 'Composables Vue 3 : la réutilisabilité par la pratique',
+    resume: 'Les composables remplacent avantageusement les mixins Vue 2. useLocalStorage, useFetch, useDebounce en exemples.',
+    contenu: `Un composable est une fonction qui utilise la Composition API de Vue pour encapsuler et réutiliser de la logique avec état.\n\nLa convention : nommer les fonctions useXxx (useFetch, useDebounce, useLocalStorage...). Retourner des refs et des fonctions pour que l'appelant reste réactif.\n\nContrairement aux mixins, les composables n'ont pas de conflits de noms et la provenance des données est explicite. C'est l'une des meilleures fonctionnalités de Vue 3.`,
+    auteur: 'Pierre Leroy', date: '5 mai 2026', lecture: '8 min'
+  },
+  {
+    id: 5, categorie: 'Bonnes pratiques',
+    titre: 'Architecture Vue 3 : organiser un projet à grande échelle',
+    resume: 'Feature-based folders, stores Pinia modulaires, composables partagés : les patterns pour un projet maintenable.',
+    contenu: `Quand un projet Vue 3 grandit, l'organisation des fichiers devient critique. L'approche feature-based groupe les fichiers par domaine métier plutôt que par type.\n\nChaque feature a ses composants, son store Pinia, ses composables et ses routes. Le code est colocalisé — tout ce qui appartient à "auth" est dans /features/auth/.\n\nLes composables partagés vont dans /composables/. Les composants UI génériques dans /components/ui/. Les stores dans /stores/. La cohérence est plus importante que la règle exacte.`,
+    auteur: 'Amélie Blanc', date: '2 mai 2026', lecture: '10 min'
+  },
+  {
+    id: 6, categorie: 'TypeScript',
+    titre: 'Vue 3 + TypeScript : le guide pratique',
+    resume: 'defineProps avec TypeScript, ref<Type>(), computed typé : tirer parti de TypeScript dans Vue 3 sans friction.',
+    contenu: `Vue 3 est écrit en TypeScript et offre un support natif excellent. defineProps<{ titre: string; count: number }>() type les props directement.\n\nref<string>() type une ref. computed<T>() type le résultat. Les composables typés avec des génériques sont particulièrement puissants.\n\nL'inférence de type fonctionne très bien avec la Composition API — souvent pas besoin d'annoter explicitement, Vue et TypeScript infèrent correctement les types.`,
+    auteur: 'Marc Durand', date: '28 avril 2026', lecture: '9 min'
+  },
+];
+
+// ═══════════════════════════════════════════════
+// PAGES — Composants
+// ═══════════════════════════════════════════════
+
+const HomePage = {
+  setup() {
+    const router = useRouter();
+    const featured = ARTICLES.slice(0, 3);
+    return { featured, router };
+  },
+  template: `
+    <div class="page-content">
+      <div class="page-hero">
+        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:2px;color:#42b883;margin-bottom:0.7rem;font-weight:700">Vue Router 4 SPA Demo</div>
+        <h1>💚 Blog Vue.js</h1>
+        <p>Mini-projet SPA utilisant Vue Router 4 avec createWebHashHistory.</p>
+      </div>
+      <div class="home-feature-grid">
+        <div class="home-feature">
+          <div class="home-feature-icon">🗺️</div>
+          <h3>Vue Router</h3>
+          <p>Navigation SPA avec RouterLink et RouterView — zéro rechargement.</p>
+        </div>
+        <div class="home-feature">
+          <div class="home-feature-icon">⚡</div>
+          <h3>Hash History</h3>
+          <p>createWebHashHistory() : fonctionne sans serveur, parfait en CDN.</p>
+        </div>
+        <div class="home-feature">
+          <div class="home-feature-icon">🛡️</div>
+          <h3>Guards</h3>
+          <p>beforeEach() journalise chaque navigation dans le panneau droit.</p>
+        </div>
+        <div class="home-feature">
+          <div class="home-feature-icon">🔧</div>
+          <h3>Paramètres</h3>
+          <p>Route /articles/:id — useRoute().params.id pour le détail.</p>
+        </div>
+      </div>
+      <div style="margin-top:2rem">
+        <div style="font-size:0.73rem;text-transform:uppercase;letter-spacing:1.5px;color:#484f58;font-weight:700;margin-bottom:1rem">Articles récents</div>
+        <div class="articles-grid">
+          <div v-for="article in featured" :key="article.id" class="article-card" @click="router.push({ name: 'article', params: { id: article.id } })">
+            <div class="article-card-cat">{{ article.categorie }}</div>
+            <h3>{{ article.titre }}</h3>
+            <p>{{ article.resume.slice(0, 80) }}...</p>
+            <div class="article-card-meta"><span>{{ article.auteur }}</span><span>{{ article.lecture }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `
+};
+
+const ArticlesPage = {
+  setup() {
+    const router = useRouter();
+    return { ARTICLES, router };
+  },
+  template: `
+    <div class="page-content">
+      <div class="page-hero">
+        <h1>📰 Articles</h1>
+        <p>{{ ARTICLES.length }} articles sur Vue 3, Vue Router, Pinia et l'écosystème JS.</p>
+      </div>
+      <div class="articles-grid">
+        <div v-for="article in ARTICLES" :key="article.id" class="article-card"
+          @click="router.push({ name: 'article', params: { id: article.id } })">
+          <div class="article-card-cat">{{ article.categorie }}</div>
+          <h3>{{ article.titre }}</h3>
+          <p>{{ article.resume }}</p>
+          <div class="article-card-meta">
+            <span>{{ article.auteur }}</span>
+            <span>{{ article.lecture }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `
+};
+
+const ArticleDetailPage = {
+  setup() {
+    const route = useRoute();
+    const router = useRouter();
+
+    const article = computed(() => {
+      const id = Number(route.params.id);
+      return ARTICLES.find(a => a.id === id) || null;
+    });
+
+    return { article, router };
+  },
+  template: `
+    <div class="page-content">
+      <div v-if="article" class="article-detail">
+        <RouterLink :to="{ name: 'articles' }" class="back">← Retour aux articles</RouterLink>
+        <div class="cat">{{ article.categorie }}</div>
+        <h1>{{ article.titre }}</h1>
+        <div class="meta">Par {{ article.auteur }} · {{ article.date }} · {{ article.lecture }} de lecture</div>
+        <div class="body">
+          <p v-for="(para, i) in article.contenu.split('\\n\\n')" :key="i">{{ para }}</p>
+        </div>
+        <div style="margin-top:2rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+          <button class="dl-btn" @click="router.go(-1)">← Retour</button>
+          <RouterLink :to="{ name: 'articles' }" style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 1rem;background:rgba(255,255,255,0.04);color:#8b949e;border:1px solid rgba(255,255,255,0.08);border-radius:8px;font-size:0.82rem;text-decoration:none">Tous les articles</RouterLink>
+        </div>
+      </div>
+      <div v-else class="not-found">
+        <div class="code-404">404</div>
+        <h2>Article introuvable</h2>
+        <p>L'article #{{ $route.params.id }} n'existe pas.</p>
+        <RouterLink :to="{ name: 'articles' }" class="btn">← Retour aux articles</RouterLink>
+      </div>
+    </div>
+  `
+};
+
+const AboutPage = {
+  template: `
+    <div class="page-content">
+      <div class="page-hero">
+        <h1>ℹ️ À propos</h1>
+        <p>Ce blog est un mini-projet pédagogique pour démontrer Vue Router 4.</p>
+      </div>
+      <div class="about-card">
+        <h2>💚 Blog Vue.js Demo</h2>
+        <p>Application SPA (Single Page Application) construite avec Vue 3 et Vue Router 4, entièrement en CDN — sans bundler, sans serveur.</p>
+        <p>Les routes utilisent <strong>createWebHashHistory()</strong> pour fonctionner directement depuis un fichier HTML.</p>
+        <p>Chaque navigation est journalisée dans le panneau de droite grâce à un guard <strong>router.beforeEach()</strong>.</p>
+        <div class="tech-badges">
+          <span class="tech-badge">Vue 3.x</span>
+          <span class="tech-badge">Vue Router 4</span>
+          <span class="tech-badge">createWebHashHistory</span>
+          <span class="tech-badge">RouterLink</span>
+          <span class="tech-badge">RouterView</span>
+          <span class="tech-badge">useRoute</span>
+          <span class="tech-badge">useRouter</span>
+          <span class="tech-badge">beforeEach</span>
+        </div>
+      </div>
+    </div>
+  `
+};
+
+const NotFoundPage = {
+  setup() {
+    const router = useRouter();
+    return { router };
+  },
+  template: `
+    <div class="page-content">
+      <div class="not-found">
+        <div class="code-404">404</div>
+        <h2>Page introuvable</h2>
+        <p>La route que vous recherchez n'existe pas dans ce blog.</p>
+        <a href="#/" class="btn">← Retour à l'accueil</a>
+      </div>
+    </div>
+  `
+};
+
+// ═══════════════════════════════════════════════
+// ROUTER
+// ═══════════════════════════════════════════════
+const routes = [
+  { path: '/',              name: 'home',     component: HomePage },
+  { path: '/articles',      name: 'articles', component: ArticlesPage },
+  { path: '/articles/:id',  name: 'article',  component: ArticleDetailPage },
+  { path: '/about',         name: 'about',    component: AboutPage },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundPage },
+];
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes,
+});
+
+// ═══════════════════════════════════════════════
+// GUARD — journalisation
+// ═══════════════════════════════════════════════
+const navLogs = ref([]);
+
+router.beforeEach((to, from) => {
+  const fromPath = from.path === '/' && !from.name ? '(start)' : from.path;
+  navLogs.value.unshift({ from: fromPath, to: to.path, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+  if (navLogs.value.length > 20) navLogs.value.pop();
+});
+
+// ═══════════════════════════════════════════════
+// ROOT APP
+// ═══════════════════════════════════════════════
+const App = {
+  setup() {
+    function telecharger() {
+      const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'v07-blog-spa.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    return { navLogs, telecharger };
+  },
+  template: `
+    <div>
+      <header class="app-header">
+        <span class="app-logo">💚 Blog Vue.js</span>
+        <nav class="app-nav">
+          <RouterLink to="/" class="nav-item" exact-active-class="router-link-exact-active">Accueil</RouterLink>
+          <RouterLink to="/articles" class="nav-item">Articles <span class="nav-badge">6</span></RouterLink>
+          <RouterLink to="/about" class="nav-item">À propos</RouterLink>
+        </nav>
+        <a href="../cours.html" class="back-btn">← Cours V07</a>
+      </header>
+
+      <div class="app-body">
+        <RouterView />
+
+        <aside class="log-panel">
+          <div class="log-title">🛡️ Guard beforeEach</div>
+          <div v-if="navLogs.length === 0" style="font-size:0.73rem;color:#484f58;font-style:italic">Naviguez pour voir les logs...</div>
+          <div v-for="(log, i) in navLogs" :key="i" class="log-entry">
+            <div style="color:#484f58;font-size:0.66rem">{{ log.time }}</div>
+            <div>{{ log.from }}</div>
+            <div>→ <span>{{ log.to }}</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <footer style="text-align:center;color:#484f58;font-size:0.75rem;padding:1.2rem;border-top:1px solid rgba(255,255,255,0.06)">
+        Formation Vue 3 — V07 Vue Router · Mini-projet Blog SPA
+        <button class="dl-btn" @click="telecharger" style="margin-left:1rem;margin-top:0">⬇ Télécharger</button>
+      </footer>
+    </div>
+  `
+};
+
+const app = createApp(App);
+app.use(router);
+app.mount('#app');
+</script>
+</body>
+</html>

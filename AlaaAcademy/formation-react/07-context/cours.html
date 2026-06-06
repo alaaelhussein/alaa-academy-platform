@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R07 — Context API | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R07 — Context API</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R07 — Context API</div>
+    <a href="#problem" class="nav-link">1. Le problème prop drilling</a>
+    <a href="#create" class="nav-link">2. Créer un Context</a>
+    <a href="#provider" class="nav-link">3. Provider</a>
+    <a href="#usecontext" class="nav-link">4. useContext</a>
+    <a href="#patterns" class="nav-link">5. Patterns avancés</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R07" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+    <section id="problem" class="section">
+      <h2>🔗 Le problème : Prop Drilling</h2>
+      <p>Le <strong>prop drilling</strong> consiste à passer des props à travers plusieurs niveaux de composants intermédiaires qui n'en ont pas besoin, uniquement pour les transmettre à un descendant profond.</p>
+      <pre><code class="language-jsx">// ❌ Prop drilling — theme est passé à chaque niveau
+function App() {
+  const [theme, setTheme] = useState('dark');
+  return &lt;Page theme={theme} setTheme={setTheme} /&gt;;
+}
+function Page({ theme, setTheme }) {
+  return &lt;Header theme={theme} setTheme={setTheme} /&gt;;
+}
+function Header({ theme, setTheme }) {
+  return &lt;Navbar theme={theme} setTheme={setTheme} /&gt;;
+}
+function Navbar({ theme, setTheme }) {
+  return &lt;button onClick={() =&gt; setTheme(t =&gt; t === 'dark' ? 'light' : 'dark')}&gt;Toggle&lt;/button&gt;;
+}
+</code></pre>
+      <div class="warn">⚠️ Context ne résout pas tout — pour les props directes parent→enfant, les props restent préférables. Réservez Context pour les données vraiment globales : thème, auth, langue.</div>
+    </section>
+
+    <section id="create" class="section">
+      <h2>🏗️ Créer un Context</h2>
+      <pre><code class="language-jsx">import { createContext, useState, useContext } from 'react';
+
+// 1. Créer le context avec une valeur par défaut
+const ThemeContext = createContext('dark');
+
+// 2. Créer un Provider personnalisé (bonne pratique)
+export function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState('dark');
+
+  function toggleTheme() {
+    setTheme(t =&gt; t === 'dark' ? 'light' : 'dark');
+  }
+
+  return (
+    &lt;ThemeContext.Provider value={{ theme, toggleTheme }}&gt;
+      {children}
+    &lt;/ThemeContext.Provider&gt;
+  );
+}
+
+// 3. Hook personnalisé pour consommer le context
+export function useTheme() {
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error('useTheme doit être dans ThemeProvider');
+  return context;
+}
+</code></pre>
+    </section>
+
+    <section id="provider" class="section">
+      <h2>🎁 Envelopper l'app avec le Provider</h2>
+      <pre><code class="language-jsx">// index.jsx — on enveloppe l'app
+import { ThemeProvider } from './ThemeContext';
+
+function App() {
+  return (
+    &lt;ThemeProvider&gt;
+      &lt;Page /&gt;
+    &lt;/ThemeProvider&gt;
+  );
+}
+
+// Page n'a plus besoin de transmettre theme !
+function Page() {
+  return &lt;Header /&gt;;
+}
+
+function Header() {
+  return &lt;Navbar /&gt;;
+}
+</code></pre>
+    </section>
+
+    <section id="usecontext" class="section">
+      <h2>🎣 useContext — consommer le context</h2>
+      <pre><code class="language-jsx">// N'importe quel descendant peut accéder au context
+function Navbar() {
+  const { theme, toggleTheme } = useTheme(); // hook personnalisé
+
+  return (
+    &lt;nav style={{
+      background: theme === 'dark' ? '#0a0e1a' : '#f0f6fc',
+      color: theme === 'dark' ? '#e6edf3' : '#1c1c1c'
+    }}&gt;
+      &lt;button onClick={toggleTheme}&gt;
+        {theme === 'dark' ? '☀️' : '🌙'}
+      &lt;/button&gt;
+    &lt;/nav&gt;
+  );
+}
+
+// Composant profondément imbriqué — toujours accès direct
+function BoutonTheme() {
+  const { theme, toggleTheme } = useTheme();
+  return &lt;button onClick={toggleTheme}&gt;Mode {theme}&lt;/button&gt;;
+}
+</code></pre>
+    </section>
+
+    <section id="patterns" class="section">
+      <h2>🔧 Context Auth — pattern courant</h2>
+      <pre><code class="language-jsx">const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+
+  async function login(email, password) {
+    const userData = await fakeLogin(email, password);
+    setUser(userData);
+  }
+
+  function logout() {
+    setUser(null);
+  }
+
+  return (
+    &lt;AuthContext.Provider value={{ user, login, logout }}&gt;
+      {children}
+    &lt;/AuthContext.Provider&gt;
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
+
+// Utilisation — n'importe où dans l'arbre
+function ProfilPage() {
+  const { user, logout } = useAuth();
+  if (!user) return &lt;p&gt;Non connecté&lt;/p&gt;;
+  return &lt;div&gt;{user.nom} &lt;button onClick={logout}&gt;Déconnexion&lt;/button&gt;&lt;/div&gt;;
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R07</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Theme Switcher</a>
+        <a href="../quiz/quiz.html?module=R07" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R07</a>
+        <a href="../08-hooks-avances/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Hooks avancés →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation React — R07 Context API</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

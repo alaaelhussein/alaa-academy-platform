@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD06 — Mongoose & Node.js</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+    .layout { display: flex; flex: 1; }
+    nav.sidebar { width: 220px; flex-shrink: 0; background: var(--surface); padding: 1.5rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar h3 { margin: 0 0 1rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; }
+    nav.sidebar a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .85rem; margin-bottom: .2rem; }
+    nav.sidebar a:hover, nav.sidebar a.active { background: rgba(109,194,110,.2); color: #6dc26e; }
+    main { flex: 1; padding: 2rem 3rem; max-width: 860px; }
+    h1 { font-size: 2rem; margin: 0 0 .3rem; }
+    .module-meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .badge { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+    section { margin-bottom: 3rem; }
+    section h2 { font-size: 1.3rem; border-left: 4px solid #6dc26e; padding-left: .8rem; margin-bottom: 1rem; }
+    section h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    p, li { line-height: 1.7; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn-nav-page { padding: .55rem 1.2rem; border-radius: 8px; background: #6dc26e; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn-nav-page:hover { opacity: .85; }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 1.5rem 1.2rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 1rem .9rem; }
+      h1 { font-size: 1.4rem; }
+      section h2 { font-size: 1.1rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn-nav-page { flex: 1; min-width: 120px; text-align: center; }
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn-nav-page { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <h3>BD06</h3>
+    <a href="#schema" class="nav-link">Schema & Model</a>
+    <a href="#validation" class="nav-link">Validation</a>
+    <a href="#hooks" class="nav-link">Hooks (middleware)</a>
+    <a href="#virtuals" class="nav-link">Virtuals</a>
+    <a href="#populate" class="nav-link">Populate</a>
+    <a href="#lean" class="nav-link">.lean() & perf</a>
+    <a href="#discriminators" class="nav-link">Discriminators</a>
+  </nav>
+  <main>
+    <div style="margin-bottom:1rem"><a href="../../index.html" data-home style="color:#6dc26e;text-decoration:none;font-size:.85rem">← Formation BDD</a></div>
+    <h1>🦦 BD06 — Mongoose & Node.js</h1>
+    <div class="module-meta">
+      <span class="badge badge-mongo">Mongoose 8</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">Durée : ~2h</span>
+      <span class="badge" style="background:rgba(255,255,255,.08)">ODM</span>
+    </div>
+
+    <section id="schema" class="reveal">
+      <h2>1. Schema & Model</h2>
+      <pre><code class="language-javascript">const mongoose = require('mongoose');
+
+// Connexion
+await mongoose.connect(process.env.MONGODB_URI, {
+  maxPoolSize: 10,
+  serverSelectionTimeoutMS: 5000
+});
+
+// Définir un schema
+const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Le nom est requis'],
+    trim: true,
+    minlength: 2,
+    maxlength: 100
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    match: [/^\S+@\S+\.\S+$/, 'Email invalide']
+  },
+  role: {
+    type: String,
+    enum: ['user', 'admin', 'moderator'],
+    default: 'user'
+  },
+  age: { type: Number, min: 0, max: 150 },
+  tags: [String],
+  address: {
+    street: String,
+    city: String,
+    country: { type: String, default: 'FR' }
+  },
+  active: { type: Boolean, default: true }
+}, {
+  timestamps: true,    // createdAt, updatedAt auto
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
+});
+
+// Index
+userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ name: 'text' });
+
+// Créer le modèle
+const User = mongoose.model('User', userSchema);
+module.exports = User;</code></pre>
+    </section>
+
+    <section id="validation" class="reveal">
+      <h2>2. Validation personnalisée</h2>
+      <pre><code class="language-javascript">const productSchema = new mongoose.Schema({
+  name: String,
+  price: {
+    type: Number,
+    validate: {
+      validator: (v) => v >= 0,
+      message: 'Le prix doit être positif'
+    }
+  },
+  sku: {
+    type: String,
+    validate: {
+      validator: async function(sku) {
+        // Validation async — vérifier unicité
+        const count = await this.constructor.countDocuments({ sku });
+        return count === 0;
+      },
+      message: 'SKU déjà utilisé'
+    }
+  }
+});
+
+// Utilisation
+try {
+  const product = new Product({ name: 'Test', price: -5 });
+  await product.save();
+} catch (err) {
+  if (err.name === 'ValidationError') {
+    const errors = Object.values(err.errors).map(e => e.message);
+    console.error('Erreurs :', errors);
+  }
+}</code></pre>
+    </section>
+
+    <section id="hooks" class="reveal">
+      <h2>3. Hooks (Middleware)</h2>
+      <pre><code class="language-javascript">const bcrypt = require('bcrypt');
+
+// pre save — hasher le mot de passe
+userSchema.pre('save', async function(next) {
+  if (!this.isModified('password')) return next();
+  this.password = await bcrypt.hash(this.password, 12);
+  next();
+});
+
+// post save — envoyer email de bienvenue
+userSchema.post('save', async function(doc) {
+  if (doc.isNew) {
+    await sendWelcomeEmail(doc.email);
+  }
+});
+
+// pre find — exclure les utilisateurs inactifs par défaut
+userSchema.pre(/^find/, function(next) {
+  this.find({ active: { $ne: false } });
+  next();
+});
+
+// pre remove — nettoyer les données liées
+userSchema.pre('deleteOne', { document: true }, async function(next) {
+  await Order.deleteMany({ userId: this._id });
+  next();
+});</code></pre>
+    </section>
+
+    <section id="virtuals" class="reveal">
+      <h2>4. Virtuals</h2>
+      <pre><code class="language-javascript">// Propriété calculée non persistée en base
+userSchema.virtual('fullName').get(function() {
+  return `${this.firstName} ${this.lastName}`;
+});
+
+userSchema.virtual('fullName').set(function(name) {
+  const parts = name.split(' ');
+  this.firstName = parts[0];
+  this.lastName = parts.slice(1).join(' ');
+});
+
+// Virtual populate — orders d'un user
+userSchema.virtual('orders', {
+  ref:         'Order',
+  localField:  '_id',
+  foreignField: 'userId'
+});
+
+// Utilisation
+const user = await User.findById(id);
+console.log(user.fullName); // 'Alice Dupont'
+
+// Nécessaire pour inclure les virtuals en JSON
+userSchema.set('toJSON', { virtuals: true });</code></pre>
+    </section>
+
+    <section id="populate" class="reveal">
+      <h2>5. Populate (références)</h2>
+      <pre><code class="language-javascript">const orderSchema = new mongoose.Schema({
+  userId:   { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  items: [{
+    productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    qty:   Number,
+    price: Number
+  }],
+  status: { type: String, default: 'pending' }
+});
+
+// Populate simple
+const order = await Order.findById(orderId).populate('userId', 'name email');
+
+// Populate imbriqué
+const orders = await Order.find({ status: 'pending' })
+  .populate('userId', 'name email')
+  .populate('items.productId', 'name price')
+  .lean();
+
+// populate conditionnel (populate + match)
+const users = await User.find().populate({
+  path: 'orders',
+  match: { status: 'completed' },
+  options: { sort: { createdAt: -1 }, limit: 5 }
+});</code></pre>
+    </section>
+
+    <section id="lean" class="reveal">
+      <h2>6. .lean() & Performance</h2>
+      <pre><code class="language-javascript">// .lean() retourne des POJO (objets JS purs), ~2x plus rapide
+// ⚠ Pas de méthodes de document, pas de virtuals, pas de getters
+const users = await User.find({ active: true }).lean();
+// users est un tableau de plain objects — idéal pour API lectures seules
+
+// Sélection de champs
+const light = await User.find().select('name email -_id').lean();
+
+// Curseur pour grandes collections
+const cursor = User.find({ active: true }).cursor();
+for await (const user of cursor) {
+  await processUser(user);
+}
+
+// countDocuments vs estimatedDocumentCount
+const total   = await User.countDocuments({ active: true }); // exact
+const approx  = await User.estimatedDocumentCount();          // rapide</code></pre>
+    </section>
+
+    <section id="discriminators" class="reveal">
+      <h2>7. Discriminators (héritage)</h2>
+      <pre><code class="language-javascript">// Schema de base
+const notifSchema = new mongoose.Schema({
+  userId:  { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  read:    { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now }
+}, { discriminatorKey: 'type' });
+
+const Notification = mongoose.model('Notification', notifSchema);
+
+// Sous-types
+const EmailNotif = Notification.discriminator('email',
+  new mongoose.Schema({ subject: String, body: String })
+);
+const PushNotif = Notification.discriminator('push',
+  new mongoose.Schema({ title: String, icon: String })
+);
+
+// Usage
+await EmailNotif.create({ userId, subject: 'Bienvenue!', body: '...' });
+const all = await Notification.find({ userId }).lean();</code></pre>
+
+      <div class="nav-footer">
+        <a href="../BD05/cours.html" class="btn-nav-page">← BD05</a>
+        <a href="../../quiz/quiz.html?module=BD06" class="btn-nav-page" style="background:#22c55e;color:#fff">📝 QCM BD06</a>
+        <a href="exercices.html" class="btn-nav-page">Exercices BD06 →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../../shared.js"></script>
+</body>
+</html>

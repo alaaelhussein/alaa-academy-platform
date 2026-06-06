@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 01 — Introduction aux Bases de Données</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #3ECF8E; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #3ECF8E40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #3ECF8E; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #3ECF8E; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #3ECF8E18; color: #3ECF8E; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #3ECF8E, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">01</span></div>
+    <div><h1>🗄️ Introduction aux Bases de Données</h1><p>Comprendre les BDD de zéro</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="definition">
+      <h2><span class="num">01</span> Qu'est-ce qu'une base de données ?</h2>
+      <p>Imagine un <strong>classeur</strong> avec des onglets. Chaque onglet est une feuille Excel avec des colonnes et des lignes. Une base de données, c'est exactement ça — mais en beaucoup plus puissant, rapide et sécurisé.</p>
+      <p>Concrètement, une <strong>base de données (BDD)</strong> est un système organisé pour stocker, gérer et retrouver des informations de façon efficace. Plutôt que d'avoir des centaines de fichiers Excel éparpillés, on centralise tout dans un système géré par un <strong>SGBD</strong> (Système de Gestion de Bases de Données).</p>
+      <div class="tip">💡 <span>Quand tu te connectes sur Instagram, Facebook, ou Amazon, toutes tes données (profil, posts, commandes) sont stockées dans des bases de données. Certaines en gèrent des milliards de lignes.</span></div>
+      <p>Les avantages d'une BDD par rapport à des fichiers plats :</p>
+      <ul>
+        <li><strong>Vitesse</strong> — trouver 1 utilisateur parmi 10 millions en quelques millisecondes</li>
+        <li><strong>Intégrité</strong> — contraintes pour éviter les données incohérentes</li>
+        <li><strong>Concurrence</strong> — plusieurs utilisateurs en même temps sans conflit</li>
+        <li><strong>Sécurité</strong> — contrôle des accès par utilisateur/rôle</li>
+        <li><strong>Transactions</strong> — soit tout s'enregistre, soit rien (ex: virement bancaire)</li>
+      </ul>
+    </section>
+
+    <section id="types">
+      <h2><span class="num">02</span> Les 4 grands types de bases de données</h2>
+      <p>Il n'existe pas qu'un seul type de BDD. Chaque technologie est adaptée à des besoins différents.</p>
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Exemples</th><th>Stockage</th><th>Quand l'utiliser</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Relationnelle (SQL)</strong></td>
+            <td>MySQL, PostgreSQL, SQLite</td>
+            <td>Tables avec colonnes et lignes</td>
+            <td>Applications classiques, données structurées</td>
+          </tr>
+          <tr>
+            <td><strong>Document (NoSQL)</strong></td>
+            <td>MongoDB, Firestore</td>
+            <td>Documents JSON/BSON</td>
+            <td>Données flexibles, catalogs, CMS</td>
+          </tr>
+          <tr>
+            <td><strong>Clé-valeur</strong></td>
+            <td>Redis, DynamoDB</td>
+            <td>Paires clé → valeur</td>
+            <td>Cache, sessions, compteurs temps réel</td>
+          </tr>
+          <tr>
+            <td><strong>Graphe</strong></td>
+            <td>Neo4j, Amazon Neptune</td>
+            <td>Noeuds et relations</td>
+            <td>Réseaux sociaux, recommandations</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>Pour 90% des projets web classiques, une BDD <strong>relationnelle SQL</strong> (MySQL ou PostgreSQL) est la bonne réponse. On commence par là.</span></div>
+    </section>
+
+    <section id="hebergeurs">
+      <h2><span class="num">03</span> Hébergeurs de bases de données — panorama complet</h2>
+      <p>Voici où tu peux déployer ta BDD en production. Ce tableau couvre les 20 solutions les plus utilisées en 2026.</p>
+      <table>
+        <thead>
+          <tr><th>Hébergeur</th><th>Bases supportées</th><th>Langages compatibles</th><th>Free tier</th><th>Idéal pour</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>OVHcloud</strong></td><td>MySQL, MariaDB, PostgreSQL, Redis</td><td>PHP, Java, Python, Node.js, Ruby, C#</td><td>Non</td><td>Sites pros, e-commerce</td></tr>
+          <tr><td><strong>Google Cloud SQL</strong></td><td>MySQL, PostgreSQL, SQL Server</td><td>Java, Python, PHP, Node.js, Go, C#</td><td>Crédits offerts</td><td>Apps scalables, startups</td></tr>
+          <tr><td><strong>AWS RDS</strong></td><td>MySQL, PostgreSQL, MariaDB, SQL Server, Oracle</td><td>Java, Python, Node.js, PHP, C#, Go</td><td>Limité</td><td>Enterprise, microservices</td></tr>
+          <tr><td><strong>Microsoft Azure</strong></td><td>SQL Server, PostgreSQL, MySQL</td><td>C#, .NET, Java, Python, Node.js, PHP</td><td>Non</td><td>Apps Microsoft, .NET</td></tr>
+          <tr><td><strong>Supabase</strong></td><td>PostgreSQL</td><td>JavaScript, TypeScript, Python, Go, C#, Dart</td><td>✅ Oui</td><td>Projets JS/TS modernes</td></tr>
+          <tr><td><strong>Render</strong></td><td>PostgreSQL, Redis</td><td>Node.js, Python, PHP, Go, Ruby, Java, C#</td><td>✅ Oui</td><td>Side projects, MVP</td></tr>
+          <tr><td><strong>Railway</strong></td><td>PostgreSQL, MySQL, Redis, MongoDB</td><td>Node.js, Python, Go, Rust, Java, PHP</td><td>✅ Oui</td><td>Dev rapide, prototypes</td></tr>
+          <tr><td><strong>DigitalOcean</strong></td><td>PostgreSQL, MySQL, MongoDB, Redis</td><td>Python, Node.js, PHP, Go, Java, Ruby</td><td>Non</td><td>VPS performants</td></tr>
+          <tr><td><strong>Hetzner Cloud</strong></td><td>PostgreSQL, MySQL, MariaDB, Redis</td><td>PHP, Python, Node.js, Java, Go, Ruby</td><td>Non</td><td>Hébergement européen abordable</td></tr>
+          <tr><td><strong>PlanetHoster</strong></td><td>MySQL, PostgreSQL</td><td>PHP, Python, Node.js, Ruby</td><td>Non</td><td>Hébergement mutualisé</td></tr>
+          <tr><td><strong>Hostinger</strong></td><td>MySQL, MariaDB</td><td>PHP, Node.js, Python, Java, Ruby</td><td>Non</td><td>Petits sites, blogs</td></tr>
+          <tr><td><strong>SiteGround</strong></td><td>MySQL</td><td>PHP, Python, Node.js, Java, Ruby</td><td>Non</td><td>WordPress, PHP</td></tr>
+          <tr><td><strong>IONOS</strong></td><td>MySQL, PostgreSQL</td><td>PHP, Python, Node.js, Java, C#</td><td>Non</td><td>PME, sites vitrine</td></tr>
+          <tr><td><strong>Gandi</strong></td><td>MySQL, PostgreSQL, MongoDB</td><td>PHP, Python, Ruby, Node.js</td><td>Non</td><td>Hébergement éthique</td></tr>
+          <tr><td><strong>Scalingo</strong></td><td>PostgreSQL, MySQL, MongoDB, Redis</td><td>Node.js, Python, PHP, Ruby, Java, Go</td><td>Trial</td><td>PaaS français</td></tr>
+          <tr><td><strong>Firebase</strong></td><td>Firestore, Realtime Database</td><td>JavaScript, Android/Kotlin, Swift, Python</td><td>✅ Oui</td><td>Apps mobiles, temps réel</td></tr>
+          <tr><td><strong>AWS DynamoDB</strong></td><td>DynamoDB</td><td>Java, Python, Node.js, PHP, C#, Go</td><td>✅ Oui</td><td>Serverless, haute dispo</td></tr>
+          <tr><td><strong>Azure SQL</strong></td><td>SQL Server</td><td>C#, .NET, Java, Python, Node.js, PHP</td><td>Non</td><td>Écosystème Microsoft</td></tr>
+          <tr><td><strong>IBM Cloud</strong></td><td>PostgreSQL, MySQL, Redis, MongoDB</td><td>Java, Python, Node.js, PHP, Go, Ruby</td><td>Non</td><td>Enterprise IBM</td></tr>
+          <tr><td><strong>Oracle Cloud</strong></td><td>Oracle DB, MySQL</td><td>Java, Python, PHP, C#, Node.js, Go</td><td>✅ Always Free</td><td>Apps Java, enterprise</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>Pour débuter gratuitement : <strong>Supabase</strong>, <strong>Railway</strong> ou <strong>Render</strong> offrent tous un free tier généreux avec PostgreSQL. Pour un projet professionnel en Europe, Hetzner ou Scalingo sont d'excellents choix.</span></div>
+    </section>
+
+    <section id="fonctionnement">
+      <h2><span class="num">04</span> Comment ça fonctionne — client / serveur</h2>
+      <p>Une base de données fonctionne sur un modèle <strong>client/serveur</strong>. Le serveur de BDD tourne en arrière-plan et attend des connexions. Ton application (le client) envoie des requêtes SQL, le serveur les traite et renvoie les résultats.</p>
+      <pre><code class="language-text">Application Node.js / PHP / Python
+        |
+        | (connexion TCP, port 5432 pour PostgreSQL, 3306 pour MySQL)
+        v
+Serveur de Base de Données
+        |
+        | (traitement de la requête SQL)
+        v
+Résultat (lignes de données)</code></pre>
+      <p>Ce qui se passe concrètement quand tu fais <code>SELECT * FROM users</code> :</p>
+      <ol>
+        <li>Ton app envoie la requête SQL au serveur BDD</li>
+        <li>Le serveur <strong>parse</strong> la requête (analyse syntaxique)</li>
+        <li>Il crée un <strong>plan d'exécution</strong> optimal (avec les index disponibles)</li>
+        <li>Il lit les données sur le disque (ou depuis le cache mémoire)</li>
+        <li>Il renvoie les résultats à ton application</li>
+      </ol>
+      <div class="tip">💡 <span>Un serveur BDD peut gérer des <strong>milliers de connexions simultanées</strong>. PostgreSQL crée un processus par connexion, MySQL utilise des threads. C'est pour ça qu'on utilise un <strong>pool de connexions</strong> en production.</span></div>
+    </section>
+
+    <section id="concepts">
+      <h2><span class="num">05</span> Les concepts fondamentaux</h2>
+      <p>Voici le vocabulaire essentiel que tu vas utiliser tout au long de cette formation.</p>
+      <table>
+        <thead>
+          <tr><th>Concept</th><th>Définition</th><th>Analogie Excel</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Base de données</strong></td><td>Conteneur de toutes tes tables</td><td>Le classeur entier</td></tr>
+          <tr><td><strong>Table</strong></td><td>Structure pour un type de donnée</td><td>Un onglet (feuille)</td></tr>
+          <tr><td><strong>Colonne (champ)</strong></td><td>Un attribut de la table</td><td>Une colonne</td></tr>
+          <tr><td><strong>Ligne (enregistrement)</strong></td><td>Une entrée dans la table</td><td>Une ligne de données</td></tr>
+          <tr><td><strong>Clé primaire</strong></td><td>Identifiant unique d'une ligne</td><td>Colonne ID auto-incrémentée</td></tr>
+          <tr><td><strong>Clé étrangère</strong></td><td>Référence vers une autre table</td><td>—</td></tr>
+          <tr><td><strong>Index</strong></td><td>Structure pour accélérer les recherches</td><td>Index d'un livre</td></tr>
+          <tr><td><strong>Requête</strong></td><td>Instruction SQL envoyée au serveur</td><td>Formule de recherche</td></tr>
+        </tbody>
+      </table>
+      <div class="warn">⚠️ <span><strong>Clé primaire</strong> : chaque table DOIT avoir une clé primaire. C'est l'identifiant unique de chaque ligne — généralement un <code>id</code> auto-incrémenté ou un UUID.</span></div>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>Une BDD est un système organisé pour stocker et retrouver des données efficacement</li>
+        <li>Il existe 4 types principaux : relationnelle SQL, document NoSQL, clé-valeur, graphe</li>
+        <li>Pour 90% des projets web : <strong>PostgreSQL ou MySQL</strong> sont les bons choix</li>
+        <li>Le modèle client/serveur : ton app envoie des requêtes SQL, la BDD renvoie des résultats</li>
+        <li>Concepts clés : table, colonne, ligne, clé primaire (obligatoire), clé étrangère, index</li>
+        <li>Pour démarrer gratuitement en 2026 : <strong>Supabase</strong>, <strong>Railway</strong> ou <strong>Render</strong></li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=01" class="btn-quiz">🧠 Passer le QCM du module 01</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

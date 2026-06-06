@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Simulateur Fork &amp; PR Workflow — O04 Mini-projet</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 45% at 50% -8%, rgba(240,80,51,0.07) 0%, transparent 65%);
+      background-attachment: fixed;
+    }
+    .app { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .app-title { font-size: 1.5rem; font-weight: 800; color: var(--git); margin-bottom: 0.3rem; }
+    .app-sub   { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+
+    /* Two-repo layout */
+    .repos-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-bottom: 1.5rem;
+    }
+    @media(max-width:640px){ .repos-grid { grid-template-columns:1fr; } }
+
+    .repo-panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      min-height: 200px;
+    }
+    .repo-panel.upstream { border-top: 3px solid var(--git); }
+    .repo-panel.fork     { border-top: 3px solid var(--blue); }
+
+    .repo-title {
+      font-size: 0.92rem; font-weight: 700; margin-bottom: 0.6rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .repo-title .repo-icon { font-size: 1.1rem; }
+    .repo-title .repo-badge {
+      font-size: 0.70rem; padding: 0.1rem 0.4rem; border-radius: 4px; margin-left: auto;
+    }
+    .repo-title .rb-upstream { background: rgba(240,80,51,0.10); color: var(--git); border: 1px solid rgba(240,80,51,0.20); }
+    .repo-title .rb-fork     { background: rgba(121,192,255,0.10); color: var(--blue); border: 1px solid rgba(121,192,255,0.20); }
+
+    .branch-list { list-style: none; padding: 0; margin: 0 0 0.8rem; }
+    .branch-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.32rem 0.5rem; border-radius: 5px; font-size: 0.82rem;
+      margin-bottom: 0.2rem;
+      background: rgba(255,255,255,0.025);
+    }
+    .branch-item .b-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .branch-item.main .b-dot   { background: var(--git); }
+    .branch-item.feat .b-dot   { background: var(--blue); }
+    .branch-item.synced .b-dot { background: var(--green); }
+    .branch-item .b-name { font-family: 'Consolas',monospace; }
+    .branch-item .b-commits { margin-left: auto; font-size: 0.73rem; color: var(--muted); }
+
+    .commit-list { list-style: none; padding: 0; margin: 0; }
+    .commit-item {
+      display: flex; gap: 0.5rem; align-items: flex-start;
+      padding: 0.28rem 0; font-size: 0.80rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .commit-item:last-child { border-bottom: none; }
+    .ci-hash { font-family: 'Consolas',monospace; color: var(--git); flex-shrink: 0; font-size: 0.75rem; }
+    .ci-msg  { color: var(--text); }
+    .ci-new  { color: var(--blue); }
+    .ci-sync { color: var(--green); }
+
+    /* Workflow steps */
+    .workflow-steps {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem;
+    }
+    .wf-btn {
+      flex: 0 1 auto;
+      font-size: 0.81rem; padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .wf-btn:hover:not(:disabled) { background: rgba(255,255,255,0.09); color: var(--text); border-color: var(--border-hover); }
+    .wf-btn.done  { color: var(--green); border-color: rgba(63,185,80,0.30); background: rgba(63,185,80,0.06); cursor: default; }
+    .wf-btn.active{ color: var(--git); border-color: rgba(240,80,51,0.40); background: rgba(240,80,51,0.07); }
+    .wf-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .wf-step-num { font-size: 0.70rem; font-weight: 700; width: 18px; height: 18px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.06); flex-shrink: 0; }
+
+    /* Log */
+    .cmd-log {
+      background: rgba(7,11,20,0.90);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      font-family: 'Consolas','Monaco',monospace;
+      font-size: 0.79rem;
+      min-height: 120px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 1.5rem;
+    }
+    .log-line { margin-bottom: 0.3rem; display: flex; gap: 0.5rem; }
+    .log-prompt { color: var(--git); flex-shrink: 0; }
+    .log-cmd    { color: var(--text); }
+    .log-output { color: var(--green); padding-left: 1.1rem; display: block; margin-bottom: 0.2rem; }
+    .log-info   { color: var(--muted); padding-left: 1.1rem; display: block; }
+
+    /* PRs */
+    .pr-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .pr-item {
+      display: flex; align-items: center; gap: 0.7rem;
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 0.6rem 0.9rem;
+      font-size: 0.83rem;
+    }
+    .pr-state { font-size: 0.73rem; padding: 0.1rem 0.45rem; border-radius: 4px; flex-shrink: 0; }
+    .pr-open   { background: rgba(63,185,80,0.10); color: var(--green); border: 1px solid rgba(63,185,80,0.25); }
+    .pr-merged { background: rgba(210,168,255,0.10); color: var(--purple); border: 1px solid rgba(210,168,255,0.25); }
+    .pr-closed { background: rgba(248,81,73,0.08); color: var(--red); border: 1px solid rgba(248,81,73,0.18); }
+    .pr-num    { color: var(--muted); font-size: 0.78rem; flex-shrink: 0; }
+    .pr-author { margin-left: auto; color: var(--muted); font-size: 0.76rem; }
+
+    /* Section titles */
+    .section-head {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px;
+      color: var(--faint); font-weight: 600; margin: 1.2rem 0 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">Formation Git &amp; GitHub</span>
+  <span class="header-sub">O04 · Simulateur Fork &amp; PR Workflow</span>
+  <a href="../cours.html" class="back-link">← Cours O04</a>
+</header>
+
+<div class="app">
+  <div class="app-title">Simulateur Fork + Pull Request Workflow</div>
+  <p class="app-sub">Suivez les étapes du workflow open source : Fork → Clone → Branche → Commits → Sync → Push → PR</p>
+
+  <!-- ── Repositories ── -->
+  <div class="repos-grid">
+    <!-- Upstream -->
+    <div class="repo-panel upstream">
+      <div class="repo-title">
+        <span class="repo-icon">🗄️</span>
+        <span>facebook/projet-oss</span>
+        <span class="repo-badge rb-upstream">upstream</span>
+      </div>
+      <p class="section-head">Branches</p>
+      <ul class="branch-list" id="upstream-branches">
+        <li class="branch-item main"><div class="b-dot"></div><span class="b-name">main</span><span class="b-commits">7 commits</span></li>
+        <li class="branch-item main" style="opacity:0.5;"><div class="b-dot" style="background:var(--muted)"></div><span class="b-name">develop</span><span class="b-commits">12 commits</span></li>
+      </ul>
+      <p class="section-head">Commits (main)</p>
+      <ul class="commit-list">
+        <li class="commit-item"><span class="ci-hash">a1b2c3</span><span class="ci-msg">feat: ajout API auth</span></li>
+        <li class="commit-item"><span class="ci-hash">b2c3d4</span><span class="ci-msg">fix: correction CORS</span></li>
+        <li class="commit-item"><span class="ci-hash">c3d4e5</span><span class="ci-msg">docs: mise à jour README</span></li>
+      </ul>
+    </div>
+
+    <!-- Fork -->
+    <div class="repo-panel fork">
+      <div class="repo-title">
+        <span class="repo-icon">🍴</span>
+        <span>vous/projet-oss</span>
+        <span class="repo-badge rb-fork">votre fork</span>
+      </div>
+      <p class="section-head">Branches</p>
+      <ul class="branch-list" id="fork-branches">
+        <li class="branch-item" id="fork-main-item" style="opacity:0.35;">
+          <div class="b-dot" style="background:var(--muted)"></div>
+          <span class="b-name">—</span>
+          <span class="b-commits">Fork pas encore créé</span>
+        </li>
+      </ul>
+      <p class="section-head">Commits (branche active)</p>
+      <ul class="commit-list" id="fork-commits">
+        <li class="commit-item" style="color:var(--faint)">Aucun commit — fork d'abord le dépôt</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── Workflow Steps ── -->
+  <p class="section-head">Actions workflow</p>
+  <div class="workflow-steps" id="workflow-steps">
+    <button class="wf-btn active" id="btn-fork" onclick="doStep('fork')">
+      <span class="wf-step-num">1</span> Fork
+    </button>
+    <button class="wf-btn" id="btn-clone" onclick="doStep('clone')" disabled>
+      <span class="wf-step-num">2</span> Clone
+    </button>
+    <button class="wf-btn" id="btn-upstream" onclick="doStep('upstream')" disabled>
+      <span class="wf-step-num">3</span> Ajouter upstream
+    </button>
+    <button class="wf-btn" id="btn-branch" onclick="doStep('branch')" disabled>
+      <span class="wf-step-num">4</span> Créer feature branch
+    </button>
+    <button class="wf-btn" id="btn-commit" onclick="doStep('commit')" disabled>
+      <span class="wf-step-num">5</span> Faire des commits
+    </button>
+    <button class="wf-btn" id="btn-sync" onclick="doStep('sync')" disabled>
+      <span class="wf-step-num">6</span> Sync fork
+    </button>
+    <button class="wf-btn" id="btn-push" onclick="doStep('push')" disabled>
+      <span class="wf-step-num">7</span> Push
+    </button>
+    <button class="wf-btn" id="btn-pr" onclick="doStep('pr')" disabled>
+      <span class="wf-step-num">8</span> Créer PR
+    </button>
+    <button class="wf-btn" style="margin-left:auto;color:var(--muted);" onclick="resetAll()">
+      ↺ Reset
+    </button>
+  </div>
+
+  <!-- ── Command Log ── -->
+  <p class="section-head">Journal des commandes Git</p>
+  <div class="cmd-log" id="cmd-log">
+    <div class="log-line"><span class="log-info">▶ Cliquez sur "Fork" pour démarrer le workflow...</span></div>
+  </div>
+
+  <!-- ── PRs ── -->
+  <p class="section-head">Pull Requests</p>
+  <div class="pr-list" id="pr-list">
+    <div style="color:var(--faint);font-size:0.83rem;">Aucune PR créée</div>
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;gap:0.8rem;margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+    <a href="../cours.html" class="btn btn-ghost">← Cours O04</a>
+    <a href="../exercices.html" class="btn btn-git">Exercices O04 →</a>
+    <a href="../../05-pull-requests/cours.html" class="btn btn-ghost" style="margin-left:auto">O05 →</a>
+  </div>
+</div>
+
+<footer class="site-footer">
+  Formation Git &amp; GitHub — O04 · Mini-projet Fork &amp; PR Workflow
+</footer>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  forked:   false,
+  cloned:   false,
+  upstream: false,
+  branched: false,
+  committed: false,
+  synced:   false,
+  pushed:   false,
+  pr:       false,
+};
+
+let prCount = 0;
+
+// ─── Log helper ─────────────────────────────────────────────────────────────
+function log(cmd, outputs = []) {
+  const logEl = document.getElementById('cmd-log');
+  if (cmd) {
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-prompt">$</span><span class="log-cmd">${cmd}</span>`;
+    logEl.appendChild(line);
+  }
+  outputs.forEach(o => {
+    const out = document.createElement('span');
+    out.className = o.type === 'output' ? 'log-output' : 'log-info';
+    out.textContent = o.text;
+    logEl.appendChild(out);
+  });
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ─── Button helpers ──────────────────────────────────────────────────────────
+function markDone(id)   { const b = document.getElementById(id); if(b){ b.classList.add('done'); b.disabled = true; b.textContent = '✓ ' + b.textContent.replace('✓ ',''); } }
+function enableBtn(id)  { const b = document.getElementById(id); if(b){ b.disabled = false; b.classList.add('active'); } }
+function disableBtn(id) { const b = document.getElementById(id); if(b){ b.disabled = true; b.classList.remove('active'); } }
+
+// ─── Steps ──────────────────────────────────────────────────────────────────
+function doStep(step) {
+  switch(step) {
+    case 'fork': stepFork(); break;
+    case 'clone': stepClone(); break;
+    case 'upstream': stepUpstream(); break;
+    case 'branch': stepBranch(); break;
+    case 'commit': stepCommit(); break;
+    case 'sync': stepSync(); break;
+    case 'push': stepPush(); break;
+    case 'pr': stepPR(); break;
+  }
+}
+
+function stepFork() {
+  state.forked = true;
+  log(null, [{ type: 'info', text: '🍴 Fork créé : facebook/projet-oss → vous/projet-oss' }]);
+  log('# (Action effectuée sur GitHub — bouton "Fork")');
+  // Update fork panel
+  document.getElementById('fork-branches').innerHTML = `
+    <li class="branch-item main"><div class="b-dot"></div><span class="b-name">main</span><span class="b-commits">7 commits (copie)</span></li>`;
+  document.getElementById('fork-commits').innerHTML = `
+    <li class="commit-item"><span class="ci-hash">a1b2c3</span><span class="ci-msg">feat: ajout API auth</span></li>
+    <li class="commit-item"><span class="ci-hash">b2c3d4</span><span class="ci-msg">fix: correction CORS</span></li>
+    <li class="commit-item"><span class="ci-hash">c3d4e5</span><span class="ci-msg">docs: mise à jour README</span></li>`;
+  markDone('btn-fork');
+  enableBtn('btn-clone');
+}
+
+function stepClone() {
+  state.cloned = true;
+  log('git clone https://github.com/vous/projet-oss.git', [
+    { type: 'output', text: 'Cloning into \'projet-oss\'...' },
+    { type: 'output', text: 'remote: Enumerating objects: 42, done.' },
+    { type: 'output', text: '✓ Clonage terminé dans ./projet-oss' },
+  ]);
+  log('cd projet-oss');
+  markDone('btn-clone');
+  enableBtn('btn-upstream');
+}
+
+function stepUpstream() {
+  state.upstream = true;
+  log('git remote add upstream https://github.com/facebook/projet-oss.git');
+  log('git remote -v', [
+    { type: 'output', text: 'origin    https://github.com/vous/projet-oss.git (fetch)' },
+    { type: 'output', text: 'origin    https://github.com/vous/projet-oss.git (push)' },
+    { type: 'output', text: 'upstream  https://github.com/facebook/projet-oss.git (fetch)' },
+    { type: 'output', text: 'upstream  https://github.com/facebook/projet-oss.git (push)' },
+  ]);
+  markDone('btn-upstream');
+  enableBtn('btn-branch');
+}
+
+function stepBranch() {
+  state.branched = true;
+  log('git switch -c feature/amelioration-perf', [
+    { type: 'output', text: 'Switched to a new branch \'feature/amelioration-perf\'' },
+  ]);
+  // Update fork branches
+  document.getElementById('fork-branches').innerHTML = `
+    <li class="branch-item main"><div class="b-dot"></div><span class="b-name">main</span><span class="b-commits">7 commits</span></li>
+    <li class="branch-item feat"><div class="b-dot"></div><span class="b-name">feature/amelioration-perf</span><span class="b-commits">0 commits</span></li>`;
+  markDone('btn-branch');
+  enableBtn('btn-commit');
+}
+
+function stepCommit() {
+  state.committed = true;
+  log('git add src/utils/cache.js');
+  log('git commit -m "perf: optimisation cache requêtes API"', [
+    { type: 'output', text: '[feature/amelioration-perf d4e5f6g] perf: optimisation cache requêtes API' },
+    { type: 'output', text: '1 file changed, 23 insertions(+), 4 deletions(-)' },
+  ]);
+  log('git commit -m "test: ajout tests cache"', [
+    { type: 'output', text: '[feature/amelioration-perf e5f6g7h] test: ajout tests cache' },
+    { type: 'output', text: '1 file changed, 45 insertions(+)' },
+  ]);
+  // Update fork commits
+  document.getElementById('fork-commits').innerHTML = `
+    <li class="commit-item"><span class="ci-hash ci-new">d4e5f6g</span><span class="ci-msg ci-new">perf: optimisation cache requêtes API ✨</span></li>
+    <li class="commit-item"><span class="ci-hash ci-new">e5f6g7h</span><span class="ci-msg ci-new">test: ajout tests cache ✨</span></li>
+    <li class="commit-item"><span class="ci-hash">a1b2c3</span><span class="ci-msg">feat: ajout API auth</span></li>
+    <li class="commit-item"><span class="ci-hash">b2c3d4</span><span class="ci-msg">fix: correction CORS</span></li>`;
+  markDone('btn-commit');
+  enableBtn('btn-sync');
+}
+
+function stepSync() {
+  state.synced = true;
+  log('git fetch upstream', [
+    { type: 'output', text: 'remote: Enumerating objects: 5, done.' },
+    { type: 'output', text: 'From https://github.com/facebook/projet-oss' },
+    { type: 'output', text: ' * branch            main -> FETCH_HEAD' },
+  ]);
+  log('git switch main');
+  log('git rebase upstream/main', [
+    { type: 'output', text: 'Successfully rebased and updated refs/heads/main.' },
+  ]);
+  log('git push origin main', [
+    { type: 'output', text: 'To https://github.com/vous/projet-oss.git' },
+    { type: 'output', text: '   c3d4e5..f1g2h3  main -> main' },
+  ]);
+  log('git switch feature/amelioration-perf');
+  log('git rebase main', [
+    { type: 'output', text: 'Successfully rebased and updated refs/heads/feature/amelioration-perf.' },
+  ]);
+  // Update upstream commits (simulate new upstream commit)
+  document.querySelector('#upstream-branches').innerHTML = `
+    <li class="branch-item main"><div class="b-dot"></div><span class="b-name">main</span><span class="b-commits">8 commits</span></li>
+    <li class="branch-item main" style="opacity:0.5;"><div class="b-dot" style="background:var(--muted)"></div><span class="b-name">develop</span><span class="b-commits">13 commits</span></li>`;
+  markDone('btn-sync');
+  enableBtn('btn-push');
+}
+
+function stepPush() {
+  state.pushed = true;
+  log('git push -u origin feature/amelioration-perf', [
+    { type: 'output', text: 'Enumerating objects: 9, done.' },
+    { type: 'output', text: 'To https://github.com/vous/projet-oss.git' },
+    { type: 'output', text: ' * [new branch]      feature/amelioration-perf -> feature/amelioration-perf' },
+    { type: 'output', text: 'Branch \'feature/amelioration-perf\' set up to track \'origin/feature/amelioration-perf\'.' },
+  ]);
+  markDone('btn-push');
+  enableBtn('btn-pr');
+}
+
+function stepPR() {
+  state.pr = true;
+  prCount++;
+  log('gh pr create --title "perf: optimisation cache requêtes API" --body "Fixes #12 — Améliore les performances de 40%"', [
+    { type: 'output', text: 'https://github.com/facebook/projet-oss/pull/' + prCount },
+    { type: 'output', text: '✓ Pull Request créée avec succès !' },
+  ]);
+  // Add PR to list
+  const prList = document.getElementById('pr-list');
+  if (prList.querySelector('[style*="faint"]')) prList.innerHTML = '';
+  const pr = document.createElement('div');
+  pr.className = 'pr-item';
+  pr.innerHTML = `
+    <span class="pr-state pr-open">open</span>
+    <span class="pr-num">#${prCount}</span>
+    <span>perf: optimisation cache requêtes API</span>
+    <span class="pr-author">vous → facebook/projet-oss:main</span>`;
+  prList.appendChild(pr);
+  markDone('btn-pr');
+  log(null, [{ type: 'info', text: '🎉 Workflow complet ! En attente de review et merge par les mainteneurs.' }]);
+}
+
+// ─── Reset ───────────────────────────────────────────────────────────────────
+function resetAll() {
+  Object.keys(state).forEach(k => state[k] = false);
+  prCount = 0;
+
+  // Reset log
+  document.getElementById('cmd-log').innerHTML = '<div class="log-line"><span class="log-info">▶ Cliquez sur "Fork" pour démarrer le workflow...</span></div>';
+
+  // Reset PRs
+  document.getElementById('pr-list').innerHTML = '<div style="color:var(--faint);font-size:0.83rem;">Aucune PR créée</div>';
+
+  // Reset fork panel
+  document.getElementById('fork-branches').innerHTML = `
+    <li class="branch-item" id="fork-main-item" style="opacity:0.35;">
+      <div class="b-dot" style="background:var(--muted)"></div>
+      <span class="b-name">—</span>
+      <span class="b-commits">Fork pas encore créé</span>
+    </li>`;
+  document.getElementById('fork-commits').innerHTML = '<li class="commit-item" style="color:var(--faint)">Aucun commit — fork d\'abord le dépôt</li>';
+
+  // Reset upstream
+  document.querySelector('#upstream-branches').innerHTML = `
+    <li class="branch-item main"><div class="b-dot"></div><span class="b-name">main</span><span class="b-commits">7 commits</span></li>
+    <li class="branch-item main" style="opacity:0.5;"><div class="b-dot" style="background:var(--muted)"></div><span class="b-name">develop</span><span class="b-commits">12 commits</span></li>`;
+
+  // Reset buttons
+  const btns = ['fork','clone','upstream','branch','commit','sync','push','pr'];
+  btns.forEach((b, i) => {
+    const el = document.getElementById('btn-' + b);
+    if (!el) return;
+    el.classList.remove('done','active');
+    el.disabled = i !== 0;
+    if (i === 0) el.classList.add('active');
+    // Restore text content (remove ✓ prefix)
+    el.querySelector('.wf-step-num').textContent = i + 1;
+    const labels = ['Fork','Clone','Ajouter upstream','Créer feature branch','Faire des commits','Sync fork','Push','Créer PR'];
+    el.lastChild.textContent = ' ' + labels[i];
+  });
+}
+</script>
+</body>
+</html>

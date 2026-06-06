@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N04 — Mini-projet : API To-Do | Formation Node.js</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N04 — Mini-projet : API To-Do Natif</span>
+  <a class="back-link" href="../../index.html">← Accueil</a>
+</header>
+
+<div style="max-width:860px;margin:0 auto;padding:2rem 1.5rem">
+
+  <!-- Titre -->
+  <div style="margin-bottom:2.5rem" class="reveal">
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap">
+      <span class="module-num">N04</span>
+      <h1 style="font-size:1.6rem;font-weight:700">API To-Do sans framework</h1>
+      <span class="badge badge-node">HTTP natif</span>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;max-width:640px">
+      Une API REST complète construite <strong style="color:var(--node)">sans aucun framework</strong> —
+      uniquement avec le module <code>http</code> natif de Node.js.
+      Gestion des routes par expressions régulières, lecture du body en chunks, réponses JSON.
+    </p>
+  </div>
+
+  <!-- Lancer le projet -->
+  <div class="card reveal" style="margin-bottom:2rem">
+    <h2 style="font-size:1.1rem;font-weight:700;color:var(--node);margin-bottom:1rem">▶ Lancer le projet</h2>
+    <pre><code class="language-bash"># 1. Aller dans le dossier du projet
+cd 04-http-natif/mini-projet
+
+# 2. Aucune dépendance à installer (HTTP natif !)
+#    Lancer directement :
+node server.js
+
+# Le serveur démarre sur http://localhost:3000</code></pre>
+    <div class="tip" style="margin-top:1rem">
+      💡 Ce projet utilise <strong>uniquement des modules natifs Node.js</strong> — pas de <code>npm install</code> nécessaire.
+    </div>
+  </div>
+
+  <!-- Endpoints -->
+  <div class="reveal" style="margin-bottom:2rem">
+    <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">Endpoints de l'API</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Méthode</th>
+            <th>URL</th>
+            <th>Description</th>
+            <th>Exemple réponse</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span style="color:var(--green);font-weight:700">GET</span></td>
+            <td><code>/todos</code></td>
+            <td>Lister tous les todos</td>
+            <td><code>{ success: true, count: 2, data: [...] }</code></td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--green);font-weight:700">GET</span></td>
+            <td><code>/todos/:id</code></td>
+            <td>Obtenir un todo par ID</td>
+            <td><code>{ success: true, data: { id: 1, text: "...", done: false } }</code></td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--blue);font-weight:700">POST</span></td>
+            <td><code>/todos</code></td>
+            <td>Créer un nouveau todo</td>
+            <td><code>{ success: true, data: { id: 3, text: "...", done: false } }</code></td>
+          </tr>
+          <tr>
+            <td><span style="color:var(--red);font-weight:700">DELETE</span></td>
+            <td><code>/todos/:id</code></td>
+            <td>Supprimer un todo</td>
+            <td><code>{ success: true, message: "Todo supprimé" }</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tester avec curl -->
+  <div class="card reveal" style="margin-bottom:2rem">
+    <h2 style="font-size:1rem;font-weight:700;color:var(--node);margin-bottom:1rem">Tester avec curl</h2>
+    <pre><code class="language-bash"># Lister tous les todos
+curl http://localhost:3000/todos
+
+# Créer un todo
+curl -X POST http://localhost:3000/todos \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Finir les exercices N04"}'
+
+# Obtenir le todo n°1
+curl http://localhost:3000/todos/1
+
+# Supprimer le todo n°2
+curl -X DELETE http://localhost:3000/todos/2</code></pre>
+  </div>
+
+  <!-- Code source -->
+  <div class="reveal" style="margin-bottom:2rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
+      <h2 style="font-size:1.1rem;font-weight:700">Code source — server.js</h2>
+      <div style="display:flex;gap:0.5rem">
+        <button class="btn btn-node btn-sm" onclick="downloadFile('server.js','n04-server.js')">↓ server.js</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadFile('package.json','n04-package.json')">↓ package.json</button>
+      </div>
+    </div>
+    <pre id="code-display"><code class="language-javascript">/* Chargement... */</code></pre>
+  </div>
+
+  <!-- Note locale -->
+  <div class="warn reveal">
+    ⚠️ <strong>Ce projet tourne localement</strong> — Node.js doit être installé sur votre machine.
+    Téléchargez-le sur <a href="https://nodejs.org" target="_blank" rel="noopener" style="color:var(--node)">nodejs.org</a>.
+    Aucun browser ne peut exécuter ce code directement.
+  </div>
+
+  <!-- Navigation -->
+  <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+    <a href="../exercices.html" class="btn btn-ghost">← Exercices</a>
+    <a href="../../05-express-bases/cours.html" class="btn btn-node">N05 — Express →</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>
+// Charger le code source server.js et l'afficher
+fetch('server.js')
+  .then(r => r.text())
+  .then(code => {
+    const el = document.querySelector('#code-display code');
+    el.textContent = code;
+    hljs.highlightElement(el);
+  })
+  .catch(() => {
+    document.querySelector('#code-display code').textContent =
+      '// Ouvrez ce fichier via un serveur local pour charger le code source.';
+  });
+
+function downloadFile(filename, dlName) {
+  fetch(filename)
+    .then(r => r.text())
+    .then(content => {
+      const blob = new Blob([content], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = dlName || filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => alert('Lancez via un serveur local pour télécharger.'));
+}
+</script>
+<script src="../../shared.js" defer></script>
+</body>
+</html>

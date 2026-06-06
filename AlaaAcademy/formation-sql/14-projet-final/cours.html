@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 14 — Projet Final : App de Tâches Complète</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #10B981; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #10B98140; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #10B981; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #10B981; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #10B98118; color: #10B981; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #10B981, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">14</span></div>
+    <div><h1>🚀 Projet Final</h1><p>Construire une app complète de A à Z</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="cahier-charges">
+      <h2><span class="num">01</span> Cahier des charges — TodoApp Pro</h2>
+      <p>On construit une <strong>application de gestion de tâches professionnelle</strong> avec toutes les notions vues dans cette formation.</p>
+      <p>Fonctionnalités :</p>
+      <ul>
+        <li>Authentification utilisateur (email/password)</li>
+        <li>Création de projets avec équipe (membres invités)</li>
+        <li>Tâches avec statut, priorité, assignation, date d'échéance</li>
+        <li>Commentaires sur les tâches</li>
+        <li>API REST complète (Express + Prisma)</li>
+        <li>Déploiement sur Railway avec PostgreSQL</li>
+      </ul>
+      <p>Stack technique :</p>
+      <ul>
+        <li><strong>BDD</strong> : PostgreSQL (Railway)</li>
+        <li><strong>ORM</strong> : Prisma</li>
+        <li><strong>Backend</strong> : Node.js + Express</li>
+        <li><strong>Auth</strong> : JWT + bcrypt</li>
+        <li><strong>Variables d'env</strong> : dotenv</li>
+      </ul>
+    </section>
+
+    <section id="schema">
+      <h2><span class="num">02</span> Schéma BDD — Prisma Schema</h2>
+      <pre><code class="language-prisma">// prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  nom       String
+  password  String
+  tasks     Task[]
+  comments  Comment[]
+  projects  ProjectMember[]
+  createdAt DateTime  @default(now())
+}
+
+model Project {
+  id      Int             @id @default(autoincrement())
+  title   String
+  tasks   Task[]
+  members ProjectMember[]
+}
+
+model ProjectMember {
+  userId    Int
+  projectId Int
+  role      String   @default("member")  // "owner" ou "member"
+  user      User     @relation(fields: [userId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id])
+  @@id([userId, projectId])
+}
+
+model Task {
+  id        Int       @id @default(autoincrement())
+  title     String
+  done      Boolean   @default(false)
+  priority  String    @default("medium")  // "low", "medium", "high"
+  projectId Int
+  userId    Int
+  dueDate   DateTime?
+  project   Project   @relation(fields: [projectId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+  comments  Comment[]
+  createdAt DateTime  @default(now())
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  taskId    Int
+  userId    Int
+  task      Task     @relation(fields: [taskId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}</code></pre>
+    </section>
+
+    <section id="migrations-seed">
+      <h2><span class="num">03</span> Migrations et seed data</h2>
+      <pre><code class="language-bash"># Initialiser Prisma
+npm install prisma @prisma/client bcrypt jsonwebtoken dotenv express
+npx prisma init
+
+# Créer la première migration
+npx prisma migrate dev --name init
+
+# Générer le client
+npx prisma generate</code></pre>
+      <pre><code class="language-javascript">// prisma/seed.js
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcrypt';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const password = await bcrypt.hash('password123', 12);
+
+  const alaa = await prisma.user.create({
+    data: { nom: 'Alaa', email: 'alaa@example.com', password }
+  });
+
+  const project = await prisma.project.create({
+    data: {
+      title: 'Formation BDD 2026',
+      members: { create: { userId: alaa.id, role: 'owner' } }
+    }
+  });
+
+  await prisma.task.createMany({
+    data: [
+      { title: 'Terminer le module SQL', projectId: project.id, userId: alaa.id, priority: 'high' },
+      { title: 'Pratiquer Prisma', projectId: project.id, userId: alaa.id },
+      { title: 'Déployer sur Railway', projectId: project.id, userId: alaa.id, done: false },
+    ]
+  });
+
+  console.log('Seed terminé !');
+}
+
+main().catch(console.error).finally(() => prisma.$disconnect());</code></pre>
+      <pre><code class="language-bash"># Exécuter le seed
+npx prisma db seed</code></pre>
+    </section>
+
+    <section id="crud-api">
+      <h2><span class="num">04</span> CRUD complet — API Express + Prisma</h2>
+      <pre><code class="language-javascript">// server.js — API Express complète
+import express from 'express';
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+
+const app = express();
+const prisma = new PrismaClient();
+app.use(express.json());
+
+// Middleware d'authentification JWT
+function auth(req, res, next) {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Non authentifié' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: 'Token invalide' });
+  }
+}
+
+// POST /auth/register
+app.post('/auth/register', async (req, res) => {
+  const { nom, email, password } = req.body;
+  const hashed = await bcrypt.hash(password, 12);
+  const user = await prisma.user.create({ data: { nom, email, password: hashed } });
+  res.json({ id: user.id, email: user.email });
+});
+
+// POST /auth/login
+app.post('/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !await bcrypt.compare(password, user.password))
+    return res.status(401).json({ error: 'Identifiants incorrects' });
+  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  res.json({ token, user: { id: user.id, nom: user.nom } });
+});
+
+// GET /tasks — toutes les tâches de l'utilisateur
+app.get('/tasks', auth, async (req, res) => {
+  const tasks = await prisma.task.findMany({
+    where: { userId: req.user.id },
+    include: { project: true, comments: { include: { user: true } } },
+    orderBy: { createdAt: 'desc' }
+  });
+  res.json(tasks);
+});
+
+// POST /tasks — créer une tâche
+app.post('/tasks', auth, async (req, res) => {
+  const { title, projectId, priority, dueDate } = req.body;
+  const task = await prisma.task.create({
+    data: { title, projectId, userId: req.user.id, priority, dueDate: dueDate ? new Date(dueDate) : null }
+  });
+  res.status(201).json(task);
+});
+
+// PATCH /tasks/:id — mettre à jour (done, title...)
+app.patch('/tasks/:id', auth, async (req, res) => {
+  const task = await prisma.task.update({
+    where: { id: parseInt(req.params.id), userId: req.user.id },
+    data: req.body
+  });
+  res.json(task);
+});
+
+// DELETE /tasks/:id
+app.delete('/tasks/:id', auth, async (req, res) => {
+  await prisma.task.delete({
+    where: { id: parseInt(req.params.id), userId: req.user.id }
+  });
+  res.json({ deleted: true });
+});
+
+// POST /tasks/:id/comments
+app.post('/tasks/:id/comments', auth, async (req, res) => {
+  const comment = await prisma.comment.create({
+    data: { content: req.body.content, taskId: parseInt(req.params.id), userId: req.user.id }
+  });
+  res.status(201).json(comment);
+});
+
+app.listen(process.env.PORT || 4000, () => console.log('API démarrée'));</code></pre>
+    </section>
+
+    <section id="deploiement">
+      <h2><span class="num">05</span> Déploiement sur Railway</h2>
+      <ol>
+        <li>Crée un compte sur <code>railway.app</code></li>
+        <li>Nouveau projet → "Deploy from GitHub repo"</li>
+        <li>Ajoute un service PostgreSQL dans ton projet Railway</li>
+        <li>Dans ton service Node.js → Variables → ajoute :
+          <ul>
+            <li><code>DATABASE_URL</code> = copiée depuis le service PostgreSQL</li>
+            <li><code>JWT_SECRET</code> = une chaîne aléatoire longue</li>
+            <li><code>NODE_ENV</code> = production</li>
+          </ul>
+        </li>
+        <li>Ajoute dans <code>package.json</code> :</li>
+      </ol>
+      <pre><code class="language-json">{
+  "scripts": {
+    "start": "node server.js",
+    "build": "prisma generate && prisma migrate deploy"
+  }
+}</code></pre>
+      <p><strong>Checklist production :</strong></p>
+      <ul>
+        <li>Variables d'environnement définies sur Railway (pas dans le code)</li>
+        <li>SSL activé : <code>DATABASE_URL</code> inclut <code>?sslmode=require</code></li>
+        <li>Migrations déployées : <code>prisma migrate deploy</code> dans le script de build</li>
+        <li>Gestion des erreurs : try/catch sur toutes les routes async</li>
+        <li>CORS configuré avec <code>cors</code> npm si frontend séparé</li>
+        <li>Rate limiting avec <code>express-rate-limit</code></li>
+        <li>Validation des inputs avec <code>zod</code> ou <code>joi</code></li>
+      </ul>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> Félicitations — tu as terminé la formation !</h2>
+      <p>Tu maîtrises maintenant toutes les bases pour travailler avec des BDD en production. Récapitulatif de ce que tu as appris :</p>
+      <ul>
+        <li>SQL fondamental : SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY</li>
+        <li>Modélisation : tables, clés primaires/étrangères, relations 1-1/1-N/N-N</li>
+        <li>MySQL et PostgreSQL (JSONB, UUID, full-text search)</li>
+        <li>MongoDB et NoSQL — quand et comment</li>
+        <li>Redis — cache, sessions, rate limiting</li>
+        <li>Prisma ORM — schéma, migrations, client type-safe</li>
+        <li>Supabase — BDD + Auth + Realtime + RLS</li>
+        <li>Hébergement, backups, connection pooling</li>
+        <li>Sécurité : injections SQL, bcrypt, moindre privilège</li>
+        <li>Comment choisir la bonne BDD selon le projet</li>
+      </ul>
+      <p><strong>3 conseils pour aller plus loin :</strong></p>
+      <ol>
+        <li><strong>Pratique</strong> : construis le projet final et déploie-le réellement sur Railway — la pratique est irremplaçable</li>
+        <li><strong>PostgreSQL avancé</strong> : explore les Window Functions, les triggers, les procédures stockées et PostGIS</li>
+        <li><strong>Performance</strong> : apprends à utiliser <code>EXPLAIN ANALYZE</code> et à optimiser les requêtes lentes avec les bons index</li>
+      </ol>
+      <div class="tip">💡 <span>Le prochain niveau : explore <strong>pg_vector</strong> pour les recherches vectorielles/IA, <strong>Timescale</strong> pour les séries temporelles, et <strong>Citus</strong> pour PostgreSQL distribué. Les BDD sont un univers infini !</span></div>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=14" class="btn-quiz">🧠 Passer le QCM du module 14</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

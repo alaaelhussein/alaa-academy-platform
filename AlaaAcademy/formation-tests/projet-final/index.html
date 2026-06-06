@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Suite de Tests Complète | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .tab-bar { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--border); margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .tab-btn { padding: 0.5rem 1.1rem; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--tests-lite); border-bottom-color: var(--tests); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.3rem; margin-bottom: 1rem; }
+    .card-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 0.4rem; }
+    .card-h { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.6rem; }
+
+    textarea.code-area { width: 100%; background: var(--bg-3); border: 1px solid var(--border); color: var(--text); font-family: 'Consolas', monospace; font-size: 0.78rem; padding: 0.7rem; border-radius: var(--radius-sm); resize: vertical; min-height: 100px; }
+    textarea.code-area:focus { outline: none; border-color: var(--tests); }
+
+    .test-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border-radius: 6px; margin: 0.2rem 0; font-size: 0.8rem; font-family: 'Consolas', monospace; border: 1px solid transparent; transition: all 0.2s; }
+    .test-pass { background: rgba(110,159,24,0.1); border-color: rgba(110,159,24,0.25); color: #a3e635; }
+    .test-fail { background: rgba(248,81,73,0.1); border-color: rgba(248,81,73,0.25); color: #f87171; }
+    .test-skip { background: rgba(240,196,25,0.08); border-color: rgba(240,196,25,0.2); color: #fde68a; }
+    .test-idle { background: var(--bg-3); border-color: var(--border); color: var(--muted); }
+
+    .summary-bar { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.8rem 1rem; background: var(--bg-3); border-radius: var(--radius-sm); border: 1px solid var(--border); margin: 0.6rem 0; font-size: 0.82rem; }
+    .s-pass { color: #a3e635; font-weight: 700; }
+    .s-fail { color: #f87171; font-weight: 700; }
+    .s-dur  { color: var(--muted); }
+
+    .cov-metric { display: flex; align-items: center; gap: 0.6rem; margin: 0.3rem 0; }
+    .cov-metric-name { width: 90px; font-size: 0.78rem; color: var(--muted); }
+    .cov-metric-bar { flex: 1; height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden; }
+    .cov-metric-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .cov-metric-pct { width: 40px; text-align: right; font-size: 0.78rem; font-weight: 700; }
+
+    .ci-log { background: #0a0a0a; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem; font-family: 'Consolas', monospace; font-size: 0.75rem; min-height: 120px; max-height: 220px; overflow-y: auto; }
+    .log-ts  { color: #484f58; }
+    .log-ok  { color: #a3e635; }
+    .log-err { color: #f87171; }
+    .log-inf { color: #79c0ff; }
+    .log-warn{ color: #fde68a; }
+
+    .input-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.4rem 0; flex-wrap: wrap; }
+    .input-row label { font-size: 0.8rem; color: var(--muted); min-width: 120px; }
+    .form-in { background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); font-size: 0.82rem; flex: 1; max-width: 200px; }
+    .form-in:focus { outline: none; border-color: var(--tests); }
+    select.form-sel { background: var(--bg-3); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">Projet Final — Suite de Tests Complète</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="container">
+
+  <div style="margin-bottom:1.5rem">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.4rem">PROJET FINAL</div>
+    <h1 style="font-size:1.4rem;font-weight:800;color:var(--text);margin-bottom:0.4rem">Suite de Tests Complète — API ShoppingCart</h1>
+    <p style="font-size:0.85rem;color:var(--muted)">Testez une API de panier d'achat : tests unitaires, mocks, couverture, et simulation CI/CD en environnement 100% client-side.</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('unit')">🧪 Tests Unitaires</button>
+    <button class="tab-btn" onclick="switchTab('mock')">🎭 Mocks & Spies</button>
+    <button class="tab-btn" onclick="switchTab('coverage')">📊 Coverage</button>
+    <button class="tab-btn" onclick="switchTab('ci')">🚀 CI/CD Pipeline</button>
+  </div>
+
+  <!-- ── Tab: Tests Unitaires ── -->
+  <div class="tab-content active" id="tab-unit">
+    <div class="card">
+      <div class="card-title">Code Testé</div>
+      <div class="card-h">src/cart.ts — API ShoppingCart</div>
+      <pre class="code-block" style="font-size:0.75rem"><span class="kw">interface</span> <span class="ty">CartItem</span> { id: <span class="ty">string</span>; name: <span class="ty">string</span>; price: <span class="ty">number</span>; qty: <span class="ty">number</span>; }
+
+<span class="kw">export class</span> <span class="ty">ShoppingCart</span> {
+  <span class="kw">private</span> items: <span class="ty">CartItem</span>[] = [];
+  <span class="kw">private</span> tvaRate: <span class="ty">number</span>;
+
+  <span class="kw">constructor</span>(tvaRate = <span class="nm">0.2</span>) { <span class="kw">this</span>.tvaRate = tvaRate; }
+
+  <span class="fn">addItem</span>(item: <span class="ty">CartItem</span>) {
+    <span class="kw">if</span> (item.qty &lt;= <span class="nm">0</span>) <span class="kw">throw new</span> <span class="ty">Error</span>(<span class="st">'Quantité invalide'</span>);
+    <span class="kw">if</span> (item.price &lt; <span class="nm">0</span>) <span class="kw">throw new</span> <span class="ty">Error</span>(<span class="st">'Prix invalide'</span>);
+    <span class="kw">const</span> existing = <span class="kw">this</span>.items.<span class="fn">find</span>(i =&gt; i.id === item.id);
+    <span class="kw">if</span> (existing) existing.qty += item.qty;
+    <span class="kw">else</span> <span class="kw">this</span>.items.<span class="fn">push</span>({ ...item });
+  }
+
+  <span class="fn">removeItem</span>(id: <span class="ty">string</span>) { <span class="kw">this</span>.items = <span class="kw">this</span>.items.<span class="fn">filter</span>(i =&gt; i.id !== id); }
+
+  <span class="fn">getSubtotal</span>(): <span class="ty">number</span> {
+    <span class="kw">return</span> <span class="kw">this</span>.items.<span class="fn">reduce</span>((sum, i) =&gt; sum + i.price * i.qty, <span class="nm">0</span>);
+  }
+
+  <span class="fn">getTotalWithTVA</span>(): <span class="ty">number</span> {
+    <span class="kw">return</span> <span class="fn">Math.round</span>(<span class="kw">this</span>.<span class="fn">getSubtotal</span>() * (<span class="nm">1</span> + <span class="kw">this</span>.tvaRate) * <span class="nm">100</span>) / <span class="nm">100</span>;
+  }
+
+  <span class="fn">count</span>(): <span class="ty">number</span> { <span class="kw">return</span> <span class="kw">this</span>.items.<span class="fn">reduce</span>((s, i) =&gt; s + i.qty, <span class="nm">0</span>); }
+  <span class="fn">isEmpty</span>(): <span class="ty">boolean</span> { <span class="kw">return</span> <span class="kw">this</span>.items.length === <span class="nm">0</span>; }
+  <span class="fn">clear</span>() { <span class="kw">this</span>.items = []; }
+}</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Suite de Tests</div>
+      <div class="card-h">cart.test.ts — 8 tests</div>
+
+      <div id="unit-tests-list"></div>
+      <div class="summary-bar" id="unit-summary" style="display:none"></div>
+      <div style="margin-top:0.6rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="runUnitTests(true)">▶ Lancer les tests (succès)</button>
+        <button class="btn" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f87171" onclick="runUnitTests(false)">▶ Simuler un échec</button>
+        <button class="btn btn-sec" onclick="resetUnitTests()">⟳ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Mocks ── -->
+  <div class="tab-content" id="tab-mock">
+    <div class="card">
+      <div class="card-title">Service à tester</div>
+      <div class="card-h">src/orderService.ts — avec dépendances mockées</div>
+      <pre class="code-block" style="font-size:0.75rem"><span class="kw">export class</span> <span class="ty">OrderService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> db: <span class="ty">OrderRepository</span>,
+    <span class="kw">private</span> mailer: <span class="ty">EmailService</span>,
+    <span class="kw">private</span> stock: <span class="ty">StockService</span>
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">placeOrder</span>(cart: <span class="ty">ShoppingCart</span>, userId: <span class="ty">string</span>) {
+    <span class="kw">const</span> hasStock = <span class="kw">await</span> <span class="kw">this</span>.stock.<span class="fn">checkAll</span>(cart.<span class="fn">getItems</span>());
+    <span class="kw">if</span> (!hasStock) <span class="kw">throw new</span> <span class="ty">Error</span>(<span class="st">'Stock insuffisant'</span>);
+
+    <span class="kw">const</span> order = <span class="kw">await</span> <span class="kw">this</span>.db.<span class="fn">create</span>({ userId, total: cart.<span class="fn">getTotalWithTVA</span>() });
+    <span class="kw">await</span> <span class="kw">this</span>.mailer.<span class="fn">sendConfirmation</span>(userId, order.id);
+    <span class="kw">return</span> order;
+  }
+}</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuration des Mocks</div>
+      <div class="card-h">Configurez le comportement des dépendances</div>
+
+      <div class="input-row">
+        <label>stock.checkAll() :</label>
+        <select class="form-sel" id="mockStockResult">
+          <option value="true">✅ true (stock disponible)</option>
+          <option value="false">❌ false (stock insuffisant)</option>
+        </select>
+      </div>
+      <div class="input-row">
+        <label>db.create() :</label>
+        <select class="form-sel" id="mockDbResult">
+          <option value="success">✅ Succès → {id: 'ORD-001'}</option>
+          <option value="error">❌ Erreur → DB connection failed</option>
+        </select>
+      </div>
+      <div class="input-row">
+        <label>mailer.send() :</label>
+        <select class="form-sel" id="mockMailResult">
+          <option value="success">✅ Succès → void</option>
+          <option value="error">⚠️ Erreur → SMTP timeout</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:0.6rem" onclick="runMockTest()">▶ Lancer le test placeOrder()</button>
+      <div id="mock-result" style="margin-top:0.6rem;padding:0.6rem 0.8rem;border-radius:var(--radius-sm);font-size:0.8rem;font-family:'Consolas',monospace;background:var(--bg-3);border:1px solid var(--border);color:var(--muted)">— Configurez les mocks et lancez le test</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Assertions Générées</div>
+      <div class="card-h">Vérifications sur les mocks</div>
+      <div id="mock-assertions"></div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Coverage ── -->
+  <div class="tab-content" id="tab-coverage">
+    <div class="card">
+      <div class="card-title">Rapport de Coverage</div>
+      <div class="card-h">Couverture de la suite complète</div>
+
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem">Sélectionnez les tests actifs pour voir comment ils impactent la couverture.</p>
+
+      <div id="cov-test-checkboxes" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.8rem"></div>
+
+      <div id="cov-metrics"></div>
+
+      <div style="margin-top:0.8rem;padding:0.6rem 0.8rem;border-radius:var(--radius-sm);font-size:0.8rem;background:var(--bg-3);border:1px solid var(--border)" id="cov-status"></div>
+    </div>
+  </div>
+
+  <!-- ── Tab: CI/CD ── -->
+  <div class="tab-content" id="tab-ci">
+    <div class="card">
+      <div class="card-title">GitHub Actions</div>
+      <div class="card-h">Simulation de pipeline CI/CD</div>
+
+      <pre class="code-block" style="font-size:0.73rem">name: Tests &amp; Coverage
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage/ }
+      - uses: codecov/codecov-action@v4</pre>
+
+      <div style="margin-top:0.8rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="runCI(true)">▶ Pipeline (succès)</button>
+        <button class="btn" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f87171" onclick="runCI(false)">▶ Pipeline (échec coverage)</button>
+      </div>
+
+      <div class="ci-log" id="ci-log" style="margin-top:0.6rem">
+        <span style="color:#484f58">Cliquez sur "Pipeline" pour simuler l'exécution GitHub Actions...</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">Projet Final — Suite de Tests Complète · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+<script>
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const ids = ['unit','mock','coverage','ci'];
+    b.classList.toggle('active', ids[i] === t);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+}
+
+// ── Unit Tests ──
+const unitTests = [
+  { name: "addItem — ajoute un article au panier",          pass: true  },
+  { name: "addItem — incrémente la qty si même id",          pass: true  },
+  { name: "addItem — lève une erreur si qty <= 0",           pass: true  },
+  { name: "addItem — lève une erreur si prix < 0",           pass: true  },
+  { name: "getSubtotal — calcule le sous-total correct",     pass: true  },
+  { name: "getTotalWithTVA — applique le taux TVA",          pass: true  },
+  { name: "removeItem — supprime l'article du panier",       pass: true  },
+  { name: "isEmpty — retourne true pour un panier vide",     pass: true  },
+];
+
+function buildUnitList() {
+  const el = document.getElementById('unit-tests-list');
+  el.innerHTML = unitTests.map((t,i) =>
+    `<div class="test-item test-idle" id="ut-${i}">⬜ ${t.name}</div>`
+  ).join('');
+  document.getElementById('unit-summary').style.display = 'none';
+}
+
+let running = false;
+async function runUnitTests(allPass) {
+  if (running) return;
+  running = true;
+  buildUnitList();
+
+  const failAt = allPass ? -1 : 4;
+  let passed = 0, failed = 0;
+
+  for (let i = 0; i < unitTests.length; i++) {
+    const el = document.getElementById('ut-' + i);
+    el.className = 'test-item test-idle';
+    el.textContent = '⏳ ' + unitTests[i].name;
+    await new Promise(r => setTimeout(r, 150 + Math.random()*100));
+
+    if (i === failAt) {
+      el.className = 'test-item test-fail';
+      el.textContent = '❌ ' + unitTests[i].name + ' — AssertionError: expected 36 but got 30';
+      failed++;
+    } else {
+      el.className = 'test-item test-pass';
+      el.textContent = '✅ ' + unitTests[i].name;
+      passed++;
+    }
+  }
+
+  const summary = document.getElementById('unit-summary');
+  summary.style.display = 'flex';
+  const total = passed + failed;
+  const ms = Math.round(100 + Math.random()*200);
+  summary.innerHTML = `
+    <span class="s-pass">✅ ${passed} passed</span>
+    ${failed > 0 ? `<span class="s-fail">❌ ${failed} failed</span>` : ''}
+    <span>📋 ${total} total</span>
+    <span class="s-dur">⏱ ${ms}ms</span>
+  `;
+  running = false;
+}
+
+function resetUnitTests() { buildUnitList(); }
+buildUnitList();
+
+// ── Mocks ──
+async function runMockTest() {
+  const stockOk  = document.getElementById('mockStockResult').value === 'true';
+  const dbOk     = document.getElementById('mockDbResult').value === 'success';
+  const mailOk   = document.getElementById('mockMailResult').value === 'success';
+  const resultEl = document.getElementById('mock-result');
+  const assertEl = document.getElementById('mock-assertions');
+
+  resultEl.style.color = '#fde68a';
+  resultEl.textContent = '⏳ Exécution du test...';
+  await new Promise(r => setTimeout(r, 400));
+
+  const assertions = [];
+
+  if (!stockOk) {
+    resultEl.style.color = '#a3e635';
+    resultEl.textContent = '✅ PASS — placeOrder() lève "Stock insuffisant" comme attendu';
+    assertions.push({ pass: true, text: 'expect(orderService.placeOrder(cart, userId)).rejects.toThrow("Stock insuffisant")' });
+    assertions.push({ pass: true, text: 'expect(mockDb.create).not.toHaveBeenCalled()' });
+    assertions.push({ pass: true, text: 'expect(mockMailer.sendConfirmation).not.toHaveBeenCalled()' });
+  } else if (!dbOk) {
+    resultEl.style.color = '#f87171';
+    resultEl.textContent = '❌ FAIL — db.create() a lancé une erreur non gérée : "DB connection failed"';
+    assertions.push({ pass: true,  text: 'expect(mockStock.checkAll).toHaveBeenCalledWith(cart.getItems())' });
+    assertions.push({ pass: false, text: 'expect(order).toBeDefined() — FAIL : promise rejected' });
+    assertions.push({ pass: false, text: 'expect(mockMailer.sendConfirmation).toHaveBeenCalled() — FAIL' });
+  } else if (!mailOk) {
+    resultEl.style.color = '#fde68a';
+    resultEl.textContent = '⚠️ PARTIAL — commande créée mais email non envoyé (SMTP timeout)';
+    assertions.push({ pass: true, text: 'expect(mockStock.checkAll).toHaveBeenCalledOnce()' });
+    assertions.push({ pass: true, text: 'expect(mockDb.create).toHaveBeenCalledWith({ userId, total: 240 })' });
+    assertions.push({ pass: false, text: 'expect(mockMailer.sendConfirmation).toHaveBeenCalled() — FAIL' });
+  } else {
+    resultEl.style.color = '#a3e635';
+    resultEl.textContent = '✅ PASS — placeOrder() → order {id: "ORD-001"} · email envoyé';
+    assertions.push({ pass: true, text: 'expect(mockStock.checkAll).toHaveBeenCalledWith(cart.getItems())' });
+    assertions.push({ pass: true, text: 'expect(mockDb.create).toHaveBeenCalledWith({ userId: "u1", total: 240 })' });
+    assertions.push({ pass: true, text: 'expect(mockMailer.sendConfirmation).toHaveBeenCalledWith("u1", "ORD-001")' });
+    assertions.push({ pass: true, text: 'expect(order).toMatchObject({ id: "ORD-001" })' });
+  }
+
+  assertEl.innerHTML = assertions.map(a =>
+    `<div style="font-size:0.78rem;font-family:'Consolas',monospace;padding:0.2rem 0;color:${a.pass?'#a3e635':'#f87171'}">${a.pass?'✅':'❌'} ${a.text}</div>`
+  ).join('');
+}
+
+// ── Coverage ──
+const covTests = [
+  { name: 'addItem tests (x4)', stmts: 35, branches: 30, fns: 10 },
+  { name: 'getSubtotal test',   stmts: 10, branches: 5,  fns: 5  },
+  { name: 'getTotalWithTVA',    stmts: 10, branches: 0,  fns: 10 },
+  { name: 'removeItem test',    stmts: 8,  branches: 5,  fns: 5  },
+  { name: 'isEmpty / clear',    stmts: 7,  branches: 10, fns: 10 },
+];
+const totalStmts = 100, totalBranches = 100, totalFns = 100;
+
+function buildCovCheckboxes() {
+  const el = document.getElementById('cov-test-checkboxes');
+  el.innerHTML = covTests.map((t,i) =>
+    `<label style="display:flex;align-items:center;gap:0.3rem;font-size:0.78rem;cursor:pointer;background:var(--bg-3);border:1px solid var(--border);padding:0.25rem 0.5rem;border-radius:5px">
+      <input type="checkbox" id="cov-cb-${i}" ${i<3?'checked':''} onchange="updateCoverage()"> ${t.name}
+    </label>`
+  ).join('');
+}
+
+function updateCoverage() {
+  let stmts = 0, branches = 0, fns = 0;
+  covTests.forEach((t,i) => {
+    if (document.getElementById('cov-cb-' + i)?.checked) {
+      stmts += t.stmts; branches += t.branches; fns += t.fns;
+    }
+  });
+  stmts = Math.min(stmts, totalStmts);
+  branches = Math.min(branches, totalBranches);
+  fns = Math.min(fns, totalFns);
+
+  const metrics = [
+    { name: 'Statements', pct: stmts },
+    { name: 'Branches',   pct: branches },
+    { name: 'Functions',  pct: fns },
+    { name: 'Lines',      pct: Math.round((stmts + branches) / 2) },
+  ];
+
+  const el = document.getElementById('cov-metrics');
+  el.innerHTML = metrics.map(m => {
+    const color = m.pct >= 80 ? '#6E9F18' : m.pct >= 60 ? '#f0c419' : '#f85149';
+    const textColor = m.pct >= 80 ? '#a3e635' : m.pct >= 60 ? '#fde68a' : '#f87171';
+    return `<div class="cov-metric">
+      <span class="cov-metric-name">${m.name}</span>
+      <div class="cov-metric-bar"><div class="cov-metric-fill" style="width:${m.pct}%;background:${color}"></div></div>
+      <span class="cov-metric-pct" style="color:${textColor}">${m.pct}%</span>
+    </div>`;
+  }).join('');
+
+  const allOk = metrics.every(m => m.pct >= 80);
+  const status = document.getElementById('cov-status');
+  if (allOk) {
+    status.style.background = 'rgba(110,159,24,0.1)';
+    status.style.border = '1px solid rgba(110,159,24,0.3)';
+    status.style.color = '#a3e635';
+    status.textContent = '✅ Tous les seuils atteints (≥80%) — pipeline CI passera';
+  } else {
+    const failed = metrics.filter(m => m.pct < 80).map(m => m.name).join(', ');
+    status.style.background = 'rgba(248,81,73,0.1)';
+    status.style.border = '1px solid rgba(248,81,73,0.3)';
+    status.style.color = '#f87171';
+    status.textContent = '❌ Seuils insuffisants : ' + failed + ' < 80% — pipeline bloquée';
+  }
+}
+
+buildCovCheckboxes();
+updateCoverage();
+
+// ── CI ──
+async function runCI(success) {
+  const log = document.getElementById('ci-log');
+  log.innerHTML = '';
+
+  const steps = [
+    { t: '00:01', msg: 'Run actions/checkout@v4', cls: 'log-inf' },
+    { t: '00:03', msg: 'Run actions/setup-node@v4 — node v20.x', cls: 'log-inf' },
+    { t: '00:08', msg: 'Run npm ci — 847 packages installed', cls: 'log-inf' },
+    { t: '00:11', msg: 'Run npm run lint — No ESLint warnings or errors', cls: 'log-ok' },
+    { t: '00:14', msg: 'Run npm run test:coverage', cls: 'log-inf' },
+    { t: '00:15', msg: '  ✓ addItem — ajoute un article au panier (12ms)', cls: 'log-ok' },
+    { t: '00:15', msg: '  ✓ addItem — incrémente la qty si même id (3ms)', cls: 'log-ok' },
+    { t: '00:15', msg: '  ✓ getSubtotal — calcule le sous-total correct (2ms)', cls: 'log-ok' },
+    { t: '00:15', msg: '  ✓ getTotalWithTVA — applique le taux TVA (2ms)', cls: 'log-ok' },
+    { t: '00:16', msg: `  ${success ? '✓' : '✗'} removeItem — supprime l\'article${success ? ' (4ms)' : ' — FAIL: expected 1 received 2'}`, cls: success ? 'log-ok' : 'log-err' },
+  ];
+
+  for (const s of steps) {
+    await new Promise(r => setTimeout(r, 250));
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="log-ts">[${s.t}]</span> <span class="${s.cls}">${s.msg}</span>`;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  if (!success) {
+    await new Promise(r => setTimeout(r, 200));
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="log-ts">[00:16]</span> <span class="log-err">FAIL — Tests: 1 failed, 4 passed</span>`;
+    log.appendChild(line);
+    const line2 = document.createElement('div');
+    line2.innerHTML = `<span class="log-ts">[00:16]</span> <span class="log-err">Error: Process completed with exit code 1.</span>`;
+    log.appendChild(line2);
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
+
+  const finalSteps = [
+    { t: '00:17', msg: 'Test Files  1 passed (1)', cls: 'log-ok' },
+    { t: '00:17', msg: 'Tests       8 passed (8)', cls: 'log-ok' },
+    { t: '00:17', msg: 'Coverage Summary: Stmts 87%, Branches 76%, Fns 92%', cls: 'log-inf' },
+    { t: '00:18', msg: 'Run actions/upload-artifact@v4 — Uploading coverage/', cls: 'log-inf' },
+    { t: '00:19', msg: 'Run codecov/codecov-action@v4 — Coverage report sent ✓', cls: 'log-ok' },
+    { t: '00:20', msg: '✅ Pipeline completed successfully in 20s', cls: 'log-ok' },
+  ];
+
+  for (const s of finalSteps) {
+    await new Promise(r => setTimeout(r, 300));
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="log-ts">[${s.t}]</span> <span class="${s.cls}">${s.msg}</span>`;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+}
+</script>
+</body>
+</html>

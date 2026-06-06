@@ -1,0 +1,253 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Calculatrice — Module 01</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    h1 {
+      color: #8b949e;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .calc {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 1.2rem;
+      width: 280px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .display {
+      background: #0d1117;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: right;
+      margin-bottom: 1rem;
+      min-height: 70px;
+    }
+    .display .expression {
+      color: #484f58;
+      font-size: 0.85rem;
+      min-height: 18px;
+    }
+    .display .result {
+      color: #e6edf3;
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: -1px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+    button {
+      padding: 1rem 0.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.1s, transform 0.1s;
+    }
+    button:active { transform: scale(0.94); opacity: 0.8; }
+
+    .btn-num  { background: #21262d; color: #e6edf3; }
+    .btn-op   { background: #1f3d2b; color: #3fb950; }
+    .btn-eq   { background: #f0c419; color: #0d1117; grid-column: span 2; }
+    .btn-clear { background: #3d1f1f; color: #f85149; }
+    .btn-back  { background: #21262d; color: #f0c419; }
+    .btn-zero  { grid-column: span 2; }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<h1>Module 01 — Calculatrice</h1>
+
+<div class="calc">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="buttons">
+    <!-- ÉTAPE 1 : les boutons déclenchent des fonctions JS -->
+    <button class="btn-clear" onclick="clearAll()">C</button>
+    <button class="btn-back"  onclick="backspace()">⌫</button>
+    <button class="btn-op"    onclick="addOp('%')">%</button>
+    <button class="btn-op"    onclick="addOp('/')">÷</button>
+
+    <button class="btn-num"   onclick="addNum('7')">7</button>
+    <button class="btn-num"   onclick="addNum('8')">8</button>
+    <button class="btn-num"   onclick="addNum('9')">9</button>
+    <button class="btn-op"    onclick="addOp('*')">×</button>
+
+    <button class="btn-num"   onclick="addNum('4')">4</button>
+    <button class="btn-num"   onclick="addNum('5')">5</button>
+    <button class="btn-num"   onclick="addNum('6')">6</button>
+    <button class="btn-op"    onclick="addOp('-')">−</button>
+
+    <button class="btn-num"   onclick="addNum('1')">1</button>
+    <button class="btn-num"   onclick="addNum('2')">2</button>
+    <button class="btn-num"   onclick="addNum('3')">3</button>
+    <button class="btn-op"    onclick="addOp('+')">+</button>
+
+    <button class="btn-num btn-zero" onclick="addNum('0')">0</button>
+    <button class="btn-num"   onclick="addNum('.')">.</button>
+    <button class="btn-eq"    onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  // ÉTAPE 2 : variables d'état
+  let expression = "";   // l'expression complète ex: "12+5"
+  let newNumber  = true; // true si le prochain chiffre commence un nouveau nombre
+
+  const displayExpr   = document.getElementById('expression');
+  const displayResult = document.getElementById('result');
+
+  // ÉTAPE 3 : ajouter un chiffre
+  function addNum(num) {
+    // Si on vient d'afficher un résultat, on repart de zéro
+    if (newNumber && num !== '.') {
+      expression = "";
+      newNumber = false;
+    }
+    // Éviter deux points dans le même nombre
+    if (num === '.') {
+      const parts = expression.split(/[\+\-\*\/]/);
+      const lastPart = parts[parts.length - 1];
+      if (lastPart.includes('.')) return;
+    }
+    expression += num;
+    updateDisplay();
+  }
+
+  // ÉTAPE 4 : ajouter un opérateur
+  function addOp(op) {
+    newNumber = false;
+    // Remplacer l'opérateur si l'expression se termine déjà par un
+    if (['+','-','*','/','%'].includes(expression.slice(-1))) {
+      expression = expression.slice(0, -1);
+    }
+    if (expression === "" && op === '-') {
+      expression = '-'; // permettre les nombres négatifs
+    } else if (expression !== "") {
+      expression += op;
+    }
+    updateDisplay();
+  }
+
+  // Parser mathématique sécurisé — remplace eval()
+  // Implémentation récursive descent pour +, -, *, /, ()
+  function evalMath(expr) {
+    const s = expr.replace(/\s/g, '');
+    if (!/^[0-9+\-*/.()]+$/.test(s)) throw new Error('Invalide');
+    let pos = 0;
+    function parseE()  { return parseAS(); }
+    function parseAS() {
+      let v = parseMD();
+      while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+        const op = s[pos++]; v = op === '+' ? v + parseMD() : v - parseMD();
+      }
+      return v;
+    }
+    function parseMD() {
+      let v = parseU();
+      while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+        const op = s[pos++]; const r = parseU();
+        v = op === '*' ? v * r : r === 0 ? Infinity : v / r;
+      }
+      return v;
+    }
+    function parseU() {
+      if (s[pos] === '-') { pos++; return -parsePrim(); }
+      if (s[pos] === '+') { pos++; return parsePrim(); }
+      return parsePrim();
+    }
+    function parsePrim() {
+      if (s[pos] === '(') {
+        pos++; const v = parseE();
+        if (s[pos] === ')') pos++;
+        return v;
+      }
+      let num = '';
+      while (pos < s.length && /[0-9.]/.test(s[pos])) num += s[pos++];
+      if (!num) throw new Error('Invalide');
+      return parseFloat(num);
+    }
+    const result = parseE();
+    if (pos !== s.length) throw new Error('Invalide');
+    return result;
+  }
+
+  // ÉTAPE 5 : calculer le résultat
+  function calculate() {
+    if (expression === "") return;
+    try {
+      const resultat = evalMath(expression);
+      displayExpr.textContent = expression + ' =';
+      displayResult.textContent = Number.isFinite(resultat)
+        ? parseFloat(resultat.toFixed(10))
+        : "Erreur";
+      expression = String(resultat);
+      newNumber = true;
+    } catch {
+      displayResult.textContent = "Erreur";
+      expression = "";
+    }
+  }
+
+  // ÉTAPE 6 : effacer tout
+  function clearAll() {
+    expression = "";
+    newNumber = true;
+    displayExpr.textContent = "";
+    displayResult.textContent = "0";
+  }
+
+  // ÉTAPE 7 : supprimer le dernier caractère
+  function backspace() {
+    if (newNumber) return;
+    expression = expression.slice(0, -1);
+    updateDisplay();
+  }
+
+  function updateDisplay() {
+    displayExpr.textContent = "";
+    displayResult.textContent = expression || "0";
+  }
+
+  // Support clavier
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') addNum(e.key);
+    else if (['+','-','*','/','%'].includes(e.key)) addOp(e.key);
+    else if (e.key === '.') addNum('.');
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') backspace();
+    else if (e.key === 'Escape') clearAll();
+  });
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

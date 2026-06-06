@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 10 — Supabase</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #3ECF8E; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #3ECF8E40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #3ECF8E; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #3ECF8E; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #3ECF8E18; color: #3ECF8E; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #3ECF8E, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">10</span></div>
+    <div><h1>🟢 Supabase</h1><p>Firebase open-source sur PostgreSQL</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="definition">
+      <h2><span class="num">01</span> C'est quoi Supabase ?</h2>
+      <p>Supabase est une alternative open-source à Firebase, construite sur <strong>PostgreSQL</strong>. En un seul projet Supabase, tu obtiens tout ce dont une application moderne a besoin :</p>
+      <table>
+        <thead>
+          <tr><th>Fonctionnalité</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>PostgreSQL</strong></td><td>BDD relationnelle complète avec accès SQL direct</td></tr>
+          <tr><td><strong>Auth</strong></td><td>Authentification email/password, OAuth (Google, GitHub...)</td></tr>
+          <tr><td><strong>Storage</strong></td><td>Stockage de fichiers (images, vidéos) avec CDN</td></tr>
+          <tr><td><strong>Realtime</strong></td><td>Écouter les changements de BDD en temps réel (WebSocket)</td></tr>
+          <tr><td><strong>Edge Functions</strong></td><td>Fonctions serverless Deno en périphérie</td></tr>
+          <tr><td><strong>API auto-générée</strong></td><td>REST et GraphQL automatiquement depuis le schéma</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>Supabase a un <strong>free tier généreux</strong> : 2 projets, 500MB de stockage, 5GB de bande passante, 50k MAU (Monthly Active Users). Parfait pour débuter et pour les side projects.</span></div>
+    </section>
+
+    <section id="setup">
+      <h2><span class="num">02</span> Créer un projet Supabase</h2>
+      <ol>
+        <li>Va sur <code>supabase.com</code> → Sign Up → New Project</li>
+        <li>Choisis une région (Europe West pour la France)</li>
+        <li>Note ton mot de passe de BDD (impossible à récupérer après)</li>
+        <li>Attends ~2 minutes que le projet soit prêt</li>
+        <li>Dans Settings → API, copie <code>Project URL</code> et <code>anon key</code></li>
+      </ol>
+      <pre><code class="language-bash">npm install @supabase/supabase-js</code></pre>
+      <pre><code class="language-javascript">// lib/supabase.js
+import { createClient } from '@supabase/supabase-js';
+
+export const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);</code></pre>
+      <div class="tip">💡 <span>La <strong>Table Editor</strong> de Supabase permet de créer et gérer les tables visuellement, comme phpMyAdmin mais en beaucoup plus moderne. Tu peux aussi écrire du SQL directement dans le SQL Editor.</span></div>
+    </section>
+
+    <section id="api">
+      <h2><span class="num">03</span> API auto-générée — REST et Realtime</h2>
+      <p>Dès que tu crées une table dans Supabase, elle est automatiquement exposée via une API REST (PostgREST) et en Realtime (WebSocket). Pas besoin d'écrire des endpoints manuellement.</p>
+      <pre><code class="language-javascript">// Le SDK JS génère des requêtes PostgREST sous le capot
+// Équivalent à : GET /rest/v1/posts?published=eq.true&order=created_at.desc&limit=10
+
+const { data, error } = await supabase
+  .from('posts')
+  .select('*, author:users(nom, avatar)')  // JOIN avec users
+  .eq('published', true)
+  .order('created_at', { ascending: false })
+  .limit(10);
+
+if (error) throw error;
+console.log(data);</code></pre>
+    </section>
+
+    <section id="sdk">
+      <h2><span class="num">04</span> Supabase JS SDK — CRUD et Realtime</h2>
+      <pre><code class="language-javascript">// SELECT avec filtre complexe
+const { data } = await supabase
+  .from('products')
+  .select('id, title, price, category')
+  .gte('price', 10)        // price >= 10
+  .lte('price', 100)       // price <= 100
+  .in('category', ['sql', 'web', 'devops'])
+  .ilike('title', '%formation%')  // LIKE insensible à la casse
+  .range(0, 19);           // pagination (OFFSET 0, LIMIT 20)
+
+// INSERT
+const { data: newPost, error } = await supabase
+  .from('posts')
+  .insert({ title: 'Mon article', content: '...', user_id: userId })
+  .select()  // retourner le résultat inséré
+  .single();
+
+// UPDATE
+await supabase
+  .from('posts')
+  .update({ published: true })
+  .eq('id', postId);
+
+// DELETE
+await supabase
+  .from('posts')
+  .delete()
+  .eq('id', postId);
+
+// UPSERT (create or update)
+await supabase
+  .from('profiles')
+  .upsert({ user_id: userId, bio: 'Dev web passionné' });
+
+// REALTIME — écouter les changements en temps réel
+const channel = supabase.channel('public:posts')
+  .on(
+    'postgres_changes',
+    { event: 'INSERT', schema: 'public', table: 'posts' },
+    (payload) => {
+      console.log('Nouveau post:', payload.new);
+    }
+  )
+  .subscribe();
+
+// Se désabonner
+supabase.removeChannel(channel);</code></pre>
+    </section>
+
+    <section id="rls">
+      <h2><span class="num">05</span> RLS — Row Level Security</h2>
+      <p>Le <strong>RLS</strong> (Row Level Security) est le système de sécurité de PostgreSQL/Supabase qui limite l'accès aux données ligne par ligne selon l'utilisateur connecté.</p>
+      <div class="warn">⚠️ <span>Par défaut dans Supabase, les tables créées ont le RLS <strong>désactivé</strong>. Cela signifie que n'importe qui avec la clé anon peut lire toutes les données. Active le RLS dès que tu crées une table sensible.</span></div>
+      <pre><code class="language-sql">-- Activer le RLS sur une table
+ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
+
+-- Politique : les utilisateurs ne voient que LEURS posts
+CREATE POLICY "users_see_own_posts" ON posts
+  FOR SELECT
+  USING (auth.uid() = user_id);
+
+-- Politique : tout le monde voit les posts publiés
+CREATE POLICY "anyone_sees_published" ON posts
+  FOR SELECT
+  USING (published = true);
+
+-- Politique : on ne peut insérer que pour soi-même
+CREATE POLICY "users_insert_own" ON posts
+  FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+-- Politique : admins voient tout (via metadata JWT)
+CREATE POLICY "admins_see_all" ON posts
+  FOR ALL
+  USING (auth.jwt() ->> 'role' = 'admin');</code></pre>
+      <div class="tip">💡 <span><code>auth.uid()</code> retourne l'UUID de l'utilisateur connecté via Supabase Auth. Combine le RLS avec l'authentification pour une sécurité robuste sans gérer les permissions manuellement dans ton code.</span></div>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>Supabase = PostgreSQL + Auth + Storage + Realtime + API REST auto-générée</li>
+        <li>Free tier généreux : 2 projets, 500MB, 50k MAU — parfait pour débuter</li>
+        <li>SDK JS : méthodes chaînées (<code>.from().select().eq().order().limit()</code>)</li>
+        <li>Realtime : s'abonner aux changements PostgreSQL via WebSocket</li>
+        <li><strong>Activer le RLS</strong> sur toutes les tables sensibles dès la création</li>
+        <li>Supabase est idéal pour les projets JS/TS modernes : Next.js, React, Vue, SvelteKit</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=10" class="btn-quiz">🧠 Passer le QCM du module 10</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

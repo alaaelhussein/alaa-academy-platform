@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>API Request Validator â€” B03</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:980px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+    @media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:1rem;}
+    .field-row{display:grid;grid-template-columns:auto 1fr 1fr 1fr auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem;font-size:0.78rem;}
+    .field-row input[type=text],.field-row select{background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#e6edf3;padding:0.3rem 0.5rem;font-size:0.76rem;width:100%;}
+    .field-row label{font-size:0.72rem;color:#8b949e;white-space:nowrap;}
+    .add-field-btn{background:rgba(251,146,60,0.12);color:#fb923c;border:1px solid rgba(251,146,60,0.3);border-radius:7px;padding:0.35rem 0.8rem;font-size:0.78rem;cursor:pointer;font-weight:700;}
+    .add-field-btn:hover{background:rgba(251,146,60,0.22);}
+    .del-btn{background:rgba(248,81,73,0.1);color:#f85149;border:1px solid rgba(248,81,73,0.2);border-radius:5px;padding:0.2rem 0.5rem;font-size:0.7rem;cursor:pointer;}
+    textarea{width:100%;box-sizing:border-box;background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-family:'Consolas','Courier New',monospace;font-size:0.82rem;padding:0.8rem;resize:vertical;min-height:160px;}
+    .btn-validate{background:#fb923c;color:#fff;border:none;border-radius:8px;padding:0.6rem 1.4rem;font-weight:700;cursor:pointer;font-size:0.88rem;margin-top:0.5rem;}
+    .btn-validate:hover{background:#ea580c;}
+    .result-valid{background:rgba(63,185,80,0.12);border:1px solid rgba(63,185,80,0.3);border-radius:10px;padding:1rem;margin-top:1rem;}
+    .result-invalid{background:rgba(248,81,73,0.10);border:1px solid rgba(248,81,73,0.25);border-radius:10px;padding:1rem;margin-top:1rem;}
+    .result-title{font-weight:700;font-size:1rem;margin-bottom:0.6rem;}
+    .result-valid .result-title{color:#3fb950;}
+    .result-invalid .result-title{color:#f85149;}
+    .error-item{font-size:0.8rem;padding:0.3rem 0;border-bottom:1px solid rgba(248,81,73,0.1);color:#f85149;}
+    .error-item:last-child{border-bottom:none;}
+    .example-btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:6px;padding:0.3rem 0.7rem;font-size:0.73rem;color:#8b949e;cursor:pointer;margin-right:0.4rem;margin-bottom:0.4rem;}
+    .example-btn:hover{color:#fb923c;border-color:rgba(251,146,60,0.3);}
+    .example-btn.attack{color:#f85149;border-color:rgba(248,81,73,0.25);background:rgba(248,81,73,0.05);}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">âœ… API Request Validator</div>
+  <div class="page-sub">DÃ©finissez un schÃ©ma de validation, testez des payloads â€” y compris les attaques â€” B03</div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">SchÃ©ma de validation</div>
+      <div id="fields-list"></div>
+      <button class="add-field-btn" onclick="addField()">+ Ajouter un champ</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Payload JSON Ã  tester</div>
+      <div style="margin-bottom:0.6rem;">
+        <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.4rem;">Exemples prÃ©-remplis :</div>
+        <button class="example-btn" onclick="loadExample('valid')">âœ“ Valide</button>
+        <button class="example-btn attack" onclick="loadExample('xss')">âš¡ XSS</button>
+        <button class="example-btn attack" onclick="loadExample('injection')">âš¡ Injection SQL</button>
+        <button class="example-btn attack" onclick="loadExample('oversized')">âš¡ Oversized</button>
+        <button class="example-btn attack" onclick="loadExample('mass')">âš¡ Mass assign.</button>
+        <button class="example-btn attack" onclick="loadExample('missing')">âš¡ Champs manquants</button>
+      </div>
+      <textarea id="payload-input" placeholder='{"username": "alice", "email": "alice@example.com"}'></textarea>
+      <button class="btn-validate" onclick="validate()">â–¶ Valider</button>
+      <div id="result"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let fields = [
+    { name:'username', type:'string', required:true, min:'3', max:'30' },
+    { name:'email', type:'email', required:true, min:'', max:'' },
+    { name:'password', type:'string', required:true, min:'8', max:'128' },
+    { name:'age', type:'number', required:false, min:'13', max:'120' },
+  ];
+
+  function renderFields() {
+    const list = document.getElementById('fields-list');
+    list.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.4rem;font-size:0.68rem;color:#8b949e;margin-bottom:0.5rem;">
+        <span>Nom</span><span>Type</span><span>Min</span><span>Max</span><span>Req.</span>
+      </div>
+    ` + fields.map((f, i) => `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.4rem;margin-bottom:0.4rem;align-items:center;">
+        <input type="text" value="${esc(f.name)}" oninput="fields[${i}].name=this.value" style="background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:5px;color:#e6edf3;padding:0.25rem 0.4rem;font-size:0.76rem;width:100%;box-sizing:border-box;">
+        <select onchange="fields[${i}].type=this.value" style="background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:5px;color:#e6edf3;padding:0.25rem 0.4rem;font-size:0.74rem;">
+          ${['string','number','email','boolean','array'].map(t=>`<option value="${t}"${f.type===t?' selected':''}>${t}</option>`).join('')}
+        </select>
+        <input type="text" value="${esc(f.min)}" placeholder="min" oninput="fields[${i}].min=this.value" style="background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:5px;color:#e6edf3;padding:0.25rem 0.4rem;font-size:0.76rem;width:100%;box-sizing:border-box;">
+        <input type="text" value="${esc(f.max)}" placeholder="max" oninput="fields[${i}].max=this.value" style="background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:5px;color:#e6edf3;padding:0.25rem 0.4rem;font-size:0.76rem;width:100%;box-sizing:border-box;">
+        <input type="checkbox" ${f.required?'checked':''} onchange="fields[${i}].required=this.checked" title="Requis">
+        <button class="del-btn" onclick="removeField(${i})">âœ•</button>
+      </div>
+    `).join('');
+  }
+
+  function addField() {
+    fields.push({ name:'champ'+(fields.length+1), type:'string', required:false, min:'', max:'' });
+    renderFields();
+  }
+
+  function removeField(i) {
+    fields.splice(i, 1);
+    renderFields();
+  }
+
+  function esc(s) { return String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  function validate() {
+    const input = document.getElementById('payload-input').value.trim();
+    let data;
+    try { data = JSON.parse(input); }
+    catch(e) { showResult(false, ['JSON invalide : ' + e.message]); return; }
+
+    const errors = [];
+
+    // Check required fields
+    for (const f of fields) {
+      if (f.required && (data[f.name] === undefined || data[f.name] === null || data[f.name] === '')) {
+        errors.push(`Champ "${f.name}" est requis`);
+        continue;
+      }
+      if (data[f.name] === undefined) continue;
+      const v = data[f.name];
+
+      if (f.type === 'string') {
+        if (typeof v !== 'string') { errors.push(`"${f.name}" doit Ãªtre une chaÃ®ne`); continue; }
+        if (f.min && v.length < parseInt(f.min)) errors.push(`"${f.name}" trop court (min ${f.min} car.)`);
+        if (f.max && v.length > parseInt(f.max)) errors.push(`"${f.name}" trop long (max ${f.max} car.)`);
+        if (/[<>'"`;]/.test(v)) errors.push(`"${f.name}" contient des caractÃ¨res dangereux (<, >, ', ", \`, ;)`);
+      } else if (f.type === 'email') {
+        if (typeof v !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors.push(`"${f.name}" format email invalide`);
+        if (v.length > 254) errors.push(`"${f.name}" email trop long`);
+      } else if (f.type === 'number') {
+        if (typeof v !== 'number' || isNaN(v)) { errors.push(`"${f.name}" doit Ãªtre un nombre`); continue; }
+        if (f.min !== '' && v < parseFloat(f.min)) errors.push(`"${f.name}" trop petit (min ${f.min})`);
+        if (f.max !== '' && v > parseFloat(f.max)) errors.push(`"${f.name}" trop grand (max ${f.max})`);
+      } else if (f.type === 'boolean') {
+        if (typeof v !== 'boolean') errors.push(`"${f.name}" doit Ãªtre un boolÃ©en`);
+      } else if (f.type === 'array') {
+        if (!Array.isArray(v)) errors.push(`"${f.name}" doit Ãªtre un tableau`);
+        if (f.max && v.length > parseInt(f.max)) errors.push(`"${f.name}" tableau trop grand (max ${f.max} Ã©lÃ©ments)`);
+      }
+    }
+
+    // Unknown fields
+    const knownFields = new Set(fields.map(f => f.name));
+    const unknownFields = Object.keys(data).filter(k => !knownFields.has(k));
+    if (unknownFields.length > 0) errors.push(`Champs inconnus (stripUnknown) : ${unknownFields.join(', ')}`);
+
+    showResult(errors.length === 0, errors);
+  }
+
+  function showResult(valid, errors) {
+    const r = document.getElementById('result');
+    if (valid) {
+      r.innerHTML = `<div class="result-valid"><div class="result-title">âœ“ VALIDE</div><div style="font-size:0.82rem;color:#3fb950">Toutes les contraintes sont respectÃ©es.</div></div>`;
+    } else {
+      r.innerHTML = `<div class="result-invalid"><div class="result-title">âœ— INVALIDE â€” ${errors.length} erreur(s)</div>${errors.map(e=>`<div class="error-item">â€¢ ${esc(e)}</div>`).join('')}</div>`;
+    }
+  }
+
+  function loadExample(type) {
+    const examples = {
+      valid: '{\n  "username": "alice",\n  "email": "alice@example.com",\n  "password": "SecurePass1",\n  "age": 25\n}',
+      xss: '{\n  "username": "<script>alert(1)<\\/script>",\n  "email": "xss@example.com",\n  "password": "Pass1234"\n}',
+      injection: '{\n  "username": "admin\'; DROP TABLE users; --",\n  "email": "inject@test.com",\n  "password": "Pass1234"\n}',
+      oversized: '{\n  "username": "' + 'a'.repeat(5000) + '",\n  "email": "test@test.com",\n  "password": "Pass1234"\n}',
+      mass: '{\n  "username": "hacker",\n  "email": "h@test.com",\n  "password": "Pass1234",\n  "role": "admin",\n  "isVerified": true,\n  "__proto__": {}\n}',
+      missing: '{\n  "email": "no-username@test.com"\n}',
+    };
+    document.getElementById('payload-input').value = examples[type];
+    document.getElementById('result').innerHTML = '';
+  }
+
+  renderFields();
+  loadExample('valid');
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Exercices S02 — Injection | Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S02 — Exercices Injection</span>
+  <a class="back-link" href="cours.html">← Cours</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Exercices S02</div>
+    <a href="#ex1" class="nav-link">E01 — Type SQLi</a>
+    <a href="#ex2" class="nav-link">E02 — Payload bypass</a>
+    <a href="#ex3" class="nav-link">E03 — UNION columns</a>
+    <a href="#ex4" class="nav-link">E04 — Blind SQLi</a>
+    <a href="#ex5" class="nav-link">E05 — NoSQL operator</a>
+    <a href="#ex6" class="nav-link">E06 — Command injection</a>
+    <a href="#ex7" class="nav-link">E07 — Prévention</a>
+    <a href="#ex8" class="nav-link">E08 — Prepared stmt</a>
+    <a href="#ex9" class="nav-link">E09 — OWASP A03</a>
+    <a href="#ex10" class="nav-link">E10 — ORM sécurité</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--sec)">← Cours S02</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+  <main class="content">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sec);margin-bottom:1rem">EXERCICES S02 — INJECTION</div>
+    <h1 style="margin-bottom:1.5rem">10 exercices sur les injections</h1>
+
+    <!-- E01 -->
+    <div class="exo-card" id="ex1">
+      <div class="exo-num">E01</div>
+      <div class="exo-title">Types d'injection SQL</div>
+      <p>Un attaquant tape <code>' OR 1=1 --</code> dans un champ de connexion et voit tous les comptes s'afficher dans la réponse. Quel type de SQLi est-ce ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex1" value="0"> A. Blind Boolean-based</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="1"> B. In-Band Union-based</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="2"> C. In-Band Error-based</label>
+        <label class="qcm-opt"><input type="radio" name="ex1" value="3"> D. Time-based Blind</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex1',2,'Error-based : la requête retourne directement les résultats dans la réponse (in-band), et ici les données apparaissent suite à une condition injectée — typiquement classé in-band error-based car la réponse expose des données DB.')">Valider</button>
+      <div class="feedback" id="ex1-fb"></div>
+    </div>
+
+    <!-- E02 -->
+    <div class="exo-card" id="ex2">
+      <div class="exo-num">E02</div>
+      <div class="exo-title">Payload de bypass d'authentification</div>
+      <p>Quel payload dans le champ email permet de se connecter sans connaître le mot de passe, en commentant le reste de la requête SQL ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex2" value="0"> A. <code>admin' --</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="1"> B. <code>&lt;script&gt;alert(1)&lt;/script&gt;</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="2"> C. <code>{"$gt": ""}</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex2" value="3"> D. <code>127.0.0.1; id</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex2',0,'admin\'-- commente tout ce qui suit dans la requête SQL, éliminant le check de mot de passe. C est un payload NoSQL, B est XSS, D est command injection.')">Valider</button>
+      <div class="feedback" id="ex2-fb"></div>
+    </div>
+
+    <!-- E03 -->
+    <div class="exo-card" id="ex3">
+      <div class="exo-num">E03</div>
+      <div class="exo-title">Découverte du nombre de colonnes</div>
+      <p>Pour réaliser un UNION-based SQLi, quelle technique permet de trouver le nombre de colonnes de la requête originale ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex3" value="0"> A. <code>ORDER BY N--</code> jusqu'à l'erreur</label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="1"> B. <code>SLEEP(5)--</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="2"> C. <code>DROP TABLE users--</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex3" value="3"> D. <code>SELECT version()--</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex3',0,'ORDER BY 1--, ORDER BY 2-- ... jusqu\'à une erreur indique le nombre de colonnes. Quand ORDER BY N génère une erreur, il y a N-1 colonnes.')">Valider</button>
+      <div class="feedback" id="ex3-fb"></div>
+    </div>
+
+    <!-- E04 -->
+    <div class="exo-card" id="ex4">
+      <div class="exo-num">E04</div>
+      <div class="exo-title">Blind SQLi — détection</div>
+      <p>L'application ne montre aucun message d'erreur et aucune donnée. <code>?id=1 AND SLEEP(5)--</code> provoque un délai de 5 secondes. Que conclure ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex4" value="0"> A. Pas de vulnérabilité, délai réseau normal</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="1"> B. Vulnérabilité Time-based Blind SQLi confirmée</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="2"> C. Le serveur est en maintenance</label>
+        <label class="qcm-opt"><input type="radio" name="ex4" value="3"> D. Command injection confirmée</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex4',1,'Le délai de 5 secondes déclenché par SLEEP(5) dans le paramètre SQL confirme une Time-based Blind SQLi. L\'injection est exécutée par le SGBD même si aucun résultat n\'est visible.')">Valider</button>
+      <div class="feedback" id="ex4-fb"></div>
+    </div>
+
+    <!-- E05 -->
+    <div class="exo-card" id="ex5">
+      <div class="exo-num">E05</div>
+      <div class="exo-title">Injection NoSQL MongoDB</div>
+      <p>Un endpoint Express reçoit <code>{"password": {"$gt": ""}}</code> dans le body JSON. Pourquoi est-ce dangereux ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex5" value="0"> A. <code>$gt: ""</code> signifie "password greater than empty string" → toujours vrai</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="1"> B. Cela supprime la collection MongoDB</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="2"> C. C'est un payload XSS pour MongoDB</label>
+        <label class="qcm-opt"><input type="radio" name="ex5" value="3"> D. MongoDB refuse les objets JSON imbriqués</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex5',0,'L\'opérateur MongoDB $gt (greater than) avec une chaîne vide est toujours vrai pour n\'importe quel mot de passe. Cela bypasse l\'authentification sans connaître le vrai mot de passe.')">Valider</button>
+      <div class="feedback" id="ex5-fb"></div>
+    </div>
+
+    <!-- E06 -->
+    <div class="exo-card" id="ex6">
+      <div class="exo-num">E06</div>
+      <div class="exo-title">Command Injection</div>
+      <p>Un formulaire de diagnostic fait <code>exec('ping ' + userInput)</code>. L'entrée <code>127.0.0.1; cat /etc/passwd</code> fonctionne. Pourquoi ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex6" value="0"> A. Le serveur ping l'IP, puis affiche /etc/passwd à cause du point-virgule</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="1"> B. ping lit automatiquement /etc/passwd</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="2"> C. cat est un alias de ping sur Linux</label>
+        <label class="qcm-opt"><input type="radio" name="ex6" value="3"> D. Le point-virgule est ignoré par le shell</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex6',0,'En bash, le point-virgule ; sépare deux commandes indépendantes. ping s\'exécute, puis cat /etc/passwd s\'exécute dans le même shell avec les mêmes droits que le processus Node.js.')">Valider</button>
+      <div class="feedback" id="ex6-fb"></div>
+    </div>
+
+    <!-- E07 -->
+    <div class="exo-card" id="ex7">
+      <div class="exo-num">E07</div>
+      <div class="exo-title">Prévention principale</div>
+      <p>Quelle est la défense <strong>principale</strong> contre SQL Injection, selon l'OWASP ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex7" value="0"> A. Encoder les inputs en Base64 avant d'insérer en DB</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="1"> B. Utiliser des Prepared Statements (requêtes paramétrées)</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="2"> C. Limiter la longueur des champs à 255 caractères</label>
+        <label class="qcm-opt"><input type="radio" name="ex7" value="3"> D. Hasher les inputs utilisateur avant la requête SQL</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex7',1,'Les Prepared Statements séparent structurellement le code SQL des données. Le driver DB envoie la requête et les paramètres séparément — l\'interpréteur SQL ne peut jamais confondre données et instructions.')">Valider</button>
+      <div class="feedback" id="ex7-fb"></div>
+    </div>
+
+    <!-- E08 -->
+    <div class="exo-card" id="ex8">
+      <div class="exo-num">E08</div>
+      <div class="exo-title">Syntaxe Prepared Statement</div>
+      <p>Parmi ces syntaxes node-postgres (pg), laquelle est correcte pour une requête paramétrée ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex8" value="0"> A. <code>pool.query("SELECT * FROM u WHERE id = " + id)</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="1"> B. <code>pool.query(`SELECT * FROM u WHERE id = ${id}`)</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="2"> C. <code>pool.query("SELECT * FROM u WHERE id = $1", [id])</code></label>
+        <label class="qcm-opt"><input type="radio" name="ex8" value="3"> D. <code>pool.query("SELECT * FROM u WHERE id = escape(id)")</code></label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex8',2,'La syntaxe correcte pour node-postgres est $1, $2... avec un tableau de valeurs en second argument. Le driver pg envoie la requête et les paramètres séparément au serveur PostgreSQL.')">Valider</button>
+      <div class="feedback" id="ex8-fb"></div>
+    </div>
+
+    <!-- E09 -->
+    <div class="exo-card" id="ex9">
+      <div class="exo-num">E09</div>
+      <div class="exo-title">OWASP A03 2021</div>
+      <p>Dans l'OWASP Top 10 2021, l'Injection est classée A03. Quelle affirmation est correcte ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex9" value="0"> A. L'injection était A03 en 2017 aussi</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="1"> B. L'injection était A01 en 2017 et descend à A03 en 2021</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="2"> C. L'injection n'existait pas dans le Top 10 2017</label>
+        <label class="qcm-opt"><input type="radio" name="ex9" value="3"> D. XSS est une catégorie séparée de l'Injection en 2021</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex9',1,'En 2017, Injection était A01. En 2021, elle descend à A03 car Broken Access Control monte à la première place. En 2021, XSS est inclus dans la catégorie Injection (A03).')">Valider</button>
+      <div class="feedback" id="ex9-fb"></div>
+    </div>
+
+    <!-- E10 -->
+    <div class="exo-card" id="ex10">
+      <div class="exo-num">E10</div>
+      <div class="exo-title">ORM et sécurité NoSQL</div>
+      <p>Avec Mongoose (MongoDB), quelle pratique protège contre les injections d'opérateurs (<code>$gt</code>, <code>$ne</code>) ?</p>
+      <div class="qcm-options">
+        <label class="qcm-opt"><input type="radio" name="ex10" value="0"> A. Désactiver le mode strict de Mongoose</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="1"> B. Définir des schémas typés et utiliser mongo-sanitize sur les inputs</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="2"> C. Chiffrer toutes les requêtes MongoDB en AES</label>
+        <label class="qcm-opt"><input type="radio" name="ex10" value="3"> D. Utiliser uniquement des requêtes GET pour MongoDB</label>
+      </div>
+      <button class="btn btn-sec" onclick="checkQCM('ex10',1,'Les schémas Mongoose typés refusent les champs inattendus. mongo-sanitize supprime les clés commençant par $ avant de passer les données aux requêtes, empêchant l\'injection d\'opérateurs.')">Valider</button>
+      <div class="feedback" id="ex10-fb"></div>
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="cours.html" class="btn btn-sec">← Cours S02</a>
+      <a href="mini-projet/index.html" class="btn btn-primary">🧪 SQL Lab</a>
+      <a href="../quiz/quiz.html?module=S02" class="btn btn-blue">📝 QCM S02</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · S02 — Exercices Injection</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js" defer></script>
+</body>
+</html>

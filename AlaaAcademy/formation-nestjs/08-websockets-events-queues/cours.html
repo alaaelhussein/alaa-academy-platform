@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 08 — WebSockets, Events &amp; Queues | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 08 — WebSockets &amp; Queues</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 08</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#websockets">WebSockets</a>
+    <a class="nav-link" href="#gateway">Gateway</a>
+    <a class="nav-link" href="#rooms">Rooms</a>
+    <a class="nav-link" href="#eventemitter">EventEmitter2</a>
+    <a class="nav-link" href="#queues-bull">BullMQ &amp; Queues</a>
+    <a class="nav-link" href="#cqrs">CQRS</a>
+    <a class="nav-link" href="#microservices">Microservices</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS08">🧠 QCM NS08</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>Temps réel, événements &amp; queues</h2>
+      <div style="background:linear-gradient(135deg,rgba(124,58,237,0.10),rgba(49,120,198,0.06));border:1px solid rgba(124,58,237,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:#7c3aed;margin-bottom:0.5rem;">Au-delà du REST : temps réel et architecture événementielle</p>
+        <p style="color:var(--muted);font-size:0.86rem;">NestJS supporte les WebSockets via Socket.io, la communication interne par événements avec EventEmitter2, et le traitement asynchrone avec BullMQ + Redis.</p>
+      </div>
+    </div>
+
+    <!-- WEBSOCKETS -->
+    <div class="section reveal" id="websockets">
+      <h2>WebSockets avec Socket.io</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/websockets @nestjs/platform-socket.io socket.io</code></pre>
+
+      <pre><code class="language-typescript">// app.module.ts — rien à ajouter, les Gateways sont des providers
+@Module({
+  providers: [EventsGateway],
+})
+export class EventsModule {}</code></pre>
+    </div>
+
+    <!-- GATEWAY -->
+    <div class="section reveal" id="gateway">
+      <h2>Gateway WebSocket</h2>
+
+      <pre><code class="language-typescript">import {
+  WebSocketGateway, WebSocketServer, SubscribeMessage,
+  MessageBody, ConnectedSocket, OnGatewayConnection,
+  OnGatewayDisconnect, OnGatewayInit,
+} from '@nestjs/websockets';
+import { Server, Socket } from 'socket.io';
+
+@WebSocketGateway({
+  cors: { origin: '*' },
+  namespace: '/chat',    // Namespace Socket.io
+})
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer()
+  server: Server;
+
+  private readonly logger = new Logger(ChatGateway.name);
+
+  afterInit(server: Server) {
+    this.logger.log('WebSocket Gateway initialized');
+  }
+
+  handleConnection(client: Socket) {
+    this.logger.log(`Client connected: ${client.id}`);
+  }
+
+  handleDisconnect(client: Socket) {
+    this.logger.log(`Client disconnected: ${client.id}`);
+  }
+
+  // Écouter un événement 'sendMessage'
+  @SubscribeMessage('sendMessage')
+  handleMessage(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { room: string; message: string; author: string },
+  ) {
+    // Émettre à tous les membres de la room
+    this.server.to(payload.room).emit('newMessage', {
+      message: payload.message,
+      author: payload.author,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  // Émettre depuis un service externe
+  emitToAll(event: string, data: any) {
+    this.server.emit(event, data);
+  }
+}</code></pre>
+
+      <h3>Client JavaScript (exemple)</h3>
+      <pre><code class="language-javascript">const socket = io('http://localhost:3000/chat');
+
+socket.emit('joinRoom', { room: 'general' });
+
+socket.on('newMessage', (data) => {
+  console.log(`${data.author}: ${data.message}`);
+});
+
+socket.emit('sendMessage', {
+  room: 'general',
+  message: 'Hello world!',
+  author: 'Alice',
+});</code></pre>
+    </div>
+
+    <!-- ROOMS -->
+    <div class="section reveal" id="rooms">
+      <h2>Rooms Socket.io</h2>
+
+      <pre><code class="language-typescript">@SubscribeMessage('joinRoom')
+handleJoinRoom(
+  @ConnectedSocket() client: Socket,
+  @MessageBody() data: { room: string; userId: string },
+) {
+  client.join(data.room);
+  this.server.to(data.room).emit('userJoined', {
+    userId: data.userId,
+    room: data.room,
+  });
+  return { event: 'joined', data: { room: data.room } };
+}
+
+@SubscribeMessage('leaveRoom')
+handleLeaveRoom(
+  @ConnectedSocket() client: Socket,
+  @MessageBody() data: { room: string },
+) {
+  client.leave(data.room);
+  this.server.to(data.room).emit('userLeft', { socketId: client.id });
+}
+
+// Émettre à une room spécifique depuis un service
+broadcastToRoom(room: string, event: string, data: any) {
+  this.server.to(room).emit(event, data);
+}
+
+// Émettre à tous sauf l'émetteur
+broadcastExcept(socket: Socket, event: string, data: any) {
+  socket.broadcast.emit(event, data);
+}</code></pre>
+    </div>
+
+    <!-- EVENTEMITTER -->
+    <div class="section reveal" id="eventemitter">
+      <h2>EventEmitter2 — architecture événementielle</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/event-emitter eventemitter2</code></pre>
+
+      <pre><code class="language-typescript">// app.module.ts
+import { EventEmitterModule } from '@nestjs/event-emitter';
+
+@Module({
+  imports: [
+    EventEmitterModule.forRoot({
+      wildcard: true,    // Activer les wildcards : 'user.*'
+      delimiter: '.',    // Séparateur pour les namespaces
+      maxListeners: 20,
+    }),
+  ],
+})
+export class AppModule {}
+
+// Émettre un événement
+@Injectable()
+export class UsersService {
+  constructor(private eventEmitter: EventEmitter2) {}
+
+  async create(dto: CreateUserDto): Promise&lt;User&gt; {
+    const user = await this.userRepo.save(this.userRepo.create(dto));
+    this.eventEmitter.emit('user.created', new UserCreatedEvent(user));
+    return user;
+  }
+}
+
+// Classe d'événement
+export class UserCreatedEvent {
+  constructor(public readonly user: User) {}
+}
+
+// Écouter un événement
+@Injectable()
+export class MailListener {
+  @OnEvent('user.created')
+  async handleUserCreated(event: UserCreatedEvent) {
+    await this.mailService.sendWelcome(event.user.email, event.user.name);
+  }
+
+  @OnEvent('user.*')  // Wildcard — tous les events user.*
+  logUserEvent(event: any) {
+    console.log('User event:', event);
+  }
+}</code></pre>
+    </div>
+
+    <!-- QUEUES BULL -->
+    <div class="section reveal" id="queues-bull">
+      <h2>BullMQ — File de tâches</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/bullmq bullmq ioredis</code></pre>
+
+      <pre><code class="language-typescript">// app.module.ts
+import { BullModule } from '@nestjs/bullmq';
+
+@Module({
+  imports: [
+    BullModule.forRoot({
+      connection: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: +process.env.REDIS_PORT || 6379,
+      },
+    }),
+    BullModule.registerQueue({ name: 'mail' }),
+    BullModule.registerQueue({ name: 'image-processing' }),
+  ],
+})
+export class AppModule {}
+
+// Ajouter un job à la queue
+@Injectable()
+export class MailService {
+  constructor(@InjectQueue('mail') private mailQueue: Queue) {}
+
+  async sendWelcomeEmail(user: User) {
+    await this.mailQueue.add('welcome', {
+      to: user.email,
+      name: user.name,
+    }, {
+      delay: 1000,         // Délai de 1 seconde
+      attempts: 3,         // Réessayer 3 fois en cas d'échec
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: true,
+    });
+  }
+}
+
+// Processor — traite les jobs
+@Processor('mail')
+export class MailProcessor {
+  private readonly logger = new Logger(MailProcessor.name);
+
+  @Process('welcome')
+  async handleWelcome(job: Job&lt;{ to: string; name: string }&gt;) {
+    const { to, name } = job.data;
+    this.logger.log(`Sending welcome email to ${to}`);
+    await this.sendEmail(to, `Bienvenue ${name} !`);
+  }
+
+  @OnWorkerEvent('completed')
+  onCompleted(job: Job) {
+    this.logger.log(`Job ${job.id} completed`);
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job, err: Error) {
+    this.logger.error(`Job ${job.id} failed: ${err.message}`);
+  }
+}</code></pre>
+    </div>
+
+    <!-- CQRS -->
+    <div class="section reveal" id="cqrs">
+      <h2>CQRS — Command Query Responsibility Segregation</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/cqrs</code></pre>
+
+      <pre><code class="language-typescript">// Command
+export class CreateUserCommand {
+  constructor(public readonly dto: CreateUserDto) {}
+}
+
+// Command Handler
+@CommandHandler(CreateUserCommand)
+export class CreateUserHandler implements ICommandHandler&lt;CreateUserCommand&gt; {
+  constructor(private userRepo: UserRepository) {}
+
+  async execute(command: CreateUserCommand): Promise&lt;User&gt; {
+    return this.userRepo.create(command.dto);
+  }
+}
+
+// Query
+export class GetUsersQuery {
+  constructor(public readonly page: number, public readonly limit: number) {}
+}
+
+// Query Handler
+@QueryHandler(GetUsersQuery)
+export class GetUsersHandler implements IQueryHandler&lt;GetUsersQuery&gt; {
+  async execute(query: GetUsersQuery): Promise&lt;User[]&gt; {
+    return this.userRepo.findPaginated(query.page, query.limit);
+  }
+}
+
+// Module CQRS
+@Module({
+  imports: [CqrsModule],
+  providers: [CreateUserHandler, GetUsersHandler],
+})
+export class UsersModule {}
+
+// Usage dans un controller
+@Controller('users')
+export class UsersController {
+  constructor(
+    private commandBus: CommandBus,
+    private queryBus: QueryBus,
+  ) {}
+
+  @Post()
+  create(@Body() dto: CreateUserDto) {
+    return this.commandBus.execute(new CreateUserCommand(dto));
+  }
+
+  @Get()
+  findAll(@Query('page') page = 1, @Query('limit') limit = 10) {
+    return this.queryBus.execute(new GetUsersQuery(+page, +limit));
+  }
+}</code></pre>
+    </div>
+
+    <!-- MICROSERVICES -->
+    <div class="section reveal" id="microservices">
+      <h2>Microservices — aperçu</h2>
+
+      <pre><code class="language-bash">npm install @nestjs/microservices</code></pre>
+
+      <pre><code class="language-typescript">// Démarrer un microservice TCP
+const app = await NestFactory.createMicroservice(AppModule, {
+  transport: Transport.TCP,
+  options: { host: 'localhost', port: 3001 },
+});
+await app.listen();
+
+// Ou Redis pub/sub
+const app = await NestFactory.createMicroservice(AppModule, {
+  transport: Transport.REDIS,
+  options: { host: 'localhost', port: 6379 },
+});
+
+// Handler dans le microservice
+@MessagePattern('get_user')
+async getUser(@Payload() data: { id: number }) {
+  return this.usersService.findOne(data.id);
+}
+
+// Client du microservice (dans l'app principale)
+@Module({
+  imports: [
+    ClientsModule.register([{
+      name: 'USER_SERVICE',
+      transport: Transport.TCP,
+      options: { host: 'localhost', port: 3001 },
+    }]),
+  ],
+})
+export class AppModule {}
+
+@Injectable()
+export class AppService {
+  constructor(@Inject('USER_SERVICE') private client: ClientProxy) {}
+
+  getUser(id: number) {
+    return this.client.send('get_user', { id });
+  }
+}</code></pre>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../09-testing-unit-e2e/cours.html" class="btn">Module 09 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 — TypeORM &amp; Base de données | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 04 — TypeORM &amp; Database</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 04</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#entities">Entités</a>
+    <a class="nav-link" href="#columns">Colonnes</a>
+    <a class="nav-link" href="#relations">Relations</a>
+    <a class="nav-link" href="#repository">Repository pattern</a>
+    <a class="nav-link" href="#querybuilder">QueryBuilder</a>
+    <a class="nav-link" href="#migrations">Migrations</a>
+    <a class="nav-link" href="#transactions">Transactions</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS04">🧠 QCM NS04</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>TypeORM avec NestJS</h2>
+      <div style="background:linear-gradient(135deg,rgba(232,39,26,0.10),rgba(49,120,198,0.06));border:1px solid rgba(232,39,26,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:#e8271a;margin-bottom:0.5rem;">ORM TypeScript-first pour PostgreSQL, MySQL, SQLite…</p>
+        <p style="color:var(--muted);font-size:0.86rem;">TypeORM 0.3 s'intègre parfaitement avec NestJS via <code>@nestjs/typeorm</code>. Les entités sont des classes décorées qui mappent les tables SQL. Le Repository pattern simplifie toutes les opérations CRUD.</p>
+      </div>
+
+      <h3>Installation &amp; configuration</h3>
+      <pre><code class="language-bash">npm install @nestjs/typeorm typeorm pg
+# ou pour MySQL : npm install mysql2
+# ou pour SQLite : npm install better-sqlite3</code></pre>
+
+      <pre><code class="language-typescript">// app.module.ts
+TypeOrmModule.forRoot({
+  type: 'postgres',
+  host: process.env.DB_HOST || 'localhost',
+  port: +process.env.DB_PORT || 5432,
+  username: process.env.DB_USER || 'postgres',
+  password: process.env.DB_PASS || 'postgres',
+  database: process.env.DB_NAME || 'nestjs_db',
+  entities: [__dirname + '/**/*.entity{.ts,.js}'],
+  synchronize: process.env.NODE_ENV !== 'production', // JAMAIS en prod !
+  logging: process.env.NODE_ENV === 'development',
+})</code></pre>
+    </div>
+
+    <!-- ENTITÉS -->
+    <div class="section reveal" id="entities">
+      <h2>Entités</h2>
+
+      <pre><code class="language-typescript">import {
+  Entity, Column, PrimaryGeneratedColumn,
+  CreateDateColumn, UpdateDateColumn, DeleteDateColumn,
+  Index, BeforeInsert, BeforeUpdate,
+} from 'typeorm';
+import * as bcrypt from 'bcrypt';
+
+@Entity('users')
+@Index(['email'], { unique: true })
+export class User {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ length: 100 })
+  name: string;
+
+  @Column({ unique: true })
+  email: string;
+
+  @Column({ select: false })  // Jamais retourné par défaut
+  password: string;
+
+  @Column({ type: 'enum', enum: ['user', 'admin'], default: 'user' })
+  role: 'user' | 'admin';
+
+  @Column({ default: true })
+  isActive: boolean;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @DeleteDateColumn()  // Soft delete
+  deletedAt: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  async hashPassword() {
+    if (this.password) {
+      this.password = await bcrypt.hash(this.password, 12);
+    }
+  }
+}</code></pre>
+    </div>
+
+    <!-- COLONNES -->
+    <div class="section reveal" id="columns">
+      <h2>Types de colonnes</h2>
+
+      <pre><code class="language-typescript">@Entity('products')
+export class Product {
+  @PrimaryGeneratedColumn('uuid')  // UUID auto-généré
+  id: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: false })
+  name: string;
+
+  @Column({ type: 'text', nullable: true })
+  description: string;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  price: number;
+
+  @Column({ type: 'int', default: 0 })
+  stock: number;
+
+  @Column({ type: 'json', nullable: true })
+  metadata: Record&lt;string, any&gt;;
+
+  @Column({ type: 'simple-array', nullable: true })
+  tags: string[];
+
+  @Column({ type: 'boolean', default: true })
+  isAvailable: boolean;
+
+  @Column({ name: 'image_url', nullable: true })
+  imageUrl: string;  // camelCase côté TypeScript, snake_case en DB
+}</code></pre>
+    </div>
+
+    <!-- RELATIONS -->
+    <div class="section reveal" id="relations">
+      <h2>Relations entre entités</h2>
+
+      <h3>OneToMany / ManyToOne</h3>
+      <pre><code class="language-typescript">// user.entity.ts
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @OneToMany(() => Post, (post) => post.author, { cascade: true })
+  posts: Post[];
+
+  @OneToOne(() => Profile, (profile) => profile.user, { cascade: true })
+  @JoinColumn()
+  profile: Profile;
+}
+
+// post.entity.ts
+@Entity('posts')
+export class Post {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  title: string;
+
+  @ManyToOne(() => User, (user) => user.posts, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'author_id' })
+  author: User;
+
+  @Column({ name: 'author_id' })
+  authorId: number;
+}</code></pre>
+
+      <h3>ManyToMany</h3>
+      <pre><code class="language-typescript">@Entity('posts')
+export class Post {
+  @ManyToMany(() => Tag, (tag) => tag.posts, { cascade: true })
+  @JoinTable({
+    name: 'post_tags',
+    joinColumn: { name: 'post_id' },
+    inverseJoinColumn: { name: 'tag_id' },
+  })
+  tags: Tag[];
+}
+
+@Entity('tags')
+export class Tag {
+  @ManyToMany(() => Post, (post) => post.tags)
+  posts: Post[];
+}</code></pre>
+    </div>
+
+    <!-- REPOSITORY -->
+    <div class="section reveal" id="repository">
+      <h2>Repository pattern</h2>
+
+      <pre><code class="language-typescript">// users.module.ts
+@Module({
+  imports: [TypeOrmModule.forFeature([User])],
+  providers: [UsersService],
+})
+export class UsersModule {}
+
+// users.service.ts
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(User)
+    private readonly userRepo: Repository&lt;User&gt;,
+  ) {}
+
+  // Trouver avec relations
+  findAll(): Promise&lt;User[]&gt; {
+    return this.userRepo.find({
+      relations: { posts: true, profile: true },
+      where: { isActive: true },
+      order: { createdAt: 'DESC' },
+      take: 20,
+      skip: 0,
+    });
+  }
+
+  // Trouver un avec select spécifique
+  findByEmail(email: string): Promise&lt;User | null&gt; {
+    return this.userRepo.findOne({
+      where: { email },
+      select: ['id', 'email', 'password', 'role'],
+    });
+  }
+
+  // Sauvegarder (insert ou update)
+  async create(dto: CreateUserDto): Promise&lt;User&gt; {
+    const user = this.userRepo.create(dto);
+    return this.userRepo.save(user);
+  }
+
+  // Mise à jour partielle
+  async update(id: number, dto: UpdateUserDto): Promise&lt;User&gt; {
+    await this.userRepo.update(id, dto);
+    return this.findOne(id);
+  }
+
+  // Soft delete
+  async softDelete(id: number): Promise&lt;void&gt; {
+    await this.userRepo.softDelete(id);
+  }
+
+  // Restore soft delete
+  async restore(id: number): Promise&lt;void&gt; {
+    await this.userRepo.restore(id);
+  }
+}</code></pre>
+    </div>
+
+    <!-- QUERYBUILDER -->
+    <div class="section reveal" id="querybuilder">
+      <h2>QueryBuilder</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Pour les requêtes complexes que le Repository ne peut pas exprimer facilement.</p>
+
+      <pre><code class="language-typescript">// Recherche avec JOIN et conditions complexes
+async searchUsers(query: string, role: string): Promise&lt;User[]&gt; {
+  return this.userRepo
+    .createQueryBuilder('user')
+    .leftJoinAndSelect('user.profile', 'profile')
+    .leftJoinAndSelect('user.posts', 'post', 'post.published = :pub', { pub: true })
+    .where('user.isActive = :active', { active: true })
+    .andWhere(
+      new Brackets(qb => {
+        qb.where('user.name ILIKE :q', { q: `%${query}%` })
+          .orWhere('user.email ILIKE :q', { q: `%${query}%` });
+      })
+    )
+    .andWhere('user.role = :role', { role })
+    .orderBy('user.createdAt', 'DESC')
+    .take(10)
+    .skip(0)
+    .getMany();
+}
+
+// Agrégations
+async getUserStats(): Promise&lt;any&gt; {
+  return this.userRepo
+    .createQueryBuilder('user')
+    .select('user.role', 'role')
+    .addSelect('COUNT(*)', 'count')
+    .where('user.isActive = true')
+    .groupBy('user.role')
+    .getRawMany();
+}
+
+// Update avec QueryBuilder
+async activateUsers(ids: number[]): Promise&lt;void&gt; {
+  await this.userRepo
+    .createQueryBuilder()
+    .update(User)
+    .set({ isActive: true })
+    .whereInIds(ids)
+    .execute();
+}</code></pre>
+    </div>
+
+    <!-- MIGRATIONS -->
+    <div class="section reveal" id="migrations">
+      <h2>Migrations</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">En production, n'utilisez JAMAIS <code>synchronize: true</code>. Utilisez des migrations pour contrôler les changements de schéma.</p>
+
+      <h3>Configuration DataSource</h3>
+      <pre><code class="language-typescript">// data-source.ts
+import { DataSource } from 'typeorm';
+
+export const AppDataSource = new DataSource({
+  type: 'postgres',
+  url: process.env.DATABASE_URL,
+  entities: ['src/**/*.entity.ts'],
+  migrations: ['src/migrations/*.ts'],
+  migrationsTableName: 'migrations',
+});
+
+AppDataSource.initialize();</code></pre>
+
+      <pre><code class="language-bash"># Générer une migration depuis les changements d'entités
+npx typeorm migration:generate src/migrations/AddUserRole -d src/data-source.ts
+
+# Créer une migration vide
+npx typeorm migration:create src/migrations/SeedUsers
+
+# Exécuter les migrations
+npx typeorm migration:run -d src/data-source.ts
+
+# Annuler la dernière migration
+npx typeorm migration:revert -d src/data-source.ts</code></pre>
+
+      <h3>Migration exemple</h3>
+      <pre><code class="language-typescript">import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
+
+export class AddUserAvatar1700000000000 implements MigrationInterface {
+  async up(queryRunner: QueryRunner): Promise&lt;void&gt; {
+    await queryRunner.addColumn('users', new TableColumn({
+      name: 'avatar_url',
+      type: 'varchar',
+      isNullable: true,
+    }));
+  }
+
+  async down(queryRunner: QueryRunner): Promise&lt;void&gt; {
+    await queryRunner.dropColumn('users', 'avatar_url');
+  }
+}</code></pre>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="section reveal" id="transactions">
+      <h2>Transactions</h2>
+
+      <pre><code class="language-typescript">import { DataSource } from 'typeorm';
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private dataSource: DataSource,
+    @InjectRepository(Order) private orderRepo: Repository&lt;Order&gt;,
+    @InjectRepository(Product) private productRepo: Repository&lt;Product&gt;,
+  ) {}
+
+  async createOrder(dto: CreateOrderDto): Promise&lt;Order&gt; {
+    return this.dataSource.transaction(async manager => {
+      // Tout se passe dans la transaction
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: dto.productId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (product.stock &lt; dto.quantity) {
+        throw new BadRequestException('Stock insuffisant');
+      }
+
+      // Diminuer le stock
+      await manager.update(Product, product.id, {
+        stock: product.stock - dto.quantity,
+      });
+
+      // Créer la commande
+      const order = manager.create(Order, {
+        ...dto,
+        total: product.price * dto.quantity,
+      });
+
+      return manager.save(order);
+      // Si une erreur survient, toute la transaction est annulée
+    });
+  }
+}</code></pre>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../05-validation-pipes-dto/cours.html" class="btn">Module 05 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

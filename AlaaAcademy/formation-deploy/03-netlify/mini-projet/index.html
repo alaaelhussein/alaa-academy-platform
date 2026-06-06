@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W03 Mini-projet — Simulateur Dashboard Netlify</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .main{max-width:900px;margin:0 auto;padding:1.5rem 1.4rem 4rem;}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+    .tabs{display:flex;gap:0.3rem;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:1.5rem;}
+    .tab{padding:0.5rem 1.1rem;font-size:0.83rem;cursor:pointer;border-radius:8px 8px 0 0;color:#8b949e;border:1px solid transparent;border-bottom:none;transition:all 0.2s;}
+    .tab.active{color:#fff;background:rgba(22,27,34,0.7);border-color:rgba(255,255,255,0.08);}
+    .tab-pane{display:none;}.tab-pane.active{display:block;}
+
+    /* Deploys */
+    .deploy-item{display:flex;align-items:center;gap:1rem;background:rgba(22,27,34,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.7rem;}
+    .deploy-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+    .deploy-dot.ready{background:#3fb950;box-shadow:0 0 6px rgba(63,185,80,0.5);}
+    .deploy-dot.building{background:#f0c419;animation:pulse 1s infinite;}
+    .deploy-dot.error{background:#f85149;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .deploy-info{flex:1;}
+    .deploy-url{font-size:0.82rem;color:#a78bfa;font-family:monospace;}
+    .deploy-meta{font-size:0.74rem;color:#8b949e;margin-top:0.2rem;}
+    .deploy-status{font-size:0.74rem;font-weight:700;padding:0.18rem 0.55rem;border-radius:20px;}
+    .deploy-status.ready{background:rgba(63,185,80,0.12);color:#3fb950;}
+    .deploy-status.building{background:rgba(240,196,25,0.12);color:#f0c419;}
+    .deploy-status.error{background:rgba(248,81,73,0.12);color:#f85149;}
+
+    /* toml editor */
+    .toml-editor{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;font-family:'Consolas',monospace;font-size:0.84rem;color:#e6edf3;width:100%;min-height:200px;resize:vertical;outline:none;}
+    .toml-editor:focus{border-color:rgba(139,92,246,0.4);}
+    .btn-validate{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:8px;padding:0.45rem 1rem;font-size:0.83rem;cursor:pointer;margin-top:0.8rem;}
+    .validation-result{margin-top:0.8rem;padding:0.7rem 1rem;border-radius:8px;font-size:0.84rem;}
+    .validation-result.ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.25);color:#3fb950;}
+    .validation-result.ko{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);color:#f85149;}
+
+    /* Deploy drag zone */
+    .drop-zone{border:2px dashed rgba(139,92,246,0.3);border-radius:14px;padding:2.5rem;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:1.5rem;}
+    .drop-zone:hover,.drop-zone.dragover{border-color:rgba(139,92,246,0.7);background:rgba(139,92,246,0.05);}
+    .drop-zone-icon{font-size:2.5rem;margin-bottom:0.8rem;}
+    .progress-wrap{display:none;margin-top:1rem;}
+    .progress-wrap.show{display:block;}
+    .p-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:20px;overflow:hidden;margin-top:0.5rem;}
+    .p-fill{height:100%;background:linear-gradient(90deg,#6d28d9,#8b5cf6);border-radius:20px;width:0%;transition:width 0.3s;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W03 Mini-projet — Dashboard Netlify</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W03</a>
+</header>
+<div class="main">
+  <h1>🌿 Simulateur Dashboard Netlify</h1>
+  <p style="color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;">Simulez un déploiement Netlify, consultez les deploys et validez votre netlify.toml.</p>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('deploys',this)">📦 Deploys</div>
+    <div class="tab" onclick="switchTab('settings',this)">⚙️ netlify.toml</div>
+    <div class="tab" onclick="switchTab('functions',this)">⚡ Functions</div>
+  </div>
+
+  <!-- Deploys -->
+  <div class="tab-pane active" id="tab-deploys">
+    <div class="drop-zone" id="drop-zone" onclick="simulerDeploy()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');simulerDeploy()">
+      <div class="drop-zone-icon">📁</div>
+      <div style="font-weight:600;margin-bottom:0.3rem;">Glisser-déposer un dossier dist/</div>
+      <div style="font-size:0.82rem;color:#8b949e;">ou cliquer pour simuler un déploiement</div>
+    </div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div style="font-size:0.84rem;color:#8b949e;" id="progress-label">Déploiement en cours...</div>
+      <div class="p-bar"><div class="p-fill" id="p-fill"></div></div>
+    </div>
+    <div id="deploys-list"></div>
+  </div>
+
+  <!-- Settings / toml -->
+  <div class="tab-pane" id="tab-settings">
+    <div style="font-size:0.84rem;color:#8b949e;margin-bottom:0.8rem;">Éditez votre <code style="color:#a78bfa">netlify.toml</code> et validez la configuration :</div>
+    <textarea class="toml-editor" id="toml-editor">[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+</textarea>
+    <button class="btn-validate" onclick="validerToml()">✓ Valider le fichier</button>
+    <div id="validation-result"></div>
+  </div>
+
+  <!-- Functions -->
+  <div class="tab-pane" id="tab-functions">
+    <div style="font-size:0.84rem;color:#8b949e;margin-bottom:1rem;">Functions serverless disponibles (dans <code style="color:#a78bfa">netlify/functions/</code>) :</div>
+    <div id="functions-list"></div>
+    <div style="margin-top:1.2rem;background:rgba(22,27,34,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:1rem;">
+      <div style="font-size:0.78rem;color:#8b949e;margin-bottom:0.5rem;">Exemple :</div>
+      <pre style="margin:0;font-size:0.82rem;background:transparent;border:none;padding:0;"><code><span style="color:#f85149">exports</span>.<span style="color:#d2a8ff">handler</span> = <span style="color:#f85149">async</span> () => ({
+  <span style="color:#79c0ff">statusCode</span>: <span style="color:#3fb950">200</span>,
+  <span style="color:#79c0ff">body</span>: JSON.stringify({ <span style="color:#79c0ff">message</span>: <span style="color:#a5d6ff">'hello'</span> })
+});</code></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEPLOIEMENTS = [
+  { url:'amazing-tesla-abc123.netlify.app', status:'ready', msg:'main@a1b2c3d · Il y a 2 min', time:'12s' },
+  { url:'amazing-tesla-def456.netlify.app', status:'ready', msg:'feature/login@fe3a21b · Il y a 1h', time:'18s' },
+  { url:'amazing-tesla-ghi789.netlify.app', status:'error', msg:'fix/css@bad0001 · Il y a 3h', time: '-' },
+];
+const FUNCTIONS = [
+  { name:'hello', route:'/.netlify/functions/hello', method:'GET', time:'45ms' },
+  { name:'send-email', route:'/.netlify/functions/send-email', method:'POST', time:'230ms' },
+  { name:'get-data', route:'/.netlify/functions/get-data', method:'GET', time:'89ms' },
+];
+
+function renderDeploys(list) {
+  document.getElementById('deploys-list').innerHTML = list.map(d => `
+    <div class="deploy-item">
+      <div class="deploy-dot ${d.status}"></div>
+      <div class="deploy-info">
+        <div class="deploy-url">${d.url}</div>
+        <div class="deploy-meta">${d.msg}${d.time!=='-'?' · Build '+d.time:''}</div>
+      </div>
+      <span class="deploy-status ${d.status}">${d.status==='ready'?'✓ Published':d.status==='building'?'⟳ Building':'✗ Failed'}</span>
+    </div>`).join('');
+}
+
+function renderFunctions() {
+  document.getElementById('functions-list').innerHTML = FUNCTIONS.map(f => `
+    <div class="deploy-item">
+      <div style="width:8px;height:8px;border-radius:50%;background:#3fb950;flex-shrink:0;"></div>
+      <div class="deploy-info">
+        <div style="font-weight:600;font-size:0.87rem;">${f.name}.js</div>
+        <div class="deploy-meta">${f.route}</div>
+      </div>
+      <span style="font-size:0.74rem;color:#8b949e;">${f.method} · ~${f.time}</span>
+    </div>`).join('');
+}
+
+async function simulerDeploy() {
+  const pw = document.getElementById('progress-wrap');
+  const pf = document.getElementById('p-fill');
+  const pl = document.getElementById('progress-label');
+  pw.classList.add('show');
+
+  const steps = [
+    [10,'Transfert des fichiers...'],
+    [30,'Déploiement sur le CDN...'],
+    [60,'Mise à jour des edge nodes...'],
+    [85,'Vérification SSL...'],
+    [100,'Déploiement terminé !'],
+  ];
+
+  for (const [pct, label] of steps) {
+    pf.style.width = pct + '%';
+    pl.textContent = label;
+    await new Promise(r => setTimeout(r, 500));
+  }
+
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const hash = Array.from({length:6}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+  const newDeploy = { url:`amazing-tesla-${hash}.netlify.app`, status:'ready', msg:`main@${hash} · À l'instant`, time:'10s' };
+  DEPLOIEMENTS.unshift(newDeploy);
+  renderDeploys(DEPLOIEMENTS);
+  setTimeout(() => { pw.classList.remove('show'); pf.style.width = '0%'; }, 1000);
+}
+
+function validerToml() {
+  const content = document.getElementById('toml-editor').value;
+  const div = document.getElementById('validation-result');
+  const errors = [];
+  if (!content.includes('[build]')) errors.push('Section [build] manquante');
+  if (!content.includes('command =')) errors.push('Clé "command" manquante dans [build]');
+  if (!content.includes('publish =')) errors.push('Clé "publish" manquante dans [build]');
+  if (content.includes('[[redirects]]') && !content.includes('status = 200')) errors.push('Redirection SPA : status = 200 manquant');
+
+  if (errors.length === 0) {
+    div.className = 'validation-result ok';
+    div.innerHTML = '✓ netlify.toml valide ! ' + (content.includes('[[redirects]]') ? 'Redirection SPA configurée.' : '');
+  } else {
+    div.className = 'validation-result ko';
+    div.innerHTML = '✗ Erreurs : ' + errors.join(' · ');
+  }
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+renderDeploys(DEPLOIEMENTS);
+renderFunctions();
+</script>
+</body>
+</html>

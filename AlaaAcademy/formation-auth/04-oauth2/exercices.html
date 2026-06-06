@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A04 — Exercices OAuth2/OIDC | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A04 — Exercices OAuth2 & OpenID Connect</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A04 — Exercices</div>
+    <a href="#q1" class="nav-link">Q1 — Rôles OAuth2</a>
+    <a href="#q2" class="nav-link">Q2 — Authorization Code</a>
+    <a href="#q3" class="nav-link">Q3 — Implicit Flow</a>
+    <a href="#q4" class="nav-link">Q4 — PKCE verifier</a>
+    <a href="#q5" class="nav-link">Q5 — State param</a>
+    <a href="#q6" class="nav-link">Q6 — PKCE vs secret</a>
+    <a href="#q7" class="nav-link">Q7 — OIDC vs OAuth2</a>
+    <a href="#q8" class="nav-link">Q8 — ID Token</a>
+    <a href="#q9" class="nav-link">Q9 — redirect_uri</a>
+    <a href="#q10" class="nav-link">Q10 — Client Credentials</a>
+    <a href="cours.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">← Cours</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;margin-bottom:0.2rem">Exercices — A04 OAuth2 & OpenID Connect</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.5rem">10 questions sur les flows, PKCE, OIDC et les erreurs classiques OAuth2.</p>
+
+      <div class="exo-card" id="q1">
+        <div class="exo-num">Q1</div>
+        <div class="exo-question">Dans OAuth2, quel rôle représente l'application qui veut accéder aux données de l'utilisateur ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q1" value="0"> Resource Owner</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="1"> Client</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="2"> Authorization Server</label>
+          <label class="qcm-opt"><input type="radio" name="q1" value="3"> Resource Server</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q1',1,'Le Client est l\'application (SPA, app mobile, backend) qui demande l\'accès. Le Resource Owner est l\'utilisateur propriétaire des données. L\'Authorization Server émet les tokens (Google, Auth0). Le Resource Server est l\'API protégée (Google Calendar API).')">Vérifier</button>
+        <div class="feedback" id="q1-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q2">
+        <div class="exo-num">Q2</div>
+        <div class="exo-question">Dans le flow Authorization Code, pourquoi l'échange du code contre un token se fait-il côté serveur et non côté client ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q2" value="0"> Pour des raisons de performance</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="1"> Parce que le client_secret ne doit jamais être exposé dans le navigateur</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="2"> Le navigateur ne peut pas faire de requêtes POST</label>
+          <label class="qcm-opt"><input type="radio" name="q2" value="3"> L'Authorization Server bloque les requêtes cross-origin</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q2',1,'Le client_secret est un secret de l\'application — si exposé dans le JS frontend, n\'importe qui peut usurper l\'identité de l\'app. L\'échange code→token nécessite client_id + client_secret + code. Côté serveur, le secret est protégé dans les variables d\'environnement.')">Vérifier</button>
+        <div class="feedback" id="q2-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q3">
+        <div class="exo-num">Q3</div>
+        <div class="exo-question">Pourquoi le flow Implicit est-il déprécié (RFC 9700) ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q3" value="0"> Il est trop lent pour les applications modernes</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="1"> Il retourne directement l'access token dans le fragment URL — exposé aux logs et referrer headers</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="2"> Il ne supporte pas les scopes OpenID Connect</label>
+          <label class="qcm-opt"><input type="radio" name="q3" value="3"> Les navigateurs ont bloqué l'accès aux fragments URL</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q3',1,'Implicit retourne le token dans le fragment : https://app.com/callback#access_token=eyJ... Ce token peut fuiter via les logs serveur, les referrer headers lors de navigation, l\'historique du navigateur, et les scripts tiers présents sur la page. Remplacé par Authorization Code + PKCE qui ne transporte qu\'un code court usage.')">Vérifier</button>
+        <div class="feedback" id="q3-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q4">
+        <div class="exo-num">Q4</div>
+        <div class="exo-question">Dans PKCE, comment est calculé le <code>code_challenge</code> envoyé à l'Authorization Server ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q4" value="0"> C'est le code_verifier en clair</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="1"> HMAC-SHA256(code_verifier, client_secret)</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="2"> BASE64URL(SHA256(code_verifier))</label>
+          <label class="qcm-opt"><input type="radio" name="q4" value="3"> AES-256(code_verifier)</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q4',2,'PKCE S256 : code_challenge = BASE64URL(SHA256(code_verifier)). L\'app génère d\'abord un code_verifier aléatoire (32+ bytes), en calcule le hash SHA-256, l\'encode en Base64URL (- et _ au lieu de + et /). L\'Authorization Server reçoit le challenge, stocke le hash. À l\'échange, l\'app envoie le verifier et le serveur vérifie : SHA256(verifier) == challenge stocké.')">Vérifier</button>
+        <div class="feedback" id="q4-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q5">
+        <div class="exo-num">Q5</div>
+        <div class="exo-question">À quoi sert le paramètre <code>state</code> dans une requête OAuth2 ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q5" value="0"> Indiquer le scope demandé</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="1"> Transporter des informations de routage pour le frontend</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="2"> Protéger contre les attaques CSRF sur le callback OAuth2</label>
+          <label class="qcm-opt"><input type="radio" name="q5" value="3"> Encoder le client_id de façon sécurisée</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q5',2,'state est un token anti-CSRF : l\'app génère une valeur aléatoire, l\'inclut dans /authorize, et vérifie que la même valeur revient dans le callback. Sans state, un attaquant peut forcer un utilisateur à s\'authentifier avec le compte de l\'attaquant (login CSRF → account takeover). Obligatoire selon les meilleures pratiques OAuth2.')">Vérifier</button>
+        <div class="feedback" id="q5-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q6">
+        <div class="exo-num">Q6</div>
+        <div class="exo-question">Pourquoi PKCE est-il préférable à un <code>client_secret</code> pour une SPA ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q6" value="0"> PKCE est plus rapide à calculer</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="1"> Un client_secret dans une SPA est lisible dans le code source JavaScript par n'importe qui</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="2"> Les navigateurs bloquent les requêtes avec client_secret</label>
+          <label class="qcm-opt"><input type="radio" name="q6" value="3"> PKCE fonctionne sans Authorization Server</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q6',1,'Une SPA est du code JS téléchargé et exécuté dans le navigateur. Tout ce qui est dans le JS est visible (DevTools → Sources). Un client_secret là-dedans n\'est plus un secret — n\'importe qui peut l\'extraire et usurper l\'identité de l\'application. PKCE utilise un défi cryptographique éphémère — même intercepté, il ne sert qu\'une fois.')">Vérifier</button>
+        <div class="feedback" id="q6-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q7">
+        <div class="exo-num">Q7</div>
+        <div class="exo-question">Quelle est la différence principale entre OAuth2 et OpenID Connect (OIDC) ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q7" value="0"> OAuth2 est pour les mobiles, OIDC pour le web</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="1"> OAuth2 gère l'autorisation (accès aux ressources), OIDC ajoute l'authentification (identité de l'utilisateur)</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="2"> OIDC remplace complètement OAuth2</label>
+          <label class="qcm-opt"><input type="radio" name="q7" value="3"> OAuth2 utilise JWT, OIDC utilise des cookies</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q7',1,'OAuth2 répond à : "Cet access token autorise-t-il l\'accès à /api/data ?" mais ne dit pas QUI est l\'utilisateur de façon standardisée. OIDC construit sur OAuth2 et ajoute : l\'ID Token (JWT signé avec les claims d\'identité), le scope openid, le UserInfo endpoint, et le nonce anti-replay.')">Vérifier</button>
+        <div class="feedback" id="q7-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q8">
+        <div class="exo-num">Q8</div>
+        <div class="exo-question">Quel claim de l'ID Token OIDC est obligatoire à vérifier pour éviter qu'un token émis pour une autre application soit accepté ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q8" value="0"> iss (Issuer)</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="1"> sub (Subject)</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="2"> aud (Audience)</label>
+          <label class="qcm-opt"><input type="radio" name="q8" value="3"> iat (Issued At)</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q8',2,'aud (Audience) contient le client_id de l\'application destinataire. Si app-A et app-B utilisent le même Authorization Server, un ID Token émis pour app-A aura aud=app-A. app-B DOIT vérifier que aud === son propre client_id et rejeter si différent. Sans cette vérification, un token volé d\'une app peut être réutilisé sur une autre.')">Vérifier</button>
+        <div class="feedback" id="q8-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q9">
+        <div class="exo-num">Q9</div>
+        <div class="exo-question">Pourquoi la <code>redirect_uri</code> doit-elle être validée en whitelist exacte par l'Authorization Server ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q9" value="0"> Pour des raisons de performance</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="1"> Un wildcard ou validation laxiste permet à un attaquant de rediriger le code d'auth vers son serveur</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="2"> Les navigateurs bloquent les redirections non whitelistées</label>
+          <label class="qcm-opt"><input type="radio" name="q9" value="3"> La redirect_uri doit être en HTTPS uniquement</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q9',1,'Si l\'Authorization Server accepte redirect_uri=https://evil.com/steal, le code d\'autorisation arrive chez l\'attaquant qui peut l\'échanger contre un token (avec le client_secret ou PKCE). La whitelist doit être exacte : https://app.com/callback et non https://app.com/* ou https://*.app.com. Jamais de wildcard dans les redirect_uri.')">Vérifier</button>
+        <div class="feedback" id="q9-fb"></div>
+      </div>
+
+      <div class="exo-card" id="q10">
+        <div class="exo-num">Q10</div>
+        <div class="exo-question">Dans quel cas utilise-t-on le flow <strong>Client Credentials</strong> ?</div>
+        <div class="qcm-opts">
+          <label class="qcm-opt"><input type="radio" name="q10" value="0"> Pour les applications mobiles sans backend</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="1"> Pour les communications machine-to-machine sans utilisateur impliqué</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="2"> Pour les applications web avec utilisateur connecté</label>
+          <label class="qcm-opt"><input type="radio" name="q10" value="3"> Pour remplacer les cookies de session</label>
+        </div>
+        <button class="btn btn-sm" style="background:var(--auth);border:none;color:#fff" onclick="checkQCM('q10',1,'Client Credentials est pour le M2M (machine-to-machine) : un microservice qui appelle un autre, un worker qui accède à une API, un cron job. Aucun utilisateur n\'est impliqué — l\'app s\'authentifie avec son propre client_id + client_secret. Il n\'y a pas de refresh_token car l\'app peut en obtenir un nouveau à tout moment.')">Vérifier</button>
+        <div class="feedback" id="q10-fb"></div>
+      </div>
+
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A04 — Exercices OAuth2/OIDC</footer>
+<script src="exercices.js"></script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

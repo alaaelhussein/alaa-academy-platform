@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 01 — Introduction & Types | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar {
+      width: 220px; flex-shrink: 0; position: sticky; top: 56px;
+      height: calc(100vh - 56px); overflow-y: auto;
+      border-right: 1px solid var(--border); padding: 1.2rem 0;
+      background: var(--bg-2);
+    }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link {
+      display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s;
+    }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; color: var(--text); }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 01 — Introduction &amp; Types</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#intro">Introduction</a>
+  <a class="nav-link" href="#types">Types de données</a>
+  <a class="nav-link" href="#create">CREATE TABLE</a>
+  <a class="nav-link" href="#contraintes">Contraintes</a>
+  <a class="nav-link" href="#insert">Premières données</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL01">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../02-select/cours.html">02 — SELECT →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="intro">
+    <h2>🗄️ Introduction à MySQL</h2>
+    <p>MySQL est le système de gestion de bases de données relationnelles (SGBDR) open-source le plus utilisé au monde. Il organise les données en <strong>tables</strong> liées par des <strong>clés étrangères</strong>.</p>
+
+    <h3>Architecture</h3>
+    <ul>
+      <li><strong>Serveur MySQL</strong> : processus qui gère les données (port 3306 par défaut)</li>
+      <li><strong>Client</strong> : CLI (<code>mysql</code>), MySQL Workbench, phpMyAdmin, XAMPP</li>
+      <li><strong>Base de données</strong> : collection de tables logiquement liées</li>
+    </ul>
+
+    <div class="info">MySQL 8.0+ est la version recommandée. Elle supporte les CTE, les fonctions de fenêtrage, et le mode strict par défaut.</div>
+
+    <h3>Démarrer</h3>
+    <pre><code class="language-sql">-- Se connecter via CLI
+mysql -u root -p
+
+-- Commandes de base
+SHOW DATABASES;
+CREATE DATABASE IF NOT EXISTS formation_mysql;
+USE formation_mysql;
+SHOW TABLES;</code></pre>
+  </div>
+
+  <div class="section reveal" id="types">
+    <h2>📋 Types de données</h2>
+    <p>Choisir le bon type pour chaque colonne est essentiel pour la performance et l'intégrité des données.</p>
+
+    <h3>Types numériques</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Plage</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>TINYINT</code></td><td>-128 à 127 (ou 0–255 UNSIGNED)</td><td>Age, note sur 100</td></tr>
+          <tr><td><code>SMALLINT</code></td><td>-32 768 à 32 767</td><td>Année, code postal</td></tr>
+          <tr><td><code>INT</code></td><td>±2 milliards</td><td>ID, compteur</td></tr>
+          <tr><td><code>BIGINT</code></td><td>±9 × 10¹⁸</td><td>ID grande échelle</td></tr>
+          <tr><td><code>DECIMAL(p,s)</code></td><td>Précision exacte</td><td><strong>Montants, prix</strong></td></tr>
+          <tr><td><code>FLOAT / DOUBLE</code></td><td>Approché</td><td>Calculs scientifiques</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="warn">Utilisez toujours <code>DECIMAL</code> pour les montants financiers. <code>FLOAT</code> introduit des erreurs d'arrondi binaires (0.1 + 0.2 ≠ 0.3 exactement).</div>
+
+    <h3>Types chaîne</h3>
+    <pre><code class="language-sql">CHAR(10)       -- longueur fixe, toujours 10 octets (complété d'espaces)
+VARCHAR(255)   -- longueur variable, jusqu'à 255 caractères
+TEXT           -- texte long sans limite pratique
+MEDIUMTEXT     -- jusqu'à 16 Mo
+LONGTEXT       -- jusqu'à 4 Go</code></pre>
+
+    <h3>Types date et heure</h3>
+    <pre><code class="language-sql">DATE           -- 'YYYY-MM-DD'                    ex: '2024-01-15'
+TIME           -- 'HH:MM:SS'                      ex: '10:30:00'
+DATETIME       -- 'YYYY-MM-DD HH:MM:SS'           ex: '2024-01-15 10:30:00'
+TIMESTAMP      -- Stocké en UTC, converti selon fuseau horaire
+YEAR           -- 1901 à 2155</code></pre>
+
+    <h3>Autres types courants</h3>
+    <pre><code class="language-sql">BOOLEAN        -- alias de TINYINT(1) : 0 = false, 1 = true
+ENUM('a','b')  -- liste de valeurs prédéfinies
+JSON           -- JSON natif (MySQL 5.7.8+)</code></pre>
+  </div>
+
+  <div class="section reveal" id="create">
+    <h2>🏗️ CREATE TABLE</h2>
+    <p>La syntaxe de création de table inclut les colonnes, les types, et les contraintes.</p>
+
+    <pre><code class="language-sql">-- Toujours précéder d'un DROP pour les scripts idempotents
+DROP TABLE IF EXISTS produits;
+
+CREATE TABLE produits (
+  id           INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+  nom          VARCHAR(200)    NOT NULL,
+  prix         DECIMAL(10, 2)  NOT NULL,
+  stock        INT             NOT NULL DEFAULT 0,
+  categorie_id INT UNSIGNED    NULL,
+  created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  PRIMARY KEY (id),
+
+  CONSTRAINT fk_produits_categories
+    FOREIGN KEY (categorie_id)
+    REFERENCES categories(id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;</code></pre>
+
+    <div class="tip">Utilisez toujours <code>ENGINE=InnoDB</code> : il supporte les transactions, les clés étrangères et le verrouillage au niveau des lignes. <code>MyISAM</code> (ancien moteur) ne supporte aucune de ces fonctionnalités.</div>
+
+    <h3>Afficher la structure</h3>
+    <pre><code class="language-sql">-- Structure résumée
+DESCRIBE produits;
+
+-- DDL complet (colonnes + index + FK)
+SHOW CREATE TABLE produits;</code></pre>
+  </div>
+
+  <div class="section reveal" id="contraintes">
+    <h2>🔒 Contraintes d'intégrité</h2>
+
+    <h3>PRIMARY KEY</h3>
+    <p>Identifie chaque ligne de façon unique. Combine <strong>UNIQUE</strong> + <strong>NOT NULL</strong>. MySQL crée automatiquement un index sur la PK.</p>
+
+    <h3>FOREIGN KEY</h3>
+    <pre><code class="language-sql">FOREIGN KEY (col) REFERENCES autre_table(col)
+  ON DELETE CASCADE    -- supprime les lignes liées
+  ON DELETE RESTRICT   -- interdit la suppression si des lignes existent
+  ON DELETE SET NULL   -- met la FK à NULL
+  ON UPDATE CASCADE    -- propage la mise à jour</code></pre>
+
+    <h3>UNIQUE</h3>
+    <pre><code class="language-sql">-- Colonne unique
+email VARCHAR(200) UNIQUE,
+
+-- Contrainte composite unique
+UNIQUE KEY uniq_nom_ville (nom, ville)</code></pre>
+
+    <h3>CHECK (MySQL 8.0.16+)</h3>
+    <pre><code class="language-sql">prix DECIMAL(10,2) NOT NULL,
+CONSTRAINT chk_prix_positif CHECK (prix >= 0)</code></pre>
+
+    <h3>DEFAULT</h3>
+    <pre><code class="language-sql">stock     INT      NOT NULL DEFAULT 0,
+statut    VARCHAR(20)      DEFAULT 'actif',
+created_at DATETIME        DEFAULT CURRENT_TIMESTAMP</code></pre>
+  </div>
+
+  <div class="section reveal" id="insert">
+    <h2>📥 Premières données</h2>
+    <pre><code class="language-sql">-- INSERT simple
+INSERT INTO categories (nom, description)
+VALUES ('Electronique', 'Appareils et accessoires high-tech');
+
+-- INSERT multi-lignes (plus efficace)
+INSERT INTO produits (nom, prix, stock, categorie_id) VALUES
+  ('Smartphone Pro 14', 899.00, 50, 1),
+  ('Laptop UltraBook',  1299.00, 20, 1),
+  ('Casque Bluetooth',  149.00, 80, 1);
+
+-- Vérification
+SELECT * FROM produits;
+SELECT COUNT(*) AS total FROM produits;</code></pre>
+
+    <div class="tip">Respectez l'ordre d'insertion : insérez d'abord les tables parentes (sans FK) avant les tables enfants. Ex: <code>categories</code> avant <code>produits</code>.</div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  Formation MySQL · Module 01 · <a href="../index.html">Accueil</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

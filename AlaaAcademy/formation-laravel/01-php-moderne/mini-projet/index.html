@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 01 — CLI Task Manager | Formation Laravel</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Mini-projet 01 — CLI Task Manager</span>
+  <a class="back-link" href="../cours.html">← Cours 01</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet 01</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#concepts">Concepts PHP 8</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#etapes">Étapes</a>
+    <a class="nav-link" href="#commandes">Commandes CLI</a>
+    <a class="nav-link" href="#validation">Validation</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="solution.php">📄 Solution</a>
+  </nav>
+
+  <main class="content">
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Construire un <strong>gestionnaire de tâches en ligne de commande</strong> en PHP pur — zéro framework, POO stricte, PHP 8.3.</p>
+      <div class="tip">
+        <strong>Critères de réussite :</strong> declare(strict_types=1), readonly class Task, Enum Priority/Status, match() dans l'affichage, stockage JSON persistant, couleurs ANSI.
+      </div>
+    </div>
+
+    <div class="section" id="concepts">
+      <h2>Concepts PHP 8 utilisés</h2>
+      <table>
+        <thead><tr><th>Concept</th><th>Utilisation dans ce projet</th></tr></thead>
+        <tbody>
+          <tr><td><code>readonly class</code></td><td>Classe Task immuable</td></tr>
+          <tr><td>Constructor promotion</td><td>Propriétés Task définies dans le constructeur</td></tr>
+          <tr><td><code>enum Priority: string</code></td><td>low/medium/high avec méthode color()</td></tr>
+          <tr><td><code>enum Status: string</code></td><td>todo/in_progress/done</td></tr>
+          <tr><td><code>match()</code></td><td>Dispatcher les commandes CLI</td></tr>
+          <tr><td>Named arguments</td><td>Création de Task lisible</td></tr>
+          <tr><td>Nullsafe <code>?-></code></td><td>Accès aux données optionnelles</td></tr>
+          <tr><td>Union types</td><td>Paramètres acceptant int|string</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure</h2>
+      <pre><code class="language-bash">01-php-moderne/mini-projet/
+├── solution.php      ← Solution complète (1 fichier)
+└── tasks.json        ← Données persistées (auto-créé)</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1rem 0 0.5rem;">Architecture interne</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Enums
+enum Priority: string { case Low='low'; case Medium='medium'; case High='high'; }
+enum Status: string   { case Todo='todo'; case InProgress='in_progress'; case Done='done'; }
+
+// Value Object immuable
+readonly class Task { ... }
+
+// Repository (persistance JSON)
+class TaskRepository { ... }
+
+// CLI Application
+class TaskCli { ... }
+
+// Point d'entrée
+(new TaskCli(new TaskRepository('tasks.json')))->run($argv);</code></pre>
+    </div>
+
+    <div class="section" id="etapes">
+      <h2>Étapes de développement</h2>
+      <ol>
+        <li>Définir les enums <code>Priority</code> et <code>Status</code> avec méthode <code>label()</code> et <code>color(): string</code> (code ANSI)</li>
+        <li>Créer la <code>readonly class Task</code> avec id, titre, priorité, statut, createdAt</li>
+        <li>Créer <code>TaskRepository</code> : <code>load()</code>, <code>save()</code>, <code>add()</code>, <code>findById()</code>, <code>update()</code>, <code>delete()</code></li>
+        <li>Créer <code>TaskCli</code> avec méthodes <code>cmdAdd()</code>, <code>cmdList()</code>, <code>cmdUpdate()</code>, <code>cmdDelete()</code></li>
+        <li>Dispatcher avec <code>match($command)</code></li>
+        <li>Ajouter les couleurs ANSI et le formatage tableau</li>
+        <li>Ajouter les filtres <code>--status=todo</code> et <code>--priority=high</code></li>
+      </ol>
+    </div>
+
+    <div class="section" id="commandes">
+      <h2>Interface CLI</h2>
+      <pre><code class="language-bash"># Ajouter une tâche
+php solution.php add "Apprendre Laravel" --priority=high
+
+# Lister toutes les tâches
+php solution.php list
+
+# Filtrer
+php solution.php list --status=todo
+php solution.php list --priority=high
+
+# Mettre à jour le statut
+php solution.php update 1 --status=in_progress
+
+# Mettre à jour la priorité
+php solution.php update 1 --priority=medium
+
+# Supprimer
+php solution.php delete 1
+
+# Aide
+php solution.php help</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1rem 0 0.5rem;">Affichage attendu</h3>
+      <pre><code class="language-bash">┌────┬──────────────────────────────┬──────────┬────────────┬─────────────┐
+│ ID │ Titre                        │ Priorité │ Statut     │ Créé le     │
+├────┼──────────────────────────────┼──────────┼────────────┼─────────────┤
+│  1 │ Apprendre Laravel            │ 🔴 High  │ ⬜ Todo    │ 2024-01-15  │
+│  2 │ Créer un API REST            │ 🟡 Med   │ 🔵 En cours│ 2024-01-16  │
+│  3 │ Écrire les tests             │ 🟢 Low   │ ✅ Terminé │ 2024-01-17  │
+└────┴──────────────────────────────┴──────────┴────────────┴─────────────┘
+3 tâche(s) affichée(s)</code></pre>
+    </div>
+
+    <div class="section" id="validation">
+      <h2>Critères de validation</h2>
+      <ul>
+        <li><code>php solution.php add "Ma tâche" --priority=high</code> → tâche créée, ID affiché</li>
+        <li><code>php solution.php list</code> → tableau formaté avec couleurs ANSI</li>
+        <li><code>php solution.php list --status=todo</code> → filtre fonctionnel</li>
+        <li><code>php solution.php update 1 --status=done</code> → statut mis à jour</li>
+        <li><code>php solution.php delete 2</code> → tâche supprimée</li>
+        <li>Données persistées dans <code>tasks.json</code> entre les exécutions</li>
+        <li>Priority/Status invalides → message d'erreur clair</li>
+      </ul>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+      <a href="../cours.html" class="btn">← Retour au cours</a>
+      <a href="../../quiz/quiz.html?module=LA01" class="btn btn-php">🧠 QCM Module 01</a>
+      <a href="../../02-laravel-fondamentaux/cours.html" class="btn btn-laravel">Module 02 →</a>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

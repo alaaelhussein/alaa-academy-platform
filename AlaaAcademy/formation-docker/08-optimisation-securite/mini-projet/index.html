@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D08 Mini-projet — Linter Dockerfile</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:980px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}.back-link:hover{color:var(--docker);}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+    @media(max-width:800px){.grid2{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.2);border-radius:14px;padding:1.4rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem;}
+
+    /* Editor */
+    .df-editor{width:100%;height:320px;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:1rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;font-size:0.82rem;resize:vertical;line-height:1.7;}
+    .df-editor:focus{outline:none;border-color:rgba(36,150,237,0.4);}
+    .btn-lint{width:100%;background:rgba(36,150,237,0.15);color:var(--docker);border:1px solid rgba(36,150,237,0.4);border-radius:8px;padding:0.55rem;font-weight:700;font-size:0.86rem;cursor:pointer;margin-top:0.8rem;transition:all 0.2s;}
+    .btn-lint:hover{background:rgba(36,150,237,0.25);}
+    .btn-row{display:flex;gap:0.5rem;margin-top:0.8rem;}
+    .btn-example{background:rgba(255,255,255,0.04);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;cursor:pointer;}
+
+    /* Score */
+    .score-circle{text-align:center;padding:1.2rem 0 0.8rem;}
+    .score-num{font-size:3rem;font-weight:800;line-height:1;}
+    .score-label{font-size:0.78rem;color:#8b949e;margin-top:0.3rem;}
+    .score-grade{display:inline-block;margin-top:0.5rem;font-size:0.78rem;font-weight:700;padding:0.25rem 0.8rem;border-radius:12px;}
+
+    /* Issues list */
+    .issues-list{display:flex;flex-direction:column;gap:0.5rem;max-height:300px;overflow-y:auto;}
+    .issue-item{background:#0d1117;border-left:3px solid;border-radius:0 8px 8px 0;padding:0.6rem 0.9rem;font-size:0.82rem;}
+    .issue-item.critical{border-color:#f85149;}
+    .issue-item.warning{border-color:#d29922;}
+    .issue-item.info{border-color:#2496ed;}
+    .issue-item.ok{border-color:#3fb950;}
+    .issue-title{font-weight:600;margin-bottom:0.2rem;}
+    .issue-title.critical{color:#f85149;}
+    .issue-title.warning{color:#d29922;}
+    .issue-title.info{color:#2496ed;}
+    .issue-title.ok{color:#3fb950;}
+    .issue-desc{color:#8b949e;font-size:0.78rem;}
+    .issue-fix{color:#a5d6ff;font-family:monospace;font-size:0.76rem;margin-top:0.3rem;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D08</a>
+  <h1>🔐 Linter Dockerfile</h1>
+  <p class="subtitle">Analysez votre Dockerfile — score de qualité, sécurité et bonnes pratiques.</p>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="panel-title">Dockerfile</div>
+      <textarea class="df-editor" id="df-input" placeholder="# Collez ou écrivez votre Dockerfile ici...
+FROM node:latest
+RUN npm install
+COPY . .
+CMD node server.js"></textarea>
+      <div class="btn-row">
+        <button class="btn-example" onclick="loadBad()">📋 Exemple mauvais</button>
+        <button class="btn-example" onclick="loadGood()">✅ Exemple bon</button>
+      </div>
+      <button class="btn-lint" onclick="analyze()">🔍 Analyser le Dockerfile</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Rapport d'analyse</div>
+      <div id="report">
+        <div style="color:#484f58;font-size:0.83rem;text-align:center;padding:3rem 0;">Analysez un Dockerfile pour voir le rapport</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const RULES = [
+  {
+    id:'no-latest',level:'critical',
+    title:'Image de base avec tag :latest',
+    desc:'Utiliser :latest rend le build non reproductible.',
+    fix:'FROM node:18-alpine',
+    check: (lines) => lines.some(l=>/^FROM\s+\S+:latest/i.test(l))
+  },
+  {
+    id:'no-root',level:'critical',
+    title:'Aucun USER non-root défini',
+    desc:'Le conteneur tourne en tant que root — risque de sécurité majeur.',
+    fix:'USER node',
+    check: (lines) => !lines.some(l=>/^USER\s+/i.test(l))
+  },
+  {
+    id:'has-workdir',level:'warning',
+    title:'Pas de WORKDIR défini',
+    desc:'Sans WORKDIR, les fichiers sont copiés dans / — mauvaise pratique.',
+    fix:'WORKDIR /app',
+    check: (lines) => !lines.some(l=>/^WORKDIR\s+/i.test(l))
+  },
+  {
+    id:'has-healthcheck',level:'info',
+    title:'Pas de HEALTHCHECK',
+    desc:"Docker ne peut pas surveiller l'état de santé du service.",
+    fix:'HEALTHCHECK --interval=30s CMD curl -f http://localhost:3000/health || exit 1',
+    check: (lines) => !lines.some(l=>/^HEALTHCHECK\s+/i.test(l))
+  },
+  {
+    id:'apt-cache',level:'warning',
+    title:'Cache apt non nettoyé',
+    desc:"Le RUN apt-get install ne nettoie pas /var/lib/apt/lists/* — layer inutilement lourd.",
+    fix:'RUN apt-get update && apt-get install -y pkg && rm -rf /var/lib/apt/lists/*',
+    check: (lines) => lines.some(l=>/apt(-get)?\s+install/i.test(l)) && !lines.some(l=>/rm\s+-rf\s+\/var\/lib\/apt/i.test(l))
+  },
+  {
+    id:'copy-before-install',level:'warning',
+    title:'COPY . . avant l\'installation des dépendances',
+    desc:"Copier tout le code avant npm install invalide le cache à chaque changement de fichier.",
+    fix:'COPY package*.json ./ \nRUN npm ci \nCOPY . .',
+    check: (lines) => {
+      const ci=lines.findIndex(l=>/COPY\s+\.\s+\./i.test(l));
+      const ni=lines.findIndex(l=>/RUN\s+npm\s+(install|ci)/i.test(l));
+      return ci>-1&&ni>-1&&ci<ni;
+    }
+  },
+  {
+    id:'multistage',level:'info',
+    title:'Pas de multi-stage build détecté',
+    desc:"Pour les apps compilées, un multi-stage build réduit fortement la taille de l'image.",
+    fix:'FROM node:18 AS builder\n...\nFROM node:18-alpine\nCOPY --from=builder /app/dist ./dist',
+    check: (lines) => lines.filter(l=>/^FROM\s+/i.test(l)).length < 2
+  },
+  {
+    id:'cmd-exec-form',level:'info',
+    title:'CMD en forme shell (pas exec)',
+    desc:'La forme shell CMD node server.js ne gère pas correctement les signaux Unix.',
+    fix:'CMD ["node", "server.js"]',
+    check: (lines) => lines.some(l=>/^CMD\s+[^[]/i.test(l))
+  },
+  {
+    id:'env-secret',level:'critical',
+    title:'Potentiel secret dans ENV',
+    desc:"Les variables ENV contenant 'PASSWORD', 'SECRET', 'KEY' peuvent exposer des credentials.",
+    fix:'Utilisez --env-file ou des secrets Docker BuildKit au runtime.',
+    check: (lines) => lines.some(l=>/^ENV\s+.*(PASSWORD|SECRET|KEY|TOKEN)/i.test(l))
+  },
+  {
+    id:'expose-defined',level:'info',
+    title:'Pas de EXPOSE défini',
+    desc:"EXPOSE documente le port exposé — important pour la lisibilité et Docker Compose.",
+    fix:'EXPOSE 3000',
+    check: (lines) => !lines.some(l=>/^EXPOSE\s+/i.test(l))
+  }
+];
+
+function analyze(){
+  const raw=document.getElementById('df-input').value;
+  const lines=raw.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
+  if(!lines.length){document.getElementById('report').innerHTML='<div style="color:#484f58;font-size:0.82rem;text-align:center;padding:2rem;">Dockerfile vide</div>';return;}
+
+  const triggered=RULES.filter(r=>r.check(lines));
+  const passed=RULES.filter(r=>!r.check(lines));
+
+  const weights={critical:30,warning:15,info:5};
+  let penalty=0;
+  triggered.forEach(r=>penalty+=weights[r.level]||0);
+  const score=Math.max(0,100-penalty);
+
+  const color=score>=80?'#3fb950':score>=60?'#d29922':'#f85149';
+  const grade=score>=90?'A+':score>=80?'A':score>=70?'B':score>=60?'C':'D';
+  const gradeBg=score>=80?'rgba(63,185,80,0.12)':score>=60?'rgba(210,153,34,0.12)':'rgba(248,81,73,0.12)';
+
+  const issuesHtml=triggered.map(r=>`
+    <div class="issue-item ${r.level}">
+      <div class="issue-title ${r.level}">${r.level==='critical'?'🔴 Critique':r.level==='warning'?'🟡 Avertissement':'🔵 Info'} — ${r.title}</div>
+      <div class="issue-desc">${r.desc}</div>
+      <div class="issue-fix">Fix: ${r.fix}</div>
+    </div>
+  `).join('');
+
+  const passedHtml=passed.slice(0,3).map(r=>`
+    <div class="issue-item ok">
+      <div class="issue-title ok">✓ ${r.title.replace('Pas de ','').replace('Aucun ','')}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('report').innerHTML=`
+    <div class="score-circle">
+      <div class="score-num" style="color:${color}">${score}</div>
+      <div class="score-label">/ 100</div>
+      <span class="score-grade" style="background:${gradeBg};color:${color};border:1px solid ${color}44">Note : ${grade}</span>
+    </div>
+    ${triggered.length?`<div class="panel-title" style="margin-bottom:0.5rem;">⚠️ ${triggered.length} problème(s)</div><div class="issues-list">${issuesHtml}</div>`:''}
+    ${passed.length?`<div class="panel-title" style="margin-top:1rem;margin-bottom:0.5rem;">✓ Points positifs</div><div class="issues-list">${passedHtml}</div>`:''}
+  `;
+}
+
+function loadBad(){document.getElementById('df-input').value=`FROM node:latest
+ENV DATABASE_PASSWORD=secret123
+COPY . .
+RUN apt-get install -y curl
+RUN npm install
+CMD node server.js`;}
+
+function loadGood(){document.getElementById('df-input').value=`FROM node:18 AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:18-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY --from=builder /app/dist ./dist
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost:3000/health || exit 1
+CMD ["node", "dist/server.js"]`;}
+</script>
+</body>
+</html>

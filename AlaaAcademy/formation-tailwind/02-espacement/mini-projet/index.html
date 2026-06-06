@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet T02 — Dashboard Espacements</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.81rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(6,182,212,0.07); border: 1px solid rgba(6,182,212,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(6,182,212,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours T02</a>
+  <div>
+    <div class="header-title">🔨 Mini-projet — Layout avec Espacements</div>
+    <div class="header-sub">Module T02 · Espacement &amp; Tailles</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — Page de tarification avec espacement précis</h3>
+    <ol>
+      <li>Section hero centrée avec <code>py-20 px-4 text-center max-w-2xl mx-auto</code></li>
+      <li>3 cartes de prix avec <code>p-8</code> intérieur et <code>gap-6</code> entre elles</li>
+      <li>La carte centrale surélevée avec <code>-mt-4 pb-4</code> ou <code>scale-105</code></li>
+      <li>Bouton "Commencer" avec <code>w-full py-3 mt-6</code></li>
+      <li>Footer avec <code>mt-20 pt-8 border-t</code></li>
+      <li>BONUS : Ajouter <code>space-y-3</code> pour les features dans chaque carte</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ HTML Tailwind</span></div>
+    <textarea class="code-editor" id="htmlEditor" oninput="updatePreview()"><!-- Page de tarification -->
+<div class="min-h-screen bg-gray-50">
+
+  <!-- Hero -->
+  <section class="py-16 text-center">
+    <h1 class="text-4xl font-bold text-gray-900 mb-4">
+      Choisissez votre plan
+    </h1>
+    <p class="text-lg text-gray-500 max-w-xl mx-auto">
+      Commencez gratuitement, évoluez selon vos besoins.
+    </p>
+  </section>
+
+  <!-- Cards de prix -->
+  <div class="max-w-5xl mx-auto px-6 pb-20">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- Plan Gratuit -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-8">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Gratuit</h3>
+        <!-- Complétez la carte -->
+      </div>
+
+      <!-- Plan Pro (carte centrale) -->
+      <div class="bg-blue-600 rounded-2xl p-8 text-white">
+        <h3 class="text-lg font-bold mb-2">Pro</h3>
+        <!-- Complétez la carte centrale -->
+      </div>
+
+      <!-- Plan Équipe -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-8">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Équipe</h3>
+        <!-- Complétez la carte -->
+      </div>
+
+    </div>
+  </div>
+
+</div></textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Aperçu</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Rendu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const TW = `<script src="https://cdn.tailwindcss.com"><\/script>`;
+
+function updatePreview() {
+  let html = document.getElementById('htmlEditor').value;
+  if (!html.includes('tailwindcss')) {
+    html = `<!DOCTYPE html><html><head>${TW}</head><body>${html}</body></html>`;
+  }
+  document.getElementById('previewFrame').srcdoc = html;
+}
+
+function showSolution() {
+  document.getElementById('htmlEditor').value = `<!DOCTYPE html>
+<html>
+<head><script src="https://cdn.tailwindcss.com"><\/script></head>
+<body class="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+
+  <!-- Hero -->
+  <section class="py-20 px-4 text-center">
+    <span class="inline-block bg-blue-100 text-blue-700 text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+      Simple &amp; transparent
+    </span>
+    <h1 class="text-5xl font-extrabold text-gray-900 mb-4 max-w-2xl mx-auto">
+      Choisissez votre plan
+    </h1>
+    <p class="text-xl text-gray-500 max-w-xl mx-auto">
+      Commencez gratuitement, évoluez selon vos besoins.
+      Sans engagement, résiliable à tout moment.
+    </p>
+  </section>
+
+  <!-- Cartes -->
+  <div class="max-w-5xl mx-auto px-6 pb-24">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+
+      <!-- Gratuit -->
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
+        <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Gratuit</h3>
+        <div class="text-4xl font-black text-gray-900 mb-1">0€</div>
+        <p class="text-gray-400 text-sm mb-6">pour toujours</p>
+        <ul class="space-y-3 mb-8">
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>3 projets</li>
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>1 Go de stockage</li>
+          <li class="flex items-center gap-2 text-sm text-gray-400"><span class="text-gray-300">—</span>Support prioritaire</li>
+          <li class="flex items-center gap-2 text-sm text-gray-400"><span class="text-gray-300">—</span>Analytics avancés</li>
+        </ul>
+        <button class="w-full py-3 border-2 border-gray-200 hover:border-blue-300 text-gray-700 font-semibold rounded-xl transition-colors mt-auto">
+          Commencer
+        </button>
+      </div>
+
+      <!-- Pro (surélevé) -->
+      <div class="bg-blue-600 rounded-2xl p-8 text-white -mt-4 pb-12 shadow-2xl shadow-blue-200 relative">
+        <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full">⭐ Populaire</span>
+        <h3 class="text-sm font-bold text-blue-200 uppercase tracking-wider mb-2">Pro</h3>
+        <div class="text-4xl font-black mb-1">29€</div>
+        <p class="text-blue-200 text-sm mb-6">/ mois</p>
+        <ul class="space-y-3 mb-8">
+          <li class="flex items-center gap-2 text-sm">✓ Projets illimités</li>
+          <li class="flex items-center gap-2 text-sm">✓ 50 Go de stockage</li>
+          <li class="flex items-center gap-2 text-sm">✓ Support prioritaire</li>
+          <li class="flex items-center gap-2 text-sm">✓ Analytics avancés</li>
+        </ul>
+        <button class="w-full py-3 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors mt-auto">
+          Commencer →
+        </button>
+      </div>
+
+      <!-- Équipe -->
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
+        <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Équipe</h3>
+        <div class="text-4xl font-black text-gray-900 mb-1">79€</div>
+        <p class="text-gray-400 text-sm mb-6">/ mois / équipe</p>
+        <ul class="space-y-3 mb-8">
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>Tout le plan Pro</li>
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>10 membres</li>
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>500 Go stockage</li>
+          <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span>SSO &amp; SAML</li>
+        </ul>
+        <button class="w-full py-3 border-2 border-gray-200 hover:border-blue-300 text-gray-700 font-semibold rounded-xl transition-colors">
+          Nous contacter
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-20 pt-8 border-t border-gray-100 text-center pb-12">
+    <p class="text-sm text-gray-400">Tous les plans incluent 14 jours d'essai gratuit. Aucune carte de crédit requise.</p>
+  </footer>
+
+</body>
+</html>`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

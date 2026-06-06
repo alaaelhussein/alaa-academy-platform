@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA06 — Card responsive :has() + container queries</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA06</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Card responsive avec :has() et @container</div>
+    <div class="header-sub">Module CA06 · CSS Moderne 2024+</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>Utiliser <code>:has(img)</code> pour donner un layout différent aux cartes avec image (flex row)</li>
+      <li>Utiliser <code>container-type: inline-size</code> sur <code>.card-wrapper</code></li>
+      <li>Via <code>@container (min-width: 350px)</code> : passer la carte en layout horizontal</li>
+      <li>Utiliser <code>:is(h2, h3)</code> pour styler les titres des sections en une règle</li>
+      <li>Utiliser le CSS nesting natif : imbriquer <code>&:hover</code> et <code>& .card__title</code> dans <code>.card</code></li>
+      <li>BONUS : <code>.form:has(input:invalid)</code> doit avoir une bordure rouge</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* CSS Moderne 2024 — CA06 */
+
+/* :is() pour les titres */
+:is(h2, h3) {
+  /* styles communs */
+}
+
+/* Container query */
+.card-wrapper {
+  /* container-type */
+}
+
+/* Carte de base */
+.card {
+  background: rgba(168,85,247,0.10);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px;
+  padding: 1.2rem;
+  transition: border-color 0.25s;
+
+  /* CSS Nesting */
+  & .card__title {
+    /* styles titre */
+  }
+  &:hover {
+    /* styles hover */
+  }
+}
+
+/* :has() — carte avec image = layout flex */
+.card:has(img) {
+
+}
+.card:has(img) img {
+  width: 80px; height: 80px;
+  object-fit: cover; border-radius: 8px; flex-shrink: 0;
+}
+
+/* @container — layout horizontal si assez large */
+@container (min-width: 350px) {
+  .card:has(img) {
+
+  }
+}
+
+/* BONUS : form invalide */
+.form:has(input:invalid) {
+  /* bordure rouge */
+}
+.form:has(input:focus) label {
+  /* couleur violette */
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { background: #0a0e1a; color: #e6edf3; padding: 1.5rem; min-height: 100vh; display: flex; flex-direction: column; gap: 1.5rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.card__title { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+.card__desc { font-size: 0.78rem; color: #8b949e; }
+img { background: linear-gradient(135deg, rgba(168,85,247,0.3), rgba(59,130,246,0.3)); display: flex; align-items: center; justify-content: center; }
+label { display: block; font-size: 0.82rem; color: #8b949e; margin-bottom: 0.4rem; transition: color 0.2s; }
+input[type=email] {
+  width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px; padding: 0.5rem 0.8rem; color: #e6edf3; font-size: 0.85rem; outline: none;
+}
+input[type=email]:focus { border-color: rgba(168,85,247,0.5); }
+input[type=email]:invalid:not(:placeholder-shown) { border-color: rgba(248,81,73,0.5); }
+.form { padding: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
+</style></head><body>
+<div><h2>Cards (avec/sans image)</h2>
+<div class="grid">
+  <div class="card-wrapper">
+    <div class="card">
+      <div class="card__title">Sans image</div>
+      <div class="card__desc">Cette carte n'a pas d'image — layout vertical.</div>
+    </div>
+  </div>
+  <div class="card-wrapper">
+    <div class="card">
+      <img width="80" height="80" alt="" style="background:linear-gradient(135deg,rgba(168,85,247,0.4),rgba(59,130,246,0.4));border-radius:8px">
+      <div>
+        <div class="card__title">Avec image</div>
+        <div class="card__desc">Cette carte a une image — layout flex row.</div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div>
+  <h3>BONUS : form avec :has()</h3>
+  <div class="form">
+    <label>Email</label>
+    <input type="email" placeholder="votre@email.com">
+  </div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('<style>', '<style>' + css);
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `:is(h2, h3) {
+  font-size: 1rem; font-weight: 700; margin-bottom: 0.8rem; color: #e6edf3;
+}
+.card-wrapper { container-type: inline-size; }
+.card {
+  background: rgba(168,85,247,0.10);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px; padding: 1.2rem;
+  transition: border-color 0.25s, box-shadow 0.25s;
+
+  & .card__title { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+  &:hover { border-color: rgba(168,85,247,0.5); box-shadow: 0 8px 24px rgba(168,85,247,0.15); }
+}
+.card:has(img) { display: flex; gap: 0.9rem; align-items: flex-start; }
+.card:has(img) img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+@container (min-width: 350px) {
+  .card:has(img) { flex-direction: row; }
+}
+.form:has(input:invalid:not(:placeholder-shown)) { border-color: rgba(248,81,73,0.5); }
+.form:has(input:focus) label { color: #a855f7; }`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

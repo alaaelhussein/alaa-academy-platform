@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TE05 — TDD — Test Driven Development | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .tdd-cycle {
+      display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center;
+      padding: 1.5rem; margin: 0.8rem 0;
+    }
+    .tdd-step {
+      flex: 1; min-width: 160px; max-width: 220px;
+      border-radius: var(--radius); padding: 1.2rem;
+      text-align: center; position: relative;
+    }
+    .tdd-step-num {
+      font-size: 2rem; font-weight: 900; line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+    .tdd-step-label {
+      font-size: 1rem; font-weight: 800; margin-bottom: 0.4rem;
+    }
+    .tdd-step-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+    .step-red   { background: rgba(248,81,73,0.12);  border: 1.5px solid rgba(248,81,73,0.4);  }
+    .step-red   .tdd-step-num { color: #f85149; }
+    .step-green { background: rgba(110,159,24,0.12); border: 1.5px solid rgba(110,159,24,0.4); }
+    .step-green .tdd-step-num { color: #a3e635; }
+    .step-blue  { background: rgba(121,192,255,0.10); border: 1.5px solid rgba(121,192,255,0.3); }
+    .step-blue  .tdd-step-num { color: #79c0ff; }
+    .arrow-cycle { display: flex; align-items: center; color: var(--faint); font-size: 1.5rem; align-self: center; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE05 — TDD — Test Driven Development</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal" id="s1">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.5rem">MODULE TE05</div>
+    <h1 style="font-size:1.55rem;font-weight:800;color:var(--text);margin-bottom:0.5rem">TDD — Test Driven Development</h1>
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1.8rem">Le développement piloté par les tests : écrire les tests avant le code pour guider le design, prévenir les régressions et obtenir une documentation vivante.</p>
+
+    <h2>1. Le cycle Red → Green → Refactor</h2>
+    <p>Kent Beck a formalisé le TDD dans son livre <em>Test-Driven Development: By Example</em> (2003). Le principe est radical dans sa simplicité : <strong>ne jamais écrire une ligne de code de production sans un test qui échoue d'abord</strong>.</p>
+
+    <div class="tdd-cycle">
+      <div class="tdd-step step-red">
+        <div class="tdd-step-num">🔴</div>
+        <div class="tdd-step-label">RED</div>
+        <div class="tdd-step-desc">Écrire un test pour une fonctionnalité qui n'existe pas encore. Le test doit échouer — si ce n'est pas le cas, le test ne teste rien d'utile.</div>
+      </div>
+      <div class="arrow-cycle">→</div>
+      <div class="tdd-step step-green">
+        <div class="tdd-step-num">🟢</div>
+        <div class="tdd-step-label">GREEN</div>
+        <div class="tdd-step-desc">Écrire le minimum de code pour faire passer le test. Pas d'optimisation, pas d'anticipation. L'objectif unique : un test vert.</div>
+      </div>
+      <div class="arrow-cycle">→</div>
+      <div class="tdd-step step-blue">
+        <div class="tdd-step-num">🔵</div>
+        <div class="tdd-step-label">REFACTOR</div>
+        <div class="tdd-step-desc">Améliorer la structure interne du code sans changer son comportement observable. Les tests verts sont le filet de sécurité.</div>
+      </div>
+      <div class="arrow-cycle">↩</div>
+    </div>
+
+    <div class="info">
+      <strong>Règle des baby steps :</strong> chaque cycle TDD doit être très court — 1 à 5 minutes. Si un cycle prend plus longtemps, le test est trop ambitieux. Découpez-le en étapes plus petites.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal" id="s2">
+    <h2>2. Pourquoi commencer par le test rouge ?</h2>
+    <p>La phase <strong>Red</strong> n'est pas une formalité — elle a une valeur profonde. Un test qui commence rouge prouve deux choses essentielles.</p>
+
+    <h3>Le test valide quelque chose de réel</h3>
+    <pre class="code-block"><span class="cm">// Si ce test passe immédiatement, c'est un signal d'alarme :</span>
+<span class="fn">it</span>(<span class="st">'additionne deux nombres'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">add</span>(<span class="nm">2</span>, <span class="nm">3</span>)).<span class="fn">toBe</span>(<span class="nm">5</span>);
+});
+<span class="cm">// Soit add() existe déjà et ce test est redondant</span>
+<span class="cm">// Soit le test est mal écrit et ne teste pas ce qu'il prétend</span>
+
+<span class="cm">// ✅ En TDD, au moment où on écrit ce test, add() n'existe pas</span>
+<span class="cm">// ReferenceError: add is not defined → test rouge → parfait !</span></pre>
+
+    <h3>Exemple concret — Kata FizzBuzz étape par étape</h3>
+    <pre class="code-block"><span class="cm">// Étape 1 — RED : écrire le premier test</span>
+<span class="fn">it</span>(<span class="st">'retourne le nombre comme string pour 1'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">fizzbuzz</span>(<span class="nm">1</span>)).<span class="fn">toBe</span>(<span class="st">'1'</span>); <span class="cm">// FAIL — fizzbuzz n'existe pas</span>
+});
+
+<span class="cm">// Étape 2 — GREEN : minimum viable</span>
+<span class="kw">function</span> <span class="fn">fizzbuzz</span>(n: <span class="ty">number</span>): <span class="ty">string</span> {
+  <span class="kw">return</span> String(n); <span class="cm">// PASS — juste assez pour ce test</span>
+}
+
+<span class="cm">// Étape 3 — RED : nouveau test pour "Fizz"</span>
+<span class="fn">it</span>(<span class="st">'retourne "Fizz" pour les multiples de 3'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">fizzbuzz</span>(<span class="nm">3</span>)).<span class="fn">toBe</span>(<span class="st">'Fizz'</span>); <span class="cm">// FAIL</span>
+  <span class="fn">expect</span>(<span class="fn">fizzbuzz</span>(<span class="nm">9</span>)).<span class="fn">toBe</span>(<span class="st">'Fizz'</span>); <span class="cm">// FAIL</span>
+});
+
+<span class="cm">// Étape 4 — GREEN</span>
+<span class="kw">function</span> <span class="fn">fizzbuzz</span>(n: <span class="ty">number</span>): <span class="ty">string</span> {
+  <span class="kw">if</span> (n % <span class="nm">3</span> === <span class="nm">0</span>) <span class="kw">return</span> <span class="st">'Fizz'</span>;
+  <span class="kw">return</span> String(n);
+}
+
+<span class="cm">// Étape 5 — RED : "Buzz"</span>
+<span class="fn">it</span>(<span class="st">'retourne "Buzz" pour les multiples de 5'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">fizzbuzz</span>(<span class="nm">5</span>)).<span class="fn">toBe</span>(<span class="st">'Buzz'</span>); <span class="cm">// FAIL</span>
+});
+
+<span class="cm">// Continuer jusqu'à FizzBuzz (15, 30...) et refactorer à la fin</span></pre>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal" id="s3">
+    <h2>3. La phase Green — le minimum viable</h2>
+    <p>En phase Green, la règle est implacable : écrire <strong>uniquement ce qui fait passer le test</strong>. Pas une ligne de plus. Cela peut sembler naïf, mais c'est une discipline puissante qui prévient le sur-engineering.</p>
+
+    <h3>La transformation la plus simple</h3>
+    <pre class="code-block"><span class="cm">// Test</span>
+<span class="fn">it</span>(<span class="st">'retourne true pour un nombre pair'</span>, () =&gt; {
+  <span class="fn">expect</span>(<span class="fn">isEven</span>(<span class="nm">4</span>)).<span class="fn">toBe</span>(<span class="kw">true</span>);
+});
+
+<span class="cm">// ❌ Trop ambitieux pour la phase Green</span>
+<span class="kw">function</span> <span class="fn">isEven</span>(n: <span class="ty">number</span>): <span class="ty">boolean</span> {
+  <span class="kw">if</span> (n &lt; <span class="nm">0</span>) n = Math.<span class="fn">abs</span>(n); <span class="cm">// anticipation non testée</span>
+  <span class="kw">return</span> n % <span class="nm">2</span> === <span class="nm">0</span>;
+}
+
+<span class="cm">// ✅ Phase Green — minimum pour passer le test</span>
+<span class="kw">function</span> <span class="fn">isEven</span>(n: <span class="ty">number</span>): <span class="ty">boolean</span> {
+  <span class="kw">return</span> n % <span class="nm">2</span> === <span class="nm">0</span>;
+}
+<span class="cm">// La gestion des négatifs viendra quand un test l'exigera</span></pre>
+
+    <div class="warn">
+      <strong>Triangulation :</strong> pour forcer une généralisation, ajoutez plusieurs cas de test. Tant qu'un seul cas est testé, une implémentation qui retourne une constante peut suffire. La duplication de tests pousse vers une vraie implémentation générique.
+    </div>
+
+    <h3>Triangulation — forcer la généralisation</h3>
+    <pre class="code-block"><span class="cm">// Seul ce test existe → retourner 2 "passerait"</span>
+<span class="fn">it</span>(<span class="st">'double 1'</span>, () =&gt; <span class="fn">expect</span>(<span class="fn">double</span>(<span class="nm">1</span>)).<span class="fn">toBe</span>(<span class="nm">2</span>));
+
+<span class="cm">// Ajouter un 2ème test force une vraie implémentation</span>
+<span class="fn">it</span>(<span class="st">'double 5'</span>, () =&gt; <span class="fn">expect</span>(<span class="fn">double</span>(<span class="nm">5</span>)).<span class="fn">toBe</span>(<span class="nm">10</span>));
+
+<span class="cm">// Maintenant l'implémentation doit être : return n * 2</span></pre>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal" id="s4">
+    <h2>4. La phase Refactor — améliorer le design</h2>
+    <p>Le refactoring en TDD est sécurisé parce que les tests verts garantissent que le comportement externe n'a pas changé. C'est la phase où l'on améliore la structure interne sans risque.</p>
+
+    <h3>Qu'est-ce qu'on refactore ?</h3>
+    <pre class="code-block"><span class="cm">// Avant refactoring — fonctionne mais peu lisible</span>
+<span class="kw">function</span> <span class="fn">fizzbuzz</span>(n: <span class="ty">number</span>): <span class="ty">string</span> {
+  <span class="kw">if</span> (n % <span class="nm">3</span> === <span class="nm">0</span> &amp;&amp; n % <span class="nm">5</span> === <span class="nm">0</span>) <span class="kw">return</span> <span class="st">'FizzBuzz'</span>;
+  <span class="kw">if</span> (n % <span class="nm">3</span> === <span class="nm">0</span>) <span class="kw">return</span> <span class="st">'Fizz'</span>;
+  <span class="kw">if</span> (n % <span class="nm">5</span> === <span class="nm">0</span>) <span class="kw">return</span> <span class="st">'Buzz'</span>;
+  <span class="kw">return</span> String(n);
+}
+
+<span class="cm">// Après refactoring — même comportement, meilleure lisibilité</span>
+<span class="kw">function</span> <span class="fn">fizzbuzz</span>(n: <span class="ty">number</span>): <span class="ty">string</span> {
+  <span class="kw">const</span> result = [
+    n % <span class="nm">3</span> === <span class="nm">0</span> &amp;&amp; <span class="st">'Fizz'</span>,
+    n % <span class="nm">5</span> === <span class="nm">0</span> &amp;&amp; <span class="st">'Buzz'</span>,
+  ].<span class="fn">filter</span>(<span class="ty">Boolean</span>).<span class="fn">join</span>(<span class="st">''</span>);
+  <span class="kw">return</span> result || String(n);
+}
+<span class="cm">// Les tests repassent — refactoring validé ✅</span></pre>
+
+    <table class="ts-table">
+      <thead><tr><th>Type de refactoring</th><th>Exemple</th><th>Sécurisé par TDD</th></tr></thead>
+      <tbody>
+        <tr><td>Renommage</td><td><code>x</code> → <code>userCount</code></td><td>✅</td></tr>
+        <tr><td>Extraction de méthode</td><td>Code dupliqué → fonction partagée</td><td>✅</td></tr>
+        <tr><td>Simplification conditionnelle</td><td>if/else imbriqués → early return</td><td>✅</td></tr>
+        <tr><td>Introduction d'un pattern</td><td>Switch → Strategy pattern</td><td>✅</td></tr>
+        <tr><td>Changement d'interface publique</td><td>Modifier la signature d'une fonction</td><td>⚠️ Adapter les tests aussi</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal" id="s5">
+    <h2>5. TDD Outside-In vs Inside-Out</h2>
+    <p>Il existe deux écoles TDD avec des philosophies différentes sur la direction dans laquelle on développe.</p>
+
+    <table class="ts-table">
+      <thead>
+        <tr>
+          <th>Critère</th>
+          <th>Inside-Out (Chicago / Detroit)</th>
+          <th>Outside-In (London School)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Direction</td>
+          <td>Domaine → Application → UI</td>
+          <td>UI/API → Application → Domaine</td>
+        </tr>
+        <tr>
+          <td>Commence par</td>
+          <td>Tests unitaires bas niveau</td>
+          <td>Tests d'acceptance / intégration</td>
+        </tr>
+        <tr>
+          <td>Mocks</td>
+          <td>Peu de mocks — tests avec vraies implémentations</td>
+          <td>Beaucoup de mocks pour isoler les couches</td>
+        </tr>
+        <tr>
+          <td>Avantages</td>
+          <td>Design émergent naturel, moins de sur-engineering</td>
+          <td>Sûr face aux changements de requirements, spec claire dès le début</td>
+        </tr>
+        <tr>
+          <td>Partisans</td>
+          <td>Kent Beck</td>
+          <td>Steve Freeman, Nat Pryce</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tip">
+      <strong>Recommandation :</strong> Pour un débutant TDD, commencez par Inside-Out. C'est plus naturel et moins intimidant. Outside-In devient utile sur des projets complexes où les specs sont bien définies à l'avance.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <div class="cours-section reveal" id="s6">
+    <h2>6. Les bénéfices du TDD</h2>
+    <p>Au-delà des tests eux-mêmes, le TDD a des effets profonds sur la qualité du code produit.</p>
+
+    <h3>TDD comme outil de design</h3>
+    <pre class="code-block"><span class="cm">// Sans TDD — code difficile à tester (trop couplé)</span>
+<span class="kw">class</span> <span class="ty">OrderProcessor</span> {
+  <span class="fn">process</span>(orderId: <span class="ty">string</span>) {
+    <span class="kw">const</span> db = <span class="kw">new</span> <span class="ty">Database</span>(); <span class="cm">// dépendance concrète</span>
+    <span class="kw">const</span> order = db.<span class="fn">find</span>(orderId);
+    <span class="kw">const</span> emailer = <span class="kw">new</span> <span class="ty">EmailService</span>(); <span class="cm">// impossible à mocker</span>
+    emailer.<span class="fn">send</span>(order.email, <span class="st">'Confirmé'</span>);
+  }
+}
+
+<span class="cm">// Avec TDD — design découplé naturellement émergé</span>
+<span class="kw">class</span> <span class="ty">OrderProcessor</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> db: <span class="ty">OrderRepository</span>,  <span class="cm">// interface injectable</span>
+    <span class="kw">private</span> mailer: <span class="ty">Mailer</span>          <span class="cm">// interface injectable</span>
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">process</span>(orderId: <span class="ty">string</span>) {
+    <span class="kw">const</span> order = <span class="kw">await</span> <span class="kw">this</span>.db.<span class="fn">findById</span>(orderId);
+    <span class="kw">await</span> <span class="kw">this</span>.mailer.<span class="fn">send</span>(order.email, <span class="st">'Confirmé'</span>);
+  }
+}
+<span class="cm">// Le TDD a forcé l'injection de dépendances — code testable par construction</span></pre>
+
+    <h3>Checklist TDD</h3>
+    <table class="ts-table">
+      <thead><tr><th>Règle TDD</th><th>Pourquoi</th></tr></thead>
+      <tbody>
+        <tr><td>Toujours commencer par un test rouge</td><td>Valider que le test teste quelque chose de réel</td></tr>
+        <tr><td>N'écrire que le minimum en phase Green</td><td>Prévenir le sur-engineering prématuré</td></tr>
+        <tr><td>Refactorer uniquement si les tests sont verts</td><td>Avoir un filet de sécurité permanent</td></tr>
+        <tr><td>Un test à la fois</td><td>Maintenir un cycle court et maîtrisé</td></tr>
+        <tr><td>Ne pas sauter la phase Refactor</td><td>Éviter la dette technique qui s'accumule</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip">
+      <strong>Commencer le TDD :</strong> pratiquez d'abord sur des katas simples (FizzBuzz, Roman Numerals, String Calculator). Ces exercices sans contexte business permettent de maîtriser le rythme du cycle avant de l'appliquer sur un vrai projet.
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="exercices.html" class="btn btn-primary">📝 Exercices TE05</a>
+      <a href="../quiz/quiz.html?module=TE05" class="btn btn-sec">🎯 QCM TE05</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../06-coverage-ci/cours.html" class="btn btn-ts">TE06 — Coverage &amp; CI →</a>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">TE05 — TDD — Test Driven Development · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

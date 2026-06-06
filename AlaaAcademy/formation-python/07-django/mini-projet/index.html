@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 07 — API Blog DRF | Formation Python Backend</title>
+  <link rel="stylesheet" href="../../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub">Mini-projet 07 — API Blog avec Django REST Framework</span>
+  <a class="back-link" href="../cours.html">← Cours 07</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Mini-projet 07</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#endpoints">Endpoints</a>
+    <a class="nav-link" href="#structure">Structure</a>
+    <a class="nav-link" href="#setup">Setup</a>
+    <a class="nav-link" href="#tests">Tests</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="solution/taskapi/models.py">models.py</a>
+    <a class="nav-link" href="solution/taskapi/serializers.py">serializers.py</a>
+    <a class="nav-link" href="solution/taskapi/views.py">views.py</a>
+    <a class="nav-link" href="solution/taskapi/urls.py">urls.py</a>
+  </nav>
+
+  <main class="content">
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Construire une <strong>API Blog complète avec Django REST Framework</strong> : posts, commentaires, authentification Token, filtres, pagination et admin Django.</p>
+      <div class="tip">
+        <strong>Stack :</strong> Django 5.0 + DRF 3.15 + django-filter 24.2
+      </div>
+    </div>
+
+    <div class="section" id="endpoints">
+      <h2>Endpoints</h2>
+      <table>
+        <thead><tr><th>Endpoint</th><th>Méthode</th><th>Auth</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>/api/auth/register/</code></td><td>POST</td><td>Non</td><td>Inscription</td></tr>
+          <tr><td><code>/api/auth/login/</code></td><td>POST</td><td>Non</td><td>Obtenir token</td></tr>
+          <tr><td><code>/api/posts/</code></td><td>GET</td><td>Non</td><td>Lister posts publiés</td></tr>
+          <tr><td><code>/api/posts/</code></td><td>POST</td><td>Token</td><td>Créer un post</td></tr>
+          <tr><td><code>/api/posts/{id}/publish/</code></td><td>POST</td><td>Token</td><td>Publier</td></tr>
+          <tr><td><code>/api/posts/{id}/comments/</code></td><td>GET/POST</td><td>Mixte</td><td>Commentaires</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="structure">
+      <h2>Structure</h2>
+      <pre><code class="language-bash">07-django/mini-projet/solution/
+├── manage.py
+├── taskapi/          ← app principale
+│   ├── models.py     ← Post, Comment
+│   ├── serializers.py
+│   ├── views.py      ← PostViewSet, CommentViewSet
+│   └── urls.py       ← router DRF
+└── requirements.txt</code></pre>
+    </div>
+
+    <div class="section" id="setup">
+      <h2>Setup</h2>
+      <pre><code class="language-bash">cd 07-django/mini-projet/solution
+pip install -r requirements.txt
+
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+
+# Admin : http://localhost:8000/admin/
+# API   : http://localhost:8000/api/
+# Browsable API : http://localhost:8000/api/posts/</code></pre>
+    </div>
+
+    <div class="section" id="tests">
+      <h2>Tests curl</h2>
+      <pre><code class="language-bash"># Inscription
+curl -X POST http://localhost:8000/api/auth/register/ \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice","password":"alice123","email":"alice@test.com"}'
+
+# Login → token
+TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login/ \
+  -d "username=alice&password=alice123" | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
+
+# Créer un post
+curl -X POST http://localhost:8000/api/posts/ \
+  -H "Authorization: Token $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Mon premier post Django","content":"Contenu..."}'
+
+# Filtres
+curl "http://localhost:8000/api/posts/?status=published&page=1&limit=5"</code></pre>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+      <a href="../cours.html" class="btn">← Retour au cours</a>
+      <a href="../../quiz/quiz.html?module=PY07" class="btn btn-yellow">🧠 QCM Module 07</a>
+      <a href="../../08-deploiement/cours.html" class="btn btn-python">Module 08 — Déploiement →</a>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

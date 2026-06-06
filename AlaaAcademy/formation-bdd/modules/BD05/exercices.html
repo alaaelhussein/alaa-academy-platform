@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercices BD05 — MongoDB Avancé</title>
+  <link rel="stylesheet" href="../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; padding: 2rem; max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: .5rem; }
+    .ex-card { background: var(--surface); border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0; border-left: 4px solid #6dc26e; }
+    .ex-card h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
+    .ex-card p { margin: 0 0 1rem; line-height: 1.7; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; color: #6dc26e; font-weight: 600; padding: .4rem 0; user-select: none; }
+    summary:hover { opacity: .8; }
+    .nav-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.08); }
+    .btn { padding: .55rem 1.2rem; border-radius: 8px; background: #6dc26e; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .btn:hover { opacity: .85; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="cours.html" style="color:#6dc26e;text-decoration:none;font-size:.85rem">← Cours BD05</a>
+  <h1 style="margin-top:1rem">🔍 Exercices BD05 — MongoDB Avancé & Agrégations</h1>
+  <p style="opacity:.7">5 exercices · Solutions masquées</p>
+
+  <div class="ex-card">
+    <h2>Exercice 1 — Pipeline : analyse des ventes</h2>
+    <p>À partir d'une collection <code>orders</code> (userId, items[], total, status, createdAt), écrivez un pipeline qui retourne : CA mensuel, nombre de commandes, panier moyen, et variation mensuelle en %.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const result = await db.collection('orders').aggregate([
+  { $match: { status: 'completed' } },
+  {
+    $group: {
+      _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+      revenue: { $sum: '$total' },
+      count:   { $sum: 1 },
+      avgCart: { $avg: '$total' }
+    }
+  },
+  { $sort: { _id: 1 } },
+  {
+    $setWindowFields: {
+      sortBy: { _id: 1 },
+      output: {
+        prevRevenue: {
+          $shift: { output: '$revenue', by: -1 }
+        }
+      }
+    }
+  },
+  {
+    $addFields: {
+      growth: {
+        $cond: {
+          if: { $gt: ['$prevRevenue', 0] },
+          then: {
+            $multiply: [
+              { $divide: [{ $subtract: ['$revenue', '$prevRevenue'] }, '$prevRevenue'] },
+              100
+            ]
+          },
+          else: null
+        }
+      }
+    }
+  },
+  { $project: { month: '$_id', revenue: 1, count: 1, avgCart: { $round: ['$avgCart', 2] }, growth: { $round: ['$growth', 1] }, _id: 0 } }
+]).toArray();</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 2 — $lookup et jointure multi-collections</h2>
+    <p>Créez un rapport "top 5 produits les plus commandés" en joignant <code>order_items</code> avec <code>products</code> et <code>categories</code>. Le résultat doit inclure : nom du produit, catégorie, total commandé, CA généré.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const topProducts = await db.collection('order_items').aggregate([
+  {
+    $group: {
+      _id: '$productId',
+      totalQty: { $sum: '$qty' },
+      revenue:  { $sum: { $multiply: ['$price', '$qty'] } },
+      nbOrders: { $sum: 1 }
+    }
+  },
+  { $sort: { totalQty: -1 } },
+  { $limit: 5 },
+  {
+    $lookup: {
+      from: 'products',
+      localField: '_id',
+      foreignField: '_id',
+      as: 'product'
+    }
+  },
+  { $unwind: '$product' },
+  {
+    $lookup: {
+      from: 'categories',
+      localField: 'product.categoryId',
+      foreignField: '_id',
+      as: 'category'
+    }
+  },
+  { $unwind: { path: '$category', preserveNullAndEmpty: true } },
+  {
+    $project: {
+      productName:  '$product.name',
+      categoryName: '$category.name',
+      totalQty: 1,
+      revenue: { $round: ['$revenue', 2] },
+      nbOrders: 1,
+      _id: 0
+    }
+  }
+]).toArray();</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 3 — $unwind et statistiques par tags</h2>
+    <p>Sur une collection <code>articles</code> avec un champ <code>tags[]</code>, écrivez un pipeline qui retourne : pour chaque tag, le nombre d'articles, le nombre moyen de vues, et les 3 articles les plus lus.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const tagStats = await db.collection('articles').aggregate([
+  { $match: { published: true } },
+  { $unwind: '$tags' },
+  {
+    $group: {
+      _id: '$tags',
+      articleCount: { $sum: 1 },
+      avgViews: { $avg: '$views' },
+      articles: {
+        $push: { title: '$title', views: '$views', _id: '$_id' }
+      }
+    }
+  },
+  { $sort: { articleCount: -1 } },
+  {
+    $project: {
+      tag: '$_id',
+      articleCount: 1,
+      avgViews: { $round: ['$avgViews', 0] },
+      top3: {
+        $slice: [
+          { $sortArray: { input: '$articles', sortBy: { views: -1 } } },
+          3
+        ]
+      },
+      _id: 0
+    }
+  }
+]).toArray();</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 4 — Transaction MongoDB</h2>
+    <p>Implémentez un virement entre deux comptes bancaires MongoDB (collection <code>accounts</code>). La transaction doit : vérifier le solde, débiter l'expéditeur, créditer le destinataire, créer une entrée <code>transactions</code>. Rollback si solde insuffisant.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">const { MongoClient, ObjectId } = require('mongodb');
+
+async function transfer(fromAccountId, toAccountId, amount, description = '') {
+  const client = new MongoClient(process.env.MONGODB_URI);
+  await client.connect();
+  const db = client.db('banking');
+  const session = client.startSession();
+
+  try {
+    session.startTransaction({
+      readConcern: { level: 'snapshot' },
+      writeConcern: { w: 'majority' }
+    });
+
+    const accounts = db.collection('accounts');
+
+    const sender = await accounts.findOne(
+      { _id: new ObjectId(fromAccountId) }, { session }
+    );
+    if (!sender || sender.balance < amount) {
+      throw new Error(`Solde insuffisant: ${sender?.balance ?? 0} < ${amount}`);
+    }
+
+    await accounts.updateOne(
+      { _id: new ObjectId(fromAccountId) },
+      { $inc: { balance: -amount }, $currentDate: { updatedAt: true } },
+      { session }
+    );
+    await accounts.updateOne(
+      { _id: new ObjectId(toAccountId) },
+      { $inc: { balance: amount }, $currentDate: { updatedAt: true } },
+      { session }
+    );
+
+    const txn = await db.collection('transactions').insertOne({
+      fromAccountId: new ObjectId(fromAccountId),
+      toAccountId: new ObjectId(toAccountId),
+      amount, description, status: 'completed',
+      createdAt: new Date()
+    }, { session });
+
+    await session.commitTransaction();
+    return { txnId: txn.insertedId, success: true };
+  } catch (err) {
+    await session.abortTransaction();
+    throw err;
+  } finally {
+    await session.endSession();
+    await client.close();
+  }
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="ex-card">
+    <h2>Exercice 5 — Change Stream : alertes en temps réel</h2>
+    <p>Implémentez un système d'alertes qui écoute la collection <code>inventory</code> et déclenche une alerte quand le stock d'un produit tombe en dessous de 5. Gérez la reconnexion en cas d'erreur en sauvegardant le resume token.</p>
+    <details>
+      <summary>Voir la solution</summary>
+      <pre><code class="language-javascript">let resumeToken = null;
+
+async function watchInventory(db) {
+  const collection = db.collection('inventory');
+
+  const pipeline = [
+    {
+      $match: {
+        operationType: { $in: ['update', 'replace'] },
+        'updateDescription.updatedFields.stock': { $exists: true }
+      }
+    }
+  ];
+
+  const options = resumeToken
+    ? { resumeAfter: resumeToken, fullDocument: 'updateLookup' }
+    : { fullDocument: 'updateLookup' };
+
+  const changeStream = collection.watch(pipeline, options);
+
+  changeStream.on('change', async (change) => {
+    resumeToken = change._id; // sauvegarder pour reconnexion
+
+    const doc = change.fullDocument;
+    if (doc && doc.stock < 5) {
+      await sendLowStockAlert({
+        productId: doc._id,
+        productName: doc.name,
+        currentStock: doc.stock,
+        threshold: 5
+      });
+    }
+  });
+
+  changeStream.on('error', (err) => {
+    console.error('Change stream error:', err.message);
+    changeStream.close();
+    // Reconnexion avec exponential backoff
+    setTimeout(() => watchInventory(db), 5000);
+  });
+
+  process.on('SIGINT', () => changeStream.close());
+  return changeStream;
+}
+
+async function sendLowStockAlert(info) {
+  console.warn(`[ALERT] Stock bas: ${info.productName} → ${info.currentStock} unités`);
+  // Intégration : Redis Pub/Sub, email, Slack...
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="nav-footer">
+    <a href="cours.html" class="btn">← Cours BD05</a>
+    <a href="mini-projet/index.html" class="btn">Mini-projet BD05 →</a>
+  </div>
+</body>
+</html>

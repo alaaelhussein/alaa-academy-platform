@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N03 — Système de Fichiers | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N03 — Système de Fichiers (fs)</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N03 — Filesystem</div>
+    <a href="#s1" class="nav-link">1. readFile &amp; writeFile</a>
+    <a href="#s2" class="nav-link">2. fs.promises async/await</a>
+    <a href="#s3" class="nav-link">3. Fichiers &amp; dossiers</a>
+    <a href="#s4" class="nav-link">4. path &amp; __dirname</a>
+    <a href="#s5" class="nav-link">5. Streams &amp; fs.watch</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N03" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. fs.readFile et fs.writeFile (callbacks)</h2>
+      <p>
+        Le module <code>fs</code> (File System) est le module natif Node.js pour interagir avec le système de fichiers.
+        Il propose une API <strong>asynchrone avec callbacks</strong> et une API <strong>synchrone</strong> (bloquante).
+      </p>
+
+      <h3>Lire un fichier — asynchrone (callback)</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+// Lecture asynchrone — non-bloquante
+fs.readFile('config.txt', 'utf8', (err, contenu) => {
+  if (err) {
+    console.error('❌ Erreur lecture :', err.message);
+    return;
+  }
+  console.log('Contenu :', contenu);
+});
+
+console.log('Cette ligne s\'affiche AVANT le contenu du fichier !');</code></pre>
+
+      <h3>Lire un fichier JSON</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+fs.readFile('./data/users.json', 'utf8', (err, data) => {
+  if (err) { console.error('Fichier introuvable'); return; }
+  try {
+    const users = JSON.parse(data);
+    console.log('Utilisateurs :', users.length);
+    users.forEach(u => console.log(' -', u.name));
+  } catch (parseErr) {
+    console.error('JSON invalide :', parseErr.message);
+  }
+});</code></pre>
+
+      <h3>Écrire un fichier</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+// Écrire (remplace le fichier s'il existe)
+const contenu = 'Ligne 1\nLigne 2\nLigne 3';
+fs.writeFile('output.txt', contenu, 'utf8', (err) => {
+  if (err) { console.error('Erreur écriture :', err); return; }
+  console.log('✅ Fichier écrit !');
+});
+
+// Ajouter à un fichier existant (append)
+fs.appendFile('logs.txt', '[' + new Date().toISOString() + '] Log entry\n', (err) => {
+  if (err) console.error(err);
+});</code></pre>
+
+      <h3>Version synchrone (bloquante)</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+// Synchrone — bloque le thread principal
+// À utiliser uniquement pour les scripts (pas dans un serveur HTTP !)
+try {
+  const contenu = fs.readFileSync('config.json', 'utf8');
+  const config = JSON.parse(contenu);
+  console.log('Config chargée :', config);
+} catch (err) {
+  console.error('Erreur :', err.message);
+}
+
+// Écriture synchrone
+fs.writeFileSync('output.txt', 'Hello synchrone !', 'utf8');</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        ⚠️ <strong>Synchrone vs Asynchrone :</strong> Dans un serveur HTTP, utilisez TOUJOURS les versions
+        asynchrones (<code>fs.readFile</code>). Les versions <code>Sync</code> bloquent le thread et
+        paralysent toutes les requêtes entrantes.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. fs.promises — async/await</h2>
+      <p>
+        L'API <code>fs.promises</code> expose les mêmes opérations sous forme de <strong>Promises</strong>,
+        ce qui permet d'utiliser <code>async/await</code> pour un code lisible et sans callback hell.
+      </p>
+
+      <h3>Importer fs.promises</h3>
+      <pre><code class="language-javascript">// Méthode 1 — déstructuration (Node.js >= 10)
+const { promises: fs } = require('fs');
+
+// Méthode 2 — module séparé (Node.js >= 14)
+const fs = require('fs/promises');
+
+// Méthode 3 — accès direct
+const fsPromises = require('fs').promises;</code></pre>
+
+      <h3>Lire et modifier un fichier JSON</h3>
+      <pre><code class="language-javascript">const fs = require('fs/promises');
+const path = require('path');
+
+async function mettreAJourConfig() {
+  const fichier = path.join(__dirname, 'config.json');
+
+  try {
+    // Lire
+    const contenu = await fs.readFile(fichier, 'utf8');
+    const config = JSON.parse(contenu);
+
+    // Modifier
+    config.lastUpdate = new Date().toISOString();
+    config.version = (parseFloat(config.version || '1.0') + 0.1).toFixed(1);
+
+    // Réécrire
+    await fs.writeFile(fichier, JSON.stringify(config, null, 2), 'utf8');
+    console.log('✅ Config mise à jour :', config);
+
+  } catch (err) {
+    console.error('❌ Erreur :', err.message);
+  }
+}
+
+mettreAJourConfig();</code></pre>
+
+      <h3>Opérations multiples en parallèle</h3>
+      <pre><code class="language-javascript">const fs = require('fs/promises');
+
+async function lirePlusieursConfigs() {
+  try {
+    // Lire plusieurs fichiers en PARALLÈLE avec Promise.all
+    const [config, users, produits] = await Promise.all([
+      fs.readFile('config.json',   'utf8'),
+      fs.readFile('users.json',    'utf8'),
+      fs.readFile('produits.json', 'utf8')
+    ]);
+
+    console.log('Config :', JSON.parse(config).name);
+    console.log('Users  :', JSON.parse(users).length);
+    console.log('Prods  :', JSON.parse(produits).length);
+
+  } catch (err) {
+    // Un seul catch pour toutes les erreurs
+    console.error('Fichier manquant :', err.message);
+  }
+}</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 <strong>Bonne pratique :</strong> Préférez <code>fs/promises</code> + <code>async/await</code>
+        pour tout nouveau code Node.js. C'est plus lisible que les callbacks et plus simple que les Promises brutes.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. Opérations sur les fichiers et dossiers</h2>
+      <p>
+        Au-delà de lire et écrire, <code>fs</code> permet de lister, créer, supprimer et déplacer
+        des fichiers et dossiers.
+      </p>
+
+      <h3>readdir — Lister les fichiers</h3>
+      <pre><code class="language-javascript">const fs = require('fs/promises');
+const path = require('path');
+
+async function listerFichiers(dossier) {
+  try {
+    const entrees = await fs.readdir(dossier, { withFileTypes: true });
+    console.log('Contenu de', dossier + ' :');
+    for (const entree of entrees) {
+      const type = entree.isDirectory() ? '📁' : '📄';
+      console.log('  ' + type, entree.name);
+    }
+  } catch (err) {
+    console.error('Dossier introuvable :', err.message);
+  }
+}
+
+listerFichiers('./data');</code></pre>
+
+      <h3>stat — Informations sur un fichier</h3>
+      <pre><code class="language-javascript">const fs = require('fs/promises');
+
+async function infoFichier(chemin) {
+  const stat = await fs.stat(chemin);
+  console.log('Chemin    :', chemin);
+  console.log('Taille    :', stat.size, 'octets');
+  console.log('Dossier ? :', stat.isDirectory());
+  console.log('Fichier ? :', stat.isFile());
+  console.log('Créé le   :', stat.birthtime.toLocaleString('fr-FR'));
+  console.log('Modifié le:', stat.mtime.toLocaleString('fr-FR'));
+}
+
+infoFichier('package.json').catch(console.error);</code></pre>
+
+      <h3>mkdir, unlink, rename</h3>
+      <pre><code class="language-javascript">const fs = require('fs/promises');
+
+async function gestionFichiers() {
+  // Créer un dossier (et ses parents si nécessaire)
+  await fs.mkdir('./data/archives/2024', { recursive: true });
+  console.log('✅ Dossier créé');
+
+  // Écrire un fichier test
+  await fs.writeFile('./data/test.txt', 'Contenu temporaire', 'utf8');
+
+  // Renommer / déplacer
+  await fs.rename('./data/test.txt', './data/archives/2024/test.txt');
+  console.log('✅ Fichier déplacé');
+
+  // Supprimer un fichier
+  await fs.unlink('./data/archives/2024/test.txt');
+  console.log('✅ Fichier supprimé');
+
+  // Supprimer un dossier vide
+  // await fs.rmdir('./data/archives/2024');
+  // Supprimer dossier et son contenu (Node >= 14.14)
+  // await fs.rm('./data/archives', { recursive: true });
+}
+
+gestionFichiers().catch(console.error);</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        ℹ️ Vérifiez l'existence d'un fichier avec <code>fs.access(path)</code> (throws si absent)
+        ou <code>fs.stat(path).then(...).catch(...)</code>. Évitez <code>fs.existsSync()</code> en production.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. path et __dirname</h2>
+      <p>
+        La gestion des chemins est cruciale pour écrire du code portable (Windows/Linux/macOS).
+        Node.js fournit <code>path</code> et <code>__dirname</code> pour ça.
+      </p>
+
+      <h3>__dirname vs process.cwd()</h3>
+      <pre><code class="language-javascript">// __dirname = dossier du fichier courant (TOUJOURS absolu)
+// process.cwd() = dossier depuis lequel node a été lancé
+
+// Fichier : /projet/src/utils/fichier.js
+console.log(__dirname);       // /projet/src/utils
+console.log(process.cwd());   // /projet  (si lancé depuis /projet)
+
+// BONNE PRATIQUE — utiliser __dirname pour les chemins relatifs au code
+const configPath = path.join(__dirname, '..', 'config', 'app.json');
+// → /projet/src/config/app.json  — correct peu importe d'où node est lancé</code></pre>
+
+      <h3>path — Méthodes essentielles</h3>
+      <pre><code class="language-javascript">const path = require('path');
+
+// join — Assembler des segments (cross-platform)
+path.join('/home', 'user', 'docs', 'file.txt');
+// → /home/user/docs/file.txt (Linux/Mac)
+// → \home\user\docs\file.txt (Windows)
+
+// resolve — Chemin absolu depuis CWD
+path.resolve('config.json');  // /current/dir/config.json
+path.resolve('..', 'shared'); // Remonter d'un niveau
+
+// Décomposer un chemin
+const p = '/home/alice/photo.jpg';
+path.basename(p);        // 'photo.jpg'
+path.basename(p, '.jpg');// 'photo'  (sans extension)
+path.extname(p);         // '.jpg'
+path.dirname(p);         // '/home/alice'
+
+// Analyser un chemin complet
+path.parse('/home/alice/photo.jpg');
+// { root: '/', dir: '/home/alice', base: 'photo.jpg',
+//   ext: '.jpg', name: 'photo' }
+
+// Construire un chemin depuis ses parties
+path.format({ dir: '/home/alice', name: 'photo', ext: '.jpg' });
+// → '/home/alice/photo.jpg'</code></pre>
+
+      <h3>Exemple pratique : gestionnaire de config</h3>
+      <pre><code class="language-javascript">const fs   = require('fs/promises');
+const path = require('path');
+
+// Toujours basé sur __dirname → portable
+const CONFIG_DIR  = path.join(__dirname, 'config');
+const CONFIG_FILE = path.join(CONFIG_DIR, 'app.json');
+
+async function chargerConfig() {
+  try {
+    const data = await fs.readFile(CONFIG_FILE, 'utf8');
+    return JSON.parse(data);
+  } catch {
+    // Retourner une config par défaut si le fichier n'existe pas
+    return { port: 3000, env: 'development', debug: false };
+  }
+}
+
+async function sauvegarderConfig(config) {
+  await fs.mkdir(CONFIG_DIR, { recursive: true });
+  await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2));
+}</code></pre>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Streams et fs.watch</h2>
+      <p>
+        Les <strong>Streams</strong> permettent de lire ou écrire de grandes quantités de données
+        par morceaux (<em>chunks</em>) sans charger tout en mémoire. <code>fs.watch</code>
+        surveille les changements de fichiers en temps réel.
+      </p>
+
+      <h3>createReadStream — Lire par morceaux</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+// Lire un fichier volumineux morceau par morceau
+const readable = fs.createReadStream('gros-fichier.csv', {
+  encoding: 'utf8',
+  highWaterMark: 64 * 1024  // Morceaux de 64 Ko
+});
+
+let totalChars = 0;
+readable.on('data', (chunk) => {
+  totalChars += chunk.length;
+  process.stdout.write('.');  // Afficher un point par chunk
+});
+readable.on('end',   () => console.log('\n✅ Lu ! Total :', totalChars, 'caractères'));
+readable.on('error', (err) => console.error('Erreur :', err.message));</code></pre>
+
+      <h3>createWriteStream — Écrire par morceaux</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+
+const writable = fs.createWriteStream('rapport.txt', { flags: 'w' });
+
+// Écrire plusieurs morceaux
+for (let i = 1; i <= 100; i++) {
+  writable.write(`Ligne ${i}: données générées automatiquement\n`);
+}
+
+// Fermer le stream
+writable.end(() => {
+  console.log('✅ Fichier écrit avec le stream !');
+});</code></pre>
+
+      <h3>.pipe() — Connecter des streams</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+const zlib = require('zlib'); // Module natif de compression
+
+// Copier et compresser un fichier en une ligne !
+fs.createReadStream('video.mp4')
+  .pipe(zlib.createGzip())           // Compresser à la volée
+  .pipe(fs.createWriteStream('video.mp4.gz'))
+  .on('finish', () => console.log('✅ Fichier compressé !'));
+
+// Copie simple sans transformation
+fs.createReadStream('source.txt')
+  .pipe(fs.createWriteStream('copie.txt'));</code></pre>
+
+      <h3>fs.watch — Surveiller les changements</h3>
+      <pre><code class="language-javascript">const fs = require('fs');
+const path = require('path');
+
+const dossierSurveille = path.join(__dirname, 'data');
+
+console.log('👀 Surveillance de :', dossierSurveille);
+console.log('Modifiez des fichiers dans ce dossier...\n');
+
+// Surveiller un dossier
+const watcher = fs.watch(dossierSurveille, { recursive: true }, (event, filename) => {
+  if (filename) {
+    const timestamp = new Date().toLocaleTimeString('fr-FR');
+    console.log(`[${timestamp}] Événement "${event}" sur : ${filename}`);
+  }
+});
+
+// Arrêter après 30 secondes
+setTimeout(() => {
+  watcher.close();
+  console.log('Surveillance arrêtée.');
+}, 30000);</code></pre>
+
+      <h3>Quand utiliser les Streams ?</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Situation</th><th>Approche recommandée</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Fichier &lt; 10 Mo</td><td><code>fs.readFile</code> / <code>fs.promises</code></td></tr>
+            <tr><td>Fichier &gt; 10 Mo (logs, CSV, vidéo)</td><td><code>createReadStream</code></td></tr>
+            <tr><td>Copier un fichier volumineux</td><td><code>readStream.pipe(writeStream)</code></td></tr>
+            <tr><td>Réponse HTTP volumineuse</td><td><code>readStream.pipe(res)</code></td></tr>
+            <tr><td>Surveiller des changements en dev</td><td><code>fs.watch()</code> ou <code>chokidar</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip" style="margin-top:1rem">
+        💡 Pour surveiller des fichiers en production ou avec des patterns glob, utilisez le package npm
+        <code>chokidar</code> — il est plus fiable que <code>fs.watch()</code> sur tous les OS.
+      </div>
+    </section>
+
+    <!-- Navigation bas -->
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../02-modules-npm/cours.html" class="btn btn-ghost">← N02 Modules &amp; NPM</a>
+      <a href="exercices.html" class="btn btn-node">Exercices →</a>
+    </div>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

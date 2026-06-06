@@ -1,0 +1,967 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Admin — AlaaAcademy</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    :root {
+      --bg:      #0a0e1a;
+      --bg-2:    #0d1117;
+      --bg-3:    #161b22;
+      --glass:   rgba(22, 27, 34, 0.70);
+      --border:  rgba(255, 255, 255, 0.08);
+      --border-h:rgba(255, 255, 255, 0.18);
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --dim:     #484f58;
+      --accent:  #8b5cf6;
+      --success: #34d399;
+      --warn:    #fbbf24;
+      --danger:  #f87171;
+      --radius:  12px;
+    }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px; line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Header ──────────────────────────────────────── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10, 14, 26, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 0.6rem;
+      font-weight: 800; font-size: 1rem; color: var(--text);
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-size: 0.95rem;
+    }
+    .admin-badge {
+      background: rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      color: #a78bfa; font-size: 0.72rem; font-weight: 700;
+      padding: 0.15rem 0.55rem; border-radius: 20px;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .hfill { flex: 1; }
+    .user-pill {
+      display: flex; align-items: center; gap: 0.6rem;
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 30px; padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+      font-size: 0.82rem;
+    }
+    .user-avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700; color: #fff;
+    }
+    .btn-logout {
+      background: none; border: 1px solid var(--border);
+      border-radius: 8px; color: var(--muted); font-size: 0.8rem;
+      padding: 0.3rem 0.8rem; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: var(--border-h); color: var(--text); }
+
+    /* ── Layout ───────────────────────────────────────── */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .page-title {
+      font-size: 1.6rem; font-weight: 800; margin-bottom: 0.25rem;
+    }
+    .page-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 2rem; }
+
+    /* ── Tabs ─────────────────────────────────────────── */
+    .tabs {
+      display: flex; gap: 0.4rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 0.88rem; font-weight: 600;
+      padding: 0.65rem 1.2rem; border-radius: 8px 8px 0 0;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s; position: relative; bottom: -1px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Stats cards ──────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem; margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.3rem 1.5rem;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .stat-value { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .stat-value.accent  { color: var(--accent); }
+    .stat-value.success { color: var(--success); }
+    .stat-value.warn    { color: var(--warn); }
+    .stat-value.blue    { color: #79c0ff; }
+
+    /* ── Section card ─────────────────────────────────── */
+    .section-card {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem;
+    }
+    .section-hdr {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .section-hdr .count {
+      background: rgba(139,92,246,0.15); color: #a78bfa;
+      font-size: 0.72rem; font-weight: 700;
+      padding: 0.15rem 0.5rem; border-radius: 20px;
+    }
+    .hdr-actions { margin-left: auto; }
+
+    /* ── Table ────────────────────────────────────────── */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 600;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 0.75rem 1rem; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 0.75rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.84rem; vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* User avatar in table */
+    .t-user { display: flex; align-items: center; gap: 0.7rem; }
+    .t-avatar {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: #fff;
+    }
+    .t-name { font-weight: 600; font-size: 0.85rem; }
+    .t-email { color: var(--muted); font-size: 0.78rem; }
+
+    /* Badges */
+    .badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      padding: 0.15rem 0.5rem; border-radius: 20px; white-space: nowrap;
+    }
+    .badge-admin    { background: rgba(139,92,246,0.2);  color: #a78bfa;        border: 1px solid rgba(139,92,246,0.3); }
+    .badge-student  { background: rgba(139,211,255,0.1); color: #79c0ff;        border: 1px solid rgba(139,211,255,0.2); }
+    .badge-ok       { background: rgba(52,211,153,0.1);  color: var(--success); border: 1px solid rgba(52,211,153,0.2); }
+    .badge-warn     { background: rgba(251,191,36,0.1);  color: var(--warn);    border: 1px solid rgba(251,191,36,0.2); }
+    .badge-self     { background: rgba(255,255,255,0.05); color: var(--muted);  border: 1px solid var(--border); }
+    .badge-premium  { background: rgba(167,139,250,0.15); color: #a78bfa;       border: 1px solid rgba(167,139,250,0.35); }
+    .badge-pastdue  { background: rgba(251,191,36,0.12);  color: var(--warn);   border: 1px solid rgba(251,191,36,0.3); }
+    .badge-canceled { background: rgba(248,113,113,0.1);  color: var(--danger); border: 1px solid rgba(248,113,113,0.25); }
+    .badge-free     { background: rgba(255,255,255,0.05); color: var(--dim);    border: 1px solid var(--border); }
+
+    /* Action buttons */
+    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .btn-sm {
+      font-size: 0.75rem; font-weight: 600;
+      padding: 0.25rem 0.65rem; border-radius: 7px;
+      border: 1px solid; cursor: pointer; transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { opacity: 0.8; }
+    .btn-sm:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-promote       { background: rgba(139,92,246,0.15);  color: #a78bfa;        border-color: rgba(139,92,246,0.3); }
+    .btn-demote        { background: rgba(251,191,36,0.1);   color: var(--warn);    border-color: rgba(251,191,36,0.3); }
+    .btn-verify        { background: rgba(52,211,153,0.1);   color: var(--success); border-color: rgba(52,211,153,0.3); }
+    .btn-delete        { background: rgba(248,113,113,0.1);  color: var(--danger);  border-color: rgba(248,113,113,0.3); }
+    .btn-primary       { background: var(--accent);          color: #fff;           border-color: var(--accent); }
+    .btn-grant-premium { background: rgba(167,139,250,0.15); color: #a78bfa;        border-color: rgba(167,139,250,0.4); }
+    .btn-revoke-premium{ background: rgba(248,113,113,0.08); color: var(--danger);  border-color: rgba(248,113,113,0.25); }
+
+    /* Search */
+    .search-wrap { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .search-input {
+      width: 100%; max-width: 320px;
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 9px; color: var(--text); font-size: 0.85rem;
+      padding: 0.5rem 0.9rem; outline: none; transition: border-color 0.2s;
+    }
+    .search-input::placeholder { color: var(--dim); }
+    .search-input:focus { border-color: rgba(139,92,246,0.5); }
+
+    /* ── Courses grid ─────────────────────────────────── */
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem; padding: 1.5rem;
+    }
+    .course-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+      transition: border-color 0.2s;
+    }
+    .course-card.is-hidden {
+      opacity: 0.5;
+      border-color: rgba(248,113,113,0.25);
+    }
+    .course-icon {
+      width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+    .course-info { flex: 1; min-width: 0; }
+    .course-title { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .course-slug  { font-size: 0.72rem; color: var(--muted); font-family: monospace; }
+
+    /* Toggle switch */
+    .toggle { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; cursor: pointer;
+      background: rgba(255,255,255,0.08); border-radius: 22px;
+      transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--muted); bottom: 3px; left: 3px;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .toggle input:checked + .toggle-slider { background: rgba(52,211,153,0.3); }
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(18px); background: var(--success);
+    }
+
+    /* ── Empty state ──────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 3rem;
+      color: var(--muted); font-size: 0.88rem;
+    }
+
+    /* ── Toast ────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.75rem 1.2rem;
+      font-size: 0.85rem; font-weight: 600;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.ok  { border-color: rgba(52,211,153,0.4);  color: var(--success); }
+    #toast.err { border-color: rgba(248,113,113,0.4); color: var(--danger); }
+
+    /* ── Confirm modal ────────────────────────────────── */
+    #modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+    }
+    .modal-box {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 14px; padding: 2rem; max-width: 400px; width: 100%;
+      text-align: center;
+    }
+    .modal-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+    .modal-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .modal-msg   { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.5rem; }
+    .modal-actions { display: flex; gap: 0.8rem; justify-content: center; }
+    .modal-actions button {
+      font-size: 0.85rem; font-weight: 700;
+      padding: 0.55rem 1.4rem; border-radius: 9px;
+      cursor: pointer; transition: opacity 0.2s; border: none;
+    }
+    .modal-actions .btn-cancel { background: var(--bg-2); color: var(--muted); border: 1px solid var(--border); }
+    .modal-actions .btn-confirm-delete { background: var(--danger); color: #0d1117; }
+    .modal-actions button:hover { opacity: 0.85; }
+
+    /* ── Newsletter subscribers table ─────────────────── */
+    .nl-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .nl-table th { text-align: left; padding: 0.5rem 0.8rem; color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
+    .nl-table td { padding: 0.65rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+    .nl-table tr:last-child td { border-bottom: none; }
+    .nl-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .nl-email-cell { font-family: monospace; font-size: 0.85rem; }
+    .nl-date-cell { color: var(--muted); white-space: nowrap; }
+    .nl-del-btn { background: none; border: 1px solid rgba(248,113,113,0.3); color: var(--danger); padding: 0.22rem 0.6rem; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
+    .nl-del-btn:hover { background: rgba(248,113,113,0.1); border-color: var(--danger); }
+    .nl-page-btn { padding: 0.35rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--glass); color: var(--muted); font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+    .nl-page-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+    .nl-page-btn.active { background: rgba(139,92,246,0.15); color: #a78bfa; border-color: rgba(139,92,246,0.4); }
+
+    /* ── Loading ──────────────────────────────────────── */
+    .loading { text-align: center; padding: 3rem; color: var(--muted); font-size: 0.9rem; }
+    .loading::after { content: ''; display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin-left: 0.6rem; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 700px) {
+      .wrap { padding: 1.2rem 1rem; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .courses-grid { grid-template-columns: 1fr; }
+      .data-table th:nth-child(n+4), .data-table td:nth-child(n+4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <a href="index.html" class="logo">
+    <div class="logo-icon">🔮</div>
+    <span>Alaa<em style="color:#a78bfa">Academy</em></span>
+  </a>
+  <span class="admin-badge">Admin</span>
+  <div class="hfill"></div>
+  <div class="user-pill">
+    <div class="user-avatar" id="user-initial">A</div>
+    <span id="user-name">...</span>
+  </div>
+  <button class="btn-logout" id="btn-logout">Déconnexion</button>
+</header>
+
+<!-- ── Main ── -->
+<main class="wrap">
+  <div class="page-title">Panel d'administration</div>
+  <div class="page-sub">Gestion des utilisateurs, statistiques et visibilité des formations.</div>
+
+  <!-- Tabs -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="stats">📊 Statistiques</button>
+    <button class="tab-btn" data-tab="users">👥 Utilisateurs</button>
+    <button class="tab-btn" data-tab="courses">📚 Formations</button>
+    <button class="tab-btn" data-tab="newsletter">📧 Newsletter</button>
+    <button class="tab-btn" onclick="window.location.href='newsletter/write.html'" style="border-left:1px solid rgba(255,255,255,0.06);margin-left:0.5rem;padding-left:1rem;">✏️ Articles</button>
+  </nav>
+
+  <!-- ── Tab Stats ── -->
+  <section id="tab-stats" class="tab-panel active">
+    <div class="stats-grid" id="stats-cards">
+      <div class="loading">Chargement</div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-hdr">🏆 Top formations (par inscriptions)</div>
+      <div id="top-courses-wrap"><div class="loading">Chargement</div></div>
+    </div>
+  </section>
+
+  <!-- ── Tab Users ── -->
+  <section id="tab-users" class="tab-panel">
+    <div class="section-card">
+      <div class="section-hdr">
+        <span>Tous les utilisateurs</span>
+        <span class="count" id="users-count">—</span>
+        <div class="hdr-actions">
+          <input class="search-input" id="user-search" placeholder="🔍 Rechercher nom ou email…" style="border:1px solid var(--border)">
+        </div>
+      </div>
+      <div id="users-wrap"><div class="loading">Chargement</div></div>
+    </div>
+  </section>
+
+  <!-- ── Tab Courses ── -->
+  <section id="tab-courses" class="tab-panel">
+    <div class="section-card">
+      <div class="section-hdr">
+        <span>Visibilité des formations</span>
+        <span class="count" id="hidden-count">0 cachée(s)</span>
+      </div>
+      <div id="courses-grid-wrap"><div class="loading">Chargement</div></div>
+    </div>
+  </section>
+
+  <!-- ── Tab Newsletter ── -->
+  <section id="tab-newsletter" class="tab-panel">
+    <div class="section-card">
+      <div class="section-hdr">
+        <span>Abonnés newsletter</span>
+        <span class="count" id="nl-sub-count">—</span>
+        <div class="hdr-actions">
+          <input class="search-input" id="nl-search" placeholder="🔍 Filtrer par email…" style="border:1px solid var(--border)">
+        </div>
+      </div>
+      <div id="nl-sub-wrap"><div class="loading">Chargement</div></div>
+      <div id="nl-sub-pagination" style="display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap;"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ── Confirm modal ── -->
+<div id="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title">Confirmer la suppression</div>
+    <div class="modal-msg" id="modal-msg">Cette action est irréversible.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modal-cancel">Annuler</button>
+      <button class="btn-confirm-delete" id="modal-confirm">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  Admin panel — AlaaAcademy
+// ═══════════════════════════════════════════════════
+
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:4000/api'
+  : 'https://api.alaaelhussein.fr/api';
+
+let accessToken = null;
+let currentUserId = null;
+let allUsers = [];
+let hiddenCourses = [];
+
+// ── Auth + init ──────────────────────────────────────
+(async function init() {
+  try {
+    const res = await fetch(`${API}/auth/refresh`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) throw new Error('not logged in');
+    const data = await res.json();
+    accessToken = data.accessToken;
+    const user = data.user;
+
+    if (user?.role !== 'ADMIN') {
+      window.location.replace('index.html');
+      return;
+    }
+
+    currentUserId = user.id;
+    document.getElementById('user-name').textContent = user.name;
+    document.getElementById('user-initial').textContent = user.name?.[0]?.toUpperCase() || 'A';
+
+  } catch {
+    window.location.replace('login.html?next=' + encodeURIComponent(window.location.pathname));
+    return;
+  }
+
+  // Charger tout en parallèle
+  loadStats();
+  loadUsers();
+  loadCourses();
+  loadNewsletterSubscribers();
+})();
+
+// ── Logout ───────────────────────────────────────────
+document.getElementById('btn-logout').addEventListener('click', async () => {
+  await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+  window.location.replace('login.html');
+});
+
+// ── Tab switching ────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── API call helper ──────────────────────────────────
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+// ── Toast ────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+
+// ── Confirm modal ─────────────────────────────────────
+let confirmResolve;
+function confirmAction(msg) {
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    document.getElementById('modal-msg').textContent = msg;
+    document.getElementById('modal-overlay').style.display = 'flex';
+  });
+}
+document.getElementById('modal-cancel').addEventListener('click', () => {
+  document.getElementById('modal-overlay').style.display = 'none';
+  if (confirmResolve) confirmResolve(false);
+});
+document.getElementById('modal-confirm').addEventListener('click', () => {
+  document.getElementById('modal-overlay').style.display = 'none';
+  if (confirmResolve) confirmResolve(true);
+});
+
+// ── Format date ──────────────────────────────────────
+function fmtDate(d) {
+  if (!d) return '<span style="color:var(--dim)">—</span>';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+}
+
+// ════════════════════════════════════════════════════
+//  STATS
+// ════════════════════════════════════════════════════
+async function loadStats() {
+  try {
+    const data = await api('GET', '/admin/stats');
+    if (!data.success) throw new Error();
+    const s = data.stats;
+
+    const premiumRate = s.total_users > 0
+      ? Math.round((s.premium_users / s.total_users) * 100)
+      : 0;
+
+    document.getElementById('stats-cards').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Utilisateurs total</div>
+        <div class="stat-value accent">${s.total_users}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Emails vérifiés</div>
+        <div class="stat-value success">${s.verified_users}</div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(167,139,250,0.3)">
+        <div class="stat-label">Abonnés Premium ⭐</div>
+        <div class="stat-value" style="color:#a78bfa">${s.premium_users}</div>
+        <div style="font-size:.75rem;color:var(--dim);margin-top:.3rem">${premiumRate}% des utilisateurs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Modules complétés</div>
+        <div class="stat-value blue">${s.total_completions}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">QCM passés</div>
+        <div class="stat-value warn">${s.total_quizzes}</div>
+      </div>
+    `;
+
+    const rows = s.top_courses.length
+      ? s.top_courses.map(c => `
+          <tr>
+            <td><code style="font-size:.8rem;color:var(--muted)">${c.course_slug}</code></td>
+            <td><strong>${c.enrollments}</strong> inscrit(s)</td>
+          </tr>`).join('')
+      : `<tr><td colspan="2" class="empty">Aucune donnée</td></tr>`;
+
+    document.getElementById('top-courses-wrap').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Formation</th><th>Inscriptions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+  } catch {
+    document.getElementById('stats-cards').innerHTML = `<div class="empty">Erreur lors du chargement des stats.</div>`;
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  USERS
+// ════════════════════════════════════════════════════
+async function loadUsers() {
+  try {
+    const data = await api('GET', '/admin/users');
+    if (!data.success) throw new Error();
+    allUsers = data.users;
+    renderUsers(allUsers);
+    document.getElementById('users-count').textContent = allUsers.length;
+  } catch {
+    document.getElementById('users-wrap').innerHTML = `<div class="empty">Erreur lors du chargement.</div>`;
+  }
+}
+
+function premiumBadge(u) {
+  const now = new Date();
+  const isActive = u.subscription_status === 'active'
+    && (!u.subscription_end || new Date(u.subscription_end) > now);
+  if (isActive) {
+    const ends = u.subscription_end ? ' · exp. ' + fmtDate(u.subscription_end) : ' · permanent';
+    return `<span class="badge badge-premium">⭐ Premium${ends}</span>`;
+  }
+  if (u.subscription_status === 'past_due')
+    return `<span class="badge badge-pastdue">⚠ Impayé</span>`;
+  if (u.subscription_status === 'canceled')
+    return `<span class="badge badge-canceled">Annulé</span>`;
+  return `<span class="badge badge-free">Gratuit</span>`;
+}
+
+function renderUsers(users) {
+  if (!users.length) {
+    document.getElementById('users-wrap').innerHTML = `<div class="empty">Aucun utilisateur trouvé.</div>`;
+    return;
+  }
+
+  const rows = users.map(u => {
+    const initial = u.name?.[0]?.toUpperCase() || '?';
+    const roleBadge = u.role === 'ADMIN'
+      ? `<span class="badge badge-admin">Admin</span>`
+      : `<span class="badge badge-student">Étudiant</span>`;
+    const verifiedBadge = u.email_verified
+      ? `<span class="badge badge-ok">✓ Vérifié</span>`
+      : `<span class="badge badge-warn">Non vérifié</span>`;
+
+    const now = new Date();
+    const isPremiumActive = u.subscription_status === 'active'
+      && (!u.subscription_end || new Date(u.subscription_end) > now);
+
+    const isSelf = u.id === currentUserId;
+    const actions = isSelf
+      ? `<span class="badge badge-self">Toi</span>`
+      : `
+        <div class="actions">
+          ${u.role === 'STUDENT'
+            ? `<button class="btn-sm btn-promote" data-id="${escHtml(u.id)}" data-role="ADMIN">↑ Admin</button>`
+            : `<button class="btn-sm btn-demote" data-id="${escHtml(u.id)}" data-role="STUDENT">↓ Étudiant</button>`}
+          ${isPremiumActive
+            ? `<button class="btn-sm btn-revoke-premium" data-id="${escHtml(u.id)}" data-name="${escHtml(u.name)}" data-premium="false">✕ Premium</button>`
+            : `<button class="btn-sm btn-grant-premium" data-id="${escHtml(u.id)}" data-name="${escHtml(u.name)}" data-premium="true">⭐ Premium</button>`}
+          ${!u.email_verified
+            ? `<button class="btn-sm btn-verify" data-id="${escHtml(u.id)}">✓ Vérifier</button>`
+            : ''}
+          <button class="btn-sm btn-delete" data-id="${escHtml(u.id)}" data-name="${escHtml(u.name)}">🗑</button>
+        </div>`;
+
+    return `
+      <tr data-id="${u.id}">
+        <td>
+          <div class="t-user">
+            <div class="t-avatar">${initial}</div>
+            <div>
+              <div class="t-name">${escHtml(u.name)}</div>
+              <div class="t-email">${escHtml(u.email)}</div>
+            </div>
+          </div>
+        </td>
+        <td>${roleBadge}</td>
+        <td>${verifiedBadge}</td>
+        <td>${premiumBadge(u)}</td>
+        <td style="color:var(--muted)">${u._count?.enrollments || 0} formation(s)</td>
+        <td style="color:var(--muted)">${fmtDate(u.last_seen_at)}</td>
+        <td>${actions}</td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('users-wrap').innerHTML = `
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Utilisateur</th>
+            <th>Rôle</th>
+            <th>Email</th>
+            <th>Abonnement</th>
+            <th>Formations</th>
+            <th>Dernière visite</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+
+  // Attacher les événements via data-* (pas d'onclick inline → évite les injections XSS)
+  document.querySelectorAll('.btn-promote, .btn-demote').forEach(btn => {
+    btn.addEventListener('click', () => changeRole(btn.dataset.id, btn.dataset.role));
+  });
+  document.querySelectorAll('.btn-grant-premium, .btn-revoke-premium').forEach(btn => {
+    btn.addEventListener('click', () => setPremium(btn.dataset.id, btn.dataset.premium === 'true', btn.dataset.name));
+  });
+  document.querySelectorAll('.btn-verify').forEach(btn => {
+    btn.addEventListener('click', () => verifyEmail(btn.dataset.id));
+  });
+  document.querySelectorAll('.btn-delete').forEach(btn => {
+    btn.addEventListener('click', () => removeUser(btn.dataset.id, btn.dataset.name));
+  });
+}
+
+// Search
+document.getElementById('user-search').addEventListener('input', function () {
+  const q = this.value.toLowerCase();
+  const filtered = allUsers.filter(u =>
+    u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)
+  );
+  renderUsers(filtered);
+});
+
+// Change role
+async function changeRole(id, role) {
+  const data = await api('PATCH', `/admin/users/${id}/role`, { role });
+  if (data.success) {
+    toast(`Rôle mis à jour → ${role}`, 'ok');
+    const u = allUsers.find(u => u.id === id);
+    if (u) u.role = role;
+    renderUsers(allUsers);
+  } else {
+    toast(data.message || 'Erreur', 'err');
+  }
+}
+
+// Verify email
+async function verifyEmail(id) {
+  const data = await api('PATCH', `/admin/users/${id}/verify`);
+  if (data.success) {
+    toast('Email vérifié manuellement', 'ok');
+    const u = allUsers.find(u => u.id === id);
+    if (u) u.email_verified = true;
+    renderUsers(allUsers);
+  } else {
+    toast(data.message || 'Erreur', 'err');
+  }
+}
+
+// Grant / revoke premium
+async function setPremium(id, grant, name) {
+  const data = await api('PATCH', `/admin/users/${id}/premium`, { grant });
+  if (data.success) {
+    toast(grant ? `⭐ Premium accordé à ${name}` : `Premium révoqué pour ${name}`, 'ok');
+    const u = allUsers.find(u => u.id === id);
+    if (u) {
+      u.subscription_status = grant ? 'active' : null;
+      u.subscription_end = null;
+    }
+    renderUsers(allUsers);
+  } else {
+    toast(data.message || 'Erreur', 'err');
+  }
+}
+
+// Delete user
+async function removeUser(id, name) {
+  const ok = await confirmAction(`Supprimer définitivement le compte de « ${name} » ? Toute sa progression sera perdue.`);
+  if (!ok) return;
+  const data = await api('DELETE', `/admin/users/${id}`);
+  if (data.success) {
+    toast(`Compte de ${name} supprimé`, 'ok');
+    allUsers = allUsers.filter(u => u.id !== id);
+    document.getElementById('users-count').textContent = allUsers.length;
+    renderUsers(allUsers);
+  } else {
+    toast(data.message || 'Erreur', 'err');
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  COURSES VISIBILITY
+// ════════════════════════════════════════════════════
+const ALL_COURSES = [
+  { slug: 'formation-html',       title: 'HTML Fondamentaux',     icon: '🏗️', color: '#e34c26' },
+  { slug: 'formation-css',        title: 'CSS Fondamentaux',      icon: '🎨', color: '#264de4' },
+  { slug: 'formation-css-avance', title: 'CSS Avancé',            icon: '✨', color: '#a855f7' },
+  { slug: 'formation-bootstrap',  title: 'Bootstrap 5',           icon: '💜', color: '#7952b3' },
+  { slug: 'formation-tailwind',   title: 'Tailwind CSS',          icon: '🌊', color: '#06b6d4' },
+  { slug: 'formation-web',        title: 'HTML & CSS (legacy)',   icon: '🎨', color: '#f78166' },
+  { slug: 'formation-js',         title: 'JavaScript',            icon: '⚡', color: '#f0c419' },
+  { slug: 'formation-react',      title: 'React',                 icon: '⚛️', color: '#61dafb' },
+  { slug: 'formation-vue',        title: 'Vue.js 3',              icon: '💚', color: '#42b883' },
+  { slug: 'formation-node',       title: 'Node.js & Express',     icon: '🟢', color: '#68a063' },
+  { slug: 'formation-libs',       title: 'Librairies JS',         icon: '📦', color: '#f59e0b' },
+  { slug: 'formation-git',        title: 'Git & GitHub',          icon: '🔀', color: '#f05033' },
+  { slug: 'formation-docker',     title: 'Docker',                icon: '🐳', color: '#2496ed' },
+  { slug: 'formation-deploy',     title: 'Déploiement Web',       icon: '🚀', color: '#8b5cf6' },
+  { slug: 'formation-securite',   title: 'OWASP & Vulnérabilités',icon: '🛡️', color: '#ef4444' },
+  { slug: 'formation-auth',       title: 'Authentification',      icon: '🔐', color: '#f97316' },
+  { slug: 'formation-api',        title: 'Sécurité API',          icon: '🧱', color: '#fb923c' },
+  { slug: 'formation-pentest',    title: 'Pentest Web',           icon: '🎯', color: '#dc2626' },
+  { slug: 'formation-frontend',   title: 'Sécurité Frontend',     icon: '🌐', color: '#8b5cf6' },
+  { slug: 'formation-typescript', title: 'TypeScript',            icon: '🔷', color: '#3178c6' },
+  { slug: 'formation-tests',      title: 'Tests & Qualité',       icon: '🧪', color: '#6E9F18' },
+  { slug: 'formation-php',        title: 'PHP',                   icon: '🐘', color: '#8892be' },
+  { slug: 'formation-mysql',      title: 'MySQL & SQL',           icon: '🗄️', color: '#00758f' },
+  { slug: 'formation-python',     title: 'Python Backend',        icon: '🐍', color: '#3776ab' },
+  { slug: 'formation-laravel',    title: 'Laravel',               icon: '🏗️', color: '#f9322c' },
+  { slug: 'formation-symfony',    title: 'Symfony',               icon: '🎼', color: '#0A6EB4' },
+  { slug: 'formation-nestjs',     title: 'NestJS',                icon: '🏰', color: '#e0234e' },
+  { slug: 'formation-bdd',        title: 'PostgreSQL & NoSQL',    icon: '🔷', color: '#336791' },
+  { slug: 'formation-outils',     title: 'Outils Dev 2026',       icon: '🛠️', color: '#8b5cf6' },
+  { slug: 'formation-sql',        title: 'Bases de Données',      icon: '🗄️', color: '#3ECF8E' },
+];
+
+async function loadCourses() {
+  try {
+    const data = await api('GET', '/admin/courses');
+    if (!data.success) throw new Error();
+    hiddenCourses = data.hidden || [];
+    renderCourses();
+  } catch {
+    document.getElementById('courses-grid-wrap').innerHTML = `<div class="empty">Erreur lors du chargement.</div>`;
+  }
+}
+
+function renderCourses() {
+  document.getElementById('hidden-count').textContent = `${hiddenCourses.length} cachée(s)`;
+
+  const cards = ALL_COURSES.map(c => {
+    const isHidden = hiddenCourses.includes(c.slug);
+    return `
+      <div class="course-card ${isHidden ? 'is-hidden' : ''}" id="cc-${c.slug}">
+        <div class="course-icon" style="background:${c.color}18;border:1px solid ${c.color}28">${c.icon}</div>
+        <div class="course-info">
+          <div class="course-title">${c.title}</div>
+          <div class="course-slug">${c.slug}</div>
+        </div>
+        <label class="toggle" title="${isHidden ? 'Afficher' : 'Masquer'}">
+          <input type="checkbox" ${!isHidden ? 'checked' : ''} onchange="toggleCourse('${c.slug}', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+  }).join('');
+
+  document.getElementById('courses-grid-wrap').innerHTML = `<div class="courses-grid">${cards}</div>`;
+}
+
+async function toggleCourse(slug, visible) {
+  const hidden = !visible;
+  const data = await api('PATCH', `/admin/courses/${slug}/hidden`, { hidden });
+  if (data.success) {
+    hiddenCourses = data.hidden;
+    const card = document.getElementById('cc-' + slug);
+    if (card) card.classList.toggle('is-hidden', hidden);
+    document.getElementById('hidden-count').textContent = `${hiddenCourses.length} cachée(s)`;
+    toast(hidden ? `${slug} masquée` : `${slug} visible`, 'ok');
+  } else {
+    toast(data.message || 'Erreur', 'err');
+    // Revert toggle
+    renderCourses();
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  NEWSLETTER SUBSCRIBERS
+// ════════════════════════════════════════════════════
+let nlPage = 1;
+let nlAllSubs = [];
+
+async function loadNewsletterSubscribers(page = 1) {
+  nlPage = page;
+  const wrap = document.getElementById('nl-sub-wrap');
+  const pag  = document.getElementById('nl-sub-pagination');
+  wrap.innerHTML = '<div class="loading">Chargement</div>';
+  pag.innerHTML  = '';
+
+  try {
+    const data = await api('GET', `/admin/newsletter?page=${page}&limit=50`);
+    if (!data.success) throw new Error();
+
+    nlAllSubs = data.subscribers;
+    document.getElementById('nl-sub-count').textContent = `${data.total} abonné${data.total !== 1 ? 's' : ''}`;
+
+    renderNlTable(nlAllSubs);
+
+    // Pagination
+    if (data.pages > 1) {
+      for (let p = 1; p <= data.pages; p++) {
+        const btn = document.createElement('button');
+        btn.className = 'nl-page-btn' + (p === page ? ' active' : '');
+        btn.textContent = p;
+        btn.addEventListener('click', () => loadNewsletterSubscribers(p));
+        pag.appendChild(btn);
+      }
+    }
+  } catch {
+    wrap.innerHTML = '<div class="loading">Erreur de chargement</div>';
+  }
+}
+
+function renderNlTable(subs) {
+  const wrap = document.getElementById('nl-sub-wrap');
+  if (!subs.length) {
+    wrap.innerHTML = '<div class="loading">Aucun abonné</div>';
+    return;
+  }
+
+  const rows = subs.map(s => `
+    <tr>
+      <td class="nl-email-cell">${escHtml(s.email)}</td>
+      <td class="nl-date-cell">${new Date(s.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+      <td><button class="nl-del-btn" onclick="deleteNlSub('${escHtml(s.email)}')">Supprimer</button></td>
+    </tr>`).join('');
+
+  wrap.innerHTML = `
+    <table class="nl-table">
+      <thead><tr>
+        <th>Email</th>
+        <th>Inscrit le</th>
+        <th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+async function deleteNlSub(email) {
+  if (!confirm(`Supprimer l'abonné : ${email} ?`)) return;
+  const data = await api('DELETE', `/admin/newsletter/${encodeURIComponent(email)}`);
+  if (data.success) {
+    toast('Abonné supprimé', 'ok');
+    loadNewsletterSubscribers(nlPage);
+  } else {
+    toast(data.message || 'Erreur', 'err');
+  }
+}
+
+// Filtre en temps réel
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('nl-search')?.addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    const filtered = q ? nlAllSubs.filter(s => s.email.toLowerCase().includes(q)) : nlAllSubs;
+    renderNlTable(filtered);
+  });
+});
+
+// ── Utils ────────────────────────────────────────────
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;'); // Empêche l'injection dans les attributs onclick
+}
+</script>
+
+</body>
+</html>

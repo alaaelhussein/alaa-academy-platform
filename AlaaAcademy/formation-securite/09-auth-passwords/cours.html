@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A01 — Mots de passe & Hashing | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root { --auth: #f97316; --auth-dark: #c2410c; }
+    .kw  { color: #f0c419; }
+    .str { color: #a5d6ff; }
+    .cm  { color: #484f58; }
+    .ok  { color: #3fb950; }
+    .danger { color: #f85149; }
+    .val { color: #d2a8ff; }
+    .fn  { color: #f97316; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A01 — Mots de passe & Hashing</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A01 — Passwords</div>
+    <a href="#s1" class="nav-link">1. Pourquoi jamais en clair</a>
+    <a href="#s2" class="nav-link">2. Hash vs Chiffrement</a>
+    <a href="#s3" class="nav-link">3. bcrypt</a>
+    <a href="#s4" class="nav-link">4. scrypt & Argon2</a>
+    <a href="#s5" class="nav-link">5. Politique de mots de passe</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Password Analyzer</a>
+    <a href="../quiz-auth/quiz.html?module=A01" class="nav-link" style="color:var(--purple)">→ QCM A01</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A01</div>
+      <h1>Mots de passe & Hashing</h1>
+      <p>Les mots de passe sont la cible numéro un des attaques. Stocker ou hacher un mot de passe incorrectement expose des millions d'utilisateurs en cas de fuite de base de données.</p>
+
+      <h2>1. Les grandes fuites — pourquoi ça arrive</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.7rem;margin-top:0.8rem">
+        <div class="card" style="gap:0.4rem">
+          <div style="font-weight:700;font-size:0.83rem;color:#f85149">RockYou (2009)</div>
+          <div style="font-size:0.74rem;color:var(--muted)">32 millions de mots de passe stockés <strong>en clair</strong>. Révèle que "123456" et "password" sont les plus utilisés.</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-weight:700;font-size:0.83rem;color:#f0c419">LinkedIn (2012)</div>
+          <div style="font-size:0.74rem;color:var(--muted)">117 millions de hashes <strong>SHA-1 sans sel</strong>. 90% crackés en quelques jours via rainbow tables.</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-weight:700;font-size:0.83rem;color:#f78166">Adobe (2013)</div>
+          <div style="font-size:0.74rem;color:var(--muted)">153 millions de comptes avec mots de passe <strong>chiffrés</strong> (pas hashés) avec 3DES en mode ECB — facilement réversible.</div>
+        </div>
+        <div class="card" style="gap:0.4rem">
+          <div style="font-weight:700;font-size:0.83rem;color:#79c0ff">Have I Been Pwned</div>
+          <div style="font-size:0.74rem;color:var(--muted)">Plus de <strong>12 milliards</strong> de credentials compromis recensés. API publique pour vérifier sans exposer le mot de passe.</div>
+        </div>
+      </div>
+
+      <div class="info" style="margin-top:1rem">
+        <strong>🎯 La règle absolue :</strong> Un mot de passe ne doit <strong>jamais</strong> être stocké en clair, ni chiffré de manière réversible. Il doit être <strong>haché</strong> avec un algorithme conçu pour ça.
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Hashing vs Chiffrement — la différence fondamentale</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Propriété</th><th>Hachage (hash)</th><th>Chiffrement</th></tr></thead>
+          <tbody>
+            <tr><td>Réversibilité</td><td>❌ À sens unique</td><td>✅ Réversible avec la clé</td></tr>
+            <tr><td>Usage mots de passe</td><td>✅ Recommandé</td><td>❌ Déconseillé</td></tr>
+            <tr><td>Usage données PII</td><td>❌ Impossible à relire</td><td>✅ Si besoin de relire</td></tr>
+            <tr><td>Exemples</td><td>bcrypt, argon2, SHA-256</td><td>AES-256-GCM, RSA</td></tr>
+            <tr><td>Clé requise</td><td>Non (ou pepper optionnel)</td><td>Oui</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Propriétés d'un bon hash cryptographique</h3>
+      <pre><code><span class="cm">// 1. Déterministe — même entrée → même sortie</span>
+hash("password123") → "abc123..."   <span class="cm">// toujours identique</span>
+
+<span class="cm">// 2. Effet avalanche — 1 bit différent → hash totalement différent</span>
+hash("password123") → "abc123..."
+hash("Password123") → "zxy987..."   <span class="cm">// totalement différent</span>
+
+<span class="cm">// 3. Non réversible — impossible de retrouver l'entrée depuis le hash</span>
+hash("password123") → "abc123..."   <span class="cm">// OK</span>
+"abc123..." → ??? <span class="danger">            // Impossible mathématiquement</span>
+
+<span class="cm">// 4. Sans collision (idéalement) — deux entrées ≠ → deux hashes ≠</span></code></pre>
+
+      <div class="warn" style="margin-top:0.8rem">
+        <strong>⚠️ SHA-256 seul n'est PAS adapté aux mots de passe :</strong> il est conçu pour être <em>rapide</em>. Sur une RTX 4090 : ~10 milliards de SHA-256/seconde. Un mot de passe de 8 caractères se crack en secondes.
+      </div>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. bcrypt — l'algorithme recommandé</h2>
+
+      <h3>Fonctionnement</h3>
+      <p>bcrypt est basé sur le chiffrement Blowfish. Il intègre nativement un <strong>sel aléatoire</strong> et un <strong>cost factor</strong> (nombre de rounds) qui rend le hachage délibérément lent.</p>
+
+      <pre><code><span class="cm">// Format d'un hash bcrypt</span>
+$2b$12$8Hqn.../jM7K4l7s2fPu   <span class="cm">// 60 caractères toujours</span>
+ │   │  │
+ │   │  └─ sel (22 chars) + hash (31 chars)
+ │   └──── cost factor (12 = 2^12 = 4096 rounds)
+ └──────── version bcrypt (2b = recommandée)</code></pre>
+
+      <h3>Usage Node.js</h3>
+      <pre><code><span class="kw">const</span> bcrypt = require(<span class="str">'bcrypt'</span>);
+
+<span class="cm">// ✅ Hachage — cost factor 12 recommandé (≥ 10 en production)</span>
+<span class="kw">const</span> SALT_ROUNDS = <span class="val">12</span>;
+<span class="kw">const</span> hash = <span class="kw">await</span> bcrypt.<span class="fn">hash</span>(password, SALT_ROUNDS);
+<span class="cm">// Durée ~ 250ms sur serveur moderne → 4 hash/s max → brute force impossible</span>
+
+<span class="cm">// ✅ Vérification — comparaison en temps constant (pas de timing attack)</span>
+<span class="kw">const</span> isValid = <span class="kw">await</span> bcrypt.<span class="fn">compare</span>(inputPassword, storedHash);
+<span class="cm">// Le sel est extrait automatiquement du hash stocké</span>
+
+<span class="cm">// ✅ Même mot de passe → hashes DIFFÉRENTS (sel aléatoire à chaque fois)</span>
+bcrypt.<span class="fn">hash</span>(<span class="str">"password"</span>, <span class="val">12</span>) → <span class="str">"$2b$12$ABC..."</span>
+bcrypt.<span class="fn">hash</span>(<span class="str">"password"</span>, <span class="val">12</span>) → <span class="str">"$2b$12$XYZ..."</span>  <span class="cm">// différent !</span>
+
+<span class="cm">// ❌ Ne JAMAIS faire :</span>
+<span class="danger">const hash = md5(password);                   // rapide, sans sel</span>
+<span class="danger">const hash = sha256(password);                // rapide, vulnérable GPU</span>
+<span class="danger">const hash = sha256(password + 'fixedSalt');  // sel statique = mauvais</span></code></pre>
+
+      <h3>Impact du cost factor</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Cost</th><th>Rounds</th><th>Durée ~</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td>8</td><td>256</td><td>~3ms</td><td>Tests unitaires</td></tr>
+            <tr><td>10</td><td>1 024</td><td>~65ms</td><td>Minimum acceptable</td></tr>
+            <tr><td><strong>12</strong></td><td>4 096</td><td><strong>~250ms</strong></td><td><strong>Recommandé production</strong></td></tr>
+            <tr><td>14</td><td>16 384</td><td>~1s</td><td>Haute sécurité</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Pepper — couche de sécurité supplémentaire</h3>
+      <pre><code><span class="cm">// Pepper = secret serveur concaténé AVANT le hash</span>
+<span class="cm">// Stocké en variable d'environnement (pas en base de données)</span>
+<span class="kw">const</span> PEPPER = process.env.PASSWORD_PEPPER;  <span class="cm">// secret aléatoire 32 chars</span>
+<span class="kw">const</span> hash = <span class="kw">await</span> bcrypt.<span class="fn">hash</span>(password + PEPPER, <span class="val">12</span>);
+
+<span class="cm">// Avantage : même si la BDD fuite, sans le pepper les hashes sont inutilisables</span></code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. scrypt & Argon2 — algorithmes memory-hard</h2>
+
+      <h3>Pourquoi "memory-hard" ?</h3>
+      <p>bcrypt peut être accéléré par des GPUs car il n'utilise que peu de mémoire. scrypt et Argon2 nécessitent beaucoup de RAM — les rendre difficiles à paralléliser sur GPU/ASIC.</p>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Algorithme</th><th>GPU résistance</th><th>Paramètres</th><th>Recommandation 2024</th></tr></thead>
+          <tbody>
+            <tr><td><code>bcrypt</code></td><td>Moyenne</td><td>cost factor</td><td>✅ Acceptable</td></tr>
+            <tr><td><code>scrypt</code></td><td>Forte</td><td>N, r, p</td><td>✅ Bon choix</td></tr>
+            <tr><td><code>argon2id</code></td><td>Très forte</td><td>m, t, p</td><td>⭐ Meilleur choix</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Argon2id en Node.js</h3>
+      <pre><code><span class="kw">const</span> argon2 = require(<span class="str">'argon2'</span>);
+
+<span class="cm">// Hachage avec paramètres recommandés OWASP 2024</span>
+<span class="kw">const</span> hash = <span class="kw">await</span> argon2.<span class="fn">hash</span>(password, {
+  type:   argon2.argon2id,   <span class="cm">// résistant aux side-channel ET GPU</span>
+  memoryCost: <span class="val">65536</span>,         <span class="cm">// 64 MB RAM requis</span>
+  timeCost:   <span class="val">3</span>,             <span class="cm">// 3 passes</span>
+  parallelism: <span class="val">4</span>,            <span class="cm">// 4 threads max</span>
+});
+<span class="cm">// Format : $argon2id$v=19$m=65536,t=3,p=4$SALT$HASH</span>
+
+<span class="cm">// Vérification</span>
+<span class="kw">const</span> isValid = <span class="kw">await</span> argon2.<span class="fn">verify</span>(storedHash, inputPassword);
+
+<span class="cm">// scrypt natif Node.js (crypto module)</span>
+<span class="kw">const</span> { scrypt, randomBytes } = require(<span class="str">'crypto'</span>);
+<span class="kw">const</span> salt = randomBytes(<span class="val">32</span>);
+<span class="cm">// N=2^17, r=8, p=1 = paramètres recommandés OWASP</span>
+scrypt(password, salt, <span class="val">64</span>, { N: <span class="val">131072</span>, r: <span class="val">8</span>, p: <span class="val">1</span> }, (err, derivedKey) => {
+  <span class="kw">const</span> hash = salt.toString(<span class="str">'hex'</span>) + <span class="str">':'</span> + derivedKey.toString(<span class="str">'hex'</span>);
+});</code></pre>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Politique de mots de passe</h2>
+
+      <h3>NIST SP 800-63B (2017, mis à jour 2024)</h3>
+      <ul>
+        <li>Longueur minimale : <strong>8 caractères</strong> (recommandé : permettre jusqu'à 64+)</li>
+        <li>Autoriser tous les caractères Unicode (espaces inclus)</li>
+        <li><strong>Ne PAS forcer</strong> la rotation périodique sans raison (augmente les mauvaises pratiques)</li>
+        <li>Vérifier contre les listes de mots de passe compromis (HIBP)</li>
+        <li><strong>Ne PAS imposer</strong> des règles de composition rigides (complexité artificielle = post-it)</li>
+        <li>Bloquer les mots de passe contextuels (nom du site, prénom…)</li>
+      </ul>
+
+      <h3>HIBP — Have I Been Pwned API (k-anonymity)</h3>
+      <pre><code><span class="cm">// Vérification sans exposer le mot de passe complet</span>
+<span class="kw">async function</span> <span class="fn">checkHIBP</span>(password) {
+  <span class="kw">const</span> hash = await crypto.subtle.<span class="fn">digest</span>(<span class="str">'SHA-1'</span>, <span class="kw">new</span> TextEncoder().<span class="fn">encode</span>(password));
+  <span class="kw">const</span> hex  = [...<span class="kw">new</span> Uint8Array(hash)].<span class="fn">map</span>(b => b.toString(<span class="val">16</span>).padStart(<span class="val">2</span>, <span class="str">'0'</span>)).<span class="fn">join</span>(<span class="str">''</span>).toUpperCase();
+  <span class="kw">const</span> prefix = hex.slice(<span class="val">0</span>, <span class="val">5</span>);        <span class="cm">// Envoyer seulement les 5 premiers chars</span>
+  <span class="kw">const</span> suffix = hex.slice(<span class="val">5</span>);
+
+  <span class="kw">const</span> res  = <span class="kw">await</span> fetch(<span class="str">`https://api.pwnedpasswords.com/range/${prefix}`</span>);
+  <span class="kw">const</span> text = <span class="kw">await</span> res.<span class="fn">text</span>();
+  <span class="kw">const</span> found = text.split(<span class="str">'\n'</span>).<span class="fn">find</span>(line => line.startsWith(suffix));
+  <span class="kw">return</span> found ? parseInt(found.split(<span class="str">':'</span>)[<span class="val">1</span>]) : <span class="val">0</span>; <span class="cm">// nb de fois compromise</span>
+}
+<span class="cm">// Le serveur HIBP ne voit jamais le mot de passe ni son hash complet</span></code></pre>
+
+      <h3>zxcvbn — estimation de force réaliste</h3>
+      <pre><code><span class="kw">const</span> zxcvbn = require(<span class="str">'zxcvbn'</span>);
+<span class="kw">const</span> result = <span class="fn">zxcvbn</span>(<span class="str">'P@ssw0rd'</span>);
+<span class="cm">// result.score : 0-4 (0=très faible, 4=fort)</span>
+<span class="cm">// result.feedback.suggestions : ["Évitez les substitutions prévisibles"]</span>
+<span class="cm">// result.crack_times_display.online_no_throttling_10_per_second: "3 heures"</span>
+<span class="cm">// ⚠️ P@ssw0rd score=2 malgré complexité apparente (dictionnaire commun)</span></code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔑 Password Analyzer</a>
+        <a href="../quiz-auth/quiz.html?module=A01" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A01</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A01 — Mots de passe & Hashing</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

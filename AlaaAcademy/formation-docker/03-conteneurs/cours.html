@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D03 — Gestion des Conteneurs | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D03 — Gestion des Conteneurs</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D03 — Conteneurs</div>
+    <a href="#run-options" class="nav-link">1. Options docker run</a>
+    <a href="#ports" class="nav-link">2. Ports &amp; réseau</a>
+    <a href="#env-vars" class="nav-link">3. Variables d'env</a>
+    <a href="#exec-logs" class="nav-link">4. exec &amp; logs</a>
+    <a href="#inspect" class="nav-link">5. Inspecter</a>
+    <a href="#lifecycle" class="nav-link">6. Gestion avancée</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D03" class="nav-link" style="color:#79c0ff">→ QCM D03</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="run-options" class="section reveal">
+      <h2>1. Options docker run essentielles</h2>
+      <pre><code><span class="docker-cmd">docker run</span> [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+<span class="docker-flag">-d</span>, <span class="docker-flag">--detach</span>          <span class="cm"># Mode arrière-plan</span>
+<span class="docker-flag">-i</span>, <span class="docker-flag">--interactive</span>       <span class="cm"># Garder STDIN ouvert</span>
+<span class="docker-flag">-t</span>, <span class="docker-flag">--tty</span>              <span class="cm"># Allouer un pseudo-TTY</span>
+<span class="docker-flag">--name</span>                 <span class="cm"># Nommer le conteneur</span>
+<span class="docker-flag">--rm</span>                   <span class="cm"># Supprimer à l'arrêt</span>
+<span class="docker-flag">--restart</span>              <span class="cm"># no | on-failure | always | unless-stopped</span>
+<span class="docker-flag">--memory</span> <span class="docker-arg">512m</span>          <span class="cm"># Limiter la mémoire</span>
+<span class="docker-flag">--cpus</span>   <span class="docker-arg">1.5</span>           <span class="cm"># Limiter le CPU</span>
+<span class="docker-flag">--read-only</span>            <span class="cm"># Système de fichiers read-only</span>
+<span class="docker-flag">--user</span>   <span class="docker-arg">1000:1000</span>     <span class="cm"># Utilisateur:groupe</span></code></pre>
+
+      <h3>Exemples combinés</h3>
+      <pre><code><span class="cm"># Web server nginx avec restart auto</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> \
+  <span class="docker-flag">--name</span> <span class="docker-arg">nginx</span> \
+  <span class="docker-flag">--restart</span> <span class="docker-arg">unless-stopped</span> \
+  <span class="docker-flag">--memory</span> <span class="docker-arg">256m</span> \
+  <span class="docker-flag">-p</span> <span class="docker-arg">80:80</span> \
+  <span class="docker-arg">nginx:alpine</span>
+
+<span class="cm"># Shell interactif temporaire</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-it</span> <span class="docker-flag">--rm</span> <span class="docker-arg">ubuntu:22.04 bash</span></code></pre>
+    </section>
+
+    <section id="ports" class="section reveal">
+      <h2>2. Ports &amp; Réseau</h2>
+      <pre><code><span class="cm"># Mapping basique</span>
+<span class="docker-flag">-p</span> <span class="docker-arg">8080:80</span>           <span class="cm"># hôte:conteneur</span>
+<span class="docker-flag">-p</span> <span class="docker-arg">127.0.0.1:8080:80</span> <span class="cm"># lier seulement localhost</span>
+<span class="docker-flag">-p</span> <span class="docker-arg">3000</span>              <span class="cm"># port aléatoire hôte → 3000</span>
+<span class="docker-flag">-P</span>                   <span class="cm"># tous les EXPOSE → ports aléatoires</span>
+
+<span class="cm"># Voir les ports mappés</span>
+<span class="docker-cmd">docker port</span> <span class="docker-arg">mon-conteneur</span>
+
+<span class="cm"># Exemples</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">-p</span> <span class="docker-arg">5432:5432</span> <span class="docker-flag">-e</span> <span class="docker-arg">POSTGRES_PASSWORD=secret postgres</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">-p</span> <span class="docker-arg">6379:6379</span> <span class="docker-arg">redis:7-alpine</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-d</span> <span class="docker-flag">-p</span> <span class="docker-arg">8080:3000</span> <span class="docker-arg">monapp:latest</span></code></pre>
+    </section>
+
+    <section id="env-vars" class="section reveal">
+      <h2>3. Variables d'environnement</h2>
+      <pre><code><span class="cm"># Passer une variable</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">-e</span> <span class="docker-arg">NODE_ENV=production</span> <span class="docker-arg">monapp</span>
+
+<span class="cm"># Plusieurs variables</span>
+<span class="docker-cmd">docker run</span> \
+  <span class="docker-flag">-e</span> <span class="docker-arg">DATABASE_URL=postgresql://DB_HOST:5432/DB_NAME</span> \
+  <span class="docker-flag">-e</span> <span class="docker-arg">REDIS_URL=redis://redis:6379</span> \
+  <span class="docker-flag">-e</span> <span class="docker-arg">JWT_SECRET=REDACTED_JWT_SECRET</span> \
+  <span class="docker-arg">monapp</span>
+
+<span class="cm"># Depuis un fichier .env</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--env-file</span> <span class="docker-arg">.env</span> <span class="docker-arg">monapp</span>
+
+<span class="cm"># Contenu .env</span>
+<span class="cm">NODE_ENV=production</span>
+<span class="cm">PORT=3000</span>
+<span class="cm">DATABASE_URL=postgres://...</span></code></pre>
+    </section>
+
+    <section id="exec-logs" class="section reveal">
+      <h2>4. exec &amp; logs</h2>
+      <h3>docker exec</h3>
+      <pre><code><span class="cm"># Ouvrir un shell interactif</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-flag">-it</span> <span class="docker-arg">mon-app bash</span>
+
+<span class="cm"># Exécuter une commande unique</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-arg">mon-app ls -la /app</span>
+
+<span class="cm"># En tant qu'un utilisateur spécifique</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-flag">-u</span> <span class="docker-arg">root</span> <span class="docker-flag">-it</span> <span class="docker-arg">mon-app bash</span>
+
+<span class="cm"># Définir des variables d'env pour la session</span>
+<span class="docker-cmd">docker exec</span> <span class="docker-flag">-e</span> <span class="docker-arg">DEBUG=1</span> <span class="docker-flag">-it</span> <span class="docker-arg">mon-app bash</span></code></pre>
+
+      <h3>docker logs</h3>
+      <pre><code><span class="docker-cmd">docker logs</span> <span class="docker-arg">mon-app</span>                <span class="cm"># Tous les logs</span>
+<span class="docker-cmd">docker logs</span> <span class="docker-flag">-f</span>    <span class="docker-arg">mon-app</span>        <span class="cm"># Suivre en temps réel</span>
+<span class="docker-cmd">docker logs</span> <span class="docker-flag">--tail</span> <span class="docker-arg">50 mon-app</span>    <span class="cm"># 50 dernières lignes</span>
+<span class="docker-cmd">docker logs</span> <span class="docker-flag">--since</span> <span class="docker-arg">10m mon-app</span>  <span class="cm"># Depuis 10 minutes</span>
+<span class="docker-cmd">docker logs</span> <span class="docker-flag">-t</span>    <span class="docker-arg">mon-app</span>        <span class="cm"># Avec timestamps</span></code></pre>
+    </section>
+
+    <section id="inspect" class="section reveal">
+      <h2>5. Inspecter &amp; Monitorer</h2>
+      <pre><code><span class="cm"># JSON complet du conteneur</span>
+<span class="docker-cmd">docker inspect</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Extraire une valeur avec --format (Go template)</span>
+<span class="docker-cmd">docker inspect</span> <span class="docker-flag">--format</span> <span class="docker-arg">'{{.State.Status}}'</span> <span class="docker-arg">mon-app</span>
+<span class="docker-cmd">docker inspect</span> <span class="docker-flag">--format</span> <span class="docker-arg">'{{.NetworkSettings.IPAddress}}'</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Métriques CPU/RAM en temps réel</span>
+<span class="docker-cmd">docker stats</span>
+<span class="docker-cmd">docker stats</span> <span class="docker-flag">--no-stream</span>    <span class="cm"># Snapshot unique</span>
+<span class="docker-cmd">docker stats</span> <span class="docker-arg">mon-app redis</span>   <span class="cm"># Plusieurs conteneurs</span>
+
+<span class="cm"># Processus dans le conteneur</span>
+<span class="docker-cmd">docker top</span> <span class="docker-arg">mon-app</span></code></pre>
+    </section>
+
+    <section id="lifecycle" class="section reveal">
+      <h2>6. Gestion avancée du cycle de vie</h2>
+      <pre><code><span class="cm"># Arrêter proprement (SIGTERM puis SIGKILL après 10s)</span>
+<span class="docker-cmd">docker stop</span> <span class="docker-arg">mon-app</span>
+<span class="docker-cmd">docker stop</span> <span class="docker-flag">-t</span> <span class="docker-arg">30 mon-app</span>   <span class="cm"># 30s avant SIGKILL</span>
+
+<span class="cm"># Redémarrer</span>
+<span class="docker-cmd">docker restart</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Tuer immédiatement (SIGKILL)</span>
+<span class="docker-cmd">docker kill</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Copier des fichiers hôte ↔ conteneur</span>
+<span class="docker-cmd">docker cp</span> <span class="docker-arg">./config.json mon-app:/app/config.json</span>
+<span class="docker-cmd">docker cp</span> <span class="docker-arg">mon-app:/app/logs/app.log ./logs/</span>
+
+<span class="cm"># Mettre à jour les configs d'un conteneur actif</span>
+<span class="docker-cmd">docker update</span> <span class="docker-flag">--memory</span> <span class="docker-arg">1g</span> <span class="docker-flag">--cpus</span> <span class="docker-arg">2</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Pause / Unpause</span>
+<span class="docker-cmd">docker pause</span>   <span class="docker-arg">mon-app</span>
+<span class="docker-cmd">docker unpause</span> <span class="docker-arg">mon-app</span>
+
+<span class="cm"># Nettoyage</span>
+<span class="docker-cmd">docker container prune</span>         <span class="cm"># Supprimer tous les arrêtés</span>
+<span class="docker-cmd">docker rm</span> <span class="docker-flag">$(docker ps -aq)</span>    <span class="cm"># Supprimer tous les conteneurs</span></code></pre>
+
+      <div class="tip">
+        <strong>Politique de restart :</strong>
+        <code>no</code> (défaut), <code>on-failure[:N]</code> (N tentatives max),
+        <code>always</code> (toujours, même si arrêté manuellement),
+        <code>unless-stopped</code> (comme always sauf si manuellement stoppé).
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">
+  D03 — Gestion des Conteneurs &nbsp;·&nbsp;
+  <a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;
+  <a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;
+  <a href="../quiz/quiz.html?module=D03">QCM →</a>
+</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 01 — PHP 8.x Moderne | Formation Laravel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Module 01 — PHP 8.x Moderne</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 01</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#types">Types &amp; déclarations</a>
+    <a class="nav-link" href="#oop">POO avancée</a>
+    <a class="nav-link" href="#match">match &amp; Fibers</a>
+    <a class="nav-link" href="#enums">Enums</a>
+    <a class="nav-link" href="#namespaces">Namespaces</a>
+    <a class="nav-link" href="#composer">Composer</a>
+    <a class="nav-link" href="#errors">Gestion d'erreurs</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.php">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=LA01">🧠 QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ── INTRO ── -->
+    <div class="section" id="intro">
+      <h2>Pourquoi PHP 8.x ?</h2>
+
+      <div style="background:linear-gradient(135deg,rgba(136,146,190,0.10),rgba(255,45,32,0.06));border:1px solid rgba(136,146,190,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.1rem;font-weight:700;color:var(--php);margin-bottom:0.5rem;">"PHP is dead" — the rumor that refuses to die.</p>
+        <p style="color:var(--muted);font-size:0.86rem;">En réalité : PHP 8.3 est <strong style="color:var(--text)">2× plus rapide</strong> que PHP 5, propulsé par un compilateur JIT. Laravel, Symfony, WordPress (43% du web) — PHP est partout.</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem;">
+        <div style="background:rgba(136,146,190,0.06);border:1px solid rgba(136,146,190,0.18);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🐘</div>
+          <strong style="font-size:0.88rem;color:var(--php);">PHP 8.0 — 2020</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">JIT compiler, match(), named args, nullsafe ?->, union types</p>
+        </div>
+        <div style="background:rgba(136,146,190,0.06);border:1px solid rgba(136,146,190,0.18);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">✨</div>
+          <strong style="font-size:0.88rem;color:var(--php);">PHP 8.1 — 2021</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">Enums, readonly, Fibers, intersection types, never</p>
+        </div>
+        <div style="background:rgba(136,146,190,0.06);border:1px solid rgba(136,146,190,0.18);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🚀</div>
+          <strong style="font-size:0.88rem;color:var(--php);">PHP 8.2-8.3 — 2022-23</strong>
+          <p style="font-size:0.80rem;color:var(--muted);margin-top:0.3rem;">readonly classes, DNF types, typed class constants, json_validate()</p>
+        </div>
+      </div>
+
+      <h3 style="font-size:0.98rem;font-weight:700;color:var(--text);margin-bottom:0.8rem;">PHP vs Python vs JS (comparaison rapide)</h3>
+      <table>
+        <thead><tr><th>Fonctionnalité</th><th>PHP 8.x</th><th>Python</th><th>JavaScript</th></tr></thead>
+        <tbody>
+          <tr><td>Typage</td><td><code>int|string $x</code></td><td><code>x: int | str</code></td><td>TypeScript only</td></tr>
+          <tr><td>Null safe</td><td><code>$obj?->method()</code></td><td><code>obj?.method()</code> (N/A)</td><td><code>obj?.method()</code></td></tr>
+          <tr><td>Matching</td><td><code>match($x) {...}</code></td><td><code>match x: case ...</code></td><td><code>switch/if</code></td></tr>
+          <tr><td>Enums</td><td><code>enum Status: string</code></td><td><code>class Status(Enum)</code></td><td>TypeScript enums</td></tr>
+          <tr><td>Async</td><td>Fibers / ReactPHP</td><td>async/await natif</td><td>async/await natif</td></tr>
+          <tr><td>Packages</td><td>Composer / Packagist</td><td>pip / PyPI</td><td>npm / Yarn</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── TYPES ── -->
+    <div class="section" id="types">
+      <h2>Types &amp; déclarations</h2>
+
+      <p>PHP 8 introduit un système de types riche. La première chose à faire dans tout fichier PHP moderne :</p>
+
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+// Maintenant int|string $x est STRICTEMENT vérifié
+// passer "5" à une fonction attendant int → TypeError</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">Union types &amp; types spéciaux</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Union types (PHP 8.0)
+function formatId(int|string $id): string {
+    return is_int($id) ? "ID-{$id}" : strtoupper($id);
+}
+
+// mixed — accepte tout (dernier recours)
+function debug(mixed $value): void {
+    var_dump($value);
+}
+
+// never — fonction qui ne retourne jamais (throw ou exit)
+function abort(string $message): never {
+    throw new RuntimeException($message);
+}
+
+// Nullsafe operator (PHP 8.0)
+class User {
+    public ?Address $address = null;
+}
+class Address {
+    public ?City $city = null;
+}
+class City {
+    public string $name = 'Paris';
+}
+
+$user = new User();
+$cityName = $user?->address?->city?->name; // null, pas d'erreur
+
+// Named arguments (PHP 8.0)
+function createUser(
+    string $name,
+    int    $age = 18,
+    string $role = 'user'
+): array {
+    return compact('name', 'age', 'role');
+}
+
+// Sans named args → ordre obligatoire
+createUser('Alice', 25, 'admin');
+
+// Avec named args → clarté + skip optionnels
+createUser(name: 'Bob', role: 'editor');</code></pre>
+
+      <div class="tip">
+        <strong>Bonne pratique Laravel :</strong> Toujours mettre <code>declare(strict_types=1)</code> en tête de tous tes fichiers PHP. Laravel lui-même l'utilise.
+      </div>
+    </div>
+
+    <!-- ── OOP ── -->
+    <div class="section" id="oop">
+      <h2>POO avancée</h2>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin-bottom:0.7rem;">readonly &amp; constructor promotion</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// PHP 8.0 — Constructor promotion
+// AVANT :
+class OldUser {
+    public string $name;
+    public int $age;
+    public function __construct(string $name, int $age) {
+        $this->name = $name;
+        $this->age  = $age;
+    }
+}
+
+// APRÈS (PHP 8.0+) :
+class User {
+    public function __construct(
+        public readonly string $name,    // readonly = PHP 8.1
+        public readonly string $email,
+        public int $age = 18,
+    ) {}
+}
+
+$user = new User('Alice', 'alice@test.com');
+echo $user->name;   // 'Alice'
+$user->name = 'Bob'; // Error: readonly property</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">Interfaces, Traits, Abstract</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+interface Serializable {
+    public function serialize(): string;
+    public function unserialize(string $data): static;
+}
+
+trait Timestampable {
+    private ?DateTimeImmutable $createdAt = null;
+    private ?DateTimeImmutable $updatedAt = null;
+
+    public function touch(): void {
+        $now = new DateTimeImmutable();
+        $this->createdAt ??= $now;
+        $this->updatedAt = $now;
+    }
+
+    public function getCreatedAt(): ?DateTimeImmutable {
+        return $this->createdAt;
+    }
+}
+
+abstract class BaseModel {
+    use Timestampable;
+
+    abstract public function validate(): bool;
+
+    public function save(): void {
+        if ($this->validate()) {
+            $this->touch();
+            // persist...
+        }
+    }
+}
+
+// #[Attribute] — PHP 8.0
+#[Attribute(Attribute::TARGET_METHOD)]
+class Route {
+    public function __construct(
+        public readonly string $path,
+        public readonly string $method = 'GET',
+    ) {}
+}</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">readonly class (PHP 8.2)</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// PHP 8.2 — readonly class : toutes les propriétés sont readonly
+readonly class Point {
+    public function __construct(
+        public float $x,
+        public float $y,
+        public float $z = 0.0,
+    ) {}
+
+    public function distanceTo(Point $other): float {
+        return sqrt(
+            ($this->x - $other->x) ** 2 +
+            ($this->y - $other->y) ** 2 +
+            ($this->z - $other->z) ** 2
+        );
+    }
+}
+
+$origin = new Point(0, 0);
+$dest   = new Point(3, 4);
+echo $dest->distanceTo($origin); // 5.0</code></pre>
+    </div>
+
+    <!-- ── MATCH ── -->
+    <div class="section" id="match">
+      <h2>match &amp; Fibers</h2>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin-bottom:0.7rem;">match() — meilleur switch</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// switch : comparaison lâche (==), pas de retour de valeur
+$status = 'published';
+
+// Ancienne façon
+switch ($status) {
+    case 'draft':     $label = 'Brouillon'; break;
+    case 'published': $label = 'Publié';    break;
+    default:          $label = 'Inconnu';
+}
+
+// Nouvelle façon avec match()
+$label = match($status) {
+    'draft'     => 'Brouillon',
+    'published' => 'Publié',
+    'archived'  => 'Archivé',
+    default     => throw new ValueError("Statut inconnu: {$status}"),
+};
+
+// match() avec conditions complexes
+$httpCode = 422;
+$type = match(true) {
+    $httpCode >= 500 => 'server_error',
+    $httpCode >= 400 => 'client_error',
+    $httpCode >= 300 => 'redirect',
+    $httpCode >= 200 => 'success',
+    default          => 'unknown',
+};
+echo $type; // 'client_error'
+
+// match() multi-valeurs
+$day = 3;
+$type = match($day) {
+    1, 2, 3, 4, 5 => 'weekday',
+    6, 7           => 'weekend',
+};</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">Fibers (PHP 8.1)</h3>
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Fiber = coroutine PHP — suspend/reprend l'exécution
+$fiber = new Fiber(function(): void {
+    $value = Fiber::suspend('premier'); // suspend et envoie 'premier'
+    echo "Fiber a reçu : {$value}\n";
+    Fiber::suspend('deuxième');
+    echo "Fiber terminée\n";
+});
+
+$val1 = $fiber->start();          // démarre, reçoit 'premier'
+echo "Main reçoit : {$val1}\n";   // "Main reçoit : premier"
+$val2 = $fiber->resume('hello');  // reprend, envoie 'hello'
+echo "Main reçoit : {$val2}\n";   // "Main reçoit : deuxième"
+$fiber->resume();                 // termine la fiber
+
+// Fibonacci non-bloquant avec Fiber
+$fibonacci = new Fiber(function(): void {
+    $a = 0; $b = 1;
+    while (true) {
+        Fiber::suspend($a);
+        [$a, $b] = [$b, $a + $b];
+    }
+});
+
+$fibonacci->start();
+for ($i = 0; $i < 10; $i++) {
+    echo $fibonacci->resume() . ' '; // 0 1 1 2 3 5 8 13 21 34
+}</code></pre>
+
+      <div class="info">
+        <strong>Note Laravel :</strong> Laravel utilise les Fibers en interne via Octane + Swoole pour le traitement concurrent. En apprentissage, concentre-toi sur match() — tu l'utiliseras tous les jours.
+      </div>
+    </div>
+
+    <!-- ── ENUMS ── -->
+    <div class="section" id="enums">
+      <h2>Enums (PHP 8.1)</h2>
+
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Pure enum (sans valeur associée)
+enum Direction {
+    case North;
+    case South;
+    case East;
+    case West;
+}
+
+$dir = Direction::North;
+var_dump($dir === Direction::North); // true
+
+// Backed enum (string)
+enum Status: string {
+    case Draft     = 'draft';
+    case Published = 'published';
+    case Archived  = 'archived';
+
+    public function label(): string {
+        return match($this) {
+            Status::Draft     => 'Brouillon',
+            Status::Published => 'Publié',
+            Status::Archived  => 'Archivé',
+        };
+    }
+
+    public function isPublic(): bool {
+        return $this === Status::Published;
+    }
+
+    // Méthode statique utile
+    public static function fromLabel(string $label): self {
+        foreach (self::cases() as $case) {
+            if ($case->label() === $label) return $case;
+        }
+        throw new ValueError("Label inconnu: {$label}");
+    }
+}
+
+// Utilisation
+$s = Status::Published;
+echo $s->value;      // 'published'
+echo $s->label();    // 'Publié'
+echo $s->isPublic(); // true (1)
+
+// from() et tryFrom()
+$s2 = Status::from('draft');           // Status::Draft
+$s3 = Status::tryFrom('invalid');      // null (pas d'exception)
+
+// cases() — lister toutes les valeurs
+$all = Status::cases();
+// [Status::Draft, Status::Published, Status::Archived]
+
+// Backed enum integer
+enum Priority: int {
+    case Low    = 1;
+    case Medium = 2;
+    case High   = 3;
+
+    public function isUrgent(): bool {
+        return $this->value >= Priority::High->value;
+    }
+}
+
+// Enums dans Eloquent (Laravel)
+// $casts = ['status' => Status::class]
+// $post->status === Status::Published  ✓</code></pre>
+    </div>
+
+    <!-- ── NAMESPACES ── -->
+    <div class="section" id="namespaces">
+      <h2>Namespaces &amp; Autoloading</h2>
+
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Namespaces — évitent les conflits de noms
+namespace App\Models;
+
+use App\Contracts\Serializable;
+use App\Traits\Timestampable;
+use Carbon\Carbon;           // package externe
+use Illuminate\Database\Eloquent\Model as EloquentModel; // alias
+
+class User extends EloquentModel implements Serializable {
+    use Timestampable;
+    // ...
+}</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">PSR-4 Autoloading avec Composer</h3>
+      <pre><code class="language-json">// composer.json
+{
+    "name": "monapp/monapp",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^11.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0",
+        "fakerphp/faker": "^1.23"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "scripts": {
+        "test": "php artisan test",
+        "analyse": "vendor/bin/phpstan analyse"
+    }
+}</code></pre>
+
+      <pre><code class="language-bash"># Installer les dépendances
+composer install
+
+# Ajouter un package
+composer require spatie/laravel-permission
+
+# Dev uniquement
+composer require --dev barryvdh/laravel-debugbar
+
+# Mettre à jour l'autoloader
+composer dump-autoload
+
+# Optimiser (production)
+composer install --no-dev --optimize-autoloader</code></pre>
+
+      <div class="tip">
+        <strong>Convention PSR-4 Laravel :</strong> <code>App\Models\User</code> → <code>app/Models/User.php</code>. Le namespace suit le chemin de fichier depuis le dossier racine défini dans composer.json.
+      </div>
+    </div>
+
+    <!-- ── COMPOSER ── -->
+    <div class="section" id="composer">
+      <h2>Composer — Gestionnaire de dépendances</h2>
+
+      <pre><code class="language-bash"># Créer un projet Laravel
+composer create-project laravel/laravel mon-projet
+
+# Packages Laravel courants
+composer require laravel/sanctum          # Auth API tokens
+composer require spatie/laravel-permission # RBAC
+composer require darkaonline/l5-swagger   # Documentation API
+composer require predis/predis             # Redis client
+
+# Dev tools
+composer require --dev phpstan/phpstan
+composer require --dev pestphp/pest
+composer require --dev barryvdh/laravel-ide-helper
+
+# Voir les dépendances installées
+composer show
+
+# Vérifier les vulnérabilités
+composer audit
+
+# Mettre à jour toutes les dépendances
+composer update</code></pre>
+
+      <h3 style="font-size:0.92rem;color:var(--php);margin:1.2rem 0 0.6rem;">Scripts Composer utiles</h3>
+      <pre><code class="language-json">{
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi",
+            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+            "@php artisan migrate --graceful --ansi"
+        ]
+    }
+}</code></pre>
+    </div>
+
+    <!-- ── ERRORS ── -->
+    <div class="section" id="errors">
+      <h2>Gestion d'erreurs</h2>
+
+      <pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+// Exceptions typées — mieux que les codes d'erreur
+class UserNotFoundException extends RuntimeException {
+    public function __construct(int $userId) {
+        parent::__construct("Utilisateur #{$userId} introuvable", 404);
+    }
+}
+
+class ValidationException extends RuntimeException {
+    public function __construct(
+        private readonly array $errors,
+        string $message = 'Validation échouée'
+    ) {
+        parent::__construct($message, 422);
+    }
+
+    public function getErrors(): array {
+        return $this->errors;
+    }
+}
+
+// try / catch / finally
+function findUser(int $id): array {
+    if ($id <= 0) {
+        throw new \InvalidArgumentException("ID invalide: {$id}");
+    }
+    // simuler une requête DB
+    if ($id === 999) {
+        throw new UserNotFoundException($id);
+    }
+    return ['id' => $id, 'name' => 'Alice'];
+}
+
+try {
+    $user = findUser(999);
+} catch (UserNotFoundException $e) {
+    echo "404: " . $e->getMessage();
+    // log, retourner une réponse HTTP 404...
+} catch (\InvalidArgumentException $e) {
+    echo "400: " . $e->getMessage();
+} catch (\Throwable $e) {
+    // catch-all — attrape aussi les Error
+    echo "500: Erreur inattendue";
+    error_log($e->getMessage());
+} finally {
+    // s'exécute toujours
+    echo "\nNettoyage des ressources";
+}
+
+// SPL Exceptions utiles
+// LogicException, RuntimeException, InvalidArgumentException,
+// OutOfRangeException, UnderflowException, OverflowException
+
+// set_exception_handler — gestionnaire global (usage rare en Laravel)
+set_exception_handler(function(\Throwable $e): void {
+    http_response_code($e->getCode() ?: 500);
+    echo json_encode(['error' => $e->getMessage()]);
+});</code></pre>
+
+      <div class="tip">
+        <strong>Dans Laravel :</strong> Tu n'as pas besoin de set_exception_handler. Le handler est dans <code>bootstrap/app.php</code> via <code>->withExceptions()</code>. Toutes les exceptions non catchées y atterrissent.
+      </div>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="exercices.php" class="btn btn-laravel">✏️ Exercices Module 01</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=LA01" class="btn btn-php">🧠 QCM Module 01</a>
+        <a href="../02-laravel-fondamentaux/cours.html" class="btn">Module 02 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

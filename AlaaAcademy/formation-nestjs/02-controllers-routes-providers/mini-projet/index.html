@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet 02 — API Catalogue | Formation NestJS</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Mini-projet 02 — API Catalogue</span>
+  <a class="back-link" href="../../index.html">← Accueil</a>
+</header>
+<main style="max-width:820px;margin:0 auto;padding:2rem 1.5rem;">
+
+  <div style="background:linear-gradient(135deg,rgba(224,35,78,0.12),rgba(49,120,198,0.06));border:1px solid rgba(224,35,78,0.25);border-radius:var(--radius);padding:1.8rem 2rem;margin-bottom:2rem;">
+    <div class="badge-row" style="margin-bottom:0.8rem;">
+      <span class="badge" style="background:rgba(224,35,78,0.15);color:var(--nestjs);border-color:rgba(224,35,78,0.3)">Module 02</span>
+      <span class="badge" style="background:rgba(63,185,80,0.12);color:var(--green);border-color:rgba(63,185,80,0.3)">⭐⭐ Moyen</span>
+      <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);border-color:var(--border)">~2h</span>
+    </div>
+    <h1 style="font-size:1.7rem;font-weight:800;margin-bottom:0.5rem;">🛍️ API Catalogue Produits</h1>
+    <p style="color:var(--muted);font-size:0.9rem;">Créer une API de catalogue produits complète avec controllers, routes avancées, query params, et providers. Gérer la pagination, le tri, et le filtrage.</p>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.1rem;margin-bottom:1rem;">🎯 Objectifs</h2>
+    <ul style="color:var(--muted);font-size:0.88rem;line-height:2;padding-left:1.2rem;">
+      <li>Controller avec routes imbriquées (<code>/categories/:id/products</code>)</li>
+      <li>Query params typés avec DefaultValuePipe et ParseIntPipe</li>
+      <li>Route statique avant route paramétrique (<code>/products/featured</code> avant <code>/products/:id</code>)</li>
+      <li>Scope REQUEST pour un service de panier temporaire</li>
+      <li>Factory provider pour la configuration de prix</li>
+    </ul>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.1rem;margin-bottom:1rem;">🔧 Code de démarrage</h2>
+    <pre><code class="language-typescript">// products.controller.ts — à compléter
+@Controller('products')
+export class ProductsController {
+  constructor(private readonly productsService: ProductsService) {}
+
+  // GET /products/featured — DOIT être AVANT /products/:id !
+  @Get('featured')
+  getFeatured() { ... }
+
+  // GET /products?page=1&limit=10&sort=price&order=asc&category=electronics
+  @Get()
+  findAll(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort', new DefaultValuePipe('createdAt')) sort: string,
+    @Query('order', new DefaultValuePipe('desc')) order: 'asc' | 'desc',
+    @Query('category') category?: string,
+    @Query('minPrice', new DefaultValuePipe(0), ParseFloatPipe) minPrice?: number,
+    @Query('maxPrice', ParseFloatPipe) maxPrice?: number,
+  ) { ... }
+
+  // GET /products/:id
+  @Get(':id')
+  findOne(@Param('id') id: string) { ... }
+
+  // GET /products/:id/related
+  @Get(':id/related')
+  getRelated(@Param('id') id: string) { ... }
+}</code></pre>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.1rem;margin-bottom:1rem;">✅ Endpoints à implémenter</h2>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+        <thead><tr style="border-bottom:1px solid var(--border)">
+          <th style="text-align:left;padding:0.5rem;color:var(--nestjs)">Route</th>
+          <th style="text-align:left;padding:0.5rem;color:var(--muted)">Description</th>
+        </tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">GET /products</td><td style="padding:0.5rem;color:var(--muted)">Pagination + tri + filtres prix/catégorie</td></tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">GET /products/featured</td><td style="padding:0.5rem;color:var(--muted)">Produits mis en avant (top 6)</td></tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">GET /products/:id</td><td style="padding:0.5rem;color:var(--muted)">Détail + incrémente vues</td></tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">GET /products/:id/related</td><td style="padding:0.5rem;color:var(--muted)">Produits similaires (même catégorie)</td></tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04)"><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">GET /categories/:id/products</td><td style="padding:0.5rem;color:var(--muted)">Produits d'une catégorie</td></tr>
+          <tr><td style="padding:0.5rem;font-family:monospace;font-size:0.8rem">POST /products/:id/reviews</td><td style="padding:0.5rem;color:var(--muted)">Ajouter un avis</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Bonus :</strong> Ajoutez un service <code>CartService</code> avec scope <code>REQUEST</code> pour un panier temporaire par requête. Ajoutez <code>POST /cart</code> et <code>GET /cart</code>.
+  </div>
+
+  <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+    <a href="../cours.html" class="btn">← Cours</a>
+    <a href="../exercices.html" class="btn">✏️ Exercices</a>
+    <a href="../../quiz/quiz.html?module=NS02" class="btn btn-nestjs">🧠 QCM NS02</a>
+    <a href="../../03-modules-dependency-injection/cours.html" class="btn">Module 03 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

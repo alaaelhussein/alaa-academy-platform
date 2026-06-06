@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA05 — Refactoring BEM</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA05</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Refactoring BEM + @layer</div>
+    <div class="header-sub">Module CA05 · Architecture CSS</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>Réécrire le CSS en suivant la convention BEM : <code>.product-card</code>, <code>.product-card__image</code>, <code>.product-card__title</code>, <code>.product-card--featured</code></li>
+      <li>Organiser le CSS avec <code>@layer reset, base, components, utilities</code></li>
+      <li>Le reset va dans <code>@layer reset</code> (box-sizing)</li>
+      <li>Les styles de base (<code>body</code>) dans <code>@layer base</code></li>
+      <li>Les composants (<code>.product-card</code>, <code>.btn</code>) dans <code>@layer components</code></li>
+      <li>Les utilitaires (<code>.text-center</code>, <code>.hidden</code>) dans <code>@layer utilities</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Réécrire en BEM + @layer</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Architecture CSS — CA05 BEM + @layer */
+
+/* Déclarer l'ordre des layers */
+@layer reset, base, components, utilities;
+
+@layer reset {
+  /* box-sizing ici */
+}
+
+@layer base {
+  /* styles body ici */
+}
+
+@layer components {
+  /* Carte produit BEM */
+  /* .product-card { } */
+  /* .product-card__image { } */
+  /* .product-card__title { } */
+  /* .product-card__price { } */
+  /* .product-card__btn { } */
+  /* .product-card--featured { } */
+
+  /* Bouton */
+  /* .btn { } */
+  /* .btn--primary { } */
+  /* .btn--secondary { } */
+}
+
+@layer utilities {
+  /* .text-center { } */
+  /* .hidden { } */
+  /* .flex { } */
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution BEM</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style></style></head><body>
+<div class="product-grid">
+  <article class="product-card">
+    <div class="product-card__image">📦</div>
+    <div class="product-card__body">
+      <h2 class="product-card__title">Formation CSS</h2>
+      <p class="product-card__desc">Maîtrisez le CSS moderne</p>
+      <div class="product-card__price">Gratuit</div>
+      <button class="product-card__btn btn btn--primary">Commencer</button>
+    </div>
+  </article>
+  <article class="product-card product-card--featured">
+    <div class="product-card__image">⭐</div>
+    <div class="product-card__body">
+      <h2 class="product-card__title">CSS Avancé</h2>
+      <p class="product-card__desc">Animations, transforms, architecture</p>
+      <div class="product-card__price">Premium</div>
+      <button class="product-card__btn btn btn--secondary">Découvrir</button>
+    </div>
+  </article>
+  <article class="product-card">
+    <div class="product-card__image">🚀</div>
+    <div class="product-card__body">
+      <h2 class="product-card__title">Formation JS</h2>
+      <p class="product-card__desc">JavaScript de A à Z</p>
+      <div class="product-card__price">Gratuit</div>
+      <button class="product-card__btn btn btn--primary">Commencer</button>
+    </div>
+  </article>
+</div>
+<div class="text-center" style="margin-top:1rem">
+  <button class="btn btn--primary">Voir toutes les formations</button>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('<style></style>', '<style>' + css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `@layer reset, base, components, utilities;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+}
+
+@layer base {
+  body {
+    background: #0a0e1a; color: #e6edf3;
+    font-family: system-ui, sans-serif; padding: 1.5rem; min-height: 100vh;
+  }
+  h2 { font-size: 1rem; }
+}
+
+@layer components {
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+  .product-card {
+    background: rgba(168,85,247,0.08);
+    border: 1px solid rgba(168,85,247,0.2);
+    border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(168,85,247,0.2);
+  }
+  .product-card--featured {
+    border-color: rgba(168,85,247,0.5);
+    background: rgba(168,85,247,0.14);
+  }
+  .product-card__image {
+    background: rgba(168,85,247,0.15);
+    font-size: 2rem; padding: 1.2rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .product-card__body { padding: 1rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+  .product-card__title { font-size: 0.95rem; font-weight: 700; }
+  .product-card__desc  { font-size: 0.78rem; color: #8b949e; flex: 1; }
+  .product-card__price { font-size: 0.8rem; font-weight: 700; color: #a855f7; }
+  .product-card__btn   { margin-top: 0.6rem; width: 100%; }
+
+  .btn {
+    padding: 0.45rem 1rem; border-radius: 7px; font-size: 0.82rem;
+    font-weight: 600; cursor: pointer; border: none; transition: filter 0.2s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn--primary { background: #a855f7; color: white; }
+  .btn--secondary { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.35); }
+}
+
+@layer utilities {
+  .text-center { text-align: center; }
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+}`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

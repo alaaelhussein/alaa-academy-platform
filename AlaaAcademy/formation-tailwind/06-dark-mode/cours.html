@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>T06 — Dark Mode & Animations | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    nav.sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.5rem 1rem; background: rgba(10,14,26,0.60); }
+    nav.sidebar h3 { font-size: 0.70rem; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); margin-bottom: 0.75rem; padding-left: 0.5rem; }
+    .nav-link { display: block; padding: 0.42rem 0.65rem; border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: all 0.18s; margin-bottom: 0.15rem; }
+    .nav-link:hover { background: rgba(6,182,212,0.08); color: var(--text); }
+    .nav-link.active { background: rgba(6,182,212,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; }
+    h1 { font-size: 1.8rem; font-weight: 900; margin-bottom: 0.5rem; }
+    h1 span { color: var(--css); }
+    .lead { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.18rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 0.98rem; font-weight: 700; margin: 1.2rem 0 0.6rem; color: var(--css); }
+    p { color: var(--muted); font-size: 0.90rem; line-height: 1.7; margin-bottom: 0.8rem; }
+    ul, ol { padding-left: 1.4rem; color: var(--muted); font-size: 0.90rem; line-height: 1.8; margin-bottom: 0.8rem; }
+
+    .anim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.65rem; margin: 1rem 0; }
+    .anim-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.8rem 1rem; }
+    .anim-card code { font-size: 0.80rem; color: var(--css); display: block; margin-bottom: 0.3rem; }
+    .anim-card p { font-size: 0.76rem; color: var(--muted); margin: 0; }
+
+    .premium-banner {
+      background: linear-gradient(135deg, rgba(251,191,36,0.08), rgba(245,158,11,0.04));
+      border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius);
+      padding: 1rem 1.2rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .premium-banner span { font-size: 1.2rem; }
+    .premium-banner p { margin: 0; font-size: 0.84rem; color: #fbbf24; }
+
+    .page-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation Tailwind CSS</div>
+    <div class="header-sub">T06 — Dark Mode &amp; Animations</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <h3>T06 — Dark Mode</h3>
+    <a href="#dark-mode" class="nav-link">Dark Mode</a>
+    <a href="#dark-strategy" class="nav-link">Stratégie class/media</a>
+    <a href="#dark-js" class="nav-link">Toggle JS</a>
+    <a href="#transitions" class="nav-link">Transitions</a>
+    <a href="#animations" class="nav-link">Animations intégrées</a>
+    <a href="#transform" class="nav-link">Transformations</a>
+    <a href="#custom-anim" class="nav-link">Animations custom</a>
+    <a href="#jit" class="nav-link">JIT — Just-in-Time</a>
+  </nav>
+
+  <div class="content">
+    <h1><span>T06</span> — Dark Mode &amp; Animations</h1>
+    <p class="lead">Le dark mode de Tailwind est l'un des plus élégants du marché. Et avec les classes de transition et animation intégrées, vous pouvez créer des interfaces vivantes sans une ligne de CSS.</p>
+
+    <div class="premium-banner">
+      <span>⭐</span>
+      <p>Module Premium — Accès avec un abonnement AlaaAcademy.</p>
+    </div>
+
+    <div class="section" id="dark-mode">
+      <h2>Dark Mode avec Tailwind</h2>
+      <p>Ajoutez le préfixe <code>dark:</code> avant n'importe quelle classe pour l'appliquer en mode sombre :</p>
+
+      <pre><code>&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"bg-white dark:bg-gray-900
+  text-gray-800 dark:text-gray-100
+  border border-gray-200 dark:border-gray-700"</span>&gt;
+  Ce contenu s'adapte au mode sombre
+&lt;/<span class="kw">div</span>&gt;
+
+&lt;<span class="kw">button</span> <span class="at">class</span>=<span class="str">"bg-blue-600 hover:bg-blue-700
+  dark:bg-blue-500 dark:hover:bg-blue-400
+  text-white"</span>&gt;
+  Bouton adaptatif
+&lt;/<span class="kw">button</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="dark-strategy">
+      <h2>Stratégie : class vs media</h2>
+      <p>Tailwind supporte deux stratégies de dark mode :</p>
+
+      <table>
+        <thead><tr><th>Stratégie</th><th>Configuration</th><th>Déclencheur</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>media</strong> (défaut)</td>
+            <td><code>darkMode: 'media'</code></td>
+            <td>Préférence OS (<code>prefers-color-scheme</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>class</strong></td>
+            <td><code>darkMode: 'class'</code></td>
+            <td>Classe <code>.dark</code> sur <code>&lt;html&gt;</code></td>
+          </tr>
+          <tr>
+            <td><strong>selector</strong> (v3.4+)</td>
+            <td><code>darkMode: ['selector', '[data-theme="dark"]']</code></td>
+            <td>Attribut data-* personnalisé</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <pre><code><span class="cm">/* tailwind.config.js — Mode "class" recommandé pour le toggle manuel */</span>
+<span class="kw">module</span>.<span class="fn">exports</span> = {
+  <span class="prop">darkMode</span>: <span class="str">'class'</span>,
+  <span class="cm">// ...</span>
+}</code></pre>
+    </div>
+
+    <div class="section" id="dark-js">
+      <h2>Toggle Dark Mode en JS</h2>
+      <p>Avec <code>darkMode: 'class'</code>, vous contrôlez le thème via JavaScript :</p>
+
+      <pre><code><span class="cm">// Initialiser depuis localStorage ou prefers-color-scheme</span>
+<span class="kw">function</span> <span class="fn">initTheme</span>() {
+  <span class="kw">const</span> saved = localStorage.<span class="fn">getItem</span>(<span class="str">'theme'</span>);
+  <span class="kw">const</span> prefersDark = window.<span class="fn">matchMedia</span>(<span class="str">'(prefers-color-scheme: dark)'</span>).matches;
+
+  <span class="kw">if</span> (saved === <span class="str">'dark'</span> || (!saved && prefersDark)) {
+    document.documentElement.classList.<span class="fn">add</span>(<span class="str">'dark'</span>);
+  }
+}
+
+<span class="cm">// Toggle</span>
+<span class="kw">function</span> <span class="fn">toggleTheme</span>() {
+  <span class="kw">const</span> isDark = document.documentElement.classList.<span class="fn">toggle</span>(<span class="str">'dark'</span>);
+  localStorage.<span class="fn">setItem</span>(<span class="str">'theme'</span>, isDark ? <span class="str">'dark'</span> : <span class="str">'light'</span>);
+}
+
+<span class="fn">initTheme</span>();</code></pre>
+
+      <pre><code><span class="cm">&lt;!-- Bouton toggle --&gt;</span>
+&lt;<span class="kw">button</span> <span class="at">onclick</span>=<span class="str">"toggleTheme()"</span>
+  <span class="at">class</span>=<span class="str">"w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800
+    flex items-center justify-center transition-colors"</span>&gt;
+  &lt;<span class="kw">span</span> <span class="at">class</span>=<span class="str">"dark:hidden"</span>&gt;☀️&lt;/<span class="kw">span</span>&gt;
+  &lt;<span class="kw">span</span> <span class="at">class</span>=<span class="str">"hidden dark:block"</span>&gt;🌙&lt;/<span class="kw">span</span>&gt;
+&lt;/<span class="kw">button</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="transitions">
+      <h2>Transitions</h2>
+      <p>Les classes de transition de Tailwind wrappent les propriétés CSS transition :</p>
+
+      <table>
+        <thead><tr><th>Classe</th><th>Propriétés animées</th></tr></thead>
+        <tbody>
+          <tr><td><code>transition</code></td><td>color, background, border, opacity, shadow, transform</td></tr>
+          <tr><td><code>transition-colors</code></td><td>color, background-color, border-color, outline-color</td></tr>
+          <tr><td><code>transition-all</code></td><td>Toutes les propriétés</td></tr>
+          <tr><td><code>transition-transform</code></td><td>transform seulement</td></tr>
+          <tr><td><code>transition-opacity</code></td><td>opacity seulement</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Durée et timing</h3>
+      <pre><code>&lt;<span class="kw">button</span> <span class="at">class</span>=<span class="str">"transition-colors duration-200 ease-in-out
+  hover:bg-blue-600"</span>&gt;...&lt;/<span class="kw">button</span>&gt;
+
+<span class="cm">&lt;!-- Durées disponibles --&gt;</span>
+<span class="cm">duration-75  (75ms)  duration-150 (150ms) duration-200 (200ms)</span>
+<span class="cm">duration-300 (300ms) duration-500 (500ms) duration-700 (700ms)</span>
+<span class="cm">duration-1000 (1s)</span>
+
+<span class="cm">&lt;!-- Timings --&gt;</span>
+<span class="cm">ease-linear ease-in ease-out ease-in-out</span></code></pre>
+    </div>
+
+    <div class="section" id="animations">
+      <h2>Animations intégrées</h2>
+
+      <div class="anim-grid">
+        <div class="anim-card"><code>animate-spin</code><p>Rotation infinie (loaders)</p></div>
+        <div class="anim-card"><code>animate-ping</code><p>Pulsation + disparition (badges)</p></div>
+        <div class="anim-card"><code>animate-pulse</code><p>Opacité 50-100% (skeletons)</p></div>
+        <div class="anim-card"><code>animate-bounce</code><p>Rebond vertical (scroll indicator)</p></div>
+        <div class="anim-card"><code>animate-none</code><p>Désactiver une animation</p></div>
+      </div>
+
+      <pre><code><span class="cm">&lt;!-- Loader spinner --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"w-8 h-8 border-4 border-blue-500 border-t-transparent
+  rounded-full animate-spin"</span>&gt;&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Badge "en ligne" avec ping --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"relative w-3 h-3"</span>&gt;
+  &lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"absolute inset-0 bg-green-400 rounded-full animate-ping opacity-75"</span>&gt;&lt;/<span class="kw">div</span>&gt;
+  &lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"w-3 h-3 bg-green-500 rounded-full"</span>&gt;&lt;/<span class="kw">div</span>&gt;
+&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Skeleton loader --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"h-4 bg-gray-200 rounded animate-pulse"</span>&gt;&lt;/<span class="kw">div</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="transform">
+      <h2>Transformations</h2>
+
+      <pre><code><span class="cm">&lt;!-- Scale (zoom) --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"hover:scale-110 transition-transform duration-200"</span>&gt;...&lt;/<span class="kw">div</span>&gt;
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"active:scale-95"</span>&gt;...&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Rotation --&gt;</span>
+&lt;<span class="kw">svg</span> <span class="at">class</span>=<span class="str">"rotate-90 hover:rotate-180 transition-transform"</span>&gt;...&lt;/<span class="kw">svg</span>&gt;
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"-rotate-12"</span>&gt;Penché&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Translation --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"hover:-translate-y-2 transition-transform"</span>&gt;Lévite au hover&lt;/<span class="kw">div</span>&gt;
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"translate-x-4"</span>&gt;Décalé de 1rem à droite&lt;/<span class="kw">div</span>&gt;
+
+<span class="cm">&lt;!-- Skew --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"skew-x-6"</span>&gt;Italique visuel&lt;/<span class="kw">div</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="custom-anim">
+      <h2>Animations custom dans tailwind.config</h2>
+
+      <pre><code><span class="cm">/* tailwind.config.js */</span>
+<span class="kw">module</span>.<span class="fn">exports</span> = {
+  <span class="prop">theme</span>: {
+    <span class="prop">extend</span>: {
+      <span class="prop">keyframes</span>: {
+        <span class="prop">fadeIn</span>: {
+          <span class="str">'0%'</span>: { opacity: <span class="str">'0'</span>, transform: <span class="str">'translateY(10px)'</span> },
+          <span class="str">'100%'</span>: { opacity: <span class="str">'1'</span>, transform: <span class="str">'translateY(0)'</span> },
+        },
+        <span class="prop">shimmer</span>: {
+          <span class="str">'100%'</span>: { transform: <span class="str">'translateX(100%)'</span> }
+        }
+      },
+      <span class="prop">animation</span>: {
+        <span class="str">'fade-in'</span>: <span class="str">'fadeIn 0.4s ease-out'</span>,
+        <span class="str">'shimmer'</span>: <span class="str">'shimmer 1.5s infinite'</span>,
+      }
+    }
+  }
+}</code></pre>
+
+      <pre><code><span class="cm">&lt;!-- Utilisation --&gt;</span>
+&lt;<span class="kw">div</span> <span class="at">class</span>=<span class="str">"animate-fade-in"</span>&gt;Apparaît avec fondu&lt;/<span class="kw">div</span>&gt;</code></pre>
+    </div>
+
+    <div class="section" id="jit">
+      <h2>JIT — Just-in-Time</h2>
+      <p>Depuis Tailwind v3, le compilateur JIT est activé par défaut. Il génère uniquement les classes utilisées à la demande :</p>
+
+      <ul>
+        <li><strong>Build instantané</strong> — pas besoin de purger le CSS en production</li>
+        <li><strong>Valeurs arbitraires</strong> — <code>bg-[#1a1a2e]</code>, <code>w-[350px]</code></li>
+        <li><strong>Variantes illimitées</strong> — toutes les combinaisons sont disponibles</li>
+        <li><strong>CSS ultra-minimal</strong> — quelques Ko en production vs 3Mo en CDN</li>
+      </ul>
+
+      <pre><code><span class="cm">/* Avec JIT, ces classes sont toutes valides même si "inventées" */</span>
+<span class="sel">.bg-[#1a1a2e]</span>           <span class="cm">/* couleur hex custom */</span>
+<span class="sel">.text-[clamp(1rem,4vw,3rem)]</span>  <span class="cm">/* expression CSS */</span>
+<span class="sel">.grid-cols-[1fr_2fr_1fr]</span>     <span class="cm">/* template de grille */</span>
+<span class="sel">.before:content-['→']</span>        <span class="cm">/* pseudo-éléments avec contenu */</span></code></pre>
+
+      <div class="tip">En développement avec CDN Tailwind v3, JIT est simulé via un script. En production, utilisez toujours le CLI ou PostCSS pour bénéficier du JIT optimisé.</div>
+
+      <div class="page-actions">
+        <a href="mini-projet/index.html" class="btn btn-css">🔨 Mini-projet T06</a>
+        <a href="../quiz/quiz.html?module=T06" class="btn btn-blue">🎯 QCM T06</a>
+        <a href="../07-config/cours.html" class="btn btn-green">Module suivant →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

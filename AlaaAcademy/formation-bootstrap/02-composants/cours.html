@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>B02 — Composants UI | Formation Bootstrap</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 240px; flex-shrink: 0; position: sticky; top: 57px;
+      height: calc(100vh - 57px); overflow-y: auto;
+      border-right: 1px solid var(--border); padding: 1.2rem 0.8rem;
+      background: var(--bg-2);
+    }
+    .nav-section { font-size: 0.67rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.6rem 0.3rem; }
+    .nav-link {
+      display: block; padding: 0.45rem 0.7rem; border-radius: var(--radius-sm);
+      font-size: 0.80rem; color: var(--muted); text-decoration: none;
+      transition: background 0.18s, color 0.18s; margin-bottom: 0.1rem;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(121,82,179,0.12); color: var(--css); font-weight: 600; }
+
+    .content { flex: 1; min-width: 0; padding: 2.2rem 2.4rem; max-width: 860px; }
+    @media (max-width: 767px) { .content { padding: 1.4rem 1rem; } }
+
+    .section { margin-bottom: 3rem; }
+    .section p { margin-bottom: 0.9rem; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+    .section h3 { font-size: 1rem; font-weight: 700; margin: 1.5rem 0 0.7rem; color: var(--text); }
+
+    /* Component previews */
+    .preview-box {
+      background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1.2rem; margin: 0.8rem 0;
+      display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+    }
+
+    /* Fake Bootstrap Buttons */
+    .bs-btn {
+      display: inline-flex; align-items: center; padding: 0.375rem 0.75rem;
+      font-size: 0.875rem; font-weight: 400; border-radius: 4px; cursor: pointer;
+      border: 1px solid transparent; transition: all 0.15s; text-decoration: none;
+    }
+    .bs-btn-primary { background: #7952b3; color: #fff; border-color: #7952b3; }
+    .bs-btn-secondary { background: #6c757d; color: #fff; border-color: #6c757d; }
+    .bs-btn-success { background: #198754; color: #fff; border-color: #198754; }
+    .bs-btn-danger { background: #dc3545; color: #fff; border-color: #dc3545; }
+    .bs-btn-outline { background: transparent; color: #7952b3; border-color: #7952b3; }
+    .bs-btn-sm { font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: 3px; }
+    .bs-btn-lg { font-size: 1rem; padding: 0.5rem 1rem; border-radius: 6px; }
+
+    /* Fake Bootstrap Badges */
+    .bs-badge {
+      display: inline-flex; align-items: center; padding: 0.25em 0.5em;
+      font-size: 0.75em; font-weight: 700; border-radius: 4px; color: #fff;
+    }
+    .bs-badge-primary { background: #7952b3; }
+    .bs-badge-success { background: #198754; }
+    .bs-badge-danger { background: #dc3545; }
+    .bs-badge-warning { background: #ffc107; color: #000; }
+    .bs-badge-pill { border-radius: 50rem; }
+
+    /* Fake Bootstrap Card */
+    .bs-card {
+      background: #1c2030; border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 6px; overflow: hidden; width: 220px;
+    }
+    .bs-card-body { padding: 1rem; }
+    .bs-card-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .bs-card-text { font-size: 0.78rem; color: #8b949e; margin-bottom: 0.8rem; }
+    .bs-card-img { width: 100%; height: 80px; background: linear-gradient(135deg, #7952b3, #6610f2); }
+
+    /* Fake Alert */
+    .bs-alert {
+      padding: 0.75rem 1rem; border-radius: 4px; font-size: 0.85rem;
+      border: 1px solid transparent; margin-bottom: 0.5rem;
+    }
+    .bs-alert-success { background: rgba(25,135,84,0.12); border-color: rgba(25,135,84,0.28); color: #75b798; }
+    .bs-alert-danger { background: rgba(220,53,69,0.12); border-color: rgba(220,53,69,0.28); color: #f1aeb5; }
+    .bs-alert-info { background: rgba(121,82,179,0.10); border-color: rgba(121,82,179,0.28); color: #c4b5fd; }
+
+    /* Fake Navbar */
+    .bs-navbar {
+      background: #1c2030; border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 6px; padding: 0.6rem 1rem;
+      display: flex; align-items: center; gap: 1rem; font-size: 0.83rem;
+    }
+    .bs-navbar-brand { font-weight: 700; color: #7952b3; }
+    .bs-nav-link { color: #8b949e; text-decoration: none; padding: 0.2rem 0.4rem; }
+    .bs-nav-link.active { color: #e6edf3; }
+
+    .components-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .comp-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem 0.8rem; text-align: center; }
+    .comp-icon { font-size: 1.4rem; margin-bottom: 0.4rem; }
+    .comp-name { font-size: 0.80rem; font-weight: 700; color: var(--text); }
+    .comp-class { font-size: 0.66rem; color: var(--css); font-family: 'Consolas', monospace; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation Bootstrap</div>
+    <div class="header-sub">B02 — Composants UI</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="nav-section">Module B02</div>
+    <a href="#intro" class="nav-link active">Vue d'ensemble</a>
+    <a href="#buttons" class="nav-link">Buttons</a>
+    <a href="#badges-alerts" class="nav-link">Badges & Alertes</a>
+    <a href="#cards" class="nav-link">Cards</a>
+    <a href="#navbar" class="nav-link">Navbar</a>
+    <a href="#list-groups" class="nav-link">List Groups</a>
+    <a href="#modals" class="nav-link">Modals (HTML)</a>
+    <a href="#resume" class="nav-link">Résumé</a>
+    <div style="margin-top:1.2rem; padding: 0 0.6rem;">
+      <a href="mini-projet/index.html" class="btn btn-css" style="width:100%;justify-content:center">🔨 Mini-projet</a>
+    </div>
+  </nav>
+
+  <main class="content">
+    <section class="section reveal" id="intro">
+      <div class="section-title">
+        <span class="module-num">B02</span>
+        Composants UI Bootstrap
+      </div>
+      <p>Bootstrap fournit des <strong>dizaines de composants UI prêts à l'emploi</strong>. Il suffit d'ajouter les bonnes classes HTML — pas besoin d'écrire du CSS.</p>
+
+      <div class="components-grid">
+        <div class="comp-card"><div class="comp-icon">🔘</div><div class="comp-name">Button</div><div class="comp-class">.btn</div></div>
+        <div class="comp-card"><div class="comp-icon">🃏</div><div class="comp-name">Card</div><div class="comp-class">.card</div></div>
+        <div class="comp-card"><div class="comp-icon">🧭</div><div class="comp-name">Navbar</div><div class="comp-class">.navbar</div></div>
+        <div class="comp-card"><div class="comp-icon">🏷️</div><div class="comp-name">Badge</div><div class="comp-class">.badge</div></div>
+        <div class="comp-card"><div class="comp-icon">⚠️</div><div class="comp-name">Alert</div><div class="comp-class">.alert</div></div>
+        <div class="comp-card"><div class="comp-icon">📋</div><div class="comp-name">List Group</div><div class="comp-class">.list-group</div></div>
+        <div class="comp-card"><div class="comp-icon">🪟</div><div class="comp-name">Modal</div><div class="comp-class">.modal</div></div>
+        <div class="comp-card"><div class="comp-icon">📑</div><div class="comp-name">Nav/Tabs</div><div class="comp-class">.nav</div></div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="buttons">
+      <h2 class="section-title">Buttons</h2>
+      <p>Les boutons utilisent la classe <code>.btn</code> + une variante de couleur. Les variantes <code>-outline</code> sont transparentes.</p>
+
+      <div class="preview-box">
+        <span class="bs-btn bs-btn-primary">Primary</span>
+        <span class="bs-btn bs-btn-secondary">Secondary</span>
+        <span class="bs-btn bs-btn-success">Success</span>
+        <span class="bs-btn bs-btn-danger">Danger</span>
+        <span class="bs-btn bs-btn-outline">Outline</span>
+      </div>
+      <pre><code><span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span><span class="sel">&gt;</span>Primary<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-secondary"</span><span class="sel">&gt;</span>Secondary<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-success"</span><span class="sel">&gt;</span>Success<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-outline-primary"</span><span class="sel">&gt;</span>Outline<span class="sel">&lt;/button&gt;</span></code></pre>
+
+      <h3>Tailles</h3>
+      <div class="preview-box">
+        <span class="bs-btn bs-btn-primary bs-btn-sm">btn-sm</span>
+        <span class="bs-btn bs-btn-primary">Normal</span>
+        <span class="bs-btn bs-btn-primary bs-btn-lg">btn-lg</span>
+      </div>
+      <pre><code><span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary btn-sm"</span><span class="sel">&gt;</span>Petit<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary btn-lg"</span><span class="sel">&gt;</span>Grand<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary w-100"</span><span class="sel">&gt;</span>Pleine largeur<span class="sel">&lt;/button&gt;</span></code></pre>
+
+      <h3>États</h3>
+      <pre><code><span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span> <span class="prop">disabled</span><span class="sel">&gt;</span>Désactivé<span class="sel">&lt;/button&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary active"</span><span class="sel">&gt;</span>Actif<span class="sel">&lt;/button&gt;</span>
+<span class="cm">&lt;!-- Bouton chargement (JS) --&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span> <span class="prop">data-bs-loading-text</span>=<span class="str">"Envoi..."</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"spinner-border spinner-border-sm me-2"</span><span class="sel">&gt;&lt;/span&gt;</span>
+  Envoyer
+<span class="sel">&lt;/button&gt;</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="badges-alerts">
+      <h2 class="section-title">Badges & Alertes</h2>
+
+      <h3>Badges</h3>
+      <div class="preview-box">
+        <span class="bs-badge bs-badge-primary">Primary</span>
+        <span class="bs-badge bs-badge-success">Success</span>
+        <span class="bs-badge bs-badge-danger">99+</span>
+        <span class="bs-badge bs-badge-warning">New</span>
+        <span class="bs-badge bs-badge-success bs-badge-pill">Pill</span>
+      </div>
+      <pre><code><span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"badge bg-primary"</span><span class="sel">&gt;</span>Primary<span class="sel">&lt;/span&gt;</span>
+<span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"badge bg-success"</span><span class="sel">&gt;</span>Success<span class="sel">&lt;/span&gt;</span>
+<span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"badge rounded-pill bg-danger"</span><span class="sel">&gt;</span>99+<span class="sel">&lt;/span&gt;</span>
+
+<span class="cm">&lt;!-- Badge sur un bouton --&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary position-relative"</span><span class="sel">&gt;</span>
+  Messages
+  <span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"</span><span class="sel">&gt;</span>5<span class="sel">&lt;/span&gt;</span>
+<span class="sel">&lt;/button&gt;</span></code></pre>
+
+      <h3>Alertes</h3>
+      <div style="margin:0.8rem 0">
+        <div class="bs-alert bs-alert-success">✅ Opération réussie ! Votre compte a été créé.</div>
+        <div class="bs-alert bs-alert-danger">❌ Erreur : Veuillez vérifier vos informations.</div>
+        <div class="bs-alert bs-alert-info">ℹ️ Information : Cette fonctionnalité est en bêta.</div>
+      </div>
+      <pre><code><span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"alert alert-success"</span> <span class="prop">role</span>=<span class="str">"alert"</span><span class="sel">&gt;</span>
+  ✅ Opération réussie !
+<span class="sel">&lt;/div&gt;</span>
+<span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"alert alert-danger alert-dismissible fade show"</span><span class="sel">&gt;</span>
+  ❌ Erreur !
+  <span class="sel">&lt;button</span> <span class="prop">type</span>=<span class="str">"button"</span> <span class="prop">class</span>=<span class="str">"btn-close"</span> <span class="prop">data-bs-dismiss</span>=<span class="str">"alert"</span><span class="sel">&gt;&lt;/button&gt;</span>
+<span class="sel">&lt;/div&gt;</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="cards">
+      <h2 class="section-title">Cards</h2>
+      <p>Le composant <code>.card</code> est l'un des plus utilisés. Il contient header, body, footer, image, list-group.</p>
+
+      <div class="preview-box">
+        <div class="bs-card">
+          <div class="bs-card-img"></div>
+          <div class="bs-card-body">
+            <div class="bs-card-title">Titre de la carte</div>
+            <div class="bs-card-text">Texte de description courte.</div>
+            <span class="bs-btn bs-btn-primary bs-btn-sm">Voir plus</span>
+          </div>
+        </div>
+      </div>
+
+      <pre><code><span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"card"</span> <span class="prop">style</span>=<span class="str">"width: 18rem"</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;img</span> <span class="prop">src</span>=<span class="str">"image.jpg"</span> <span class="prop">class</span>=<span class="str">"card-img-top"</span> <span class="prop">alt</span>=<span class="str">"..."</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"card-body"</span><span class="sel">&gt;</span>
+    <span class="sel">&lt;h5</span> <span class="prop">class</span>=<span class="str">"card-title"</span><span class="sel">&gt;</span>Titre<span class="sel">&lt;/h5&gt;</span>
+    <span class="sel">&lt;p</span> <span class="prop">class</span>=<span class="str">"card-text"</span><span class="sel">&gt;</span>Texte...<span class="sel">&lt;/p&gt;</span>
+    <span class="sel">&lt;a</span> <span class="prop">href</span>=<span class="str">"#"</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span><span class="sel">&gt;</span>Voir<span class="sel">&lt;/a&gt;</span>
+  <span class="sel">&lt;/div&gt;</span>
+<span class="sel">&lt;/div&gt;</span></code></pre>
+
+      <h3>Grille de cards</h3>
+      <pre><code><span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"row row-cols-1 row-cols-md-3 g-4"</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"col"</span><span class="sel">&gt;&lt;div</span> <span class="prop">class</span>=<span class="str">"card h-100"</span><span class="sel">&gt;</span>...<span class="sel">&lt;/div&gt;&lt;/div&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"col"</span><span class="sel">&gt;&lt;div</span> <span class="prop">class</span>=<span class="str">"card h-100"</span><span class="sel">&gt;</span>...<span class="sel">&lt;/div&gt;&lt;/div&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"col"</span><span class="sel">&gt;&lt;div</span> <span class="prop">class</span>=<span class="str">"card h-100"</span><span class="sel">&gt;</span>...<span class="sel">&lt;/div&gt;&lt;/div&gt;</span>
+<span class="sel">&lt;/div&gt;</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="navbar">
+      <h2 class="section-title">Navbar</h2>
+
+      <div style="margin:0.8rem 0">
+        <div class="bs-navbar">
+          <span class="bs-navbar-brand">MyApp</span>
+          <a href="#" class="bs-nav-link active">Accueil</a>
+          <a href="#" class="bs-nav-link">Produits</a>
+          <a href="#" class="bs-nav-link">Contact</a>
+          <div style="margin-left:auto">
+            <span class="bs-btn bs-btn-primary bs-btn-sm">Connexion</span>
+          </div>
+        </div>
+      </div>
+
+      <pre><code><span class="sel">&lt;nav</span> <span class="prop">class</span>=<span class="str">"navbar navbar-expand-lg bg-dark"</span> <span class="prop">data-bs-theme</span>=<span class="str">"dark"</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"container"</span><span class="sel">&gt;</span>
+    <span class="sel">&lt;a</span> <span class="prop">class</span>=<span class="str">"navbar-brand"</span> <span class="prop">href</span>=<span class="str">"#"</span><span class="sel">&gt;</span>MyApp<span class="sel">&lt;/a&gt;</span>
+
+    <span class="cm">&lt;!-- Bouton hamburger mobile --&gt;</span>
+    <span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"navbar-toggler"</span> <span class="prop">data-bs-toggle</span>=<span class="str">"collapse"</span>
+            <span class="prop">data-bs-target</span>=<span class="str">"#navMenu"</span><span class="sel">&gt;</span>
+      <span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"navbar-toggler-icon"</span><span class="sel">&gt;&lt;/span&gt;</span>
+    <span class="sel">&lt;/button&gt;</span>
+
+    <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"collapse navbar-collapse"</span> <span class="prop">id</span>=<span class="str">"navMenu"</span><span class="sel">&gt;</span>
+      <span class="sel">&lt;ul</span> <span class="prop">class</span>=<span class="str">"navbar-nav me-auto"</span><span class="sel">&gt;</span>
+        <span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"nav-item"</span><span class="sel">&gt;</span>
+          <span class="sel">&lt;a</span> <span class="prop">class</span>=<span class="str">"nav-link active"</span> <span class="prop">href</span>=<span class="str">"#"</span><span class="sel">&gt;</span>Accueil<span class="sel">&lt;/a&gt;</span>
+        <span class="sel">&lt;/li&gt;</span>
+      <span class="sel">&lt;/ul&gt;</span>
+      <span class="sel">&lt;a</span> <span class="prop">href</span>=<span class="str">"#"</span> <span class="prop">class</span>=<span class="str">"btn btn-primary btn-sm"</span><span class="sel">&gt;</span>Connexion<span class="sel">&lt;/a&gt;</span>
+    <span class="sel">&lt;/div&gt;</span>
+  <span class="sel">&lt;/div&gt;</span>
+<span class="sel">&lt;/nav&gt;</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="list-groups">
+      <h2 class="section-title">List Groups</h2>
+      <pre><code><span class="sel">&lt;ul</span> <span class="prop">class</span>=<span class="str">"list-group"</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"list-group-item active"</span><span class="sel">&gt;</span>Élément actif<span class="sel">&lt;/li&gt;</span>
+  <span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"list-group-item"</span><span class="sel">&gt;</span>Élément 2<span class="sel">&lt;/li&gt;</span>
+  <span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"list-group-item list-group-item-success"</span><span class="sel">&gt;</span>Succès<span class="sel">&lt;/li&gt;</span>
+  <span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"list-group-item disabled"</span><span class="sel">&gt;</span>Désactivé<span class="sel">&lt;/li&gt;</span>
+<span class="sel">&lt;/ul&gt;</span>
+
+<span class="cm">&lt;!-- List group avec badges --&gt;</span>
+<span class="sel">&lt;li</span> <span class="prop">class</span>=<span class="str">"list-group-item d-flex justify-content-between align-items-center"</span><span class="sel">&gt;</span>
+  Messages
+  <span class="sel">&lt;span</span> <span class="prop">class</span>=<span class="str">"badge bg-primary rounded-pill"</span><span class="sel">&gt;</span>14<span class="sel">&lt;/span&gt;</span>
+<span class="sel">&lt;/li&gt;</span></code></pre>
+    </section>
+
+    <section class="section reveal" id="modals">
+      <h2 class="section-title">Modals (HTML uniquement)</h2>
+      <p>Un modal Bootstrap se déclenche avec <code>data-bs-toggle="modal"</code> sur le bouton déclencheur et <code>data-bs-target="#monModal"</code>.</p>
+      <pre><code><span class="cm">&lt;!-- Bouton déclencheur --&gt;</span>
+<span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span>
+        <span class="prop">data-bs-toggle</span>=<span class="str">"modal"</span>
+        <span class="prop">data-bs-target</span>=<span class="str">"#monModal"</span><span class="sel">&gt;</span>
+  Ouvrir le modal
+<span class="sel">&lt;/button&gt;</span>
+
+<span class="cm">&lt;!-- Structure du modal --&gt;</span>
+<span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal fade"</span> <span class="prop">id</span>=<span class="str">"monModal"</span> <span class="prop">tabindex</span>=<span class="str">"-1"</span><span class="sel">&gt;</span>
+  <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal-dialog"</span><span class="sel">&gt;</span>
+    <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal-content"</span><span class="sel">&gt;</span>
+      <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal-header"</span><span class="sel">&gt;</span>
+        <span class="sel">&lt;h5</span> <span class="prop">class</span>=<span class="str">"modal-title"</span><span class="sel">&gt;</span>Titre<span class="sel">&lt;/h5&gt;</span>
+        <span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn-close"</span> <span class="prop">data-bs-dismiss</span>=<span class="str">"modal"</span><span class="sel">&gt;&lt;/button&gt;</span>
+      <span class="sel">&lt;/div&gt;</span>
+      <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal-body"</span><span class="sel">&gt;</span>Contenu...<span class="sel">&lt;/div&gt;</span>
+      <span class="sel">&lt;div</span> <span class="prop">class</span>=<span class="str">"modal-footer"</span><span class="sel">&gt;</span>
+        <span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-secondary"</span> <span class="prop">data-bs-dismiss</span>=<span class="str">"modal"</span><span class="sel">&gt;</span>Annuler<span class="sel">&lt;/button&gt;</span>
+        <span class="sel">&lt;button</span> <span class="prop">class</span>=<span class="str">"btn btn-primary"</span><span class="sel">&gt;</span>Confirmer<span class="sel">&lt;/button&gt;</span>
+      <span class="sel">&lt;/div&gt;</span>
+    <span class="sel">&lt;/div&gt;</span>
+  <span class="sel">&lt;/div&gt;</span>
+<span class="sel">&lt;/div&gt;</span></code></pre>
+
+      <div class="tip">Les tailles de modal : <code>.modal-sm</code>, <code>.modal-lg</code>, <code>.modal-xl</code>, <code>.modal-fullscreen</code> (et variantes responsive).</div>
+    </section>
+
+    <section class="section reveal" id="resume">
+      <h2 class="section-title">Résumé</h2>
+      <table>
+        <thead><tr><th>Composant</th><th>Classe de base</th><th>Variantes clés</th></tr></thead>
+        <tbody>
+          <tr><td>Bouton</td><td><code>.btn</code></td><td><code>btn-primary/danger/outline-*</code></td></tr>
+          <tr><td>Badge</td><td><code>.badge</code></td><td><code>bg-primary/success/danger</code></td></tr>
+          <tr><td>Alerte</td><td><code>.alert</code></td><td><code>alert-success/danger/info/warning</code></td></tr>
+          <tr><td>Card</td><td><code>.card</code></td><td><code>card-body/title/text/img-top</code></td></tr>
+          <tr><td>Navbar</td><td><code>.navbar</code></td><td><code>navbar-expand-lg navbar-brand</code></td></tr>
+          <tr><td>List Group</td><td><code>.list-group</code></td><td><code>list-group-item active/disabled</code></td></tr>
+          <tr><td>Modal</td><td><code>.modal</code></td><td><code>modal-dialog/content/header/body</code></td></tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:1.8rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
+        <a href="../quiz/quiz.html?module=B02" class="btn btn-css">🎯 QCM Module B02 →</a>
+        <a href="mini-projet/index.html" class="btn btn-green">🔨 Mini-projet →</a>
+        <a href="../03-utilitaires/cours.html" class="btn">Module suivant →</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation Bootstrap · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script src="../shared.js"></script>
+</body>
+</html>

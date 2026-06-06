@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T04 — Classes & POO · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T04 — Classes &amp; POO</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🏗️ Classes TypeScript</h2>
+    <pre class="code-block"><span class="kw">class</span> <span class="ts-type">BankAccount</span> {
+  <span class="cm">// Modificateurs d'accès</span>
+  <span class="kw">private</span> balance:   <span class="ts-type">number</span>;
+  <span class="kw">protected</span> owner:  <span class="ts-type">string</span>;
+  <span class="kw">public</span> id:         <span class="ts-type">string</span>;
+  <span class="kw">readonly</span> createdAt: <span class="ts-type">Date</span>;
+
+  <span class="kw">constructor</span>(owner: <span class="ts-type">string</span>, initialBalance: <span class="ts-type">number</span> = <span class="nm">0</span>) {
+    <span class="kw">this</span>.owner     = owner;
+    <span class="kw">this</span>.balance   = initialBalance;
+    <span class="kw">this</span>.id        = <span class="fn">crypto.randomUUID</span>();
+    <span class="kw">this</span>.createdAt = <span class="kw">new</span> <span class="fn">Date</span>();
+  }
+
+  <span class="fn">deposit</span>(amount: <span class="ts-type">number</span>): <span class="ts-type">void</span> {
+    <span class="kw">if</span> (amount <= <span class="nm">0</span>) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="st">"Amount must be positive"</span>);
+    <span class="kw">this</span>.balance += amount;
+  }
+
+  <span class="fn">getBalance</span>(): <span class="ts-type">number</span> { <span class="kw">return</span> <span class="kw">this</span>.balance; }
+}
+
+<span class="kw">const</span> account = <span class="kw">new</span> <span class="fn">BankAccount</span>(<span class="st">"Alice"</span>, <span class="nm">1000</span>);
+account.<span class="fn">deposit</span>(<span class="nm">500</span>);
+console.log(account.<span class="fn">getBalance</span>()); <span class="cm">// 1500</span>
+account.balance; <span class="cm">// ❌ private — inaccessible</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>⚡ Parameter Properties (raccourci)</h2>
+    <pre class="code-block"><span class="cm">// Version longue</span>
+<span class="kw">class</span> <span class="ts-type">Point</span> {
+  <span class="kw">public</span> x: <span class="ts-type">number</span>;
+  <span class="kw">public</span> y: <span class="ts-type">number</span>;
+  <span class="kw">constructor</span>(x: <span class="ts-type">number</span>, y: <span class="ts-type">number</span>) { <span class="kw">this</span>.x = x; <span class="kw">this</span>.y = y; }
+}
+
+<span class="cm">// Version courte — parameter properties</span>
+<span class="kw">class</span> <span class="ts-type">Point</span> {
+  <span class="kw">constructor</span>(<span class="kw">public</span> x: <span class="ts-type">number</span>, <span class="kw">public</span> y: <span class="ts-type">number</span>) {}
+}
+
+<span class="cm">// Avec readonly et private</span>
+<span class="kw">class</span> <span class="ts-type">User</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">public readonly</span> id: <span class="ts-type">number</span>,
+    <span class="kw">public</span> name: <span class="ts-type">string</span>,
+    <span class="kw">private</span> password: <span class="ts-type">string</span>
+  ) {}
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔗 Héritage &amp; super</h2>
+    <pre class="code-block"><span class="kw">class</span> <span class="ts-type">Animal</span> {
+  <span class="kw">constructor</span>(<span class="kw">public</span> name: <span class="ts-type">string</span>) {}
+  <span class="fn">speak</span>(): <span class="ts-type">string</span> { <span class="kw">return</span> <span class="st">`${this.name} fait un son`</span>; }
+}
+
+<span class="kw">class</span> <span class="ts-type">Dog</span> <span class="kw">extends</span> <span class="ts-type">Animal</span> {
+  <span class="kw">constructor</span>(name: <span class="ts-type">string</span>, <span class="kw">public</span> breed: <span class="ts-type">string</span>) {
+    <span class="kw">super</span>(name); <span class="cm">// appel du constructeur parent obligatoire</span>
+  }
+  <span class="fn">speak</span>(): <span class="ts-type">string</span> { <span class="kw">return</span> <span class="st">`${this.name} aboie`</span>; }
+  <span class="fn">parentSpeak</span>(): <span class="ts-type">string</span> { <span class="kw">return</span> <span class="kw">super</span>.<span class="fn">speak</span>(); }
+}
+
+<span class="kw">const</span> dog = <span class="kw">new</span> <span class="fn">Dog</span>(<span class="st">"Rex"</span>, <span class="st">"Labrador"</span>);
+dog.<span class="fn">speak</span>(); <span class="cm">// "Rex aboie"</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🎨 Classes abstraites &amp; Interfaces</h2>
+    <pre class="code-block"><span class="cm">// Classe abstraite — ne peut pas être instanciée directement</span>
+<span class="kw">abstract class</span> <span class="ts-type">Shape</span> {
+  <span class="kw">abstract</span> <span class="fn">area</span>(): <span class="ts-type">number</span>;         <span class="cm">// méthode à implémenter</span>
+  <span class="kw">abstract</span> <span class="fn">perimeter</span>(): <span class="ts-type">number</span>;
+
+  <span class="fn">describe</span>(): <span class="ts-type">string</span> {             <span class="cm">// méthode concrète partagée</span>
+    <span class="kw">return</span> <span class="st">`Aire : ${this.area().toFixed(2)}`</span>;
+  }
+}
+
+<span class="kw">class</span> <span class="ts-type">Circle</span> <span class="kw">extends</span> <span class="ts-type">Shape</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> radius: <span class="ts-type">number</span>) { <span class="kw">super</span>(); }
+  <span class="fn">area</span>()      { <span class="kw">return</span> Math.PI * <span class="kw">this</span>.radius ** <span class="nm">2</span>; }
+  <span class="fn">perimeter</span>() { <span class="kw">return</span> <span class="nm">2</span> * Math.PI * <span class="kw">this</span>.radius; }
+}
+
+<span class="cm">// Interface d'implémentation</span>
+<span class="kw">interface</span> <span class="ts-type">Serializable</span> {
+  <span class="fn">serialize</span>(): <span class="ts-type">string</span>;
+  <span class="fn">deserialize</span>(data: <span class="ts-type">string</span>): <span class="ts-type">void</span>;
+}
+
+<span class="kw">class</span> <span class="ts-type">Config</span> <span class="kw">implements</span> <span class="ts-type">Serializable</span> {
+  <span class="fn">serialize</span>()              { <span class="kw">return</span> <span class="fn">JSON.stringify</span>(<span class="kw">this</span>); }
+  <span class="fn">deserialize</span>(data: <span class="ts-type">string</span>) { <span class="fn">Object.assign</span>(<span class="kw">this</span>, <span class="fn">JSON.parse</span>(data)); }
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔧 Getters &amp; Setters</h2>
+    <pre class="code-block"><span class="kw">class</span> <span class="ts-type">Temperature</span> {
+  <span class="kw">private</span> _celsius: <span class="ts-type">number</span> = <span class="nm">0</span>;
+
+  <span class="kw">get</span> <span class="fn">celsius</span>(): <span class="ts-type">number</span> { <span class="kw">return</span> <span class="kw">this</span>._celsius; }
+
+  <span class="kw">set</span> <span class="fn">celsius</span>(val: <span class="ts-type">number</span>) {
+    <span class="kw">if</span> (val < <span class="nm">-273.15</span>) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="st">"Below absolute zero"</span>);
+    <span class="kw">this</span>._celsius = val;
+  }
+
+  <span class="kw">get</span> <span class="fn">fahrenheit</span>(): <span class="ts-type">number</span> { <span class="kw">return</span> <span class="kw">this</span>._celsius * <span class="nm">9</span>/<span class="nm">5</span> + <span class="nm">32</span>; }
+}
+
+<span class="kw">const</span> t = <span class="kw">new</span> <span class="fn">Temperature</span>();
+t.celsius = <span class="nm">100</span>;
+console.log(t.fahrenheit); <span class="cm">// 212</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📌 Static &amp; Singleton</h2>
+    <pre class="code-block"><span class="kw">class</span> <span class="ts-type">MathUtils</span> {
+  <span class="kw">static</span> PI = <span class="nm">3.14159</span>;
+  <span class="kw">static</span> <span class="fn">clamp</span>(val: <span class="ts-type">number</span>, min: <span class="ts-type">number</span>, max: <span class="ts-type">number</span>): <span class="ts-type">number</span> {
+    <span class="kw">return</span> Math.<span class="fn">min</span>(Math.<span class="fn">max</span>(val, min), max);
+  }
+}
+<span class="ts-type">MathUtils</span>.<span class="fn">clamp</span>(<span class="nm">150</span>, <span class="nm">0</span>, <span class="nm">100</span>); <span class="cm">// 100</span>
+
+<span class="cm">// Pattern Singleton</span>
+<span class="kw">class</span> <span class="ts-type">AppConfig</span> {
+  <span class="kw">private static</span> instance: <span class="ts-type">AppConfig</span>;
+  <span class="kw">private constructor</span>() {}
+  <span class="kw">static</span> <span class="fn">getInstance</span>(): <span class="ts-type">AppConfig</span> {
+    <span class="kw">if</span> (!<span class="ts-type">AppConfig</span>.instance) <span class="ts-type">AppConfig</span>.instance = <span class="kw">new</span> <span class="fn">AppConfig</span>();
+    <span class="kw">return</span> <span class="ts-type">AppConfig</span>.instance;
+  }
+}</pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T04</a>
+    <a href="../quiz/quiz.html?module=T04" class="btn btn-sec">🎯 QCM T04</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../05-types-avances/cours.html" class="btn btn-ts">T05 — Types avancés →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T04 — Classes &amp; POO · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

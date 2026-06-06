@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>QCM — Formation Tailwind CSS | AlaaAcademy</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .page { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+    .page-header { margin-bottom: 2.4rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--border); }
+    .page-header h1 { font-size: 1.55rem; font-weight: 800; }
+    .page-header p { color: var(--muted); font-size: 0.90rem; margin-top: 0.4rem; }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.1rem;
+      margin-bottom: 2rem;
+    }
+
+    .quiz-card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.3rem;
+      display: flex; flex-direction: column; gap: 0.8rem;
+      transition: border-color 0.22s, transform 0.22s, box-shadow 0.22s;
+      text-decoration: none; color: inherit;
+    }
+    .quiz-card:hover {
+      border-color: rgba(6,182,212,0.40);
+      transform: translateY(-3px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35), 0 0 24px rgba(6,182,212,0.12);
+    }
+    .quiz-card.locked { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
+    .quiz-card.passed { border-color: rgba(63,185,80,0.38); }
+    .quiz-card.passed:hover { border-color: var(--green); box-shadow: 0 16px 40px rgba(0,0,0,0.35), 0 0 24px rgba(63,185,80,0.12); }
+
+    .card-top { display: flex; align-items: center; gap: 0.7rem; }
+    .card-num { font-size: 0.72rem; font-weight: 700; font-family: 'Consolas', monospace; background: rgba(6,182,212,0.10); color: var(--css); padding: 0.22rem 0.58rem; border-radius: 6px; border: 1px solid rgba(6,182,212,0.22); }
+    .card-title { font-size: 0.95rem; font-weight: 700; flex: 1; }
+    .lock-icon { font-size: 0.95rem; color: var(--faint); }
+
+    .card-score {
+      background: rgba(255,255,255,0.04); border-radius: var(--radius-sm);
+      padding: 0.6rem 0.8rem;
+    }
+    .score-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 0.35rem; }
+    .score-bar-wrap { background: rgba(255,255,255,0.05); border-radius: 20px; height: 6px; overflow: hidden; }
+    .score-bar { height: 100%; border-radius: 20px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+    .score-bar.good { background: linear-gradient(90deg, #3fb950, #56d364); box-shadow: 0 0 8px rgba(63,185,80,0.30); }
+    .score-bar.bad  { background: linear-gradient(90deg, #f85149, #ff7b72); }
+    .score-txt { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; display: flex; justify-content: space-between; }
+    .score-pct { font-weight: 700; }
+    .score-pct.good { color: var(--green); }
+    .score-pct.bad  { color: var(--red); }
+
+    .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+    .card-meta { font-size: 0.76rem; color: var(--faint); }
+    .btn-start { font-size: 0.78rem; padding: 0.35rem 0.75rem; }
+
+    .final-card {
+      background: linear-gradient(135deg, rgba(6,182,212,0.10), rgba(8,145,178,0.05));
+      border: 1px solid rgba(6,182,212,0.30);
+    }
+    .final-card .card-num { background: rgba(6,182,212,0.20); border-color: rgba(6,182,212,0.40); }
+
+    .info-bar {
+      background: rgba(6,182,212,0.07); border: 1px solid rgba(6,182,212,0.20);
+      border-radius: var(--radius-sm); padding: 0.85rem 1.1rem;
+      font-size: 0.83rem; color: var(--muted); margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation Tailwind CSS</div>
+    <div class="header-sub">QCM — Évaluations</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<main class="page">
+  <div class="page-header reveal">
+    <h1>🎯 Quiz — Tailwind CSS</h1>
+    <p>10 questions par module · Score minimum 80/100 pour débloquer le module suivant</p>
+  </div>
+
+  <div class="info-bar reveal">
+    ✨ Complétez les cours avant de passer les QCM. Chaque QCM doit être réussi à 80% minimum pour progresser.
+  </div>
+
+  <div class="modules-grid" id="quizGrid"></div>
+</main>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation Tailwind CSS · <a href="../index.html">Retour au sommaire</a></p>
+</footer>
+
+<script src="data.js"></script>
+<script>
+  const COURSE = 'formation-tailwind';
+
+  const MODULES = [
+    { id: 'T01', label: '01 — Utility-First & Bases',   locked: false },
+    { id: 'T02', label: '02 — Espacement & Tailles',    locked: true  },
+    { id: 'T03', label: '03 — Flexbox & Grid',          locked: true  },
+    { id: 'T04', label: '04 — Typographie & Couleurs',  locked: true  },
+    { id: 'T05', label: '05 — États & Variantes',       locked: true  },
+    { id: 'T06', label: '06 — Dark Mode & Animations',  locked: true  },
+    { id: 'T07', label: '07 — Configuration Avancée',   locked: true  },
+    { id: 'TFINAL', label: '🏆 Quiz Final',             locked: true, isFinal: true },
+  ];
+
+  function lireResultat(moduleId) {
+    try {
+      const key = 'tailwind-quiz-' + moduleId;
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch { return null; }
+  }
+  window.lireResultat = lireResultat;
+
+  function renderCards() {
+    const grid = document.getElementById('quizGrid');
+    grid.innerHTML = '';
+
+    MODULES.forEach((mod, idx) => {
+      const result = lireResultat(mod.id);
+      const score  = result ? result.score : null;
+      const total  = result ? (result.total || 10) : 10;
+      const passed = result ? result.passe === true : false;
+
+      let isLocked = false;
+      if (idx > 0) {
+        const prevId = MODULES[idx - 1].id;
+        const prev   = lireResultat(prevId);
+        isLocked = !(prev && prev.passe === true);
+      }
+
+      const card = document.createElement('a');
+      card.href  = isLocked ? '#' : `quiz.html?module=${mod.id}`;
+      card.className = ['quiz-card reveal', mod.isFinal ? 'final-card' : '', passed ? 'passed' : '', isLocked ? 'locked' : ''].filter(Boolean).join(' ');
+      if (isLocked) card.removeAttribute('href');
+
+      const pct = score !== null ? Math.round((score / total) * 100) : null;
+
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="card-num">${mod.id}</span>
+          <span class="card-title">${mod.label}</span>
+          <span class="lock-icon">${isLocked ? '🔒' : passed ? '✅' : '📝'}</span>
+        </div>
+        ${score !== null ? `
+        <div class="card-score">
+          <div class="score-label">Dernier score</div>
+          <div class="score-bar-wrap">
+            <div class="score-bar ${pct >= 80 ? 'good' : 'bad'}" style="width:${pct}%"></div>
+          </div>
+          <div class="score-txt">
+            <span>${score}/${total} bonnes réponses</span>
+            <span class="score-pct ${pct >= 80 ? 'good' : 'bad'}">${pct}%</span>
+          </div>
+        </div>` : ''}
+        <div class="card-footer">
+          <span class="card-meta">10 questions · ~5 min</span>
+          ${!isLocked ? `<span class="btn btn-css btn-start">${passed ? 'Repasser' : 'Commencer'} →</span>` : '<span class="btn btn-start" style="opacity:.4">🔒 Verrouillé</span>'}
+        </div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  renderCards();
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>

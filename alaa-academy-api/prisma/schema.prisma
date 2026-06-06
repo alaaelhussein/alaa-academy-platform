@@ -1,0 +1,242 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  AlaaAcademy — Schéma Prisma (PostgreSQL)
+//  Pour ajouter un champ : modifier le model + npx prisma migrate dev
+// ═══════════════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Rôles ───────────────────────────────────────────────────────────────────
+enum Role {
+  STUDENT  // accès aux cours uniquement
+  ADMIN    // accès au panel d'administration
+}
+
+// ─── Statut d'avancement d'un module ─────────────────────────────────────────
+enum ModuleStatus {
+  NOT_STARTED  // jamais ouvert
+  IN_PROGRESS  // ouvert mais pas terminé
+  COMPLETED    // terminé (cours lu ou QCM validé)
+}
+
+// ─── Utilisateurs ─────────────────────────────────────────────────────────────
+model User {
+  id            String  @id @default(uuid())
+  email         String  @unique
+  password_hash String
+  name          String
+  role          Role    @default(STUDENT)
+
+  // Vérification email — obligatoire avant accès aux cours
+  email_verified Boolean @default(false)
+  verify_token   String? @unique // token envoyé dans le mail de confirmation
+
+  // Reset mot de passe
+  reset_token   String?   @unique
+  reset_expires DateTime? // expiration du token (1h)
+
+  // Relations formations
+  refresh_tokens  RefreshToken[]
+  enrollments     Enrollment[]
+  module_progress ModuleProgress[]
+  quiz_results    QuizResult[]
+  stats           UserStats?
+
+  // Relations forum (isolées — supprimables sans impact)
+  forum_posts    ForumPost[]
+  forum_comments ForumComment[]
+  forum_likes    ForumLike[]
+  forum_reports  ForumReport[]
+
+  // Newsletter
+  articles         Article[]
+  article_comments ArticleComment[]
+
+  // Abonnement Stripe
+  subscription_status String?   // "active", "past_due", "canceled", null
+  subscription_end    DateTime? // date de fin d'abonnement (period_end Stripe)
+  stripe_customer_id  String?   @unique
+
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  last_seen_at DateTime? // mis à jour à chaque requête authentifiée
+
+  @@map("users")
+}
+
+// ─── Refresh tokens (stockés en base pour pouvoir les révoquer) ───────────────
+model RefreshToken {
+  id         String   @id @default(uuid())
+  token      String   @unique // valeur du token (uuid aléatoire)
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  expires_at DateTime // 7 jours par défaut
+  created_at DateTime @default(now())
+
+  // TODO: ajouter user_agent et ip si tu veux afficher "appareils connectés"
+
+  @@map("refresh_tokens")
+}
+
+// ─── Inscriptions aux formations ──────────────────────────────────────────────
+model Enrollment {
+  id            String    @id @default(uuid())
+  user_id       String
+  user          User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_slug   String    // ex: "formation-js", "formation-react"
+  enrolled_at   DateTime  @default(now())
+  last_accessed DateTime? // dernière visite de cette formation
+
+  @@unique([user_id, course_slug]) // un utilisateur ne s'inscrit qu'une fois
+  @@map("enrollments")
+}
+
+// ─── Progression par module ────────────────────────────────────────────────────
+model ModuleProgress {
+  id           String       @id @default(uuid())
+  user_id      String
+  user         User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_slug  String       // ex: "formation-js"
+  module_slug  String       // ex: "01-bases", "02-fonctions"
+  status       ModuleStatus @default(NOT_STARTED)
+  started_at   DateTime?    // première ouverture du cours
+  completed_at DateTime?    // date de completion
+
+  // TODO: ajouter time_spent_seconds si tu veux suivre le temps passé
+
+  @@unique([user_id, course_slug, module_slug])
+  @@map("module_progress")
+}
+
+// ─── Résultats de QCM ──────────────────────────────────────────────────────────
+model QuizResult {
+  id             String   @id @default(uuid())
+  user_id        String
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_slug    String   // ex: "formation-js"
+  module_slug    String   // ex: "01-bases"
+  score          Int      // 0-100 (pourcentage de bonnes réponses)
+  passed         Boolean  // true si score >= 80%
+  answers        Json     // [{questionId, chosen, correct, points}]
+  attempt_number Int      @default(1) // numéro de tentative (s'incrémente)
+  completed_at   DateTime @default(now())
+
+  @@map("quiz_results")
+}
+
+// ─── Stats globales de l'utilisateur (dénormalisées pour performance) ─────────
+model UserStats {
+  id                   String    @id @default(uuid())
+  user_id              String    @unique
+  user                 User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  total_modules_done   Int       @default(0) // modules avec status COMPLETED
+  total_quizzes_done   Int       @default(0) // tentatives de QCM
+  total_quizzes_passed Int       @default(0) // QCM avec score >= 80%
+  current_streak       Int       @default(0) // jours consécutifs d'activité
+  longest_streak       Int       @default(0) // record de streak
+  last_activity        DateTime? // dernière action (module vu ou QCM fait)
+  updated_at           DateTime  @updatedAt
+
+  @@map("user_stats")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  FORUM — tables isolées, sans impact sur le reste du schéma
+// ═══════════════════════════════════════════════════════════════════════════
+
+model ForumPost {
+  id         String    @id @default(uuid())
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  content    String
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  comments   ForumComment[]
+  likes      ForumLike[]
+  reports    ForumReport[]
+
+  @@map("forum_posts")
+}
+
+model ForumComment {
+  id         String    @id @default(uuid())
+  post_id    String
+  post       ForumPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  content    String
+  created_at DateTime  @default(now())
+
+  @@map("forum_comments")
+}
+
+model ForumLike {
+  id      String    @id @default(uuid())
+  post_id String
+  post    ForumPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user_id String
+  user    User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([post_id, user_id])
+  @@map("forum_likes")
+}
+
+model ForumReport {
+  id         String    @id @default(uuid())
+  post_id    String
+  post       ForumPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  reason     String?
+  created_at DateTime  @default(now())
+
+  @@unique([post_id, user_id])
+  @@map("forum_reports")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  NEWSLETTER — Articles + Commentaires + Abonnés
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Article {
+  id          String           @id @default(uuid())
+  title       String
+  slug        String           @unique
+  description String
+  content     String           // HTML (écrit par l'admin)
+  author_id   String
+  author      User             @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  published   Boolean          @default(true)
+  created_at  DateTime         @default(now())
+  updated_at  DateTime         @updatedAt
+  comments    ArticleComment[]
+
+  @@map("articles")
+}
+
+model ArticleComment {
+  id         String   @id @default(uuid())
+  article_id String
+  article    Article  @relation(fields: [article_id], references: [id], onDelete: Cascade)
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  body       String   // texte brut (jamais de HTML)
+  created_at DateTime @default(now())
+
+  @@map("article_comments")
+}
+
+model NewsletterSubscriber {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  created_at DateTime @default(now())
+
+  @@map("newsletter_subscribers")
+}

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>B03 — Validation des entrées · Formation API</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    .mod-badge{display:inline-block;background:rgba(251,146,60,0.12);border:1px solid rgba(251,146,60,0.3);color:#fb923c;padding:0.25rem 0.8rem;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:0.8rem;}
+    .section{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.6rem;margin-bottom:1.5rem;}
+    .section h2{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    .section h2 .num{background:rgba(251,146,60,0.15);color:#fb923c;font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:5px;font-weight:700;}
+    .section h3{font-size:0.88rem;font-weight:700;margin:1.1rem 0 0.5rem;color:#fb923c;}
+    p{color:#c9d1d9;font-size:0.88rem;line-height:1.7;margin-bottom:0.7rem;}
+    code{background:rgba(110,118,129,0.15);border:1px solid rgba(110,118,129,0.25);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82rem;color:#e6edf3;font-family:'Consolas','Courier New',monospace;}
+    .code-block{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:0.8rem 0;}
+    .code-block pre{margin:0;font-size:0.82rem;line-height:1.7;font-family:'Consolas','Courier New',monospace;color:#e6edf3;}
+    .kw{color:#ff7b72;} .fn{color:#d2a8ff;} .str{color:#a5d6ff;} .cm{color:#8b949e;} .num-c{color:#79c0ff;} .cls{color:#ffa657;}
+    .table-wrap{overflow-x:auto;margin:0.8rem 0;}
+    table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    th{background:rgba(251,146,60,0.10);color:#fb923c;font-weight:700;padding:0.6rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+    td{padding:0.55rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.05);color:#c9d1d9;vertical-align:top;}
+    .alert{border-radius:8px;padding:0.8rem 1rem;font-size:0.83rem;margin:0.7rem 0;}
+    .alert-warn{background:rgba(227,179,65,0.08);border:1px solid rgba(227,179,65,0.25);color:#e3b341;}
+    .alert-ok{background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.20);color:#3fb950;}
+    .nav-bottom{display:flex;gap:0.8rem;margin-top:2rem;flex-wrap:wrap;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧱 API & Backend</span>
+  <span class="header-sub">B03 — Validation des entrées</span>
+  <a class="back-link" href="../index.html">← Formation API</a>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <a class="sidebar-link active" href="cours.html">📖 Cours</a>
+    <a class="sidebar-link" href="exercices.html">✏️ Exercices</a>
+    <a class="sidebar-link" href="mini-projet/index.html">🔨 Mini-projet</a>
+    <a class="sidebar-link" href="../quiz/quiz.html?module=B03">📝 QCM B03</a>
+    <div class="sidebar-section" style="margin-top:1.5rem">Modules</div>
+    <a class="sidebar-link" href="../01-helmet-headers/cours.html">B01 · Headers</a>
+    <a class="sidebar-link" href="../02-rate-limiting/cours.html">B02 · Rate Limit</a>
+    <a class="sidebar-link" href="../03-validation/cours.html">B03 · Validation</a>
+    <a class="sidebar-link" href="../04-secrets-env/cours.html">B04 · Secrets</a>
+    <a class="sidebar-link" href="../05-https-tls/cours.html">B05 · HTTPS/TLS</a>
+    <a class="sidebar-link" href="../06-logging-audit/cours.html">B06 · Logging</a>
+  </div>
+  <main class="main-content">
+    <div class="mod-badge">Module B03</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,2rem);font-weight:800;margin-bottom:0.4rem;">Validation <span style="color:#fb923c">des entrées</span></h1>
+    <p style="color:#8b949e;margin-bottom:2rem;">Joi, Zod, sanitisation — la règle d'or : ne jamais faire confiance aux données entrantes.</p>
+
+    <div class="section">
+      <h2><span class="num">01</span> Validate everything, trust nothing</h2>
+      <p>Toute donnée provenant de l'extérieur doit être considérée comme hostile : <code>req.body</code>, <code>req.query</code>, <code>req.params</code>, headers, cookies. Une seule donnée non validée peut ouvrir une faille d'injection SQL, XSS, path traversal, ou buffer overflow.</p>
+      <div class="code-block"><pre><span class="cm">// ❌ Vulnérable — confiance aveugle en req.body</span>
+app.<span class="fn">post</span>(<span class="str">'/users'</span>, <span class="kw">async</span> (<span class="cls">req</span>, <span class="cls">res</span>) => {
+  <span class="kw">const</span> user = <span class="kw">await</span> db.<span class="fn">create</span>(<span class="cls">req</span>.body); <span class="cm">// n'importe quel champ peut passer</span>
+  <span class="cls">res</span>.<span class="fn">json</span>(user);
+});
+
+<span class="cm">// ✅ Sécurisé — validation explicite</span>
+app.<span class="fn">post</span>(<span class="str">'/users'</span>, <span class="kw">async</span> (<span class="cls">req</span>, <span class="cls">res</span>) => {
+  <span class="kw">const</span> { error, value } = userSchema.<span class="fn">validate</span>(<span class="cls">req</span>.body, { abortEarly: <span class="kw">false</span> });
+  <span class="kw">if</span> (error) <span class="kw">return</span> <span class="cls">res</span>.<span class="fn">status</span>(<span class="num-c">400</span>).<span class="fn">json</span>({ errors: error.details.<span class="fn">map</span>(d => d.message) });
+  <span class="kw">const</span> user = <span class="kw">await</span> db.<span class="fn">create</span>(value); <span class="cm">// 'value' = données filtrées et validées</span>
+  <span class="cls">res</span>.<span class="fn">json</span>(user);
+});</pre></div>
+      <div class="alert alert-warn">⚠️ La validation côté client (HTML5 required, pattern, JS form validation) ne protège pas le serveur — elle peut être complètement contournée avec curl ou Postman.</div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">02</span> Joi — schémas de validation</h2>
+      <p>Joi est la bibliothèque de validation la plus populaire pour Node.js. Elle permet de décrire la forme attendue des données avec un DSL fluide.</p>
+      <div class="code-block"><pre><span class="kw">const</span> Joi = <span class="fn">require</span>(<span class="str">'joi'</span>);
+
+<span class="cm">// Schéma d'inscription</span>
+<span class="kw">const</span> registerSchema = Joi.<span class="fn">object</span>({
+  username: Joi.<span class="fn">string</span>().<span class="fn">alphanum</span>().<span class="fn">min</span>(<span class="num-c">3</span>).<span class="fn">max</span>(<span class="num-c">30</span>).<span class="fn">required</span>(),
+  email: Joi.<span class="fn">string</span>().<span class="fn">email</span>().<span class="fn">required</span>(),
+  password: Joi.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num-c">8</span>).<span class="fn">max</span>(<span class="num-c">128</span>)
+    .<span class="fn">pattern</span>(/[A-Z]/, <span class="str">'uppercase'</span>)
+    .<span class="fn">pattern</span>(/[0-9]/, <span class="str">'number'</span>)
+    .<span class="fn">required</span>(),
+  age: Joi.<span class="fn">number</span>().<span class="fn">integer</span>().<span class="fn">min</span>(<span class="num-c">13</span>).<span class="fn">max</span>(<span class="num-c">120</span>),
+  role: Joi.<span class="fn">string</span>().<span class="fn">valid</span>(<span class="str">'user'</span>, <span class="str">'editor'</span>).<span class="fn">default</span>(<span class="str">'user'</span>), <span class="cm">// pas 'admin' !</span>
+});
+
+<span class="cm">// Middleware de validation Joi</span>
+<span class="kw">const</span> <span class="fn">validate</span> = (<span class="cls">schema</span>) => (<span class="cls">req</span>, <span class="cls">res</span>, <span class="cls">next</span>) => {
+  <span class="kw">const</span> { error, value } = <span class="cls">schema</span>.<span class="fn">validate</span>(<span class="cls">req</span>.body, { abortEarly: <span class="kw">false</span>, stripUnknown: <span class="kw">true</span> });
+  <span class="kw">if</span> (error) <span class="kw">return</span> <span class="cls">res</span>.<span class="fn">status</span>(<span class="num-c">400</span>).<span class="fn">json</span>({ errors: error.details.<span class="fn">map</span>(d => d.message) });
+  <span class="cls">req</span>.body = value; <span class="cm">// Remplace par les données filtrées</span>
+  <span class="fn">next</span>();
+};
+
+app.<span class="fn">post</span>(<span class="str">'/register'</span>, <span class="fn">validate</span>(registerSchema), registerHandler);</pre></div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">03</span> Zod — validation TypeScript-first</h2>
+      <p>Zod permet de définir des schémas de validation ET d'inférer automatiquement les types TypeScript depuis ces schémas — une seule source de vérité.</p>
+      <div class="code-block"><pre><span class="kw">import</span> { z } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="kw">const</span> RegisterSchema = z.<span class="fn">object</span>({
+  username: z.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num-c">3</span>).<span class="fn">max</span>(<span class="num-c">30</span>).<span class="fn">regex</span>(/^[a-z0-9]+$/i),
+  email: z.<span class="fn">string</span>().<span class="fn">email</span>(),
+  password: z.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num-c">8</span>).<span class="fn">refine</span>(p => /[A-Z]/.test(p), <span class="str">'Majuscule requise'</span>),
+  age: z.<span class="fn">number</span>().<span class="fn">int</span>().<span class="fn">min</span>(<span class="num-c">13</span>).<span class="fn">optional</span>(),
+});
+
+<span class="cm">// Type inféré automatiquement :</span>
+<span class="kw">type</span> <span class="cls">RegisterInput</span> = z.<span class="fn">infer</span>&lt;<span class="kw">typeof</span> RegisterSchema&gt;;
+<span class="cm">// { username: string; email: string; password: string; age?: number }</span>
+
+<span class="cm">// Parsing (lance une exception si invalide)</span>
+<span class="kw">const</span> data = RegisterSchema.<span class="fn">parse</span>(<span class="cls">req</span>.body);
+
+<span class="cm">// Parsing sécurisé (retourne { success, data, error })</span>
+<span class="kw">const</span> result = RegisterSchema.<span class="fn">safeParse</span>(<span class="cls">req</span>.body);
+<span class="kw">if</span> (!result.success) {
+  <span class="kw">return</span> <span class="cls">res</span>.<span class="fn">status</span>(<span class="num-c">400</span>).<span class="fn">json</span>({ errors: result.error.<span class="fn">flatten</span>() });
+}</pre></div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Aspect</th><th>Joi</th><th>Zod</th></tr>
+          <tr><td>TypeScript</td><td>Support manuel (.d.ts)</td><td>Natif — inférence automatique</td></tr>
+          <tr><td>Syntaxe</td><td>DSL fluide, mature</td><td>Plus concis, TypeScript idiomatique</td></tr>
+          <tr><td>Ecosystème</td><td>Très étendu (hapi, Express)</td><td>Croissant, excellent avec React/Next</td></tr>
+          <tr><td>Taille bundle</td><td>~30kb min</td><td>~14kb min</td></tr>
+          <tr><td>Usage recommandé</td><td>Projets JS ou Express legacy</td><td>Projets TS, frameworks modernes</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">04</span> Sanitisation vs Validation</h2>
+      <p><strong>Validation</strong> : vérifier si les données respectent les règles (format, type, plage). Rejette ou accepte. <br><strong>Sanitisation</strong> : transformer les données pour supprimer/neutraliser les éléments dangereux.</p>
+      <div class="code-block"><pre><span class="cm">// Sanitisation HTML — empêche XSS stocké</span>
+<span class="kw">const</span> DOMPurify = <span class="fn">require</span>(<span class="str">'isomorphic-dompurify'</span>);
+
+<span class="kw">function</span> <span class="fn">sanitizeHTML</span>(<span class="cls">str</span>) {
+  <span class="kw">return</span> DOMPurify.<span class="fn">sanitize</span>(<span class="cls">str</span>, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+}
+
+<span class="cm">// Sanitisation SQL — en complément de paramètres préparés</span>
+<span class="kw">function</span> <span class="fn">sanitizeString</span>(<span class="cls">str</span>) {
+  <span class="kw">return</span> String(<span class="cls">str</span>)
+    .<span class="fn">replace</span>(/[&lt;&gt;"'`]/g, <span class="str">''</span>)    <span class="cm">// caractères HTML</span>
+    .<span class="fn">replace</span>(/[;--]/g, <span class="str">''</span>)        <span class="cm">// injection SQL de base</span>
+    .<span class="fn">trim</span>()
+    .<span class="fn">slice</span>(<span class="num-c">0</span>, <span class="num-c">255</span>);               <span class="cm">// longueur max</span>
+}
+
+<span class="cm">// ⚠️ La sanitisation SQL ne remplace pas les requêtes préparées !</span>
+<span class="cm">// Toujours : db.query('SELECT * FROM users WHERE id = ?', [id])</span></pre></div>
+      <div class="alert alert-warn">⚠️ Sanitiser APRÈS avoir validé. D'abord rejeter les données qui n'ont pas la bonne forme, puis transformer celles acceptées.</div>
+    </div>
+
+    <div class="section">
+      <h2><span class="num">05</span> Validation côté client vs côté serveur</h2>
+      <p>La validation côté client (HTML5, JavaScript) améliore l'UX mais n'offre aucune garantie de sécurité. Tout utilisateur peut modifier le DOM, désactiver JavaScript, ou envoyer des requêtes directement avec curl.</p>
+      <div class="code-block"><pre><span class="cm">// Côté client (UX seulement — contournable)</span>
+&lt;input type="email" required maxlength="100" /&gt;
+
+<span class="cm">// Côté serveur (sécurité réelle — obligatoire)</span>
+<span class="kw">const</span> emailSchema = Joi.<span class="fn">string</span>().<span class="fn">email</span>().<span class="fn">max</span>(<span class="num-c">100</span>).<span class="fn">required</span>();
+
+<span class="cm">// Validation de params URL (injection via /users/../../etc/passwd)</span>
+<span class="kw">const</span> idSchema = Joi.<span class="fn">string</span>().<span class="fn">uuid</span>().<span class="fn">required</span>();
+<span class="cm">// ou</span>
+<span class="kw">const</span> idSchema = Joi.<span class="fn">number</span>().<span class="fn">integer</span>().<span class="fn">positive</span>().<span class="fn">required</span>();
+
+<span class="cm">// Validation des query params</span>
+<span class="kw">const</span> searchSchema = Joi.<span class="fn">object</span>({
+  q: Joi.<span class="fn">string</span>().<span class="fn">max</span>(<span class="num-c">200</span>).<span class="fn">pattern</span>(/^[a-zA-Z0-9\s\-_]+$/).<span class="fn">optional</span>(),
+  page: Joi.<span class="fn">number</span>().<span class="fn">integer</span>().<span class="fn">min</span>(<span class="num-c">1</span>).<span class="fn">default</span>(<span class="num-c">1</span>),
+  limit: Joi.<span class="fn">number</span>().<span class="fn">integer</span>().<span class="fn">min</span>(<span class="num-c">1</span>).<span class="fn">max</span>(<span class="num-c">100</span>).<span class="fn">default</span>(<span class="num-c">20</span>),
+});</pre></div>
+    </div>
+
+    <div class="nav-bottom">
+      <a href="exercices.html" class="btn btn-primary" style="background:#fb923c;border-color:#ea580c">Exercices B03 →</a>
+      <a href="mini-projet/index.html" class="btn btn-sec">✅ Request Validator</a>
+      <a href="../04-secrets-env/cours.html" class="btn btn-sec">B04 →</a>
+    </div>
+  </main>
+</div>
+<footer class="site-footer">Formation API & Backend · B03 — Validation des entrées</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

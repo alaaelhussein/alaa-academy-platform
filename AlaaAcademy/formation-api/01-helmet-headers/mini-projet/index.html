@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>HTTP Security Headers Builder â€” B01</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--api:#fb923c;--api-dark:#ea580c;}
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:1.5rem 1rem;}
+    .container{max-width:1100px;margin:0 auto;}
+    .page-title{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:800;margin-bottom:0.25rem;}
+    .page-sub{color:#8b949e;font-size:0.85rem;margin-bottom:1.5rem;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
+    @media(max-width:750px){.two-col{grid-template-columns:1fr;}}
+    .panel{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8b949e;margin-bottom:1rem;}
+    .header-row{display:flex;flex-direction:column;gap:0.5rem;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:0.9rem;margin-bottom:0.9rem;}
+    .header-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+    .hdr-top{display:flex;align-items:center;gap:0.7rem;}
+    .hdr-toggle{width:38px;height:20px;border-radius:10px;border:none;cursor:pointer;position:relative;flex-shrink:0;transition:background 0.2s;}
+    .hdr-toggle.on{background:#fb923c;}
+    .hdr-toggle.off{background:rgba(255,255,255,0.12);}
+    .hdr-toggle::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;transition:left 0.2s;}
+    .hdr-toggle.on::after{left:21px;}
+    .hdr-toggle.off::after{left:3px;}
+    .hdr-name{font-size:0.83rem;font-weight:700;flex:1;}
+    .hdr-badge{font-size:0.63rem;padding:0.1rem 0.45rem;border-radius:4px;font-weight:700;}
+    .hdr-badge.critical{background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.25);}
+    .hdr-badge.high{background:rgba(227,179,65,0.15);color:#e3b341;border:1px solid rgba(227,179,65,0.25);}
+    .hdr-badge.med{background:rgba(121,192,255,0.15);color:#79c0ff;border:1px solid rgba(121,192,255,0.25);}
+    .hdr-desc{font-size:0.75rem;color:#8b949e;line-height:1.45;margin-top:0.2rem;}
+    .hdr-config{margin-top:0.5rem;}
+    .hdr-config select,.hdr-config input[type=text]{background:#0d1117;border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#e6edf3;font-size:0.78rem;padding:0.3rem 0.6rem;width:100%;box-sizing:border-box;}
+    .hdr-config label{font-size:0.75rem;color:#8b949e;display:block;margin-bottom:0.2rem;}
+    .output-area{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;font-family:'Consolas','Courier New',monospace;font-size:0.79rem;line-height:1.7;white-space:pre-wrap;word-break:break-all;min-height:200px;max-height:350px;overflow-y:auto;}
+    .out-line{color:#e6edf3;}
+    .out-key{color:#fb923c;font-weight:700;}
+    .out-val{color:#a5d6ff;}
+    .out-missing{color:#f85149;opacity:0.6;text-decoration:line-through;}
+    .score-display{background:rgba(22,27,34,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;text-align:center;margin-bottom:1.2rem;}
+    .score-letter{font-size:3.5rem;font-weight:900;line-height:1;}
+    .score-label{font-size:0.78rem;color:#8b949e;margin-top:0.3rem;}
+    .score-bar-wrap{height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;margin:0.8rem 0;}
+    .score-bar-fill{height:100%;border-radius:4px;transition:width 0.5s ease;}
+    .issues-list{list-style:none;padding:0;margin:0;}
+    .issues-list li{font-size:0.78rem;padding:0.35rem 0;border-bottom:1px solid rgba(255,255,255,0.04);color:#8b949e;}
+    .issues-list li:last-child{border-bottom:none;}
+    .issues-list li.ok{color:#3fb950;}
+    .issues-list li.warn{color:#e3b341;}
+    .issues-list li.err{color:#f85149;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#fb923c;}
+    .btn-copy{background:rgba(251,146,60,0.12);color:#fb923c;border:1px solid rgba(251,146,60,0.3);border-radius:7px;padding:0.4rem 0.9rem;font-size:0.78rem;font-weight:700;cursor:pointer;margin-top:0.6rem;}
+    .btn-copy:hover{background:rgba(251,146,60,0.22);}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">â† Retour Formation API</a>
+  <div class="page-title">ðŸª– HTTP Security Headers Builder</div>
+  <div class="page-sub">Configurez vos headers de sÃ©curitÃ© et obtenez votre score en temps rÃ©el â€” B01</div>
+
+  <div class="score-display">
+    <div class="score-letter" id="score-letter">F</div>
+    <div class="score-label">Score de sÃ©curitÃ©</div>
+    <div class="score-bar-wrap"><div class="score-bar-fill" id="score-bar" style="width:0%"></div></div>
+    <div style="font-size:0.78rem;color:#8b949e;" id="score-pts">0 / 100 points</div>
+  </div>
+
+  <div class="two-col">
+    <!-- Left: Headers config -->
+    <div class="panel">
+      <div class="panel-title">Configuration des headers</div>
+
+      <div class="header-row" id="row-csp">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-csp" onclick="toggle('csp')"></button>
+          <span class="hdr-name">Content-Security-Policy</span>
+          <span class="hdr-badge critical">Critique</span>
+        </div>
+        <div class="hdr-desc">ContrÃ´le les sources autorisÃ©es pour scripts, styles, imagesâ€¦</div>
+        <div class="hdr-config" id="cfg-csp" style="display:none">
+          <label>Politique</label>
+          <select id="csp-val" onchange="render()">
+            <option value="default-src 'self'">Stricte â€” default-src 'self'</option>
+            <option value="default-src 'self'; script-src 'self' 'unsafe-inline'">ModÃ©rÃ©e â€” scripts inline OK</option>
+            <option value="default-src *">Permissive â€” tout autorisÃ©</option>
+            <option value="default-src 'none'">API Only â€” tout bloquÃ©</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="header-row" id="row-hsts">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-hsts" onclick="toggle('hsts')"></button>
+          <span class="hdr-name">Strict-Transport-Security</span>
+          <span class="hdr-badge critical">Critique</span>
+        </div>
+        <div class="hdr-desc">Force HTTPS, protÃ¨ge contre le downgrade HTTP.</div>
+        <div class="hdr-config" id="cfg-hsts" style="display:none">
+          <label>max-age</label>
+          <select id="hsts-age" onchange="render()">
+            <option value="3600">3600s (1h) â€” test seulement</option>
+            <option value="86400">86400s (1 jour)</option>
+            <option value="2592000">2592000s (30 jours)</option>
+            <option value="31536000" selected>31536000s (1 an) â€” recommandÃ©</option>
+          </select>
+          <label style="margin-top:0.4rem"><input type="checkbox" id="hsts-sub" onchange="render()"> includeSubDomains</label>
+          <label><input type="checkbox" id="hsts-pre" onchange="render()"> preload</label>
+        </div>
+      </div>
+
+      <div class="header-row" id="row-frame">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-frame" onclick="toggle('frame')"></button>
+          <span class="hdr-name">X-Frame-Options</span>
+          <span class="hdr-badge high">Important</span>
+        </div>
+        <div class="hdr-desc">EmpÃªche le clickjacking via les iframes.</div>
+        <div class="hdr-config" id="cfg-frame" style="display:none">
+          <select id="frame-val" onchange="render()">
+            <option value="DENY">DENY â€” aucune iframe</option>
+            <option value="SAMEORIGIN">SAMEORIGIN â€” mÃªme domaine uniquement</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="header-row" id="row-nosniff">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-nosniff" onclick="toggle('nosniff')"></button>
+          <span class="hdr-name">X-Content-Type-Options</span>
+          <span class="hdr-badge high">Important</span>
+        </div>
+        <div class="hdr-desc">EmpÃªche le MIME sniffing.</div>
+      </div>
+
+      <div class="header-row" id="row-referrer">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-referrer" onclick="toggle('referrer')"></button>
+          <span class="hdr-name">Referrer-Policy</span>
+          <span class="hdr-badge med">ModÃ©rÃ©</span>
+        </div>
+        <div class="hdr-desc">ContrÃ´le les donnÃ©es envoyÃ©es dans l'en-tÃªte Referer.</div>
+        <div class="hdr-config" id="cfg-referrer" style="display:none">
+          <select id="referrer-val" onchange="render()">
+            <option value="no-referrer">no-referrer</option>
+            <option value="strict-origin-when-cross-origin" selected>strict-origin-when-cross-origin</option>
+            <option value="strict-origin">strict-origin</option>
+            <option value="unsafe-url">unsafe-url âš ï¸</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="header-row" id="row-perms">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-perms" onclick="toggle('perms')"></button>
+          <span class="hdr-name">Permissions-Policy</span>
+          <span class="hdr-badge med">ModÃ©rÃ©</span>
+        </div>
+        <div class="hdr-desc">DÃ©sactive les API navigateur non utilisÃ©es.</div>
+        <div class="hdr-config" id="cfg-perms" style="display:none">
+          <label><input type="checkbox" id="perms-cam" checked onchange="render()"> camera=()</label>
+          <label><input type="checkbox" id="perms-mic" checked onchange="render()"> microphone=()</label>
+          <label><input type="checkbox" id="perms-geo" checked onchange="render()"> geolocation=()</label>
+          <label><input type="checkbox" id="perms-pay" onchange="render()"> payment=()</label>
+        </div>
+      </div>
+
+      <div class="header-row" id="row-powered">
+        <div class="hdr-top">
+          <button class="hdr-toggle off" id="tog-powered" onclick="toggle('powered')"></button>
+          <span class="hdr-name">Supprimer X-Powered-By</span>
+          <span class="hdr-badge med">ModÃ©rÃ©</span>
+        </div>
+        <div class="hdr-desc">Cache la technologie serveur (fingerprinting).</div>
+      </div>
+    </div>
+
+    <!-- Right: Output -->
+    <div>
+      <div class="panel" style="margin-bottom:1.2rem;">
+        <div class="panel-title">Headers HTTP gÃ©nÃ©rÃ©s</div>
+        <div class="output-area" id="output">Activez des headers pour voir la configuration...</div>
+        <button class="btn-copy" onclick="copyOutput()">ðŸ“‹ Copier</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Code Helmet.js</div>
+        <div class="output-area" id="helmet-output" style="min-height:120px;">// Activez des headers...</div>
+        <button class="btn-copy" onclick="copyHelmet()">ðŸ“‹ Copier</button>
+      </div>
+
+      <div class="panel" style="margin-top:1.2rem;">
+        <div class="panel-title">Analyse des problÃ¨mes</div>
+        <ul class="issues-list" id="issues-list">
+          <li class="warn">Activez des headers pour analyser...</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = { csp:false, hsts:false, frame:false, nosniff:false, referrer:false, perms:false, powered:false };
+
+  function toggle(key) {
+    state[key] = !state[key];
+    const tog = document.getElementById('tog-'+key);
+    tog.className = 'hdr-toggle ' + (state[key] ? 'on' : 'off');
+    const cfg = document.getElementById('cfg-'+key);
+    if (cfg) cfg.style.display = state[key] ? 'block' : 'none';
+    render();
+  }
+
+  function g(id) { return document.getElementById(id); }
+  function checked(id) { const el = g(id); return el ? el.checked : false; }
+  function val(id) { const el = g(id); return el ? el.value : ''; }
+
+  function render() {
+    const lines = [];
+    const helmLines = [];
+    const issues = [];
+    let pts = 0;
+
+    if (state.csp) {
+      const v = val('csp-val');
+      lines.push({ k:'Content-Security-Policy', v });
+      pts += v === "default-src *" ? 5 : v === "default-src 'none'" ? 20 : 20;
+      helmLines.push(`  contentSecurityPolicy: { directives: { "default-src": ["'self'"] } }`);
+      issues.push({ cls:'ok', t:'âœ“ CSP activÃ©e â€” protÃ¨ge contre XSS' });
+      if (v === "default-src *") issues.push({ cls:'warn', t:'âš ï¸ CSP trop permissive (default-src *)' });
+    } else {
+      issues.push({ cls:'err', t:'âœ— CSP manquante â€” XSS non couvert (-20pts)' });
+    }
+
+    if (state.hsts) {
+      const age = val('hsts-age');
+      const sub = checked('hsts-sub');
+      const pre = checked('hsts-pre');
+      let h = `max-age=${age}`;
+      if (sub) h += '; includeSubDomains';
+      if (pre) h += '; preload';
+      lines.push({ k:'Strict-Transport-Security', v:h });
+      pts += pre && sub ? 20 : sub ? 15 : 10;
+      helmLines.push(`  hsts: { maxAge: ${age}${sub?', includeSubDomains: true':''}${pre?', preload: true':''} }`);
+      issues.push({ cls:'ok', t:'âœ“ HSTS activÃ© â€” HTTPS forcÃ©' });
+      if (!sub) issues.push({ cls:'warn', t:'âš ï¸ includeSubDomains recommandÃ©' });
+      if (!pre) issues.push({ cls:'warn', t:'âš ï¸ preload augmente la protection' });
+    } else {
+      issues.push({ cls:'err', t:'âœ— HSTS manquant â€” downgrade HTTP possible (-20pts)' });
+    }
+
+    if (state.frame) {
+      lines.push({ k:'X-Frame-Options', v:val('frame-val') });
+      pts += 15;
+      helmLines.push(`  frameguard: { action: "${val('frame-val').toLowerCase()}" }`);
+      issues.push({ cls:'ok', t:'âœ“ X-Frame-Options â€” clickjacking bloquÃ©' });
+    } else {
+      issues.push({ cls:'err', t:'âœ— X-Frame-Options manquant â€” clickjacking possible (-15pts)' });
+    }
+
+    if (state.nosniff) {
+      lines.push({ k:'X-Content-Type-Options', v:'nosniff' });
+      pts += 15;
+      helmLines.push(`  noSniff: true`);
+      issues.push({ cls:'ok', t:'âœ“ nosniff â€” MIME sniffing bloquÃ©' });
+    } else {
+      issues.push({ cls:'warn', t:'âš ï¸ X-Content-Type-Options absent (-15pts)' });
+    }
+
+    if (state.referrer) {
+      const v = val('referrer-val');
+      lines.push({ k:'Referrer-Policy', v });
+      pts += v === 'unsafe-url' ? 0 : 10;
+      helmLines.push(`  referrerPolicy: { policy: "${v}" }`);
+      if (v === 'unsafe-url') issues.push({ cls:'err', t:'âœ— unsafe-url â€” fuite donnÃ©es URL (0pts)' });
+      else issues.push({ cls:'ok', t:'âœ“ Referrer-Policy configurÃ©e' });
+    } else {
+      issues.push({ cls:'warn', t:'âš ï¸ Referrer-Policy absente (-10pts)' });
+    }
+
+    if (state.perms) {
+      const parts = [];
+      if (checked('perms-cam')) parts.push('camera=()');
+      if (checked('perms-mic')) parts.push('microphone=()');
+      if (checked('perms-geo')) parts.push('geolocation=()');
+      if (checked('perms-pay')) parts.push('payment=()');
+      if (parts.length) {
+        lines.push({ k:'Permissions-Policy', v:parts.join('; ') });
+        pts += 10;
+        issues.push({ cls:'ok', t:'âœ“ Permissions-Policy â€” APIs navigateur restreintes' });
+      }
+    } else {
+      issues.push({ cls:'warn', t:'âš ï¸ Permissions-Policy absente (-10pts)' });
+    }
+
+    if (state.powered) {
+      lines.push({ k:'X-Powered-By', v:'[SUPPRIMÃ‰]' });
+      pts += 10;
+      helmLines.push(`  hidePoweredBy: true`);
+      issues.push({ cls:'ok', t:'âœ“ X-Powered-By supprimÃ© â€” fingerprinting rÃ©duit' });
+    } else {
+      issues.push({ cls:'warn', t:'âš ï¸ X-Powered-By toujours prÃ©sent (-10pts)' });
+    }
+
+    pts = Math.min(100, pts);
+
+    // Score
+    const grade = pts >= 90 ? 'A+' : pts >= 80 ? 'A' : pts >= 70 ? 'B' : pts >= 50 ? 'C' : pts >= 30 ? 'D' : 'F';
+    const color = pts >= 80 ? '#3fb950' : pts >= 60 ? '#e3b341' : '#f85149';
+    g('score-letter').textContent = grade;
+    g('score-letter').style.color = color;
+    g('score-bar').style.width = pts + '%';
+    g('score-bar').style.background = color;
+    g('score-pts').textContent = pts + ' / 100 points';
+
+    // Output
+    if (lines.length === 0) {
+      g('output').textContent = 'Activez des headers pour voir la configuration...';
+    } else {
+      g('output').innerHTML = lines.map(l =>
+        `<span class="out-key">${l.k}</span>: <span class="out-val">${l.v}</span>`
+      ).join('\n');
+    }
+
+    // Helmet code
+    if (helmLines.length === 0) {
+      g('helmet-output').textContent = '// Activez des headers...';
+    } else {
+      g('helmet-output').textContent = `app.use(helmet({\n${helmLines.join(',\n')}\n}));`;
+    }
+
+    // Issues
+    g('issues-list').innerHTML = issues.map(i => `<li class="${i.cls}">${i.t}</li>`).join('');
+  }
+
+  function copyOutput() {
+    const el = g('output');
+    navigator.clipboard?.writeText(el.innerText).catch(() => {});
+  }
+  function copyHelmet() {
+    const el = g('helmet-output');
+    navigator.clipboard?.writeText(el.textContent).catch(() => {});
+  }
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 03 — Modules &amp; Dependency Injection | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Module 03 — Modules &amp; DI</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 03</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#modules">Modules</a>
+    <a class="nav-link" href="#imports-exports">Imports &amp; Exports</a>
+    <a class="nav-link" href="#dynamic-modules">Modules dynamiques</a>
+    <a class="nav-link" href="#di-container">Conteneur DI</a>
+    <a class="nav-link" href="#providers-avances">Providers avancés</a>
+    <a class="nav-link" href="#global">Modules globaux</a>
+    <a class="nav-link" href="#circular">Dépendances circulaires</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="exercices.html">✏️ Exercices</a>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=NS03">🧠 QCM NS03</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- INTRO -->
+    <div class="section reveal" id="intro">
+      <h2>L'architecture modulaire de NestJS</h2>
+      <div style="background:linear-gradient(135deg,rgba(124,58,237,0.10),rgba(49,120,198,0.06));border:1px solid rgba(124,58,237,0.20);border-radius:var(--radius);padding:1.5rem 1.8rem;margin-bottom:1.5rem;">
+        <p style="font-size:1.05rem;font-weight:700;color:#7c3aed;margin-bottom:0.5rem;">Organiser le code en modules fonctionnels cohérents</p>
+        <p style="color:var(--muted);font-size:0.86rem;">Chaque module encapsule une fonctionnalité : users, auth, products, orders… Cette organisation favorise la réutilisabilité, la testabilité et la séparation des préoccupations.</p>
+      </div>
+    </div>
+
+    <!-- MODULES -->
+    <div class="section reveal" id="modules">
+      <h2>Anatomie d'un Module</h2>
+
+      <pre><code class="language-typescript">import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersController } from './users.controller';
+import { UsersService } from './users.service';
+import { User } from './entities/user.entity';
+import { MailModule } from '../mail/mail.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([User]),  // Enregistre l'entité
+    MailModule,                        // Import d'un autre module
+  ],
+  controllers: [UsersController],      // Controllers de ce module
+  providers: [UsersService],           // Services de ce module
+  exports: [UsersService],             // Rend UsersService utilisable par d'autres modules
+})
+export class UsersModule {}</code></pre>
+
+      <h3>Le module racine</h3>
+      <pre><code class="language-typescript">@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    TypeOrmModule.forRoot({ ... }),  // Config DB globale
+    UsersModule,
+    AuthModule,
+    ProductsModule,
+    OrdersModule,
+  ],
+})
+export class AppModule {}</code></pre>
+
+      <div class="info-box">
+        <strong>Règle d'or :</strong> Chaque module définit ses propres providers dans <code>providers</code>. Pour qu'un provider soit accessible depuis un autre module, il doit être listé dans <code>exports</code>.
+      </div>
+    </div>
+
+    <!-- IMPORTS & EXPORTS -->
+    <div class="section reveal" id="imports-exports">
+      <h2>Imports &amp; Exports</h2>
+
+      <h3>Partager un service entre modules</h3>
+      <pre><code class="language-typescript">// mail.module.ts — exporte MailService
+@Module({
+  providers: [MailService],
+  exports: [MailService],  // Rendu disponible à l'extérieur
+})
+export class MailModule {}
+
+// users.module.ts — importe MailModule
+@Module({
+  imports: [MailModule],  // Accès à MailService via l'export
+  providers: [UsersService],
+})
+export class UsersModule {}
+
+// users.service.ts — injection automatique
+@Injectable()
+export class UsersService {
+  constructor(private readonly mailService: MailService) {}
+
+  async create(dto: CreateUserDto) {
+    const user = await this.save(dto);
+    await this.mailService.sendWelcome(user.email);
+    return user;
+  }
+}</code></pre>
+
+      <h3>Re-exporter un module importé</h3>
+      <pre><code class="language-typescript">// core.module.ts — re-exporte ConfigModule pour toute l'app
+@Module({
+  imports: [ConfigModule.forRoot()],
+  exports: [ConfigModule],  // Re-export
+})
+export class CoreModule {}</code></pre>
+    </div>
+
+    <!-- DYNAMIC MODULES -->
+    <div class="section reveal" id="dynamic-modules">
+      <h2>Modules dynamiques</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Les modules dynamiques permettent de configurer un module au moment de son import, comme <code>TypeOrmModule.forRoot(options)</code>.</p>
+
+      <pre><code class="language-typescript">// cache.module.ts
+import { Module, DynamicModule } from '@nestjs/common';
+
+interface CacheOptions {
+  ttl: number;
+  max: number;
+}
+
+@Module({})
+export class CacheModule {
+  static register(options: CacheOptions): DynamicModule {
+    return {
+      module: CacheModule,
+      providers: [
+        {
+          provide: 'CACHE_OPTIONS',
+          useValue: options,
+        },
+        CacheService,
+      ],
+      exports: [CacheService],
+    };
+  }
+}
+
+// Utilisation
+@Module({
+  imports: [CacheModule.register({ ttl: 300, max: 100 })],
+})
+export class AppModule {}</code></pre>
+
+      <h3>forRootAsync — avec dépendances</h3>
+      <pre><code class="language-typescript">CacheModule.registerAsync({
+  imports: [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    ttl: config.get&lt;number&gt;('CACHE_TTL'),
+    max: config.get&lt;number&gt;('CACHE_MAX'),
+  }),
+  inject: [ConfigService],
+})</code></pre>
+    </div>
+
+    <!-- DI CONTAINER -->
+    <div class="section reveal" id="di-container">
+      <h2>Conteneur d'injection de dépendances</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">NestJS maintient un registre de tous les providers. À l'instanciation, il résout automatiquement les dépendances.</p>
+
+      <pre><code class="language-typescript">// Le graphe de dépendances est résolu automatiquement :
+// AppModule
+//   └── UsersModule
+//         ├── UsersController (injecte UsersService)
+//         └── UsersService (injecte Repository&lt;User&gt;, MailService)
+//               └── MailModule
+//                     └── MailService (injecte ConfigService)
+
+// Tout est résolu sans new() explicite
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(User) private usersRepo: Repository&lt;User&gt;,
+    private mailService: MailService,  // Injecté automatiquement
+  ) {}
+}</code></pre>
+
+      <div class="tip-box">
+        <strong>Tokens d'injection :</strong> Par défaut, NestJS utilise le type TypeScript comme token. Vous pouvez aussi utiliser une chaîne ou un Symbol : <code>@Inject('MY_TOKEN')</code>.
+      </div>
+    </div>
+
+    <!-- PROVIDERS AVANCÉS -->
+    <div class="section reveal" id="providers-avances">
+      <h2>Providers avancés</h2>
+
+      <h3>useFactory avec async</h3>
+      <pre><code class="language-typescript">// Connexion DB asynchrone
+{
+  provide: 'DATABASE_CONNECTION',
+  useFactory: async (config: ConfigService): Promise&lt;Connection&gt; => {
+    return createConnection({
+      type: 'postgres',
+      url: config.get('DATABASE_URL'),
+    });
+  },
+  inject: [ConfigService],
+}</code></pre>
+
+      <h3>useExisting — alias</h3>
+      <pre><code class="language-typescript">// Permet d'injecter UsersService avec deux tokens différents
+providers: [
+  UsersService,
+  { provide: IUsersService, useExisting: UsersService },
+]</code></pre>
+
+      <h3>Injection dans la classe module elle-même</h3>
+      <pre><code class="language-typescript">@Module({ providers: [AppService] })
+export class AppModule implements OnModuleInit {
+  constructor(private appService: AppService) {}
+
+  onModuleInit() {
+    this.appService.initialize();
+  }
+}</code></pre>
+    </div>
+
+    <!-- GLOBAL -->
+    <div class="section reveal" id="global">
+      <h2>Modules globaux</h2>
+
+      <pre><code class="language-typescript">// Disponible partout sans import explicite
+@Global()
+@Module({
+  providers: [LoggerService, EventEmitterService],
+  exports: [LoggerService, EventEmitterService],
+})
+export class SharedModule {}
+
+// Dans AppModule — suffit d'importer une fois
+@Module({
+  imports: [SharedModule, UsersModule, ...],
+})
+export class AppModule {}</code></pre>
+
+      <div class="warn-box">
+        <strong>Utilisez @Global() avec parcimonie.</strong> Trop de modules globaux rend les dépendances implicites et difficiles à tracer. Préférez des imports explicites sauf pour les utilitaires vraiment transversaux (logger, config, event emitter).
+      </div>
+    </div>
+
+    <!-- CIRCULAR -->
+    <div class="section reveal" id="circular">
+      <h2>Dépendances circulaires</h2>
+      <p style="color:var(--muted);margin-bottom:1.2rem;">Une dépendance circulaire survient quand A dépend de B qui dépend de A. NestJS le gère avec <code>forwardRef()</code>.</p>
+
+      <pre><code class="language-typescript">// users.service.ts — dépend de AuthService
+@Injectable()
+export class UsersService {
+  constructor(
+    @Inject(forwardRef(() => AuthService))
+    private authService: AuthService,
+  ) {}
+}
+
+// auth.service.ts — dépend de UsersService
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(forwardRef(() => UsersService))
+    private usersService: UsersService,
+  ) {}
+}
+
+// Les modules aussi doivent utiliser forwardRef
+@Module({
+  imports: [forwardRef(() => AuthModule)],
+  providers: [UsersService],
+  exports: [UsersService],
+})
+export class UsersModule {}
+
+@Module({
+  imports: [forwardRef(() => UsersModule)],
+  providers: [AuthService],
+  exports: [AuthService],
+})
+export class AuthModule {}</code></pre>
+
+      <div class="danger-box">
+        <strong>Évitez les dépendances circulaires</strong> quand c'est possible. Elles signalent souvent un problème de conception. Solution : extraire la logique partagée dans un troisième service.
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-nestjs">✏️ Exercices du module</a>
+        <a href="mini-projet/index.html" class="btn">▶ Mini-projet</a>
+        <a href="../04-typeorm-database/cours.html" class="btn">Module 04 →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

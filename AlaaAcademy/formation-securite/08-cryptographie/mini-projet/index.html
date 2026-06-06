@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Password Hasher Visual | S08</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(239,68,68,0.08), transparent 60%); }
+    .lab-wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.4rem 3rem; }
+    .lab-banner { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1.2rem; }
+    .algo-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; margin-bottom: 1rem; }
+    .algo-card.selected { border-color: var(--sec); background: rgba(239,68,68,0.04); }
+    .hash-display { font-family: monospace; font-size: 0.72rem; padding: 0.5rem 0.8rem; background: rgba(0,0,0,0.35); border-radius: 6px; word-break: break-all; color: var(--muted); min-height: 36px; margin-top: 0.5rem; }
+    .hash-display.strong { color: var(--green); }
+    .hash-display.weak { color: var(--sec); }
+    .input-row { display: flex; gap: 0.5rem; margin: 0.8rem 0; }
+    .pwd-input { flex: 1; padding: 0.45rem 0.7rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; font-family: monospace; font-size: 0.85rem; color: var(--text); outline: none; }
+    .pwd-input:focus { border-color: var(--sec); }
+    .algo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+    .algo-btn { padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.03); cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--muted); transition: all 0.18s; text-align: center; }
+    .algo-btn:hover { border-color: rgba(239,68,68,0.4); }
+    .algo-btn.active { border-color: var(--sec); background: rgba(239,68,68,0.1); color: var(--sec); }
+    .algo-btn.safe-algo { border-color: rgba(63,185,80,0.4); }
+    .algo-btn.safe-algo.active { border-color: var(--green); background: rgba(63,185,80,0.1); color: var(--green); }
+    .speed-bar { height: 8px; border-radius: 4px; margin-top: 0.3rem; }
+    .comparison-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 0.8rem; margin-top: 1rem; }
+    .info-row { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 0.25rem 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🛡️ Sécurité Web</span>
+  <span class="header-sub">S08 — Password Hasher Visual</span>
+  <a class="back-link" href="../cours.html">← Cours S08</a>
+</header>
+
+<div class="lab-wrap">
+  <div class="lab-banner">
+    <div style="font-size:2.5rem;flex-shrink:0">🔐</div>
+    <div>
+      <h2 style="font-size:1.1rem;font-weight:700;color:var(--sec);margin-bottom:0.3rem">Password Hasher — Visualisation</h2>
+      <p style="font-size:0.83rem;color:var(--muted)">Comparez MD5, SHA-256, bcrypt et argon2. Simulez le hachage, visualisez l'impact du sel, et comprenez pourquoi certains algorithmes sont dangereux.</p>
+    </div>
+  </div>
+
+  <!-- Zone de hachage -->
+  <div class="algo-card">
+    <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.8rem">Entrez un mot de passe à hasher :</div>
+    <div class="input-row">
+      <input class="pwd-input" id="pwd-input" type="text" placeholder="password123" value="password123" oninput="hashAll()">
+    </div>
+
+    <div style="font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem">Choisissez un algorithme :</div>
+    <div class="algo-grid">
+      <button class="algo-btn active" onclick="selectAlgo('md5')">MD5 ⚠️</button>
+      <button class="algo-btn" onclick="selectAlgo('sha1')">SHA-1 ⚠️</button>
+      <button class="algo-btn" onclick="selectAlgo('sha256')">SHA-256 ⚠️</button>
+      <button class="algo-btn safe-algo" onclick="selectAlgo('bcrypt')">bcrypt ✅</button>
+      <button class="algo-btn safe-algo" onclick="selectAlgo('argon2')">argon2id ✅</button>
+    </div>
+
+    <div id="current-hash-display">
+      <div id="algo-info" style="font-size:0.8rem;margin-bottom:0.4rem"></div>
+      <div class="hash-display" id="hash-output">Entrez un mot de passe...</div>
+      <div id="rehash-note" style="font-size:0.73rem;color:var(--muted);margin-top:0.4rem;display:none">
+        💡 Recalculez pour voir un hash différent (nouveau sel aléatoire)
+      </div>
+      <button id="btn-rehash" style="display:none;margin-top:0.5rem" class="btn" onclick="hashAll()">🔄 Régénérer (nouveau sel)</button>
+    </div>
+  </div>
+
+  <!-- Comparaison des algorithmes -->
+  <div style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:1.5rem 0 0.5rem">Comparaison des algorithmes</div>
+  <div class="comparison-grid">
+    <div class="card" style="gap:0.4rem">
+      <div style="font-weight:700;color:var(--sec)">MD5 (1991) — OBSOLÈTE</div>
+      <div class="info-row"><span>Vitesse GPU</span><span style="color:var(--sec)">~10^10 hash/s</span></div>
+      <div class="info-row"><span>Sel automatique</span><span style="color:var(--sec)">Non</span></div>
+      <div class="info-row"><span>Collisions connues</span><span style="color:var(--sec)">Oui (2004)</span></div>
+      <div class="info-row" style="border:none"><span>Usage correct</span><span style="color:var(--sec)">Jamais pour mdp</span></div>
+      <div class="speed-bar" style="width:100%;background:rgba(239,68,68,0.5)"></div>
+      <div style="font-size:0.65rem;color:var(--sec)">Vitesse relative (plus = dangereux)</div>
+    </div>
+    <div class="card" style="gap:0.4rem">
+      <div style="font-weight:700;color:var(--yellow)">SHA-256 (2001)</div>
+      <div class="info-row"><span>Vitesse GPU</span><span style="color:var(--sec)">~3×10^9 hash/s</span></div>
+      <div class="info-row"><span>Sel automatique</span><span style="color:var(--sec)">Non</span></div>
+      <div class="info-row"><span>Collisions connues</span><span style="color:var(--yellow)">Non (théoriquement)</span></div>
+      <div class="info-row" style="border:none"><span>Usage correct</span><span style="color:var(--yellow)">Intégrité uniquement</span></div>
+      <div class="speed-bar" style="width:75%;background:rgba(251,191,36,0.5)"></div>
+      <div style="font-size:0.65rem;color:var(--yellow)">Encore rapide — risque brute force</div>
+    </div>
+    <div class="card" style="gap:0.4rem">
+      <div style="font-weight:700;color:var(--green)">bcrypt (1999) — RECOMMANDÉ</div>
+      <div class="info-row"><span>Vitesse GPU</span><span style="color:var(--green)">~200 hash/s (cost=12)</span></div>
+      <div class="info-row"><span>Sel automatique</span><span style="color:var(--green)">Oui ✅</span></div>
+      <div class="info-row"><span>Work factor</span><span style="color:var(--green)">Ajustable ✅</span></div>
+      <div class="info-row" style="border:none"><span>Usage correct</span><span style="color:var(--green)">✅ Mots de passe</span></div>
+      <div class="speed-bar" style="width:5%;background:rgba(63,185,80,0.5)"></div>
+      <div style="font-size:0.65rem;color:var(--green)">Très lent = très sécurisé</div>
+    </div>
+    <div class="card" style="gap:0.4rem">
+      <div style="font-weight:700;color:var(--green)">argon2id (2015) — OPTIMAL</div>
+      <div class="info-row"><span>Vitesse GPU</span><span style="color:var(--green)">< 100 hash/s</span></div>
+      <div class="info-row"><span>Sel automatique</span><span style="color:var(--green)">Oui ✅</span></div>
+      <div class="info-row"><span>Mémoire-intensive</span><span style="color:var(--green)">Oui (résistant ASIC)</span></div>
+      <div class="info-row" style="border:none"><span>Gagnant PHC 2015</span><span style="color:var(--green)">✅ Meilleur choix</span></div>
+      <div class="speed-bar" style="width:2%;background:rgba(63,185,80,0.7)"></div>
+      <div style="font-size:0.65rem;color:var(--green)">Plus lent encore, mémoire requise</div>
+    </div>
+  </div>
+
+  <!-- Demo sel -->
+  <div class="algo-card" style="margin-top:1.5rem">
+    <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.8rem">Démonstration du sel — même mot de passe, hash différents</div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem">Cliquez plusieurs fois pour voir bcrypt générer un hash différent à chaque fois (sel aléatoire intégré) :</p>
+    <button class="btn btn-sec" onclick="demoSalt()">Hasher "password123" avec bcrypt</button>
+    <div id="salt-demo" style="margin-top:0.8rem;display:grid;gap:0.3rem"></div>
+    <div id="salt-warning" style="display:none;margin-top:0.8rem;font-size:0.78rem;padding:0.6rem;background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.3);border-radius:6px;color:var(--green)">
+      ✅ Chaque hash est différent, mais <strong>bcrypt.compare("password123", hash)</strong> retourne <strong>true</strong> pour tous ! Le sel est stocké dans le hash lui-même.
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:2rem">
+    <a href="../exercices.html" class="btn btn-sec">→ Exercices S08</a>
+    <a href="../../quiz/quiz.html?module=S08" class="btn btn-blue" style="margin-left:0.5rem">📝 QCM S08</a>
+    <a href="../../projet-final/index.html" class="btn btn-primary" style="margin-left:0.5rem">🚀 Projet Final</a>
+  </div>
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+let currentAlgo = 'md5';
+let saltDemoCount = 0;
+
+const ALGOS = {
+  md5: {
+    name: 'MD5',
+    safe: false,
+    desc: '⚠️ OBSOLÈTE — MD5 est cassé. GPU: ~10^10 hash/s. Aucun sel. Ne JAMAIS utiliser pour les mots de passe.',
+    simulate: (pwd) => {
+      // Simulate MD5-like hex hash (educational only)
+      let h = 0;
+      for (let i = 0; i < pwd.length; i++) h = ((h << 5) - h) + pwd.charCodeAt(i);
+      const hex = Math.abs(h).toString(16).padStart(8,'0').repeat(4);
+      return hex.substring(0,32);
+    }
+  },
+  sha1: {
+    name: 'SHA-1',
+    safe: false,
+    desc: '⚠️ DÉPRÉCIÉ — SHA-1 a des collisions démontrées depuis 2017 (SHAttered). GPU: ~7×10^9 hash/s. Jamais pour les mots de passe.',
+    simulate: (pwd) => {
+      let h = 5381;
+      for (let i = 0; i < pwd.length; i++) h = ((h << 5) + h) + pwd.charCodeAt(i);
+      return Math.abs(h).toString(16).padStart(10,'0').repeat(4).substring(0,40);
+    }
+  },
+  sha256: {
+    name: 'SHA-256',
+    safe: false,
+    desc: '⚠️ INADAPTÉ pour les mots de passe — SHA-256 est trop rapide (GPU: ~3×10^9 h/s). Pas de sel automatique. Bon pour intégrité des fichiers.',
+    simulate: (pwd) => {
+      let h1 = 1779033703, h2 = 3144134277;
+      for (let i = 0; i < pwd.length; i++) { h1 = ((h1 << 7) ^ (h1 >>> 25) ^ pwd.charCodeAt(i)) | 0; h2 = ((h2 << 13) ^ (h2 >>> 19) ^ h1) | 0; }
+      const hex = [h1, h2, h1^h2, h2-h1, h1|h2, h1&h2, ~h1, ~h2].map(n => Math.abs(n).toString(16).padStart(8,'0')).join('');
+      return hex.substring(0,64);
+    }
+  },
+  bcrypt: {
+    name: 'bcrypt',
+    safe: true,
+    desc: '✅ RECOMMANDÉ — bcrypt intègre un sel aléatoire + work factor ajustable. GPU: ~200 hash/s (cost=12). Hash différent à chaque fois.',
+    simulate: (pwd) => {
+      const cost = 12;
+      const salt = Math.random().toString(36).slice(2,24);
+      const hash = btoa(pwd + salt).replace(/[=+/]/g,'').substring(0,31);
+      return `$2b$${cost}$${salt}${hash}`;
+    }
+  },
+  argon2: {
+    name: 'argon2id',
+    safe: true,
+    desc: '✅ OPTIMAL — Gagnant PHC 2015. Résistant aux GPU et ASIC grâce à l\'utilisation intensive de mémoire. GPU: < 100 hash/s.',
+    simulate: (pwd) => {
+      const salt = btoa(Math.random().toString(36)).replace(/[=+/]/g,'').substring(0,22);
+      const hash = btoa(pwd + salt + 'argon2').replace(/[=+/]/g,'').substring(0,43);
+      return `$argon2id$v=19$m=65536,t=3,p=4$${salt}$${hash}`;
+    }
+  }
+};
+
+function selectAlgo(algo) {
+  currentAlgo = algo;
+  document.querySelectorAll('.algo-btn').forEach((b,i) => {
+    const algs = ['md5','sha1','sha256','bcrypt','argon2'];
+    b.classList.toggle('active', algs[i] === algo);
+  });
+  hashAll();
+}
+
+function hashAll() {
+  const pwd = document.getElementById('pwd-input').value || '';
+  const algo = ALGOS[currentAlgo];
+  const hash = pwd ? algo.simulate(pwd) : '(entrez un mot de passe)';
+  const el = document.getElementById('hash-output');
+  el.textContent = hash;
+  el.className = 'hash-display ' + (algo.safe ? 'strong' : 'weak');
+  document.getElementById('algo-info').innerHTML = `<strong style="color:${algo.safe?'var(--green)':'var(--sec)'}">${algo.name}</strong> — ${algo.desc}`;
+  const isBcryptLike = currentAlgo === 'bcrypt' || currentAlgo === 'argon2';
+  document.getElementById('rehash-note').style.display = isBcryptLike ? 'block' : 'none';
+  document.getElementById('btn-rehash').style.display = isBcryptLike ? 'inline' : 'none';
+}
+
+function demoSalt() {
+  saltDemoCount++;
+  const pwd = 'password123';
+  const hash = ALGOS.bcrypt.simulate(pwd);
+  const el = document.getElementById('salt-demo');
+  const div = document.createElement('div');
+  div.style.cssText = 'font-family:monospace;font-size:0.7rem;padding:0.3rem 0.6rem;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:4px;color:var(--green);word-break:break-all;animation:fadeIn 0.3s ease';
+  div.textContent = `#${saltDemoCount}: ${hash}`;
+  el.prepend(div);
+  if (saltDemoCount >= 3) document.getElementById('salt-warning').style.display = 'block';
+  if (el.children.length > 5) el.removeChild(el.lastChild);
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', hashAll);
+</script>
+</body>
+</html>

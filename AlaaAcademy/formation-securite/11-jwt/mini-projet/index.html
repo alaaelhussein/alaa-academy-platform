@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>JWT Decoder & Validator | A03</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+    .jwt-input{width:100%;background:rgba(13,17,23,0.8);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:1rem;color:#c9d1d9;font-family:'Cascadia Code','Consolas',monospace;font-size:0.78rem;line-height:1.7;resize:vertical;min-height:90px;outline:none;transition:border-color 0.2s;word-break:break-all;}
+    .jwt-input:focus{border-color:rgba(249,115,22,0.5);}
+    .jwt-parts{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:1rem;}
+    @media(max-width:600px){.jwt-parts{grid-template-columns:1fr;}}
+    .jwt-panel{background:rgba(13,17,23,0.80);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem;overflow:auto;min-height:100px;}
+    .jwt-panel pre{margin:0;font-size:0.78rem;font-family:'Cascadia Code','Consolas',monospace;line-height:1.65;white-space:pre-wrap;word-break:break-all;}
+    .panel-label{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem;}
+    .alert-list{display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1rem;}
+    .alert-item{display:flex;align-items:flex-start;gap:0.6rem;padding:0.65rem 0.9rem;border-radius:8px;font-size:0.81rem;}
+    .alert-crit{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);}
+    .alert-warn{background:rgba(240,196,25,0.08);border:1px solid rgba(240,196,25,0.25);}
+    .alert-ok  {background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.25);}
+    .alert-info{background:rgba(121,192,255,0.08);border:1px solid rgba(121,192,255,0.20);}
+    .jwt-key{color:#f0c419;}
+    .jwt-str{color:#a5d6ff;}
+    .jwt-num{color:#d2a8ff;}
+    .jwt-bool{color:#79c0ff;}
+    .sample-btns{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.8rem;}
+    .sample-btn{padding:0.35rem 0.8rem;border-radius:6px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.04);color:#c9d1d9;font-size:0.75rem;cursor:pointer;transition:all 0.2s;}
+    .sample-btn:hover{background:rgba(249,115,22,0.12);border-color:rgba(249,115,22,0.4);color:#f97316;}
+    .sig-notice{background:rgba(121,192,255,0.06);border:1px solid rgba(121,192,255,0.20);border-radius:8px;padding:0.65rem 0.9rem;font-size:0.79rem;color:#79c0ff;margin-bottom:0.5rem;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Mini-projet A03 — JWT Decoder & Validator</span>
+  <a class="back-link" href="../cours.html">← Cours A03</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">JWT Decoder</div>
+    <div style="font-size:0.77rem;color:var(--muted);line-height:1.6;padding:0 0.2rem;margin-top:0.5rem">
+      Colle un JWT pour voir :<br><br>
+      • Header décodé (algo, type)<br>
+      • Payload décodé (claims)<br>
+      • Analyse de sécurité<br>
+      • Alertes (alg:none, exp...)<br>
+      • Statut de la signature
+    </div>
+    <a href="../cours.html" class="nav-link" style="margin-top:1.5rem;color:var(--auth)">← Cours A03</a>
+    <a href="../exercices.html" class="nav-link" style="color:var(--muted)">→ Exercices</a>
+  </nav>
+  <main class="content">
+    <section class="section">
+      <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:0.3rem">🔓 JWT Decoder & Validator</h1>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:0.8rem">Colle un JWT ci-dessous pour le décoder et analyser sa sécurité.</p>
+
+      <div style="font-size:0.72rem;color:#8b949e;margin-bottom:0.4rem">Exemples rapides :</div>
+      <div class="sample-btns">
+        <button class="sample-btn" onclick="loadSample('valid')">✅ Token valide</button>
+        <button class="sample-btn" onclick="loadSample('expired')">⏰ Token expiré</button>
+        <button class="sample-btn" onclick="loadSample('algnone')">⚠️ alg:none</button>
+        <button class="sample-btn" onclick="loadSample('noexp')">🔓 Sans exp</button>
+        <button class="sample-btn" onclick="loadSample('admin')">👑 Role admin</button>
+      </div>
+
+      <textarea class="jwt-input" id="jwt-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0IiwibmFtZSI6IkFsaWNlIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3MTYwMDAwMDAsImV4cCI6MTcxNjAwMzYwMH0.signature" oninput="decode()" rows="3"></textarea>
+
+      <div id="result-zone" style="display:none;margin-top:1rem">
+        <div class="jwt-parts">
+          <div>
+            <div class="panel-label" style="color:#f85149">▶ Header</div>
+            <div class="jwt-panel" id="panel-header"></div>
+          </div>
+          <div>
+            <div class="panel-label" style="color:#d2a8ff">▶ Payload</div>
+            <div class="jwt-panel" id="panel-payload"></div>
+          </div>
+        </div>
+
+        <div class="sig-notice">
+          🔒 <strong>Signature :</strong> Non vérifiable côté client — la clé secrète ou privée est requise côté serveur. Les alertes ci-dessous sont basées sur la structure et les claims uniquement.
+        </div>
+
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8b949e;margin-bottom:0.5rem">Analyse de sécurité</div>
+        <div class="alert-list" id="alert-list"></div>
+      </div>
+
+      <div id="error-zone" style="display:none;background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.25);border-radius:10px;padding:0.9rem 1rem;color:#f85149;font-size:0.84rem;margin-top:1rem">
+        ❌ Token invalide — vérifiez le format (3 parties séparées par des points).
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · Mini-projet A03 — JWT Decoder</footer>
+<script src="../../shared.js" defer></script>
+<script>
+  const SAMPLES = {
+    valid: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsIm5hbWUiOiJBbGljZSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzE2MDAwMDAwLCJleHAiOjk5OTk5OTk5OTl9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+    expired: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsIm5hbWUiOiJCb2IiLCJpYXQiOjE2MDAwMDAwMDAsImV4cCI6MTYwMDAwMzYwMH0.abc123',
+    algnone: 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiZXhwIjo5OTk5OTk5OTk5fQ.',
+    noexp:   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5OSIsIm5hbWUiOiJDaGFybGllIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3MTYwMDAwMDB9.xyz789',
+    admin:   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3IiwibmFtZSI6IkV2aWwiLCJyb2xlIjoiYWRtaW4iLCJpc0FkbWluIjp0cnVlLCJwYXNzd29yZCI6InN1cGVyc2VjcmV0IiwiaWF0IjoxNzE2MDAwMDAwLCJleHAiOjk5OTk5OTk5OTl9.fake',
+  };
+
+  function loadSample(key) {
+    document.getElementById('jwt-input').value = SAMPLES[key];
+    decode();
+  }
+
+  function b64decode(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    return JSON.parse(atob(str));
+  }
+
+  function colorize(obj) {
+    return JSON.stringify(obj, null, 2)
+      .replace(/"([^"]+)":/g, (_, k) => `<span class="jwt-key">"${k}"</span>:`)
+      .replace(/: "([^"]+)"/g, (_, v) => `: <span class="jwt-str">"${v}"</span>`)
+      .replace(/: (\d+)/g,    (_, v) => `: <span class="jwt-num">${v}</span>`)
+      .replace(/: (true|false)/g, (_, v) => `: <span class="jwt-bool">${v}</span>`);
+  }
+
+  function decode() {
+    const raw = document.getElementById('jwt-input').value.trim();
+    document.getElementById('result-zone').style.display = 'none';
+    document.getElementById('error-zone').style.display = 'none';
+    if (!raw) return;
+
+    const parts = raw.split('.');
+    if (parts.length < 2) { document.getElementById('error-zone').style.display = 'block'; return; }
+
+    let header, payload;
+    try {
+      header  = b64decode(parts[0]);
+      payload = b64decode(parts[1]);
+    } catch(e) {
+      document.getElementById('error-zone').style.display = 'block'; return;
+    }
+
+    document.getElementById('panel-header').innerHTML  = `<pre>${colorize(header)}</pre>`;
+    document.getElementById('panel-payload').innerHTML = `<pre>${colorize(payload)}</pre>`;
+
+    // Security analysis
+    const alerts = [];
+    const now = Math.floor(Date.now() / 1000);
+
+    // alg:none
+    if (String(header.alg||'').toLowerCase() === 'none') {
+      alerts.push({ cls:'alert-crit', icon:'🚨', title:'alg:none détecté — CRITIQUE',
+        msg:'Le token indique qu\'aucune signature n\'est requise. Une bibliothèque vulnérable pourrait accepter ce token sans vérification cryptographique, permettant à n\'importe qui de forger des tokens avec n\'importe quel payload.' });
+    }
+
+    // exp check
+    if (!payload.exp) {
+      alerts.push({ cls:'alert-crit', icon:'❌', title:'Pas de claim exp — Token sans expiration',
+        msg:'Ce token n\'expire jamais. Un token volé est utilisable indéfiniment jusqu\'à la rotation du secret. Toujours inclure expiresIn lors de la génération.' });
+    } else if (payload.exp < now) {
+      const ago = Math.round((now - payload.exp) / 60);
+      alerts.push({ cls:'alert-warn', icon:'⏰', title:`Token expiré — il y a ${ago} minute(s)`,
+        msg:`exp = ${payload.exp} (${new Date(payload.exp*1000).toLocaleString('fr-FR')}). Ce token ne devrait plus être accepté par le serveur.` });
+    } else {
+      const inMin = Math.round((payload.exp - now) / 60);
+      alerts.push({ cls:'alert-ok', icon:'✅', title:`Token valide — expire dans ${inMin > 60 ? Math.round(inMin/60)+' h' : inMin+' min'}`,
+        msg:`exp = ${new Date(payload.exp*1000).toLocaleString('fr-FR')}` });
+    }
+
+    // Algo recommendation
+    if (header.alg && !['none'].includes(header.alg.toLowerCase())) {
+      const safe = ['HS256','HS384','HS512','RS256','RS384','RS512','ES256','ES384','ES512','PS256'];
+      if (safe.includes(header.alg)) {
+        alerts.push({ cls:'alert-ok', icon:'✅', title:`Algorithme : ${header.alg}`,
+          msg: header.alg.startsWith('RS') || header.alg.startsWith('ES')
+            ? 'Algorithme asymétrique — recommandé pour les architectures multi-services.'
+            : 'Algorithme symétrique — acceptable si le secret est partagé en toute confiance.' });
+      } else {
+        alerts.push({ cls:'alert-warn', icon:'⚠️', title:`Algorithme non standard : ${header.alg}`,
+          msg:'Utiliser un algorithme de la liste recommandée : HS256, RS256 ou ES256.' });
+      }
+    }
+
+    // Sensitive data in payload
+    const SENSITIVE = ['password','passwd','pwd','secret','token','credit_card','ssn','cvv'];
+    const found = Object.keys(payload).filter(k => SENSITIVE.includes(k.toLowerCase()));
+    if (found.length > 0) {
+      alerts.push({ cls:'alert-crit', icon:'🚨', title:`Données sensibles dans le payload : ${found.join(', ')}`,
+        msg:'Le payload JWT est uniquement encodé en Base64 — lisible par n\'importe qui ! Ne jamais y mettre de mots de passe, tokens secrets ou données personnelles sensibles.' });
+    }
+
+    // jti
+    if (!payload.jti) {
+      alerts.push({ cls:'alert-info', icon:'💡', title:'Pas de claim jti — Révocation impossible',
+        msg:'Sans jti (JWT ID), ce token ne peut pas être blacklisté individuellement lors du logout. Ajouter jwtid: crypto.randomUUID() à la génération.' });
+    } else {
+      alerts.push({ cls:'alert-ok', icon:'✅', title:`jti présent : ${payload.jti}`,
+        msg:'Ce token peut être blacklisté individuellement dans Redis lors du logout.' });
+    }
+
+    // localStorage warning
+    alerts.push({ cls:'alert-info', icon:'🔒', title:'Rappel : stocker ce token dans un cookie HttpOnly',
+      msg:'Ne jamais stocker dans localStorage (accessible par JS → vol via XSS). Utiliser un cookie HttpOnly + Secure + SameSite=Strict.' });
+
+    document.getElementById('alert-list').innerHTML = alerts.map(a =>
+      `<div class="alert-item ${a.cls}"><span style="font-size:1rem;flex-shrink:0">${a.icon}</span><div><strong>${esc(a.title)}</strong><div style="color:#8b949e;font-size:0.78rem;margin-top:0.15rem">${esc(a.msg)}</div></div></div>`
+    ).join('');
+
+    document.getElementById('result-zone').style.display = 'block';
+  }
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

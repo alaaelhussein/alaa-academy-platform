@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D08 — Optimisation &amp; Sécurité | Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">D08 — Optimisation &amp; Sécurité</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">D08 — Optimisation</div>
+    <a href="#multistage" class="nav-link">1. Multi-stage builds</a>
+    <a href="#images-slim" class="nav-link">2. Images légères</a>
+    <a href="#cache" class="nav-link">3. Optimiser le cache</a>
+    <a href="#securite" class="nav-link">4. Sécurité</a>
+    <a href="#scan" class="nav-link">5. Scan de vulnérabilités</a>
+    <a href="#best" class="nav-link">6. Checklist prod</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--docker)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=D08" class="nav-link" style="color:#79c0ff">→ QCM D08</a>
+  </nav>
+  <main class="content">
+
+    <section id="multistage" class="section reveal">
+      <h2>1. Multi-stage Builds</h2>
+      <p>Un build multi-stage utilise plusieurs <code>FROM</code> dans un même Dockerfile. Seul le dernier stage est gardé — les outils de build (compilateurs, node_modules de dev) n'arrivent jamais en production.</p>
+      <pre><code><span class="cm"># Dockerfile multi-stage Node.js</span>
+
+<span class="cm"># Stage 1 : Build</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18 AS builder</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci</span>                   <span class="cm"># installe TOUT (dev deps inclus)</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm run build</span>            <span class="cm"># compile le frontend, transpile TS...</span>
+
+<span class="cm"># Stage 2 : Production (image finale)</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine AS production</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci --only=production</span>  <span class="cm"># seulement les deps de prod</span>
+<span class="df-instr">COPY</span> <span class="df-arg">--from=builder /app/dist ./dist</span>  <span class="cm"># copier le build</span>
+<span class="df-instr">USER</span> <span class="df-arg">node</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["node", "dist/server.js"]</span>
+
+<span class="cm"># Résultat : image finale sans les 800 MB de node_modules de dev !</span></code></pre>
+    </section>
+
+    <section id="images-slim" class="section reveal">
+      <h2>2. Choisir des images légères</h2>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Base image</th><th>Taille</th><th>Shell</th><th>Package manager</th></tr></thead>
+          <tbody>
+            <tr><td><code>node:18</code></td><td>~950 MB</td><td>bash</td><td>apt (Debian)</td></tr>
+            <tr><td><code>node:18-slim</code></td><td>~240 MB</td><td>bash</td><td>apt (minimal)</td></tr>
+            <tr><td><code>node:18-alpine</code></td><td>~115 MB</td><td>sh</td><td>apk</td></tr>
+            <tr><td><code>gcr.io/distroless/nodejs18</code></td><td>~85 MB</td><td>Aucun</td><td>Aucun</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code><span class="cm"># Alpine — très légère, basée sur musl libc</span>
+<span class="df-instr">FROM</span> <span class="df-arg">python:3.11-alpine</span>
+<span class="df-instr">RUN</span> <span class="df-arg">apk add --no-cache gcc musl-dev</span>  <span class="cm"># apk au lieu de apt</span>
+
+<span class="cm"># Distroless — pas de shell, surface d'attaque minimale</span>
+<span class="df-instr">FROM</span> <span class="df-arg">gcr.io/distroless/java17</span>
+<span class="df-instr">COPY</span> <span class="df-arg">--from=builder /app/target/app.jar /app.jar</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["/app.jar"]</span></code></pre>
+    </section>
+
+    <section id="cache" class="section reveal">
+      <h2>3. Optimiser l'utilisation du cache</h2>
+      <pre><code><span class="cm"># Règle : du moins au plus souvent modifié</span>
+
+<span class="cm"># ❌ MAUVAIS — COPY . invalide tout à chaque changement</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>                      <span class="cm"># invalide le cache npm</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm install</span>              <span class="cm"># réinstalle tout à chaque build</span>
+
+<span class="cm"># ✅ BON — package.json stable = cache npm préservé</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>         <span class="cm"># rarement modifié</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci</span>                   <span class="cm"># layer caché si package.json inchangé</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>                      <span class="cm"># souvent modifié — en dernier</span>
+
+<span class="cm"># BuildKit cache mounts (Node.js)</span>
+<span class="df-instr">RUN</span> <span class="df-arg">--mount=type=cache,target=/root/.npm npm ci</span>
+
+<span class="cm"># BuildKit cache mounts (Python)</span>
+<span class="df-instr">RUN</span> <span class="df-arg">--mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt</span></code></pre>
+    </section>
+
+    <section id="securite" class="section reveal">
+      <h2>4. Sécurité des conteneurs</h2>
+      <h3>USER non-root</h3>
+      <pre><code><span class="cm"># Créer et utiliser un utilisateur non-root</span>
+<span class="df-instr">RUN</span> <span class="df-arg">addgroup -S appgroup &amp;&amp; adduser -S appuser -G appgroup</span>
+<span class="df-instr">USER</span> <span class="df-arg">appuser</span>
+
+<span class="cm"># Pour Node.js — user 'node' inclus dans l'image officielle</span>
+<span class="df-instr">USER</span> <span class="df-arg">node</span>
+<span class="df-instr">COPY</span> <span class="df-arg">--chown=node:node . .</span></code></pre>
+
+      <h3>Secrets Docker</h3>
+      <pre><code><span class="cm"># ❌ JAMAIS — secret dans une variable ENV ou ARG</span>
+<span class="df-instr">ENV</span> <span class="df-arg">DATABASE_PASSWORD=secret123</span>  <span class="cm"># visible dans docker inspect !</span>
+
+<span class="cm"># ✅ BuildKit secrets — non persistés dans les layers</span>
+<span class="df-instr">RUN</span> <span class="df-arg">--mount=type=secret,id=db_pass \
+    DB_PASS=$(cat /run/secrets/db_pass) \
+    &amp;&amp; echo "Connected"</span>
+
+<span class="cm"># Lancer le build avec le secret</span>
+<span class="docker-cmd">docker build</span> <span class="docker-flag">--secret</span> <span class="docker-arg">id=db_pass,src=.secrets/db_pass .</span>
+
+<span class="cm"># Runtime : injecter via -e ou --env-file (jamais dans l'image)</span>
+<span class="docker-cmd">docker run</span> <span class="docker-flag">--env-file</span> <span class="docker-arg">.env monapp</span></code></pre>
+
+      <h3>.dockerignore</h3>
+      <pre><code><span class="cm"># Exclure fichiers sensibles du contexte de build</span>
+.env
+.env.*
+*.pem
+*.key
+secrets/
+.git/
+node_modules/
+coverage/
+.DS_Store</code></pre>
+    </section>
+
+    <section id="scan" class="section reveal">
+      <h2>5. Scan de vulnérabilités</h2>
+      <pre><code><span class="cm"># Docker Scout (intégré dans Docker Desktop)</span>
+<span class="docker-cmd">docker scout cves</span> <span class="docker-arg">monapp:latest</span>      <span class="cm"># Lister les CVEs</span>
+<span class="docker-cmd">docker scout quickview</span> <span class="docker-arg">monapp</span>       <span class="cm"># Vue d'ensemble</span>
+<span class="docker-cmd">docker scout recommendations</span> <span class="docker-arg">monapp</span> <span class="cm"># Recommandations</span>
+
+<span class="cm"># Trivy (outil open-source)</span>
+trivy image monapp:latest
+
+<span class="cm"># Snyk</span>
+snyk container test monapp:latest</code></pre>
+    </section>
+
+    <section id="best" class="section reveal">
+      <h2>6. Checklist production</h2>
+      <ul>
+        <li>Utiliser <strong>multi-stage builds</strong> pour les apps compilées</li>
+        <li>Toujours spécifier des <strong>tags précis</strong> (pas <code>:latest</code> en prod)</li>
+        <li>Utiliser <strong>USER non-root</strong> dans le Dockerfile</li>
+        <li>Activer <strong>HEALTHCHECK</strong> pour les services critiques</li>
+        <li>Définir des limites de <strong>mémoire et CPU</strong></li>
+        <li>Utiliser <strong>.dockerignore</strong> pour exclure les fichiers sensibles</li>
+        <li>Ne jamais stocker de <strong>secrets dans les layers</strong></li>
+        <li>Scanner les images avec <strong>Docker Scout / Trivy</strong> en CI/CD</li>
+        <li>Fixer les versions des images de base et des dépendances</li>
+        <li>Utiliser <code>--read-only</code> quand possible</li>
+      </ul>
+
+      <pre><code><span class="cm"># HEALTHCHECK — conteneur auto-reporté</span>
+<span class="df-instr">HEALTHCHECK</span> <span class="df-arg">--interval=30s --timeout=5s --retries=3 \
+    CMD curl -f http://localhost:3000/health || exit 1</span></code></pre>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">D08 — Optimisation &amp; Sécurité &nbsp;·&nbsp;<a href="exercices.html">Exercices →</a> &nbsp;·&nbsp;<a href="mini-projet/index.html">Mini-projet →</a> &nbsp;·&nbsp;<a href="../quiz/quiz.html?module=D08">QCM →</a></footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

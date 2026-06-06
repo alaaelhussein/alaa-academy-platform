@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercices 05 — Validation &amp; DTOs | Formation NestJS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation NestJS Backend</span>
+  <span class="header-sub">Exercices 05 — Validation &amp; DTOs</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main style="max-width:780px;margin:0 auto;padding:2rem 1.5rem;">
+  <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.3rem;">Exercices — Module 05</h1>
+  <p style="color:var(--muted);margin-bottom:2rem;">Validation, Pipes &amp; DTOs · 5 exercices pratiques</p>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 01</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">DTO de création avec validations</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un <code>CreateProductDto</code> complet avec class-validator. Validez : name (string, 2-255 chars), sku (alphanumérique), price (nombre positif), stock (entier ≥ 0), description (optionnel, max 2000 chars).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">import {
+  IsString, MinLength, MaxLength, Matches,
+  IsNumber, IsPositive, IsInt, Min, IsOptional,
+  IsBoolean, IsUrl,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+
+export class CreateProductDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(255)
+  @Transform(({ value }) => value?.trim())
+  name: string;
+
+  @IsString()
+  @Matches(/^[A-Z0-9-_]+$/, { message: 'SKU must be uppercase alphanumeric with - and _' })
+  @MaxLength(50)
+  sku: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive({ message: 'Price must be positive' })
+  @Type(() => Number)
+  price: number;
+
+  @IsInt()
+  @Min(0)
+  @Type(() => Number)
+  stock: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @IsUrl()
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isAvailable?: boolean;
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(49,120,198,0.15);color:var(--typescript);border:1px solid rgba(49,120,198,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 02</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐ Facile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Mapped Types</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">À partir du <code>CreateProductDto</code>, créez <code>UpdateProductDto</code> (tous les champs optionnels), <code>ProductQueryDto</code> (pour la recherche) et <code>CreateProductWithCategoryDto</code> (qui ajoute categoryId).</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">import { PartialType, IntersectionType, OmitType } from '@nestjs/mapped-types';
+
+// Tous les champs de Create deviennent optionnels
+export class UpdateProductDto extends PartialType(CreateProductDto) {}
+
+// DTO pour query params
+export class ProductQueryDto {
+  @IsOptional() @IsString() q?: string;
+  @IsOptional() @IsInt() @Min(1) @Type(() => Number) page?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) @Type(() => Number) limit?: number;
+  @IsOptional() @IsNumber() @Type(() => Number) minPrice?: number;
+  @IsOptional() @IsNumber() @Type(() => Number) maxPrice?: number;
+  @IsOptional() @IsInt() @Type(() => Number) categoryId?: number;
+}
+
+// Ajouter categoryId requis
+class WithCategoryDto {
+  @IsInt() @IsPositive() @Type(() => Number)
+  categoryId: number;
+}
+export class CreateProductWithCategoryDto extends IntersectionType(
+  CreateProductDto,
+  WithCategoryDto,
+) {}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 03</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Pipe personnalisé de transformation</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un pipe <code>SlugifyPipe</code> qui transforme une chaîne en slug URL-friendly (minuscules, espaces → tirets, caractères spéciaux supprimés). Appliquez-le au champ <code>name</code> d'un DTO.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">@Injectable()
+export class SlugifyPipe implements PipeTransform&lt;string, string&gt; {
+  transform(value: string): string {
+    return value
+      .toLowerCase()
+      .trim()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')  // Supprimer les accents
+      .replace(/[^a-z0-9\s-]/g, '')     // Garder lettres, chiffres, espaces, tirets
+      .replace(/[\s_-]+/g, '-')         // Espaces/underscores → tirets
+      .replace(/^-+|-+$/g, '');         // Supprimer tirets en début/fin
+  }
+}
+
+// Usage dans un controller
+@Post()
+create(
+  @Body('name', SlugifyPipe) slug: string,
+  @Body() dto: CreateCategoryDto,
+) {
+  return this.categoriesService.create({ ...dto, slug });
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(224,35,78,0.15);color:var(--nestjs);border:1px solid rgba(224,35,78,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 04</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐ Moyen</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Validation conditionnelle</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un DTO de paiement avec validation conditionnelle : si <code>paymentMethod === 'card'</code>, les champs <code>cardNumber</code> et <code>cvv</code> sont requis. Si <code>paymentMethod === 'paypal'</code>, seul <code>paypalEmail</code> est requis.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">export class PaymentDto {
+  @IsEnum(['card', 'paypal', 'bank_transfer'])
+  paymentMethod: 'card' | 'paypal' | 'bank_transfer';
+
+  // Requis uniquement si paiement par carte
+  @ValidateIf(o => o.paymentMethod === 'card')
+  @IsString()
+  @Matches(/^\d{16}$/, { message: 'Card number must be 16 digits' })
+  cardNumber?: string;
+
+  @ValidateIf(o => o.paymentMethod === 'card')
+  @IsString()
+  @Matches(/^\d{3,4}$/, { message: 'CVV must be 3 or 4 digits' })
+  cvv?: string;
+
+  @ValidateIf(o => o.paymentMethod === 'card')
+  @IsDateString()
+  expiryDate?: string;
+
+  // Requis uniquement si paiement PayPal
+  @ValidateIf(o => o.paymentMethod === 'paypal')
+  @IsEmail()
+  paypalEmail?: string;
+
+  @IsNumber()
+  @IsPositive()
+  amount: number;
+}</code></pre>
+    </details>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:1.2rem;">
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem;">
+      <span style="background:rgba(248,81,73,0.15);color:var(--red);border:1px solid rgba(248,81,73,0.3);padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;">Ex 05</span>
+      <span style="font-size:0.75rem;color:var(--muted);">⭐⭐⭐ Difficile</span>
+    </div>
+    <h3 style="margin-bottom:0.6rem;">Décorateur de validation personnalisé</h3>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Créez un décorateur de validation <code>@IsStrongPassword()</code> avec registerDecorator qui vérifie : min 8 chars, au moins une majuscule, une minuscule, un chiffre, un caractère spécial. Incluez un message d'erreur personnalisé.</p>
+    <details>
+      <summary style="cursor:pointer;color:var(--nestjs);font-size:0.85rem;font-weight:600;">Voir la solution</summary>
+      <pre style="margin-top:0.8rem;"><code class="language-typescript">import { registerDecorator, ValidationOptions, ValidationArguments } from 'class-validator';
+
+export function IsStrongPassword(options?: ValidationOptions) {
+  return function(object: object, propertyName: string) {
+    registerDecorator({
+      name: 'isStrongPassword',
+      target: object.constructor,
+      propertyName,
+      options: {
+        message: `${propertyName} must have min 8 chars, uppercase, lowercase, digit, and special char`,
+        ...options,
+      },
+      validator: {
+        validate(value: any, _args: ValidationArguments) {
+          if (typeof value !== 'string') return false;
+          return (
+            value.length >= 8 &&
+            /[A-Z]/.test(value) &&
+            /[a-z]/.test(value) &&
+            /\d/.test(value) &&
+            /[!@#$%^&*()_+\-=\[\]{};':"\\|,. &lt;&gt;\/?]/.test(value)
+          );
+        },
+      },
+    });
+  };
+}
+
+// Usage dans le DTO
+export class RegisterDto {
+  @IsEmail() email: string;
+  @IsStrongPassword() password: string;
+}</code></pre>
+    </details>
+  </div>
+
+  <div style="margin-top:2rem;display:flex;gap:0.8rem;flex-wrap:wrap;">
+    <a href="cours.html" class="btn">← Cours</a>
+    <a href="mini-projet/index.html" class="btn btn-nestjs">▶ Mini-projet</a>
+    <a href="../06-auth-guards-jwt/exercices.html" class="btn">Module 06 →</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

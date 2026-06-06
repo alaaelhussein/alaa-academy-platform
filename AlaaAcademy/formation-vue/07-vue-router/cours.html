@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V07 — Vue Router | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V07 — Vue Router</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V07 — Vue Router</div>
+    <a href="#s1" class="nav-link">1. Installation CDN</a>
+    <a href="#s2" class="nav-link">2. Définir les routes</a>
+    <a href="#s3" class="nav-link">3. RouterLink &amp; RouterView</a>
+    <a href="#s4" class="nav-link">4. Paramètres de route</a>
+    <a href="#s5" class="nav-link">5. Navigation programmatique</a>
+    <a href="#s6" class="nav-link">6. Navigation Guards</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="exercices.html" class="nav-link" style="color:var(--vue)">→ Exercices</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=V07" class="nav-link" style="color:var(--purple)">→ QCM</a>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ══════════════════════════════════════════════
+         S1 — Installation CDN
+    ═══════════════════════════════════════════════ -->
+    <section id="s1" class="section">
+      <h2>📦 Installation CDN &amp; createRouter</h2>
+      <p>Vue Router est la bibliothèque officielle de navigation pour Vue 3. Dans un contexte CDN (sans serveur, sans bundler), on utilise les versions IIFE chargées via <code>&lt;script&gt;</code>.</p>
+
+      <h3>Chargement via CDN</h3>
+      <pre><code class="language-html">&lt;!-- Vue 3 en premier, puis Vue Router --&gt;
+&lt;script src="https://unpkg.com/vue@3/dist/vue.global.js"&gt;&lt;/script&gt;
+&lt;script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"&gt;&lt;/script&gt;
+
+&lt;script&gt;
+// Destructurer depuis l'objet global VueRouter
+const { createRouter, createWebHashHistory, RouterLink, RouterView,
+        useRouter, useRoute } = VueRouter;
+
+const { createApp, ref, computed } = Vue;
+&lt;/script&gt;</code></pre>
+
+      <h3>Pourquoi createWebHashHistory en CDN ?</h3>
+      <p>Il existe deux modes d'historique dans Vue Router :</p>
+      <ul>
+        <li><code>createWebHistory()</code> — URLs propres (<code>/articles/1</code>) mais nécessite une <strong>configuration serveur</strong> pour rediriger toutes les URLs vers <code>index.html</code></li>
+        <li><code>createWebHashHistory()</code> — URLs avec hash (<code>/#/articles/1</code>) — tout se passe côté client, <strong>aucun serveur requis</strong></li>
+      </ul>
+      <div class="warn">⚠️ En CDN (fichiers ouverts directement depuis le disque ou un serveur statique simple), utilisez <strong>toujours</strong> <code>createWebHashHistory()</code>. Avec <code>createWebHistory()</code>, rafraîchir la page donnera une erreur 404.</div>
+
+      <h3>Création du router</h3>
+      <pre><code class="language-javascript">const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', component: AccueilPage },
+    { path: '/about', component: AboutPage },
+  ]
+});
+
+const app = createApp(AppRoot);
+app.use(router);   // enregistrer le plugin Vue Router
+app.mount('#app');</code></pre>
+
+      <div class="info">💡 <code>app.use(router)</code> enregistre globalement <code>&lt;RouterLink&gt;</code> et <code>&lt;RouterView&gt;</code> comme composants, et injecte <code>useRouter()</code> / <code>useRoute()</code> dans toute l'application.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S2 — Définir les routes
+    ═══════════════════════════════════════════════ -->
+    <section id="s2" class="section">
+      <h2>🗺️ Définir les routes</h2>
+      <p>Chaque route est un objet avec au minimum <code>path</code> et <code>component</code>. On peut aussi lui donner un <code>name</code> pour naviguer sans dépendre du chemin.</p>
+
+      <h3>Structure d'un tableau de routes</h3>
+      <pre><code class="language-javascript">const routes = [
+  // Route simple
+  { path: '/', component: HomePage },
+
+  // Route nommée
+  { path: '/articles', name: 'articles', component: ArticlesPage },
+
+  // Route avec paramètre dynamique
+  { path: '/articles/:id', name: 'article', component: ArticleDetailPage },
+
+  // Route imbriquée (children)
+  {
+    path: '/profil',
+    component: ProfilLayout,
+    children: [
+      { path: '',      component: ProfilInfos },
+      { path: 'edit',  component: ProfilEdit },
+    ]
+  },
+
+  // Route 404 — doit être en dernier !
+  { path: '/:pathMatch(.*)*', name: 'notFound', component: NotFoundPage },
+];</code></pre>
+
+      <h3>Propriétés importantes d'une route</h3>
+      <table>
+        <thead>
+          <tr><th>Propriété</th><th>Type</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>path</code></td><td>string</td><td>Chemin URL. Commence toujours par <code>/</code></td></tr>
+          <tr><td><code>component</code></td><td>object</td><td>Le composant Vue à afficher</td></tr>
+          <tr><td><code>name</code></td><td>string</td><td>Nom unique pour la navigation nommée</td></tr>
+          <tr><td><code>meta</code></td><td>object</td><td>Données personnalisées (ex: <code>{ requiresAuth: true }</code>)</td></tr>
+          <tr><td><code>redirect</code></td><td>string/object</td><td>Rediriger vers un autre chemin</td></tr>
+          <tr><td><code>children</code></td><td>array</td><td>Routes imbriquées</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Composants inline (CDN)</h3>
+      <p>En CDN, les composants sont définis comme des objets avec une option <code>template</code> :</p>
+      <pre><code class="language-javascript">const HomePage = {
+  template: `
+    &lt;div&gt;
+      &lt;h1&gt;Accueil&lt;/h1&gt;
+      &lt;p&gt;Bienvenue sur mon site !&lt;/p&gt;
+    &lt;/div&gt;
+  `
+};
+
+const AboutPage = {
+  template: `&lt;div&gt;&lt;h1&gt;À propos&lt;/h1&gt;&lt;/div&gt;`
+};</code></pre>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S3 — RouterLink & RouterView
+    ═══════════════════════════════════════════════ -->
+    <section id="s3" class="section">
+      <h2>🔗 RouterLink &amp; RouterView</h2>
+      <p>Ces deux composants sont les piliers de Vue Router côté template.</p>
+
+      <h3>RouterView</h3>
+      <p><code>&lt;RouterView /&gt;</code> est le <strong>slot de rendu</strong> — il affiche le composant correspondant à la route active. On le place là où le contenu doit changer selon la navigation.</p>
+      <pre><code class="language-javascript">const AppRoot = {
+  // RouterView est enregistré globalement par app.use(router)
+  template: `
+    &lt;div&gt;
+      &lt;nav&gt;
+        &lt;!-- RouterLink : navigation déclarative --&gt;
+        &lt;RouterLink to="/"&gt;Accueil&lt;/RouterLink&gt;
+        &lt;RouterLink to="/articles"&gt;Articles&lt;/RouterLink&gt;
+        &lt;RouterLink to="/about"&gt;À propos&lt;/RouterLink&gt;
+      &lt;/nav&gt;
+
+      &lt;main&gt;
+        &lt;!-- Le composant de la route active s'affiche ici --&gt;
+        &lt;RouterView /&gt;
+      &lt;/main&gt;
+    &lt;/div&gt;
+  `
+};</code></pre>
+
+      <h3>RouterLink vs &lt;a href&gt;</h3>
+      <table>
+        <thead><tr><th>RouterLink</th><th>a href</th></tr></thead>
+        <tbody>
+          <tr><td>Navigation sans rechargement de page</td><td>Recharge toute la page</td></tr>
+          <tr><td>Ajoute automatiquement la classe <code>router-link-active</code></td><td>Pas de classe active</td></tr>
+          <tr><td>Prend en compte le mode history/hash</td><td>URL brute uniquement</td></tr>
+          <tr><td>Compatible avec les routes nommées</td><td>Chemin brut uniquement</td></tr>
+        </tbody>
+      </table>
+
+      <h3>RouterLink avancé</h3>
+      <pre><code class="language-html">&lt;!-- Vers une route nommée --&gt;
+&lt;RouterLink :to="{ name: 'article', params: { id: 42 } }"&gt;Lire&lt;/RouterLink&gt;
+
+&lt;!-- Avec query string --&gt;
+&lt;RouterLink :to="{ path: '/articles', query: { page: 2 } }"&gt;Page 2&lt;/RouterLink&gt;
+
+&lt;!-- Classe active personnalisée --&gt;
+&lt;RouterLink to="/about" active-class="mon-lien-actif"&gt;À propos&lt;/RouterLink&gt;</code></pre>
+
+      <div class="tip">✅ <code>router-link-active</code> est ajoutée si le chemin <em>commence par</em> le to. <code>router-link-exact-active</code> est ajoutée seulement si le chemin est <em>exactement</em> identique.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S4 — Paramètres de route
+    ═══════════════════════════════════════════════ -->
+    <section id="s4" class="section">
+      <h2>🔧 Paramètres de route</h2>
+      <p>Les paramètres dynamiques permettent de créer des routes génériques comme <code>/article/:id</code> où <code>:id</code> capture n'importe quelle valeur.</p>
+
+      <h3>Définir un paramètre</h3>
+      <pre><code class="language-javascript">const routes = [
+  { path: '/article/:id', component: ArticleDetail },
+  { path: '/user/:username/posts/:postId', component: UserPost },
+];</code></pre>
+
+      <h3>Lire les paramètres avec useRoute()</h3>
+      <pre><code class="language-javascript">const ArticleDetail = {
+  setup() {
+    const route = useRoute();
+
+    // Paramètre de route — /article/42 => params.id === "42"
+    const articleId = computed(() => route.params.id);
+
+    // Query string — /article/42?lang=fr => query.lang === "fr"
+    const langue = computed(() => route.query.lang || 'fr');
+
+    // Hash — /article/42#commentaires => hash === "#commentaires"
+    const section = computed(() => route.hash);
+
+    return { articleId, langue, section };
+  },
+  template: `
+    &lt;div&gt;
+      &lt;h1&gt;Article #{{ articleId }}&lt;/h1&gt;
+      &lt;p&gt;Langue : {{ langue }}&lt;/p&gt;
+    &lt;/div&gt;
+  `
+};</code></pre>
+
+      <h3>Réagir aux changements de paramètre</h3>
+      <p>Si on navigue de <code>/article/1</code> à <code>/article/2</code>, le composant est <strong>réutilisé</strong> (pas détruit/recréé). Il faut observer les changements :</p>
+      <pre><code class="language-javascript">const { watch, ref } = Vue;
+
+const ArticleDetail = {
+  setup() {
+    const route = useRoute();
+    const article = ref(null);
+
+    // Watcher sur route.params pour réagir aux changements
+    watch(() => route.params.id, (newId) => {
+      chargerArticle(newId);
+    }, { immediate: true }); // immediate: true pour le chargement initial
+
+    async function chargerArticle(id) {
+      // Simuler un fetch
+      article.value = { id, titre: `Article numéro ${id}` };
+    }
+
+    return { article };
+  },
+  template: `
+    &lt;div v-if="article"&gt;
+      &lt;h1&gt;{{ article.titre }}&lt;/h1&gt;
+    &lt;/div&gt;
+  `
+};</code></pre>
+
+      <div class="info">💡 <code>route.params.id</code> est toujours une <strong>chaîne</strong> — si vous avez besoin d'un nombre, utilisez <code>Number(route.params.id)</code>.</div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S5 — Navigation programmatique
+    ═══════════════════════════════════════════════ -->
+    <section id="s5" class="section">
+      <h2>⚡ Navigation programmatique</h2>
+      <p>Parfois on veut naviguer depuis du code JavaScript (après un login, après soumission d'un formulaire...) plutôt que depuis un <code>&lt;RouterLink&gt;</code>. On utilise alors <code>useRouter()</code>.</p>
+
+      <h3>useRouter() — méthodes principales</h3>
+      <pre><code class="language-javascript">const MonComposant = {
+  setup() {
+    const router = useRouter();
+
+    function allerAccueil() {
+      // Naviguer vers un chemin
+      router.push('/');
+    }
+
+    function allerProfil(userId) {
+      // Naviguer avec un objet (route nommée + params)
+      router.push({ name: 'profil', params: { id: userId } });
+    }
+
+    function allerRechercheAvecFiltres(q) {
+      // Naviguer avec query string
+      router.push({ path: '/recherche', query: { q, page: 1 } });
+    }
+
+    function remplacerSansHistorique() {
+      // replace() : ne pas ajouter à l'historique (le bouton "précédent" ne revient pas)
+      router.replace('/dashboard');
+    }
+
+    function retour() {
+      router.go(-1);    // Équivalent de window.history.back()
+    }
+
+    function avancer() {
+      router.go(1);     // Équivalent de window.history.forward()
+    }
+
+    return { allerAccueil, allerProfil, allerRechercheAvecFiltres,
+             remplacerSansHistorique, retour, avancer };
+  },
+  template: `
+    &lt;div&gt;
+      &lt;button @click="allerAccueil"&gt;Accueil&lt;/button&gt;
+      &lt;button @click="retour"&gt;← Retour&lt;/button&gt;
+    &lt;/div&gt;
+  `
+};</code></pre>
+
+      <h3>push() vs replace()</h3>
+      <table>
+        <thead><tr><th>Méthode</th><th>Historique</th><th>Cas d'usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>router.push()</code></td><td>Ajoute une entrée</td><td>Navigation normale</td></tr>
+          <tr><td><code>router.replace()</code></td><td>Remplace l'entrée actuelle</td><td>Login → Dashboard (on ne veut pas revenir en arrière)</td></tr>
+          <tr><td><code>router.go(n)</code></td><td>Navigation relative</td><td>Boutons précédent/suivant</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         S6 — Navigation Guards
+    ═══════════════════════════════════════════════ -->
+    <section id="s6" class="section">
+      <h2>🛡️ Navigation Guards</h2>
+      <p>Les guards interceptent chaque navigation avant qu'elle ne se produise. Ils permettent de protéger des routes, de journaliser, ou de faire des redirections conditionnelles.</p>
+
+      <h3>Guard global — beforeEach</h3>
+      <pre><code class="language-javascript">// Enregistrer un guard APRÈS la création du router
+router.beforeEach((to, from) => {
+  // to   : la route de destination
+  // from : la route de départ
+
+  console.log(`Navigation : ${from.path} → ${to.path}`);
+
+  // Retourner true (ou rien) : la navigation continue
+  // Retourner false          : la navigation est annulée
+  // Retourner une route      : redirection
+
+  return true;
+});</code></pre>
+
+      <h3>Routes protégées avec meta.requiresAuth</h3>
+      <pre><code class="language-javascript">// Marquer une route comme protégée via meta
+const routes = [
+  { path: '/',          component: HomePage },
+  { path: '/login',     component: LoginPage },
+  {
+    path: '/dashboard',
+    component: DashboardPage,
+    meta: { requiresAuth: true }     // ← méta-donnée personnalisée
+  },
+  {
+    path: '/admin',
+    component: AdminPage,
+    meta: { requiresAuth: true, role: 'admin' }
+  },
+];
+
+// Guard global qui vérifie l'authentification
+const estAuthentifie = ref(false); // En pratique : lire depuis un store Pinia
+
+router.beforeEach((to, from) => {
+  if (to.meta.requiresAuth && !estAuthentifie.value) {
+    // Rediriger vers login en mémorisant la destination
+    return { path: '/login', query: { redirect: to.fullPath } };
+  }
+  // Sinon laisser passer
+});</code></pre>
+
+      <h3>afterEach — journalisation</h3>
+      <pre><code class="language-javascript">// afterEach : s'exécute APRÈS chaque navigation réussie
+router.afterEach((to, from) => {
+  // Pas de contrôle sur la navigation (trop tard)
+  // Utile pour : analytics, scroll-to-top, title de page
+  document.title = to.meta.title || 'Mon Application';
+  window.scrollTo(0, 0);
+});</code></pre>
+
+      <div class="tip">✅ Les guards <code>beforeEach</code> reçoivent aussi un 3ème paramètre <code>next()</code> en ancienne API. En Vue Router 4 avec Composition API, retourner une valeur est suffisant — <code>next()</code> est facultatif.</div>
+
+      <div style="margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">✏️ Exercices V07</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet Blog</a>
+        <a href="../08-pinia/cours.html" class="btn btn-ghost">Suivant : Pinia →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V07 Vue Router</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

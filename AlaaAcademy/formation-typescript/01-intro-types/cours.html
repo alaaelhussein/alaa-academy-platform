@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T01 — Introduction & Types de base · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T01 — Introduction &amp; Types de base</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>🔷 Pourquoi TypeScript ?</h2>
+    <p>TypeScript est un <strong>sur-ensemble typé de JavaScript</strong> développé par Microsoft. Il compile vers du JavaScript standard et ajoute une couche de vérification statique des types à la compilation.</p>
+    <div class="info"><strong>Avantages clés :</strong> détection des erreurs avant l'exécution, autocomplétion IDE précise, refactoring sécurisé, documentation vivante du code.</div>
+    <pre class="code-block"><span class="cm">// JavaScript — pas d'erreur avant l'exécution</span>
+<span class="kw">function</span> <span class="fn">add</span>(a, b) { <span class="kw">return</span> a + b; }
+<span class="fn">add</span>(<span class="st">"5"</span>, <span class="nm">3</span>); <span class="cm">// "53" — bug silencieux !</span>
+
+<span class="cm">// TypeScript — erreur à la compilation</span>
+<span class="kw">function</span> <span class="fn">add</span>(a: <span class="ts-type">number</span>, b: <span class="ts-type">number</span>): <span class="ts-type">number</span> { <span class="kw">return</span> a + b; }
+<span class="fn">add</span>(<span class="st">"5"</span>, <span class="nm">3</span>); <span class="cm">// ❌ Erreur TS2345: Argument of type 'string' is not assignable to 'number'</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>📦 Types primitifs</h2>
+    <table class="ts-table">
+      <thead><tr><th>Type</th><th>Description</th><th>Exemple</th></tr></thead>
+      <tbody>
+        <tr><td><code>string</code></td><td>Chaîne de caractères</td><td><code>let name: string = "Alice"</code></td></tr>
+        <tr><td><code>number</code></td><td>Entier et flottant</td><td><code>let age: number = 30</code></td></tr>
+        <tr><td><code>boolean</code></td><td>true / false</td><td><code>let active: boolean = true</code></td></tr>
+        <tr><td><code>null</code></td><td>Absence intentionnelle</td><td><code>let val: null = null</code></td></tr>
+        <tr><td><code>undefined</code></td><td>Non initialisé</td><td><code>let x: undefined</code></td></tr>
+        <tr><td><code>bigint</code></td><td>Grands entiers</td><td><code>let n: bigint = 9007n</code></td></tr>
+        <tr><td><code>symbol</code></td><td>Identifiant unique</td><td><code>let sym: symbol = Symbol()</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔢 Types complexes — Array &amp; Tuple</h2>
+    <pre class="code-block"><span class="cm">// Tableaux — deux syntaxes équivalentes</span>
+<span class="kw">const</span> names: <span class="ts-type">string</span>[] = [<span class="st">"Alice"</span>, <span class="st">"Bob"</span>];
+<span class="kw">const</span> scores: <span class="ts-type">Array</span>&lt;<span class="ts-type">number</span>&gt; = [<span class="nm">10</span>, <span class="nm">20</span>, <span class="nm">30</span>];
+
+<span class="cm">// Tuple — longueur et types fixes</span>
+<span class="kw">const</span> point: [<span class="ts-type">number</span>, <span class="ts-type">number</span>] = [<span class="nm">48.8</span>, <span class="nm">2.3</span>];
+<span class="kw">const</span> entry: [<span class="ts-type">string</span>, <span class="ts-type">number</span>, <span class="ts-type">boolean</span>] = [<span class="st">"Alice"</span>, <span class="nm">30</span>, <span class="kw">true</span>];
+
+<span class="cm">// Tableau readonly</span>
+<span class="kw">const</span> ids: <span class="kw">readonly</span> <span class="ts-type">number</span>[] = [<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>];
+ids.push(<span class="nm">4</span>); <span class="cm">// ❌ Erreur — tableau en lecture seule</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>⚠️ any, unknown, never, void</h2>
+    <pre class="code-block"><span class="cm">// any — désactive la vérification (à éviter)</span>
+<span class="kw">let</span> data: <span class="ts-type">any</span> = <span class="st">"hello"</span>;
+data = <span class="nm">42</span>;       <span class="cm">// OK — tout est permis</span>
+data.foo();     <span class="cm">// OK à la compilation, crash possible à l'exécution</span>
+
+<span class="cm">// unknown — plus sûr que any</span>
+<span class="kw">let</span> input: <span class="ts-type">unknown</span> = getUserInput();
+<span class="kw">if</span> (<span class="kw">typeof</span> input === <span class="st">"string"</span>) {
+  console.log(input.toUpperCase()); <span class="cm">// OK après narrowing</span>
+}
+
+<span class="cm">// void — fonction sans valeur de retour</span>
+<span class="kw">function</span> <span class="fn">logMessage</span>(msg: <span class="ts-type">string</span>): <span class="ts-type">void</span> {
+  console.log(msg);
+  <span class="cm">// pas de return (ou return sans valeur)</span>
+}
+
+<span class="cm">// never — code inaccessible / throw toujours</span>
+<span class="kw">function</span> <span class="fn">throwError</span>(msg: <span class="ts-type">string</span>): <span class="ts-type">never</span> {
+  <span class="kw">throw new</span> <span class="fn">Error</span>(msg); <span class="cm">// ne retourne jamais</span>
+}</pre>
+    <div class="warn"><strong>Règle d'or :</strong> évitez <code>any</code> — utilisez <code>unknown</code> quand le type est vraiment inconnu, puis faites un narrowing pour travailler dessus.</div>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🎯 Inférence de type</h2>
+    <p>TypeScript infère le type automatiquement à partir de la valeur assignée. Pas besoin d'annoter partout.</p>
+    <pre class="code-block"><span class="cm">// L'inférence déduit le type</span>
+<span class="kw">let</span> name = <span class="st">"Alice"</span>;     <span class="cm">// inféré : string</span>
+<span class="kw">let</span> age  = <span class="nm">30</span>;          <span class="cm">// inféré : number</span>
+<span class="kw">let</span> ok   = <span class="kw">true</span>;        <span class="cm">// inféré : boolean</span>
+<span class="kw">let</span> nums = [<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>];  <span class="cm">// inféré : number[]</span>
+
+<span class="cm">// Annotez explicitement quand l'inférence est ambiguë</span>
+<span class="kw">let</span> result: <span class="ts-type">string</span> | <span class="ts-type">null</span> = <span class="kw">null</span>; <span class="cm">// inféré : null sans annotation</span>
+
+<span class="cm">// Const — type littéral inféré</span>
+<span class="kw">const</span> status = <span class="st">"active"</span>; <span class="cm">// type : "active" (pas string)</span>
+<span class="kw">let</span>   role   = <span class="st">"admin"</span>;  <span class="cm">// type : string (let est mutable)</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔍 Type assertions</h2>
+    <pre class="code-block"><span class="cm">// as — assertion de type (vous connaissez mieux que TS)</span>
+<span class="kw">const</span> input = document.<span class="fn">getElementById</span>(<span class="st">"name"</span>) <span class="kw">as</span> <span class="ts-type">HTMLInputElement</span>;
+console.log(input.value); <span class="cm">// TS sait que c'est un HTMLInputElement</span>
+
+<span class="cm">// Non-null assertion operator !</span>
+<span class="kw">const</span> btn = document.<span class="fn">querySelector</span>(<span class="st">".btn"</span>)!; <span class="cm">// garanti non-null</span>
+
+<span class="cm">// satisfies (TS 4.9+) — valide le type sans le caster</span>
+<span class="kw">const</span> config = {
+  env: <span class="st">"production"</span>,
+  port: <span class="nm">3000</span>
+} <span class="kw">satisfies</span> { env: <span class="ts-type">string</span>; port: <span class="ts-type">number</span> };
+<span class="cm">// config.env garde le type littéral "production" !</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>⚡ Compiler TypeScript</h2>
+    <pre class="code-block"><span class="cm"># Installer TypeScript</span>
+npm install -g typescript
+npm install --save-dev typescript
+
+<span class="cm"># Compiler un fichier</span>
+tsc app.ts
+
+<span class="cm"># Initialiser tsconfig.json</span>
+tsc --init
+
+<span class="cm"># Compiler en mode watch</span>
+tsc --watch
+
+<span class="cm"># Exécuter directement (dev)</span>
+npx ts-node app.ts
+npx tsx app.ts       <span class="cm"># plus rapide, ESM</span></pre>
+    <div class="tip"><strong>Pour débuter :</strong> utilisez <code>tsx</code> ou <code>ts-node</code> pour exécuter directement vos fichiers <code>.ts</code> sans étape de compilation manuelle.</div>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T01</a>
+    <a href="../quiz/quiz.html?module=T01" class="btn btn-sec">🎯 QCM T01</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../02-interfaces-types/cours.html" class="btn btn-ts">T02 — Interfaces →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T01 — Introduction &amp; Types de base · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

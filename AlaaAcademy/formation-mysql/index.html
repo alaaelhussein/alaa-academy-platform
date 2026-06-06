@@ -1,0 +1,595 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation MySQL & SQL complète — 8 modules pratiques, modélisation, SELECT/JOIN, transactions, index, procédures et connexion PHP/Node.js.">
+  <meta name="robots" content="index, follow">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+
+  <title>Formation MySQL &amp; SQL — Du SELECT au Serveur</title>
+  <link rel="stylesheet" href="shared.css">
+
+  <style>
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(0, 117, 143, 0.09) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(0, 180, 216, 0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    .hero {
+      text-align: center;
+      padding: clamp(3.5rem, 9vh, 5.5rem) 1.5rem clamp(2rem, 5vh, 3rem);
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 6.5vw, 3.8rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.08;
+      background: linear-gradient(135deg, #00758f 0%, #00b4d8 55%, #48cae4 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+      color: var(--muted);
+      max-width: 500px;
+      margin: 0 auto 2.8rem;
+      line-height: 1.6;
+    }
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: clamp(1.8rem, 5vw, 3.5rem);
+      flex-wrap: wrap;
+    }
+    .hero-stats div { text-align: center; }
+    .stat-num {
+      display: block;
+      font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+      font-weight: 800;
+      color: var(--mysql);
+      line-height: 1;
+    }
+    .stat-label {
+      display: block;
+      font-size: 0.70rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 0.35rem;
+    }
+
+    .progress-wrap {
+      max-width: 680px;
+      margin: 0 auto 3.5rem;
+      padding: 0 1.5rem;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.81rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .section-header {
+      max-width: 1100px;
+      margin: 0 auto 0.9rem;
+      padding: 0 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .section-header h2 {
+      font-size: 0.68rem;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .section-header::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      max-width: 1100px;
+      margin: 0 auto 2.8rem;
+      padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .modules-grid.duo {
+      grid-template-columns: 1fr;
+      max-width: 760px;
+    }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    .card-top {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      flex: 1;
+      margin-bottom: 0.8rem;
+    }
+    .card-top:hover h2          { color: var(--mysql); }
+    .card-top:hover .module-num { background: rgba(0,117,143,0.22); }
+
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p, .card > p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 0.8rem;
+    }
+    .tags        { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.8rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .card.advanced { border-color: rgba(0,180,216,0.18); }
+    .card.advanced:hover {
+      border-color: rgba(0,180,216,0.50);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.42), 0 0 24px rgba(0,180,216,0.15);
+    }
+    .card.advanced .module-num {
+      color: var(--mysql-light);
+      border-color: rgba(0,180,216,0.24);
+      background: rgba(0,180,216,0.07);
+    }
+    .card.advanced .card-top:hover h2 { color: var(--mysql-light); }
+    .card.advanced .card-top:hover .module-num { background: rgba(0,180,216,0.18); }
+
+    .card.final { border-color: rgba(247,129,102,0.18); }
+    .card.final:hover {
+      border-color: var(--orange);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.42), 0 0 24px rgba(247,129,102,0.15);
+    }
+    .card.final .module-num {
+      color: var(--orange);
+      border-color: rgba(247,129,102,0.24);
+      background: rgba(247,129,102,0.07);
+    }
+    .card.final h2 { color: var(--orange); }
+
+    .btn-mysql-sm {
+      color: var(--mysql); border-color: rgba(0,117,143,0.28);
+      background: rgba(0,117,143,0.07);
+    }
+    .btn-mysql-sm:hover {
+      background: rgba(0,117,143,0.16); border-color: var(--mysql);
+      box-shadow: var(--glow-mysql); color: var(--mysql);
+    }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation MySQL & SQL — AlaaAcademy">
+  <meta property="og:description" content="SELECT, JOIN, GROUP BY, transactions, index, procédures stockées. 8 modules pour maîtriser les bases de données relationnelles.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-mysql/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation MySQL & SQL — AlaaAcademy">
+  <meta name="twitter:description" content="SELECT, JOIN, GROUP BY, transactions, index, procédures stockées. 8 modules pour maîtriser les bases de données relationnelles.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation mysql, apprendre sql, cours jointure sql, bases de données relationnelles">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-mysql/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · Auto-formation</span>
+    <h1 class="reveal">Formation<br>MySQL &amp; SQL</h1>
+    <p class="hero-sub reveal">Du SELECT simple à l'API complète — modélisation, jointures, index, transactions</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">8</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">8</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">90</span><span class="stat-label">Questions QCM</span></div>
+    </div>
+  </section>
+
+  <!-- Progression -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 9 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Fondamentaux (01–04) -->
+  <div class="section-header reveal"><h2>Fondamentaux</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-introduction/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">01</span>
+          <h2>Introduction &amp; Types</h2>
+        </div>
+        <p>Architecture SGBD, types de données MySQL, modélisation relationnelle, CREATE TABLE.</p>
+        <div class="tags">
+          <span class="tag">CREATE TABLE</span><span class="tag">INT / VARCHAR</span>
+          <span class="tag">PRIMARY KEY</span><span class="tag">FOREIGN KEY</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="01-introduction/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-introduction/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-select/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">02</span>
+          <h2>SELECT &amp; Filtres</h2>
+        </div>
+        <p>SELECT, WHERE, ORDER BY, LIMIT, LIKE, IN, BETWEEN, opérateurs logiques.</p>
+        <div class="tags">
+          <span class="tag">SELECT</span><span class="tag">WHERE</span>
+          <span class="tag">ORDER BY</span><span class="tag">LIKE</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="02-select/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-select/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-jointures/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">03</span>
+          <h2>Jointures (JOINs)</h2>
+        </div>
+        <p>INNER JOIN, LEFT JOIN, RIGHT JOIN, jointures multiples, auto-jointures.</p>
+        <div class="tags">
+          <span class="tag">INNER JOIN</span><span class="tag">LEFT JOIN</span>
+          <span class="tag">ON</span><span class="tag">Alias</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="03-jointures/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-jointures/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="04">
+      <a href="04-agregation/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">04</span>
+          <h2>Agrégation &amp; GROUP BY</h2>
+        </div>
+        <p>COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING, fonctions de date et de chaîne.</p>
+        <div class="tags">
+          <span class="tag">GROUP BY</span><span class="tag">HAVING</span>
+          <span class="tag">COUNT / SUM</span><span class="tag">AVG</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="04-agregation/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-agregation/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /fondamentaux -->
+
+  <!-- Intermédiaire (05–08) -->
+  <div class="section-header reveal"><h2>Intermédiaire &amp; Avancé</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="05">
+      <a href="05-modifications/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">05</span>
+          <h2>INSERT / UPDATE / DELETE</h2>
+        </div>
+        <p>Modification des données, INSERT multiple, UPDATE conditionnel, DELETE sécurisé, TRUNCATE.</p>
+        <div class="tags">
+          <span class="tag">INSERT</span><span class="tag">UPDATE</span>
+          <span class="tag">DELETE</span><span class="tag">TRUNCATE</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="05-modifications/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-modifications/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="06">
+      <a href="06-structure/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">06</span>
+          <h2>Structure &amp; Index</h2>
+        </div>
+        <p>ALTER TABLE, index simples et composites, EXPLAIN, optimisation de requêtes.</p>
+        <div class="tags">
+          <span class="tag">ALTER TABLE</span><span class="tag">INDEX</span>
+          <span class="tag">EXPLAIN</span><span class="tag">UNIQUE</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="06-structure/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-structure/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="07">
+      <a href="07-avance/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">07</span>
+          <h2>Sous-requêtes &amp; Vues</h2>
+        </div>
+        <p>Sous-requêtes corrélées, vues, procédures stockées, triggers, transactions ACID.</p>
+        <div class="tags">
+          <span class="tag">Subquery</span><span class="tag">VIEW</span>
+          <span class="tag">PROCEDURE</span><span class="tag">TRANSACTION</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="07-avance/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-avance/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="08">
+      <a href="08-connexion/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">08</span>
+          <h2>Connexion PHP &amp; Node.js</h2>
+        </div>
+        <p>PDO avec requêtes préparées, mysql2 (Node.js), pool de connexions, sécurité injection SQL.</p>
+        <div class="tags">
+          <span class="tag">PDO</span><span class="tag">mysql2</span>
+          <span class="tag">prepare()</span><span class="tag">Pool</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-mysql-sm" href="08-connexion/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-connexion/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /intermédiaire -->
+
+  <!-- Projet Final -->
+  <div class="section-header reveal" style="margin-top:1rem"><h2>Projet Final</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header">
+        <span class="module-num">FINAL</span>
+        <h2>API Bibliothèque</h2>
+      </div>
+      <p>Application complète : schéma normalisé, API REST PHP + version Node.js, requêtes préparées, transactions, documentation SQL.</p>
+      <div class="tags">
+        <span class="tag">Schema SQL</span><span class="tag">PDO</span>
+        <span class="tag">Node.js</span><span class="tag">API REST</span>
+        <span class="tag">Transactions</span>
+      </div>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="final-fait"> Terminé</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /duo -->
+
+  <!-- Section QCM -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances</h2></div>
+
+  <div class="card reveal" style="max-width:1100px;margin:0 auto 3rem;border-color:rgba(0,117,143,0.28);background:rgba(0,117,143,0.04);">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--mysql);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs MySQL &amp; SQL</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          8 quiz thématiques (10 questions chacun) + 1 QCM final (10 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(0,117,143,0.12);color:var(--mysql);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(0,117,143,0.28);">90 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Validé à 80%</span>
+          <span style="font-size:0.72rem;background:rgba(121,192,255,0.12);color:#79c0ff;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(121,192,255,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn" href="quiz/index.html" style="background:rgba(0,117,143,0.15);color:var(--mysql);border:1px solid rgba(0,117,143,0.38);font-weight:700;padding:0.65rem 1.4rem;border-radius:8px;text-decoration:none;white-space:nowrap;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation MySQL &amp; SQL &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp; © 2026 Alaa El Hussein
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+  const STORAGE_KEY = 'formation-mysql-progress';
+
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveProgress(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  function updateGlobalProgress() {
+    const progress = loadProgress();
+    const modules = ['01','02','03','04','05','06','07','08'];
+    let completed = 0;
+
+    modules.forEach(m => {
+      const card = document.querySelector('[data-module="' + m + '"]');
+      if (progress[m + '-cours'] && progress[m + '-exercices'] && progress[m + '-projet']) {
+        completed++;
+        card && card.classList.add('completed');
+      } else {
+        card && card.classList.remove('completed');
+      }
+    });
+
+    if (progress['final-fait']) {
+      completed++;
+      const fc = document.querySelector('[data-module="final"]');
+      fc && fc.classList.add('completed');
+    }
+
+    const pct = Math.round((completed / 9) * 100);
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('progress-text').textContent =
+          completed + ' / 9 modules complétés';
+      });
+    });
+  }
+
+  const progress = loadProgress();
+  document.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+    cb.checked = !!progress[cb.dataset.key];
+    cb.addEventListener('change', function() {
+      progress[cb.dataset.key] = cb.checked;
+      saveProgress(progress);
+      updateGlobalProgress();
+    });
+  });
+
+  updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation MySQL & SQL",
+  "description": "SELECT, JOIN, GROUP BY, transactions, index, procédures stockées. 8 modules pour maîtriser les bases de données relationnelles.",
+  "url": "https://academy.alaaelhussein.fr/formation-mysql/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 8
+}
+</script>
+</body>
+</html>

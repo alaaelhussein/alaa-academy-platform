@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-projet BD02 — Moteur de recherche articles</title>
+  <link rel="stylesheet" href="../../../shared.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { background:var(--bg); color:var(--text); font-family:var(--font); margin:0; padding:2rem; max-width:900px; margin:0 auto; }
+    h1 { font-size:1.8rem; }
+    .goal-card { background:var(--surface); border-radius:12px; padding:1.5rem; margin:1.5rem 0; border-left:4px solid var(--pg); }
+    .goal-card h2 { margin:0 0 .8rem; font-size:1.1rem; }
+    .step { background:rgba(51,103,145,.08); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
+    .step-num { font-weight:800; color:var(--pg); }
+    .nav-footer { display:flex; justify-content:space-between; margin-top:3rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,.08); }
+    .btn { padding:.55rem 1.2rem; border-radius:8px; background:var(--pg); color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; }
+    @media (max-width: 640px) {
+      body { padding: 1rem .9rem; }
+      h1 { font-size: 1.35rem; }
+      .nav-footer { flex-wrap: wrap; gap: .5rem; }
+      .btn { flex: 1; min-width: 110px; text-align: center; }
+    }
+    @media (max-width: 420px) {
+      .nav-footer { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../exercices.html" style="color:var(--pg);text-decoration:none;font-size:.85rem">← Exercices BD02</a>
+  <h1 style="margin-top:1rem">⚡ Mini-projet BD02</h1>
+  <h2 style="margin:0 0 1.5rem;opacity:.7">Moteur de recherche d'articles avec analytics</h2>
+
+  <div class="goal-card">
+    <h2>🎯 Objectif</h2>
+    <p>Construire un système de blog avec recherche full-text PostgreSQL, analytics par fenêtre temporelle (window functions), et vues matérialisées pour le dashboard.</p>
+    <p><strong>Durée estimée :</strong> 3–4 heures</p>
+  </div>
+
+  <div class="goal-card">
+    <h2>📋 Fonctionnalités</h2>
+    <ul>
+      <li>Articles avec tsvector pré-calculé + trigger de mise à jour</li>
+      <li>Recherche full-text avec ranking et surbrillance (ts_headline)</li>
+      <li>Tags et catégories (JSONB metadata)</li>
+      <li>Compteurs de vues avec partitionnement par jour (JSONB ou table)</li>
+      <li>Vue matérialisée : top auteurs, articles trending, tags populaires</li>
+      <li>Window function : articles vus par rapport à la semaine précédente</li>
+    </ul>
+  </div>
+
+  <div class="goal-card">
+    <h2>🗺️ Étapes</h2>
+    <div class="step"><span class="step-num">1.</span> Créer tables articles, authors, tags, views_log</div>
+    <div class="step"><span class="step-num">2.</span> Ajouter colonne search_vector + trigger</div>
+    <div class="step"><span class="step-num">3.</span> Créer index GIN + JSONB (metadata)</div>
+    <div class="step"><span class="step-num">4.</span> Implémenter les requêtes full-text avec ts_headline</div>
+    <div class="step"><span class="step-num">5.</span> Créer vue matérialisée dashboard</div>
+    <div class="step"><span class="step-num">6.</span> Écrire les window functions d'analyse</div>
+  </div>
+
+  <div class="goal-card">
+    <h2>💡 Requête clé à implémenter</h2>
+    <pre><code class="language-sql">-- Recherche full-text avec ranking et snippet
+SELECT
+  a.title,
+  ts_rank(a.search_vector, query) AS rank,
+  ts_headline('french', a.body, query,
+    'MaxWords=30, MinWords=15, ShortWord=3, HighlightAll=FALSE') AS snippet,
+  au.name AS author
+FROM articles a
+JOIN authors au ON au.id = a.author_id,
+     to_tsquery('french', 'postgresql & performance') query
+WHERE a.search_vector @@ query
+ORDER BY rank DESC LIMIT 10;</code></pre>
+  </div>
+
+  <div class="goal-card">
+    <h2>✅ Critères de validation</h2>
+    <ul>
+      <li>☐ Trigger search_vector fonctionnel (insert + update)</li>
+      <li>☐ Recherche full-text avec ranking et snippet</li>
+      <li>☐ EXPLAIN ANALYZE confirme l'utilisation de l'index GIN</li>
+      <li>☐ Vue matérialisée rafraîchissable CONCURRENTLY</li>
+      <li>☐ Window function calculant la tendance hebdomadaire</li>
+    </ul>
+  </div>
+
+  <div class="nav-footer">
+    <a href="../exercices.html" class="btn">← Exercices BD02</a>
+    <a href="../../BD03/cours.html" class="btn">Module BD03 →</a>
+  </div>
+</body>
+</html>

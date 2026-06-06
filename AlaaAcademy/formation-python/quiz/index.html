@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QCM Python Backend | Formation Python</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .quiz-hero { text-align:center; padding: 2rem 0 2.5rem; }
+    .quiz-hero h1 { font-size: 1.9rem; font-weight: 800; color: var(--python); margin-bottom: 0.5rem; }
+    .quiz-hero p  { color: var(--muted); font-size: 0.90rem; }
+    .section-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2.5px; color: var(--faint); font-weight: 700; margin: 2rem 0 0.8rem; }
+    .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.9rem; margin-bottom: 1.5rem; }
+    .quiz-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem 1.3rem; text-decoration: none; color: inherit;
+      transition: border-color 0.22s, transform 0.22s, box-shadow 0.22s;
+      display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .quiz-card:hover { border-color: rgba(55,118,171,0.45); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,0.35), var(--glow-python); }
+    .qc-head { display: flex; align-items: center; gap: 0.7rem; }
+    .qc-emoji { font-size: 1.6rem; line-height: 1; }
+    .qc-meta h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.1rem; }
+    .qc-meta span { font-size: 0.72rem; color: var(--muted); }
+    .qc-score { margin-top: 0.2rem; }
+    .score-bar { height: 5px; background: rgba(255,255,255,0.07); border-radius: 10px; overflow: hidden; margin-bottom: 0.25rem; }
+    .score-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+    .score-text { font-size: 0.72rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .badge-score { display:inline-block; font-size:0.68rem; padding:0.12rem 0.45rem; border-radius:20px; font-weight:700; }
+    .bs-pass   { background:rgba(63,185,80,0.15); color:#3fb950; border:1px solid rgba(63,185,80,0.28); }
+    .bs-fail   { background:rgba(248,81,73,0.12); color:#f85149; border:1px solid rgba(248,81,73,0.25); }
+    .bs-none   { background:rgba(255,255,255,0.04); color:var(--muted); border:1px solid var(--border); }
+    .quiz-final { border-color: rgba(247,129,102,0.22) !important; }
+    .quiz-final:hover { border-color: var(--orange) !important; box-shadow: 0 12px 32px rgba(0,0,0,0.35), 0 0 20px rgba(247,129,102,0.15) !important; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐍 Formation Python Backend</span>
+  <span class="header-sub">QCM interactifs</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main>
+  <div class="quiz-hero">
+    <h1>🧠 Quiz Python Backend</h1>
+    <p>8 modules thématiques · 10 questions chacun · 1 QCM final · 90 questions au total</p>
+  </div>
+
+  <div class="section-label">Fondamentaux</div>
+  <div class="quiz-grid" id="grid-fondamentaux"></div>
+
+  <div class="section-label">Intermédiaire</div>
+  <div class="quiz-grid" id="grid-intermediaire"></div>
+
+  <div class="section-label">Avancé</div>
+  <div class="quiz-grid" id="grid-avance"></div>
+
+  <div class="section-label">Évaluation finale</div>
+  <div class="quiz-grid" id="grid-final"></div>
+</main>
+
+<script src="data.js"></script>
+<script>
+  var STORAGE_PREFIX = 'python-quiz-result-';
+
+  var SECTIONS = {
+    'grid-fondamentaux':  ['PY01', 'PY02', 'PY03'],
+    'grid-intermediaire': ['PY04', 'PY05', 'PY06'],
+    'grid-avance':        ['PY07', 'PY08'],
+    'grid-final':         ['PYFINAL']
+  };
+
+  function getResult(moduleId) {
+    try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + moduleId)); }
+    catch(e) { return null; }
+  }
+
+  function scoreColor(pct) {
+    if (pct >= 80) return '#3fb950';
+    if (pct >= 50) return '#f0c419';
+    return '#f85149';
+  }
+
+  function renderCard(moduleId) {
+    var m = QUIZ_DATA_PY[moduleId];
+    if (!m) return '';
+    var result = getResult(moduleId);
+    var isFinal = moduleId === 'PYFINAL';
+    var scoreHTML = '';
+    var badgeHTML = '';
+
+    if (result && typeof result.score === 'number') {
+      var total = result.total || m.questions.length;
+      var pct = Math.round((result.score / total) * 100);
+      var color = scoreColor(pct);
+      var passed = pct >= 80;
+      scoreHTML = '<div class="qc-score">'
+        + '<div class="score-bar"><div class="score-fill" style="width:' + pct + '%;background:' + color + '"></div></div>'
+        + '<div class="score-text"><span>' + result.score + '/' + total + '</span><span>' + pct + '%</span></div>'
+        + '</div>';
+      badgeHTML = '<span class="badge-score ' + (passed ? 'bs-pass' : 'bs-fail') + '">' + (passed ? '✓ Validé' : '✗ À revoir') + '</span>';
+    } else {
+      badgeHTML = '<span class="badge-score bs-none">Non commencé</span>';
+    }
+
+    return '<a href="quiz.html?module=' + moduleId + '" class="quiz-card' + (isFinal ? ' quiz-final' : '') + '">'
+      + '<div class="qc-head">'
+      + '<span class="qc-emoji">' + m.emoji + '</span>'
+      + '<div class="qc-meta"><h3>' + m.titre + '</h3><span>' + m.questions.length + ' questions</span></div>'
+      + '</div>'
+      + scoreHTML
+      + badgeHTML
+      + '</a>';
+  }
+
+  Object.keys(SECTIONS).forEach(function(gridId) {
+    var grid = document.getElementById(gridId);
+    if (!grid) return;
+    var html = '';
+    SECTIONS[gridId].forEach(function(mid) { html += renderCard(mid); });
+    grid.innerHTML = html;
+  });
+</script>
+<script src="../shared.js" defer></script>
+<script src="../../js/quiz-lock.js" defer></script>
+</body>
+</html>

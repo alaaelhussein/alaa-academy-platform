@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 05 — INSERT / UPDATE / DELETE | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 05 — INSERT / UPDATE / DELETE</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#insert">INSERT</a>
+  <a class="nav-link" href="#update">UPDATE</a>
+  <a class="nav-link" href="#delete">DELETE</a>
+  <a class="nav-link" href="#upsert">UPSERT</a>
+  <a class="nav-link" href="#patterns">Patterns avancés</a>
+  <a class="nav-link" href="#soft-delete">Soft Delete</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL05">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../04-agregation/cours.html">← 04 Agrégation</a>
+  <a class="nav-link" href="../06-structure/cours.html">06 Structure →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="insert">
+    <h2>📥 INSERT — Insérer des données</h2>
+
+    <h3>INSERT simple</h3>
+    <pre><code class="language-sql">-- Syntaxe recommandée : toujours spécifier les colonnes
+INSERT INTO clients (nom, email, ville)
+VALUES ('Alice Martin', 'alice@email.fr', 'Paris');
+
+-- Récupérer l'id de la ligne insérée
+SELECT LAST_INSERT_ID();</code></pre>
+
+    <h3>INSERT multi-lignes</h3>
+    <pre><code class="language-sql">-- Plus efficace : une seule transaction SQL
+INSERT INTO produits (nom, prix, stock, categorie_id) VALUES
+  ('Smartphone Pro', 899.00, 50, 1),
+  ('Laptop Ultra',  1299.00, 20, 1),
+  ('T-shirt',         29.99, 200, 2);</code></pre>
+
+    <h3>INSERT ... SELECT</h3>
+    <pre><code class="language-sql">-- Copier des données d'une table vers une autre
+CREATE TABLE produits_archive LIKE produits;
+
+INSERT INTO produits_archive
+SELECT * FROM produits WHERE stock = 0;</code></pre>
+
+    <div class="tip">Spécifiez toujours les noms de colonnes dans votre INSERT. Si la structure de la table change, votre requête restera correcte.</div>
+  </div>
+
+  <div class="section reveal" id="update">
+    <h2>✏️ UPDATE — Modifier des données</h2>
+
+    <pre><code class="language-sql">-- UPDATE ciblé (toujours utiliser WHERE !)
+UPDATE produits SET prix = 849.00 WHERE id = 1;
+
+-- Plusieurs colonnes
+UPDATE produits
+SET prix  = ROUND(prix * 1.10, 2),
+    stock = stock + 10
+WHERE categorie_id = 1;
+
+-- UPDATE avec JOIN (modifier en fonction d'une autre table)
+UPDATE produits p
+JOIN categories c ON p.categorie_id = c.id
+SET p.prix = ROUND(p.prix * 0.90, 2)   -- solde -10%
+WHERE c.nom = 'Alimentation';
+
+-- Limiter les lignes modifiées
+UPDATE produits SET stock = 0 WHERE stock < 0 LIMIT 100;</code></pre>
+
+    <div class="warn"><strong>Sans WHERE, UPDATE modifie TOUTES les lignes !</strong> Vérifiez toujours votre condition avec un SELECT identique avant d'exécuter un UPDATE en production.</div>
+  </div>
+
+  <div class="section reveal" id="delete">
+    <h2>🗑️ DELETE — Supprimer des données</h2>
+
+    <pre><code class="language-sql">-- DELETE ciblé
+DELETE FROM clients WHERE id = 5;
+
+-- DELETE conditionnel
+DELETE FROM produits WHERE stock = 0 AND created_at < '2023-01-01';
+
+-- Limiter les suppressions (utile pour les lots)
+DELETE FROM logs WHERE created_at < NOW() - INTERVAL 90 DAY LIMIT 1000;
+
+-- TRUNCATE : vide toute la table, plus rapide que DELETE sans WHERE
+TRUNCATE TABLE produits_archive;</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>DELETE</th><th>TRUNCATE</th></tr></thead>
+        <tbody>
+          <tr><td>Peut utiliser WHERE</td><td>✅ Oui</td><td>❌ Non</td></tr>
+          <tr><td>ROLLBACK possible</td><td>✅ Oui</td><td>❌ Non (DDL)</td></tr>
+          <tr><td>Réinitialise AUTO_INCREMENT</td><td>❌ Non</td><td>✅ Oui</td></tr>
+          <tr><td>Vitesse</td><td>Lent (log ligne par ligne)</td><td>Rapide</td></tr>
+          <tr><td>Triggers</td><td>✅ Déclenche</td><td>❌ Ne déclenche pas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section reveal" id="upsert">
+    <h2>🔄 UPSERT — INSERT ou UPDATE</h2>
+
+    <h3>ON DUPLICATE KEY UPDATE</h3>
+    <pre><code class="language-sql">-- Si la clé existe → UPDATE, sinon → INSERT
+INSERT INTO categories (nom, description)
+VALUES ('Electronique', 'High-tech et accessoires')
+ON DUPLICATE KEY UPDATE
+  description = VALUES(description);
+
+-- Compteur d'accès : incrémente à chaque visite
+INSERT INTO stats_pages (url, nb_vues)
+VALUES ('/accueil', 1)
+ON DUPLICATE KEY UPDATE nb_vues = nb_vues + 1;</code></pre>
+
+    <h3>REPLACE INTO</h3>
+    <pre><code class="language-sql">-- REPLACE = DELETE puis INSERT (si clé dupliquée)
+-- Attention : les colonnes non spécifiées prennent leur valeur DEFAULT
+REPLACE INTO categories (id, nom, description)
+VALUES (1, 'Electronique', 'Nouvelle description');</code></pre>
+
+    <div class="warn">Préférez <code>ON DUPLICATE KEY UPDATE</code> à <code>REPLACE INTO</code> : REPLACE supprime la ligne entière avant de la réinsérer, ce qui peut déclencher des triggers DELETE et réinitialiser les colonnes non spécifiées.</div>
+  </div>
+
+  <div class="section reveal" id="patterns">
+    <h2>💡 Patterns avancés</h2>
+
+    <h3>Transaction pour opération multi-tables</h3>
+    <pre><code class="language-sql">START TRANSACTION;
+
+INSERT INTO commandes (client_id, statut)
+VALUES (1, 'confirmee');
+
+SET @cmd_id = LAST_INSERT_ID();
+
+INSERT INTO commande_produits (commande_id, produit_id, quantite, prix_unitaire)
+VALUES (@cmd_id, 3, 2, 29.99);
+
+UPDATE produits SET stock = stock - 2 WHERE id = 3;
+
+COMMIT;  -- ou ROLLBACK en cas d'erreur</code></pre>
+
+    <h3>Conditions CASE dans UPDATE</h3>
+    <pre><code class="language-sql">-- Appliquer des remises différentes selon la catégorie
+UPDATE produits p
+JOIN categories c ON p.categorie_id = c.id
+SET p.prix = p.prix * CASE
+  WHEN c.nom = 'Alimentation' THEN 0.90   -- -10%
+  WHEN c.nom = 'Electronique' THEN 0.95   -- -5%
+  ELSE 1.00
+END;</code></pre>
+  </div>
+
+  <div class="section reveal" id="soft-delete">
+    <h2>🗂️ Soft Delete (suppression logique)</h2>
+    <p>Au lieu de supprimer physiquement une ligne, on la marque comme supprimée via une colonne <code>deleted_at</code>.</p>
+
+    <pre><code class="language-sql">-- Ajouter la colonne
+ALTER TABLE clients ADD COLUMN deleted_at DATETIME NULL DEFAULT NULL;
+
+-- "Supprimer" un client
+UPDATE clients SET deleted_at = NOW() WHERE id = 5;
+
+-- Requête standard : toujours filtrer les supprimés
+SELECT * FROM clients WHERE deleted_at IS NULL;
+
+-- Restaurer
+UPDATE clients SET deleted_at = NULL WHERE id = 5;
+
+-- Vraie suppression des anciennes entrées après 1 an
+DELETE FROM clients
+WHERE deleted_at IS NOT NULL
+  AND deleted_at < NOW() - INTERVAL 1 YEAR;</code></pre>
+
+    <div class="info">Le soft delete est essentiel quand les données ont une valeur historique ou légale (RGPD : droit à l'effacement différé), quand des FK pointent vers cet enregistrement, ou quand on veut permettre la restauration.</div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 05 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

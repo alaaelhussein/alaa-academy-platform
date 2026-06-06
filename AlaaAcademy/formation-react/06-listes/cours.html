@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R06 — Listes &amp; Keys | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R06 — Listes &amp; Keys</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R06 — Listes</div>
+    <a href="#render" class="nav-link">1. Rendre des listes</a>
+    <a href="#keys" class="nav-link">2. La prop key</a>
+    <a href="#filter" class="nav-link">3. Filtrer et trier</a>
+    <a href="#dynamic" class="nav-link">4. Listes dynamiques</a>
+    <a href="#nested" class="nav-link">5. Listes imbriquées</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R06" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+    <section id="render" class="section">
+      <h2>📋 Rendre des listes avec .map()</h2>
+      <p>Pour afficher une liste d'éléments en React, on utilise <code>.map()</code> pour transformer chaque élément en JSX.</p>
+      <pre><code class="language-jsx">const fruits = ['Pomme', 'Banane', 'Cerise'];
+
+function ListeFruits() {
+  return (
+    &lt;ul&gt;
+      {fruits.map(fruit =&gt; (
+        &lt;li key={fruit}&gt;{fruit}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}
+
+// Avec des objets
+const utilisateurs = [
+  { id: 1, nom: 'Alice', role: 'Dev' },
+  { id: 2, nom: 'Bob',   role: 'Designer' },
+];
+
+function ListeUtilisateurs() {
+  return (
+    &lt;div&gt;
+      {utilisateurs.map(u =&gt; (
+        &lt;div key={u.id}&gt;
+          &lt;strong&gt;{u.nom}&lt;/strong&gt; — {u.role}
+        &lt;/div&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+    </section>
+
+    <section id="keys" class="section">
+      <h2>🔑 La prop key</h2>
+      <p>La <code>key</code> est une prop spéciale que React utilise pour identifier de manière unique chaque élément d'une liste. Elle permet à React de savoir quels éléments ont changé, ont été ajoutés ou supprimés.</p>
+      <pre><code class="language-jsx">// ❌ Sans key — React ne peut pas optimiser les mises à jour
+{items.map(item =&gt; &lt;Item item={item} /&gt;)}
+
+// ❌ Index comme key — problématique si la liste est réordonnée
+{items.map((item, i) =&gt; &lt;Item key={i} item={item} /&gt;)}
+
+// ✅ ID unique stable
+{items.map(item =&gt; &lt;Item key={item.id} item={item} /&gt;)}
+
+// ✅ Valeur unique si pas d'ID
+{fruits.map(fruit =&gt; &lt;li key={fruit}&gt;{fruit}&lt;/li&gt;)}
+</code></pre>
+      <div class="warn">⚠️ Ne jamais utiliser l'index comme key si les éléments peuvent être réordonnés, ajoutés ou supprimés — cela cause des bugs de rendu difficiles à trouver.</div>
+    </section>
+
+    <section id="filter" class="section">
+      <h2>🔍 Filtrer et trier</h2>
+      <pre><code class="language-jsx">function ListeProduits({ produits }) {
+  const [recherche, setRecherche] = useState('');
+  const [tri, setTri] = useState('nom'); // 'nom' | 'prix'
+
+  // Filtrer
+  const filtres = produits.filter(p =&gt;
+    p.nom.toLowerCase().includes(recherche.toLowerCase())
+  );
+
+  // Trier (sans muter le tableau)
+  const tries = [...filtres].sort((a, b) =&gt; {
+    if (tri === 'prix') return a.prix - b.prix;
+    return a.nom.localeCompare(b.nom);
+  });
+
+  return (
+    &lt;div&gt;
+      &lt;input value={recherche} onChange={e =&gt; setRecherche(e.target.value)} placeholder="Rechercher..." /&gt;
+      &lt;select value={tri} onChange={e =&gt; setTri(e.target.value)}&gt;
+        &lt;option value="nom"&gt;Trier par nom&lt;/option&gt;
+        &lt;option value="prix"&gt;Trier par prix&lt;/option&gt;
+      &lt;/select&gt;
+      {tries.map(p =&gt; &lt;ProduitCard key={p.id} produit={p} /&gt;)}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+    </section>
+
+    <section id="dynamic" class="section">
+      <h2>✏️ Listes dynamiques</h2>
+      <pre><code class="language-jsx">function ListeDynamique() {
+  const [items, setItems] = useState([
+    { id: 1, texte: 'Premier', done: false },
+    { id: 2, texte: 'Deuxième', done: true },
+  ]);
+
+  // Ajouter
+  function ajouter(texte) {
+    setItems(prev =&gt; [...prev, { id: Date.now(), texte, done: false }]);
+  }
+
+  // Modifier (toggle)
+  function toggleDone(id) {
+    setItems(prev =&gt;
+      prev.map(item =&gt; item.id === id ? { ...item, done: !item.done } : item)
+    );
+  }
+
+  // Supprimer
+  function supprimer(id) {
+    setItems(prev =&gt; prev.filter(item =&gt; item.id !== id));
+  }
+
+  // Réordonner (monter)
+  function monter(id) {
+    setItems(prev =&gt; {
+      const idx = prev.findIndex(i =&gt; i.id === id);
+      if (idx === 0) return prev;
+      const nouveau = [...prev];
+      [nouveau[idx - 1], nouveau[idx]] = [nouveau[idx], nouveau[idx - 1]];
+      return nouveau;
+    });
+  }
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R06</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Product Catalog</a>
+        <a href="../quiz/quiz.html?module=R06" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R06</a>
+        <a href="../07-context/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Context →</a>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="site-footer">Formation React — R06 Listes &amp; Keys</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

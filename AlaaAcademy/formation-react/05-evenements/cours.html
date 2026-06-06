@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R05 — Événements &amp; Formulaires | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R05 — Événements &amp; Formulaires</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R05 — Événements</div>
+    <a href="#events" class="nav-link">1. Gestion des événements</a>
+    <a href="#controlled" class="nav-link">2. Inputs contrôlés</a>
+    <a href="#forms" class="nav-link">3. Soumission de formulaire</a>
+    <a href="#validation" class="nav-link">4. Validation</a>
+    <a href="#prevent" class="nav-link">5. preventDefault</a>
+    <a href="#pratique" class="nav-link" style="margin-top:1rem;color:var(--react)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=R05" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="events" class="section">
+      <h2>🖱️ Gestion des événements</h2>
+      <p>En React, les événements utilisent la convention <strong>camelCase</strong> et reçoivent une <strong>fonction</strong> (pas une chaîne de caractères).</p>
+      <pre><code class="language-jsx">// HTML — attribut string, appel direct
+&lt;button onclick="handleClick()"&gt;Clic&lt;/button&gt;
+
+// React — prop camelCase, référence à une fonction
+&lt;button onClick={handleClick}&gt;Clic&lt;/button&gt;
+&lt;button onClick={() =&gt; handleClick(id)}&gt;Clic avec arg&lt;/button&gt;
+
+// Événements courants
+&lt;button onClick={fn}&gt;          // clic souris
+&lt;input onChange={fn}&gt;          // changement de valeur
+&lt;input onFocus={fn} onBlur={fn}&gt; // focus/blur
+&lt;form onSubmit={fn}&gt;           // soumission formulaire
+&lt;div onMouseEnter={fn}&gt;        // survol
+
+// L'objet événement (SyntheticEvent React)
+function handleChange(e) {
+  console.log(e.target.value);   // valeur du champ
+  console.log(e.target.type);    // type du champ
+  console.log(e.target.checked); // pour checkbox
+}
+</code></pre>
+    </section>
+
+    <section id="controlled" class="section">
+      <h2>🎛️ Inputs contrôlés</h2>
+      <p>Un <strong>input contrôlé</strong> a sa valeur liée au state React. Chaque frappe met à jour le state, ce qui re-rend le composant et met à jour le champ.</p>
+      <pre><code class="language-jsx">function Formulaire() {
+  const [nom, setNom] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('dev');
+  const [newsletter, setNewsletter] = useState(false);
+
+  return (
+    &lt;form&gt;
+      {/* Text input */}
+      &lt;input type="text" value={nom} onChange={e =&gt; setNom(e.target.value)} /&gt;
+
+      {/* Email input */}
+      &lt;input type="email" value={email} onChange={e =&gt; setEmail(e.target.value)} /&gt;
+
+      {/* Select */}
+      &lt;select value={role} onChange={e =&gt; setRole(e.target.value)}&gt;
+        &lt;option value="dev"&gt;Développeur&lt;/option&gt;
+        &lt;option value="designer"&gt;Designer&lt;/option&gt;
+      &lt;/select&gt;
+
+      {/* Checkbox */}
+      &lt;input
+        type="checkbox"
+        checked={newsletter}
+        onChange={e =&gt; setNewsletter(e.target.checked)}
+      /&gt;
+    &lt;/form&gt;
+  );
+}
+</code></pre>
+      <div class="tip">✅ Avec un input contrôlé, le state est la <em>source de vérité</em>. Cela permet de valider, formater et synchroniser facilement.</div>
+    </section>
+
+    <section id="forms" class="section">
+      <h2>📬 Soumission de formulaire</h2>
+      <pre><code class="language-jsx">function LoginForm() {
+  const [email, setEmail] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
+  const [soumis, setSoumis] = useState(false);
+
+  function handleSubmit(e) {
+    e.preventDefault(); // empêche le rechargement de la page
+
+    // Traiter les données
+    console.log('Connexion avec :', email);
+    setSoumis(true);
+
+    // Envoyer à une API
+    // fetch('/api/login', { method: 'POST', body: JSON.stringify({ email, motDePasse }) });
+  }
+
+  if (soumis) return &lt;p&gt;✅ Connecté en tant que {email}&lt;/p&gt;;
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input type="email" value={email} onChange={e =&gt; setEmail(e.target.value)} required /&gt;
+      &lt;input type="password" value={motDePasse} onChange={e =&gt; setMotDePasse(e.target.value)} required /&gt;
+      &lt;button type="submit"&gt;Se connecter&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}
+</code></pre>
+    </section>
+
+    <section id="validation" class="section">
+      <h2>✅ Validation de formulaire</h2>
+      <pre><code class="language-jsx">function FormInscription() {
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [erreurs, setErreurs] = useState({});
+
+  function valider(champs) {
+    const errs = {};
+    if (!champs.email.includes('@')) errs.email = 'Email invalide';
+    if (champs.password.length &lt; 8) errs.password = 'Min 8 caractères';
+    return errs;
+  }
+
+  function handleChange(e) {
+    const { name, value } = e.target;
+    const newForm = { ...form, [name]: value };
+    setForm(newForm);
+    setErreurs(valider(newForm));
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const errs = valider(form);
+    if (Object.keys(errs).length &gt; 0) { setErreurs(errs); return; }
+    console.log('Formulaire valide :', form);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input name="email" value={form.email} onChange={handleChange} /&gt;
+      {erreurs.email &amp;&amp; &lt;span style={{ color: 'red' }}&gt;{erreurs.email}&lt;/span&gt;}
+      &lt;input name="password" type="password" value={form.password} onChange={handleChange} /&gt;
+      {erreurs.password &amp;&amp; &lt;span style={{ color: 'red' }}&gt;{erreurs.password}&lt;/span&gt;}
+      &lt;button type="submit" disabled={Object.keys(erreurs).length &gt; 0}&gt;S'inscrire&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}
+</code></pre>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;">
+        <a href="exercices.html" class="btn btn-react" style="padding:0.6rem 1.2rem">📝 Exercices R05</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow" style="padding:0.6rem 1.2rem">▶ Mini-projet : Login Form</a>
+        <a href="../quiz/quiz.html?module=R05" class="btn" style="padding:0.6rem 1.2rem;color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM R05</a>
+        <a href="../06-listes/cours.html" class="btn btn-react" style="padding:0.6rem 1.2rem">Suivant : Listes →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — R05 Événements &amp; Formulaires</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

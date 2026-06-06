@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V08 — Mini-projet Panier | Formation Vue 3</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0e1a; color: #e6edf3; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+    /* Header */
+    .app-header {
+      background: rgba(10,14,26,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 0.75rem 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .logo { color: #42b883; font-weight: 800; font-size: 1.05rem; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+    .cart-btn {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.42rem 1rem;
+      background: rgba(66,184,131,0.1);
+      border: 1px solid rgba(66,184,131,0.3);
+      border-radius: 8px;
+      color: #42b883;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cart-btn:hover { background: rgba(66,184,131,0.2); }
+    .cart-badge {
+      background: #42b883;
+      color: #0a0e1a;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.1rem 0.45rem;
+      border-radius: 20px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .back-btn {
+      color: #8b949e;
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { color: #e6edf3; }
+
+    /* Layout */
+    .app-layout { display: flex; gap: 0; min-height: calc(100vh - 54px); }
+
+    /* Catalogue */
+    .catalogue { flex: 1; padding: 2rem; }
+    .catalogue-header { margin-bottom: 1.5rem; }
+    .catalogue-header h1 { font-size: 1.4rem; font-weight: 700; }
+    .catalogue-header p { color: #8b949e; font-size: 0.84rem; margin-top: 0.25rem; }
+
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+
+    .product-card {
+      background: rgba(22,27,34,0.7);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s;
+    }
+    .product-card:hover {
+      border-color: rgba(66,184,131,0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    }
+    .product-emoji { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .product-cat { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: #42b883; font-weight: 700; margin-bottom: 0.4rem; }
+    .product-name { font-size: 0.97rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .product-desc { font-size: 0.79rem; color: #8b949e; line-height: 1.5; flex: 1; margin-bottom: 1rem; }
+    .product-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .product-price { font-size: 1.15rem; font-weight: 700; color: #e6edf3; }
+    .product-price-old { font-size: 0.75rem; color: #484f58; text-decoration: line-through; margin-left: 0.3rem; }
+    .add-btn {
+      display: flex; align-items: center; gap: 0.3rem;
+      padding: 0.42rem 0.9rem;
+      background: rgba(66,184,131,0.12);
+      border: 1px solid rgba(66,184,131,0.3);
+      border-radius: 8px;
+      color: #42b883;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .add-btn:hover { background: rgba(66,184,131,0.22); border-color: rgba(66,184,131,0.5); }
+    .added-badge {
+      font-size: 0.73rem;
+      background: rgba(63,185,80,0.12);
+      color: #3fb950;
+      border: 1px solid rgba(63,185,80,0.25);
+      border-radius: 6px;
+      padding: 0.2rem 0.5rem;
+    }
+
+    /* Panier sidebar */
+    .cart-sidebar {
+      width: 320px;
+      flex-shrink: 0;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      background: rgba(13,17,23,0.7);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 54px;
+      height: calc(100vh - 54px);
+      overflow-y: auto;
+    }
+    .cart-header {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .cart-header h2 { font-size: 1rem; font-weight: 700; }
+    .cart-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #484f58;
+      text-align: center;
+    }
+    .cart-empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .cart-empty p { font-size: 0.84rem; }
+    .cart-items { flex: 1; overflow-y: auto; padding: 0.75rem 1.25rem; }
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .cart-item-icon { font-size: 1.5rem; flex-shrink: 0; width: 2.2rem; text-align: center; }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-name { font-size: 0.84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-item-price { font-size: 0.75rem; color: #8b949e; }
+    .cart-item-controls { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+    .qty-btn {
+      width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 5px;
+      color: #8b949e;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .qty-btn:hover { background: rgba(255,255,255,0.12); color: #e6edf3; }
+    .qty-num { font-size: 0.84rem; font-weight: 600; min-width: 20px; text-align: center; }
+    .remove-btn {
+      width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(248,81,73,0.08);
+      border: 1px solid rgba(248,81,73,0.18);
+      border-radius: 5px;
+      color: #f85149;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .remove-btn:hover { background: rgba(248,81,73,0.18); }
+    .cart-footer {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,0.07);
+    }
+    .cart-subtotals { margin-bottom: 0.75rem; }
+    .cart-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.81rem;
+      color: #8b949e;
+      margin-bottom: 0.3rem;
+    }
+    .cart-total-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e6edf3;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      margin-top: 0.3rem;
+    }
+    .cart-total-price { color: #42b883; }
+    .checkout-btn {
+      width: 100%;
+      padding: 0.75rem;
+      background: #42b883;
+      color: #0a0e1a;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: all 0.2s;
+    }
+    .checkout-btn:hover { background: #5fd4a0; box-shadow: 0 0 28px rgba(66,184,131,0.4); }
+    .clear-btn {
+      width: 100%;
+      padding: 0.5rem;
+      background: transparent;
+      color: #8b949e;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover { color: #f85149; border-color: rgba(248,81,73,0.25); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(22,27,34,0.95);
+      border: 1px solid rgba(66,184,131,0.35);
+      color: #42b883;
+      padding: 0.65rem 1.4rem;
+      border-radius: 25px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 200;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Persist badge */
+    .persist-badge {
+      font-size: 0.68rem;
+      background: rgba(63,185,80,0.1);
+      color: #3fb950;
+      border: 1px solid rgba(63,185,80,0.22);
+      border-radius: 20px;
+      padding: 0.1rem 0.5rem;
+      margin-left: 0.4rem;
+    }
+
+    /* DL btn */
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.42rem 1rem;
+      background: rgba(66,184,131,0.08);
+      color: #42b883;
+      border: 1px solid rgba(66,184,131,0.25);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dl-btn:hover { background: rgba(66,184,131,0.15); }
+
+    footer { text-align: center; color: #484f58; font-size: 0.75rem; padding: 1.2rem; border-top: 1px solid rgba(255,255,255,0.06); }
+
+    @media (max-width: 767px) {
+      .app-layout { flex-direction: column; }
+      .cart-sidebar { width: 100%; position: static; height: auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/pinia/dist/pinia.iife.js"></script>
+<script>
+const { createApp, ref, computed, watch } = Vue;
+const { createPinia, defineStore, storeToRefs } = Pinia;
+
+// ═══════════════════════════════════════════════
+// DATA — Catalogue produits
+// ═══════════════════════════════════════════════
+const PRODUITS = [
+  { id: 1, nom: 'T-shirt Vue.js',      emoji: '👕', categorie: 'Vêtements', prix: 25, prixOld: 35, desc: 'T-shirt 100% coton avec le logo Vue en sérigraphie. Coupe unisexe.' },
+  { id: 2, nom: 'Hoodie JavaScript',   emoji: '🧥', categorie: 'Vêtements', prix: 55, prixOld: 70, desc: 'Hoodie doux et chaud avec print "JS" brodé. Parfait pour coder.' },
+  { id: 3, nom: 'Mug "v-for"',         emoji: '☕', categorie: 'Accessoires', prix: 15, prixOld: null, desc: 'Mug en céramique 350ml avec la directive v-for imprimée.' },
+  { id: 4, nom: 'Clé USB 64Go',        emoji: '💾', categorie: 'Tech', prix: 18, prixOld: 25, desc: 'Clé USB 3.0 64Go. Idéale pour transférer vos projets Vue.' },
+  { id: 5, nom: 'Stickers Vue Pack',   emoji: '🏷️', categorie: 'Accessoires', prix: 8,  prixOld: null, desc: 'Pack de 10 stickers vinyle Vue.js, Pinia, Vue Router.' },
+  { id: 6, nom: 'Carnet développeur',  emoji: '📓', categorie: 'Papeterie', prix: 12, prixOld: 16, desc: 'Carnet A5 100 pages, couverture rigide. Pour noter vos idées.' },
+];
+
+// ═══════════════════════════════════════════════
+// STORE — Pinia
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'vue-shop-cart-v1';
+
+const useCartStore = defineStore('cart', () => {
+  // STATE
+  const items = ref([]);  // [{ produit, qte }]
+
+  // GETTERS
+  const nbArticles = computed(() =>
+    items.value.reduce((acc, i) => acc + i.qte, 0)
+  );
+  const sousTotal = computed(() =>
+    items.value.reduce((acc, i) => acc + i.produit.prix * i.qte, 0)
+  );
+  const fraisLivraison = computed(() =>
+    sousTotal.value >= 50 ? 0 : 4.99
+  );
+  const total = computed(() =>
+    sousTotal.value + fraisLivraison.value
+  );
+
+  // ACTIONS
+  function ajouter(produit) {
+    const existant = items.value.find(i => i.produit.id === produit.id);
+    if (existant) {
+      existant.qte++;
+    } else {
+      items.value.push({ produit, qte: 1 });
+    }
+    sauvegarder();
+  }
+
+  function diminuer(produitId) {
+    const item = items.value.find(i => i.produit.id === produitId);
+    if (!item) return;
+    if (item.qte <= 1) {
+      supprimer(produitId);
+    } else {
+      item.qte--;
+      sauvegarder();
+    }
+  }
+
+  function supprimer(produitId) {
+    items.value = items.value.filter(i => i.produit.id !== produitId);
+    sauvegarder();
+  }
+
+  function vider() {
+    items.value = [];
+    sauvegarder();
+  }
+
+  // PERSISTANCE
+  function sauvegarder() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(
+      items.value.map(i => ({ produitId: i.produit.id, qte: i.qte }))
+    ));
+  }
+
+  function charger() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      items.value = saved
+        .map(s => {
+          const produit = PRODUITS.find(p => p.id === s.produitId);
+          return produit ? { produit, qte: s.qte } : null;
+        })
+        .filter(Boolean);
+    } catch {}
+  }
+
+  charger(); // Charger au démarrage
+
+  return { items, nbArticles, sousTotal, fraisLivraison, total,
+           ajouter, diminuer, supprimer, vider };
+});
+
+// ═══════════════════════════════════════════════
+// APP
+// ═══════════════════════════════════════════════
+const App = {
+  setup() {
+    const cart = useCartStore();
+    const { items, nbArticles, sousTotal, fraisLivraison, total } = storeToRefs(cart);
+    const { ajouter, diminuer, supprimer, vider } = cart;
+
+    const toastMsg = ref('');
+    const toastVisible = ref(false);
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastMsg.value = msg;
+      toastVisible.value = true;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastVisible.value = false; }, 2000);
+    }
+
+    function ajouterProduit(produit) {
+      ajouter(produit);
+      showToast('✅ ' + produit.nom + ' ajouté au panier');
+    }
+
+    function checkout() {
+      showToast('🎉 Commande passée ! Merci pour votre achat.');
+      setTimeout(() => vider(), 1500);
+    }
+
+    function produitDanspanier(id) {
+      return items.value.find(i => i.produit.id === id);
+    }
+
+    function telecharger() {
+      const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'v08-panier-pinia.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    return {
+      PRODUITS, items, nbArticles, sousTotal, fraisLivraison, total,
+      ajouterProduit, diminuer, supprimer, vider, checkout,
+      produitDanspanier, toastMsg, toastVisible, telecharger
+    };
+  },
+
+  template: `
+    <div>
+      <header class="app-header">
+        <span class="logo">🛍️ VueShop</span>
+        <span style="font-size:0.73rem;color:#484f58">Pinia Demo</span>
+        <div class="header-right">
+          <div class="cart-btn">
+            🛒 Panier
+            <span class="cart-badge">{{ nbArticles }}</span>
+          </div>
+          <a href="../cours.html" class="back-btn">← Cours V08</a>
+        </div>
+      </header>
+
+      <div class="app-layout">
+
+        <!-- ── Catalogue ── -->
+        <main class="catalogue">
+          <div class="catalogue-header">
+            <h1>Catalogue <span style="font-size:0.75rem;color:#484f58;font-weight:400">({{ PRODUITS.length }} produits)</span></h1>
+            <p>Livraison offerte dès 50 € d'achats <span class="persist-badge">💾 Panier persisté</span></p>
+          </div>
+
+          <div class="products-grid">
+            <div v-for="produit in PRODUITS" :key="produit.id" class="product-card">
+              <div class="product-emoji">{{ produit.emoji }}</div>
+              <div class="product-cat">{{ produit.categorie }}</div>
+              <div class="product-name">{{ produit.nom }}</div>
+              <p class="product-desc">{{ produit.desc }}</p>
+              <div class="product-footer">
+                <div>
+                  <span class="product-price">{{ produit.prix }} €</span>
+                  <span v-if="produit.prixOld" class="product-price-old">{{ produit.prixOld }} €</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.4rem">
+                  <span v-if="produitDanspanier(produit.id)" class="added-badge">
+                    ×{{ produitDanspanier(produit.id).qte }}
+                  </span>
+                  <button class="add-btn" @click="ajouterProduit(produit)">
+                    + Ajouter
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer style="padding:1.5rem 0;text-align:center;color:#484f58;font-size:0.75rem;margin-top:1rem;border-top:1px solid rgba(255,255,255,0.06)">
+            Formation Vue 3 — V08 Pinia · Mini-projet Panier
+            <button class="dl-btn" @click="telecharger" style="margin-left:1rem">⬇ Télécharger</button>
+          </footer>
+        </main>
+
+        <!-- ── Panier ── -->
+        <aside class="cart-sidebar">
+          <div class="cart-header">
+            <span style="font-size:1.2rem">🛒</span>
+            <h2>Panier</h2>
+            <span class="cart-badge" style="margin-left:0.25rem">{{ nbArticles }}</span>
+          </div>
+
+          <div v-if="items.length === 0" class="cart-empty">
+            <div class="cart-empty-icon">🛒</div>
+            <p>Votre panier est vide.<br>Ajoutez des produits depuis le catalogue !</p>
+          </div>
+
+          <div v-else class="cart-items">
+            <div v-for="item in items" :key="item.produit.id" class="cart-item">
+              <div class="cart-item-icon">{{ item.produit.emoji }}</div>
+              <div class="cart-item-info">
+                <div class="cart-item-name">{{ item.produit.nom }}</div>
+                <div class="cart-item-price">{{ item.produit.prix }} € × {{ item.qte }} = {{ (item.produit.prix * item.qte).toFixed(2) }} €</div>
+              </div>
+              <div class="cart-item-controls">
+                <button class="qty-btn" @click="diminuer(item.produit.id)">−</button>
+                <span class="qty-num">{{ item.qte }}</span>
+                <button class="qty-btn" @click="ajouterProduit(item.produit)">+</button>
+                <button class="remove-btn" @click="supprimer(item.produit.id)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="items.length > 0" class="cart-footer">
+            <div class="cart-subtotals">
+              <div class="cart-line">
+                <span>Sous-total ({{ nbArticles }} articles)</span>
+                <span>{{ sousTotal.toFixed(2) }} €</span>
+              </div>
+              <div class="cart-line">
+                <span>Livraison</span>
+                <span :style="fraisLivraison === 0 ? 'color:#3fb950' : ''">
+                  {{ fraisLivraison === 0 ? 'Gratuite ✓' : fraisLivraison.toFixed(2) + ' €' }}
+                </span>
+              </div>
+              <div v-if="fraisLivraison > 0" class="cart-line" style="font-style:italic">
+                <span>Plus {{ (50 - sousTotal).toFixed(2) }} € pour la livraison offerte</span>
+              </div>
+            </div>
+            <div class="cart-total-line">
+              <span>Total</span>
+              <span class="cart-total-price">{{ total.toFixed(2) }} €</span>
+            </div>
+            <button class="checkout-btn" @click="checkout">Commander →</button>
+            <button class="clear-btn" @click="vider">🗑 Vider le panier</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast" :class="{ show: toastVisible }">{{ toastMsg }}</div>
+    </div>
+  `
+};
+
+// ═══════════════════════════════════════════════
+// MONTAGE
+// ═══════════════════════════════════════════════
+const pinia = createPinia();
+const app = createApp(App);
+app.use(pinia);
+app.mount('#app');
+</script>
+</body>
+</html>

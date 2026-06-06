@@ -1,0 +1,486 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation React complète — 11 modules pratiques, du zéro au niveau production. Mini-projets inclus.">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formation React — Du zéro au niveau Production</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(97,218,251,0.07) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(33,161,196,0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: clamp(3.5rem,9vh,5.5rem) 1.5rem clamp(2rem,5vh,3rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.73rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem; border: 1px solid var(--border); border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem,6.5vw,3.8rem); font-weight: 800;
+      letter-spacing: -2px; line-height: 1.08;
+      background: linear-gradient(135deg, #61dafb 0%, #21a1c4 50%, #d2a8ff 90%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem,2.4vw,1.1rem); color: var(--muted);
+      max-width: 500px; margin: 0 auto 2.8rem; line-height: 1.6;
+    }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.8rem,5vw,3.5rem); flex-wrap: wrap; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem,4.5vw,2.4rem); font-weight: 800; color: var(--react); line-height: 1; }
+    .stat-label { display: block; font-size: 0.70rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.35rem; }
+
+    /* ── PROGRESS ── */
+    .progress-wrap { max-width: 680px; margin: 0 auto 3.5rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--muted); margin-bottom: 0.6rem; }
+
+    /* ── SECTION LABEL ── */
+    .section-header {
+      max-width: 1100px; margin: 0 auto 0.9rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── GRILLE MODULES ── */
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1rem;
+      max-width: 1100px; margin: 0 auto 2.8rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+    .modules-grid.duo { grid-template-columns: 1fr; max-width: 760px; }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── CARD INTÉRIEUR ── */
+    .card-top {
+      display: block; text-decoration: none; color: inherit; flex: 1; margin-bottom: 0.8rem;
+    }
+    .card-top:hover h2 { color: var(--react); }
+    .card-top:hover .module-num { background: rgba(97,218,251,0.18); }
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 0.8rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border);
+      gap: 0.5rem; flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    /* ── VARIANT Avancé ── */
+    .card.advanced { border-color: rgba(210,168,255,0.14); }
+    .card.advanced:hover { border-color: rgba(210,168,255,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-p); }
+    .card.advanced .module-num { color: var(--purple); border-color: rgba(210,168,255,0.24); background: rgba(210,168,255,0.07); }
+    .card.advanced .card-top:hover h2 { color: var(--purple); }
+    .card.advanced .card-top:hover .module-num { background: rgba(210,168,255,0.18); }
+
+    /* ── VARIANT Ressources ── */
+    .card.ressources { border-color: rgba(63,185,80,0.18); }
+    .card.ressources:hover { border-color: var(--green); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-g); }
+    .card.ressources .module-num { color: var(--green); border-color: rgba(63,185,80,0.24); background: rgba(63,185,80,0.07); }
+    .card.ressources h2 { color: var(--green); }
+
+    /* ── VARIANT Final ── */
+    .card.final { border-color: rgba(240,196,25,0.18); }
+    .card.final:hover { border-color: var(--yellow); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-y); }
+    .card.final .module-num { color: var(--yellow); border-color: rgba(240,196,25,0.24); background: rgba(240,196,25,0.07); }
+    .card.final h2 { color: var(--yellow); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation React — Hooks, Router, Vite — AlaaAcademy">
+  <meta property="og:description" content="Maîtrisez React 18 — JSX, hooks, useContext, React Router, Vite. 11 modules avec projets réels.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-react/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation React — Hooks, Router, Vite — AlaaAcademy">
+  <meta name="twitter:description" content="Maîtrisez React 18 — JSX, hooks, useContext, React Router, Vite. 11 modules avec projets réels.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation react, apprendre react, cours react hooks, react débutant">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-react/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../formation-js/index.html">← Formation JS</a>
+</header>
+
+<main>
+
+  <!-- ═══ Hero ══════════════════════════════════════ -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · 11 modules · CDN-ready</span>
+    <h1 class="reveal">Formation<br>React</h1>
+    <p class="hero-sub reveal">Du JSX aux hooks avancés — pratique, concret, progressif</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">11</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">11</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">110+</span><span class="stat-label">Exercices</span></div>
+      <div><span class="stat-num">1</span><span class="stat-label">Projet final</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ Progression ════════════════════════════════ -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 13 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Fondamentaux ══════════════════════════════ -->
+  <div class="section-header reveal"><h2>⚛️ Fondamentaux</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-intro-jsx/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">01</span><h2>Introduction &amp; JSX</h2></div>
+        <p>React, Virtual DOM, JSX, composants fonction, retour de JSX. Le point de départ indispensable.</p>
+        <div class="tags"><span class="tag">JSX</span><span class="tag">Virtual DOM</span><span class="tag">composant</span><span class="tag">return</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="01-intro-jsx/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-intro-jsx/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-composants/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">02</span><h2>Composants &amp; Props</h2></div>
+        <p>Composants réutilisables, passage de props, children, valeurs par défaut, composition.</p>
+        <div class="tags"><span class="tag">props</span><span class="tag">children</span><span class="tag">composition</span><span class="tag">PropTypes</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="02-composants/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-composants/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-state/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">03</span><h2>useState &amp; État</h2></div>
+        <p>State local, mise à jour fonctionnelle, objets/tableaux dans le state, state lifting.</p>
+        <div class="tags"><span class="tag">useState</span><span class="tag">setter</span><span class="tag">re-render</span><span class="tag">lifting</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="03-state/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-state/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="04">
+      <a href="04-effets/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">04</span><h2>useEffect &amp; Cycle de vie</h2></div>
+        <p>Effets de bord, tableau de dépendances, cleanup, fetch de données, timers.</p>
+        <div class="tags"><span class="tag">useEffect</span><span class="tag">dépendances</span><span class="tag">cleanup</span><span class="tag">fetch</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="04-effets/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-effets/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="05">
+      <a href="05-evenements/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">05</span><h2>Événements &amp; Formulaires</h2></div>
+        <p>Gestion d'événements, composants contrôlés, validation de formulaire, SyntheticEvent.</p>
+        <div class="tags"><span class="tag">onClick</span><span class="tag">onChange</span><span class="tag">contrôlé</span><span class="tag">validation</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="05-evenements/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-evenements/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="06">
+      <a href="06-listes/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">06</span><h2>Listes, Clés &amp; Conditionnel</h2></div>
+        <p>.map() pour lister, prop key, rendu conditionnel avec &&, ternaire et null.</p>
+        <div class="tags"><span class="tag">map()</span><span class="tag">key</span><span class="tag">&amp;&amp;</span><span class="tag">ternaire</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="06-listes/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-listes/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Avancé ═══════════════════════════════════ -->
+  <div class="section-header reveal"><h2>🪝 Hooks Avancés</h2></div>
+  <div class="modules-grid">
+
+    <div class="card advanced reveal" data-module="07">
+      <a href="07-context/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">07</span><h2>Context API</h2></div>
+        <p>createContext, Provider, useContext. Partager des données sans prop drilling.</p>
+        <div class="tags"><span class="tag">createContext</span><span class="tag">Provider</span><span class="tag">useContext</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="07-context/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-context/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="08">
+      <a href="08-hooks-avances/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">08</span><h2>useRef, useMemo, useCallback</h2></div>
+        <p>Références DOM, mémoïsation des calculs et des fonctions, éviter les re-renders inutiles.</p>
+        <div class="tags"><span class="tag">useRef</span><span class="tag">useMemo</span><span class="tag">useCallback</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="08-hooks-avances/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-hooks-avances/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="09">
+      <a href="09-hooks-custom/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">09</span><h2>Hooks Personnalisés</h2></div>
+        <p>Créer ses propres hooks, useLocalStorage, useFetch, useDebounce. Logique réutilisable.</p>
+        <div class="tags"><span class="tag">custom hook</span><span class="tag">useLocalStorage</span><span class="tag">useFetch</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="09-cours"> Cours</label>
+          <label><input type="checkbox" data-key="09-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="09-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="09-hooks-custom/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="09-hooks-custom/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Production ════════════════════════════════ -->
+  <div class="section-header reveal"><h2>🚀 Production</h2></div>
+  <div class="modules-grid">
+
+    <div class="card advanced reveal" data-module="10">
+      <a href="10-router/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">10</span><h2>React Router</h2></div>
+        <p>Navigation SPA, BrowserRouter, Routes, Link, useNavigate, useParams, layouts.</p>
+        <div class="tags"><span class="tag">BrowserRouter</span><span class="tag">Route</span><span class="tag">useNavigate</span><span class="tag">params</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="10-cours"> Cours</label>
+          <label><input type="checkbox" data-key="10-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="10-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="10-router/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="10-router/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="11">
+      <a href="11-performance/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">11</span><h2>Performance &amp; Optimisation</h2></div>
+        <p>React.memo, Profiler, code splitting, lazy/Suspense, virtualisation de listes.</p>
+        <div class="tags"><span class="tag">React.memo</span><span class="tag">lazy</span><span class="tag">Suspense</span><span class="tag">Profiler</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="11-cours"> Cours</label>
+          <label><input type="checkbox" data-key="11-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="11-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-react" href="11-performance/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="11-performance/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Ressources + Projet Final ═════════════════ -->
+  <div class="section-header reveal"><h2>📚 Ressources &amp; Projet Final</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card ressources reveal" data-module="ressources">
+      <div class="card-header"><span class="module-num">REF</span><h2>Ressources &amp; Cheatsheet</h2></div>
+      <p>Cheatsheet hooks, mapping JS→React, erreurs courantes, bonnes pratiques, outils recommandés.</p>
+      <div class="tags"><span class="tag">cheatsheet</span><span class="tag">hooks ref</span><span class="tag">best practices</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="ressources-lu"> Consulté</label></div>
+        <div class="btn-group"><a class="btn btn-green" href="ressources/index.html">▶ Ouvrir</a></div>
+      </div>
+    </div>
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header"><span class="module-num">FINAL</span><h2>Kanban Board</h2></div>
+      <p>Application Kanban complète : colonnes À faire / En cours / Terminé, drag-and-drop, localStorage.</p>
+      <div class="tags"><span class="tag">useState</span><span class="tag">Context</span><span class="tag">localStorage</span><span class="tag">CSS Grid</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="final-fait"> Terminé</label></div>
+        <div class="btn-group"><a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ QCM ════════════════════════════════════════ -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances React</h2></div>
+  <div class="card reveal" style="border-color:rgba(97,218,251,0.25);background:rgba(97,218,251,0.03);max-width:1100px;margin:0 auto 2.8rem;padding:1.5rem 1.4rem;">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--react);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs React</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          11 quiz thématiques (10 questions chacun) + 1 QCM final (20 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(97,218,251,0.10);color:var(--react);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(97,218,251,0.25);">130 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn btn-react" href="quiz/index.html" style="font-weight:700;padding:0.65rem 1.4rem;font-size:0.88rem;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation React &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp;
+  <a href="../formation-js/index.html">← Formation JS</a>
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+const STORAGE_KEY = 'formation-react-progress';
+function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+function saveProgress(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {} }
+
+function updateGlobalProgress() {
+  const progress = loadProgress();
+  const modules = ['01','02','03','04','05','06','07','08','09','10','11'];
+  let completed = 0;
+  modules.forEach(m => {
+    const card = document.querySelector(`[data-module="${m}"]`);
+    if (progress[`${m}-cours`] && progress[`${m}-exercices`] && progress[`${m}-projet`]) {
+      completed++; card?.classList.add('completed');
+    } else { card?.classList.remove('completed'); }
+  });
+  if (progress['final-fait']) { completed++; document.querySelector('[data-module="final"]')?.classList.add('completed'); }
+  if (progress['ressources-lu']) { document.querySelector('[data-module="ressources"]')?.classList.add('completed'); }
+  const pct = Math.round((completed / 13) * 100);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${completed} / 13 modules complétés`;
+  }));
+}
+
+const progress = loadProgress();
+document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+  cb.checked = !!progress[cb.dataset.key];
+  cb.addEventListener('change', () => {
+    progress[cb.dataset.key] = cb.checked;
+    saveProgress(progress);
+    updateGlobalProgress();
+  });
+});
+updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation React — Hooks, Router, Vite",
+  "description": "Maîtrisez React 18 — JSX, hooks, useContext, React Router, Vite. 11 modules avec projets réels.",
+  "url": "https://academy.alaaelhussein.fr/formation-react/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 11
+}
+</script>
+</body>
+</html>

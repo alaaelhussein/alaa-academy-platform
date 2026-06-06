@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O08 — Workflow d'équipe | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O08 — Workflow d'équipe</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">O08 — Workflow d'équipe</div>
+    <a href="#gitflow" class="nav-link">1. GitFlow</a>
+    <a href="#ghflow" class="nav-link">2. GitHub Flow</a>
+    <a href="#trunk" class="nav-link">3. Trunk-Based Dev</a>
+    <a href="#commits" class="nav-link">4. Conventional Commits</a>
+    <a href="#semver" class="nav-link">5. Semantic Versioning</a>
+    <a href="#hooks" class="nav-link">6. Git Hooks</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — GitFlow -->
+    <section id="gitflow" class="section reveal">
+      <h2>1. GitFlow</h2>
+      <p>
+        <strong style="color:var(--git)">GitFlow</strong> est un modèle de branchement populaire
+        défini par Vincent Driessen (2010). Il convient aux projets avec des <em>releases planifiées</em>.
+      </p>
+
+      <h3>Les 5 types de branches</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Branche</th><th>Rôle</th><th>Durée de vie</th></tr></thead>
+          <tbody>
+            <tr><td><code>main</code></td><td>Code en production, toujours stable</td><td>Permanente</td></tr>
+            <tr><td><code>develop</code></td><td>Intégration des features, base pour les releases</td><td>Permanente</td></tr>
+            <tr><td><code>feature/*</code></td><td>Développement d'une nouvelle fonctionnalité</td><td>Temporaire</td></tr>
+            <tr><td><code>release/*</code></td><td>Préparation d'une release (bug fixes mineurs)</td><td>Temporaire</td></tr>
+            <tr><td><code>hotfix/*</code></td><td>Correction urgente d'un bug en production</td><td>Temporaire</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Workflow GitFlow typique</h3>
+      <pre><code><span class="git-cmd">git checkout</span> <span class="git-arg">develop</span>
+<span class="git-cmd">git checkout</span> <span class="git-flag">-b</span> <span class="git-arg">feature/login</span>
+<span class="git-comment"># ... développement ...</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"feat(auth): add login form"</span>
+<span class="git-cmd">git checkout</span> <span class="git-arg">develop</span>
+<span class="git-cmd">git merge</span> <span class="git-flag">--no-ff</span> <span class="git-arg">feature/login</span>   <span class="git-comment"># Toujours --no-ff</span>
+<span class="git-cmd">git branch</span> <span class="git-flag">-d</span> <span class="git-arg">feature/login</span>
+
+<span class="git-comment"># Release :</span>
+<span class="git-cmd">git checkout</span> <span class="git-flag">-b</span> <span class="git-arg">release/1.2.0</span> <span class="git-arg">develop</span>
+<span class="git-comment"># ... tests, bump version ...</span>
+<span class="git-cmd">git checkout</span> <span class="git-arg">main</span>
+<span class="git-cmd">git merge</span> <span class="git-flag">--no-ff</span> <span class="git-arg">release/1.2.0</span>
+<span class="git-cmd">git tag</span> <span class="git-flag">-a</span> <span class="git-arg">v1.2.0</span>
+<span class="git-cmd">git checkout</span> <span class="git-arg">develop</span>
+<span class="git-cmd">git merge</span> <span class="git-flag">--no-ff</span> <span class="git-arg">release/1.2.0</span></code></pre>
+
+      <h3>Avantages et limites</h3>
+      <ul>
+        <li><strong>Avantages :</strong> Isolation des features, releases stables, hotfix propres</li>
+        <li><strong>Limites :</strong> Beaucoup de branches, merges fréquents, overhead pour les petites équipes</li>
+        <li><strong>Quand l'utiliser :</strong> Logiciel packagé, versions multiples en production simultanément</li>
+      </ul>
+    </section>
+
+    <!-- S2 — GitHub Flow -->
+    <section id="ghflow" class="section reveal">
+      <h2>2. GitHub Flow</h2>
+      <p>
+        <strong style="color:var(--git)">GitHub Flow</strong> est un workflow simplifié :
+        une seule branche principale (<code>main</code>) + des feature branches courtes.
+        Tout passe par des <em>Pull Requests</em>.
+      </p>
+
+      <h3>Les 6 étapes de GitHub Flow</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>#</th><th>Étape</th><th>Commande / Action</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Créer une branche depuis main</td><td><code>git checkout -b feature/ma-feature main</code></td></tr>
+            <tr><td>2</td><td>Commits sur la branche</td><td><code>git commit -m "feat: ..."</code></td></tr>
+            <tr><td>3</td><td>Ouvrir une Pull Request</td><td>GitHub UI ou <code>gh pr create</code></td></tr>
+            <tr><td>4</td><td>Discussion &amp; Code Review</td><td>Commentaires, suggestions, CI vert</td></tr>
+            <tr><td>5</td><td>Merger la PR</td><td>Squash merge recommandé</td></tr>
+            <tr><td>6</td><td>Déploiement automatique</td><td>CI/CD déclenché sur main</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="git-cmd">git checkout</span> <span class="git-flag">-b</span> <span class="git-arg">feature/user-profile</span> <span class="git-arg">main</span>
+<span class="git-comment"># ... code, commits ...</span>
+<span class="git-cmd">git push</span> <span class="git-flag">-u</span> <span class="git-arg">origin feature/user-profile</span>
+<span class="git-comment"># Ouvrir PR sur GitHub → review → merge</span>
+<span class="git-comment"># CI s'exécute → déploiement automatique</span></code></pre>
+
+      <div class="tip">
+        <strong>GitHub Flow recommandé pour :</strong> applications web avec déploiement continu,
+        équipes qui déploient plusieurs fois par jour, open-source sur GitHub.
+      </div>
+    </section>
+
+    <!-- S3 — Trunk-Based Development -->
+    <section id="trunk" class="section reveal">
+      <h2>3. Trunk-Based Development</h2>
+      <p>
+        <strong style="color:var(--git)">Trunk-Based Development (TBD)</strong> pousse encore plus loin :
+        les branches vivent <em>moins d'un jour</em> avant d'être mergées dans <code>main</code>.
+        Les features incomplètes sont cachées avec des <strong>feature flags</strong>.
+      </p>
+
+      <h3>Principe</h3>
+      <pre><code><span class="git-comment"># Branche très courte (quelques heures max)</span>
+<span class="git-cmd">git checkout</span> <span class="git-flag">-b</span> <span class="git-arg">fix/typo-header</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"fix: correct header typo"</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin fix/typo-header</span>
+<span class="git-comment"># Merge le même jour !</span></code></pre>
+
+      <h3>Comparaison GitFlow vs GitHub Flow vs TBD</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Critère</th><th>GitFlow</th><th>GitHub Flow</th><th>Trunk-Based</th></tr></thead>
+          <tbody>
+            <tr><td>Branches actives</td><td>Beaucoup (5 types)</td><td>Feature + main</td><td>Quasi aucune</td></tr>
+            <tr><td>Durée des branches</td><td>Semaines/mois</td><td>Jours/semaines</td><td>Heures</td></tr>
+            <tr><td>Fréquence déploiement</td><td>Releases planifiées</td><td>Continu (PR merge)</td><td>Plusieurs fois/jour</td></tr>
+            <tr><td>Feature flags</td><td>Non requis</td><td>Optionnel</td><td>Obligatoire</td></tr>
+            <tr><td>Taille équipe idéale</td><td>Toutes</td><td>Petite/moyenne</td><td>Expérimentée</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        Google, Facebook et Netflix utilisent TBD à grande échelle.
+        Cela requiert une suite de tests solide et une culture CI forte.
+      </div>
+    </section>
+
+    <!-- S4 — Conventional Commits -->
+    <section id="commits" class="section reveal">
+      <h2>4. Conventional Commits</h2>
+      <p>
+        <strong style="color:var(--git)">Conventional Commits</strong> est une convention de messages
+        de commit qui permet de générer automatiquement le CHANGELOG et de déterminer
+        la prochaine version SemVer.
+      </p>
+
+      <h3>Format</h3>
+      <pre><code><span class="git-arg">type(scope): description</span>
+
+<span class="git-comment"># Corps optionnel (après une ligne vide)</span>
+<span class="git-comment"># Explique le POURQUOI, pas le QUOI</span>
+
+<span class="git-comment"># Pied de page optionnel</span>
+<span class="git-arg">BREAKING CHANGE: description de la rupture</span></code></pre>
+
+      <h3>Types de commits</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Type</th><th>Signification</th><th>Impact SemVer</th></tr></thead>
+          <tbody>
+            <tr><td><code>feat</code></td><td>Nouvelle fonctionnalité</td><td>MINOR (1.1.0)</td></tr>
+            <tr><td><code>fix</code></td><td>Correction de bug</td><td>PATCH (1.0.1)</td></tr>
+            <tr><td><code>BREAKING CHANGE</code></td><td>Rupture d'API</td><td>MAJOR (2.0.0)</td></tr>
+            <tr><td><code>docs</code></td><td>Documentation uniquement</td><td>Aucun</td></tr>
+            <tr><td><code>style</code></td><td>Formatage, virgules…</td><td>Aucun</td></tr>
+            <tr><td><code>refactor</code></td><td>Restructuration sans bug fix/feature</td><td>Aucun</td></tr>
+            <tr><td><code>test</code></td><td>Ajout/modification de tests</td><td>Aucun</td></tr>
+            <tr><td><code>chore</code></td><td>Build, dépendances, CI…</td><td>Aucun</td></tr>
+            <tr><td><code>perf</code></td><td>Amélioration des performances</td><td>PATCH</td></tr>
+            <tr><td><code>ci</code></td><td>Fichiers CI/CD</td><td>Aucun</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Exemples concrets</h3>
+      <pre><code><span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"feat(auth): add OAuth2 Google login"</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"fix(api): handle null response from /users endpoint"</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"chore: update dependencies to latest versions"</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"docs(readme): add installation instructions"</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"refactor: extract authentication logic to AuthService"</span>
+
+<span class="git-comment"># Breaking change :</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">-m</span> <span class="git-arg">"feat!: change API response format to JSON:API spec
+
+BREAKING CHANGE: API responses now follow JSON:API format.
+All clients must be updated to handle the new structure."</span></code></pre>
+
+      <div class="tip">
+        <strong>Outils utiles :</strong> <code>commitlint</code> + <code>husky</code> pour valider
+        automatiquement les commits. <code>conventional-changelog</code> ou <code>release-please</code>
+        pour générer le CHANGELOG.
+      </div>
+    </section>
+
+    <!-- S5 — Semantic Versioning -->
+    <section id="semver" class="section reveal">
+      <h2>5. Semantic Versioning</h2>
+      <p>
+        <strong style="color:var(--git)">SemVer</strong> (semver.org) définit un format de version :
+        <code>MAJOR.MINOR.PATCH</code>.
+      </p>
+
+      <h3>Règles d'incrémentation</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Version</th><th>Quand l'incrémenter</th><th>Exemple</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MAJOR</strong></td><td>Changement incompatible (breaking change)</td><td><code>1.5.2 → 2.0.0</code></td></tr>
+            <tr><td><strong>MINOR</strong></td><td>Nouvelle fonctionnalité rétro-compatible</td><td><code>1.5.2 → 1.6.0</code></td></tr>
+            <tr><td><strong>PATCH</strong></td><td>Correction de bug rétro-compatible</td><td><code>1.5.2 → 1.5.3</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Tags Git et versions</h3>
+      <pre><code><span class="git-comment"># Créer un tag annoté</span>
+<span class="git-cmd">git tag</span> <span class="git-flag">-a</span> <span class="git-arg">v1.2.0</span> <span class="git-flag">-m</span> <span class="git-arg">"Release 1.2.0 — ajout OAuth2"</span>
+
+<span class="git-comment"># Pousser les tags sur le remote</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin</span> <span class="git-flag">--tags</span>
+
+<span class="git-comment"># Lister les tags</span>
+<span class="git-cmd">git tag</span> <span class="git-flag">-l</span>
+<span class="git-cmd">git tag</span> <span class="git-flag">-l</span> <span class="git-arg">"v1.*"</span>     <span class="git-comment"># Filtrer par pattern</span>
+
+<span class="git-comment"># Voir les détails d'un tag</span>
+<span class="git-cmd">git show</span> <span class="git-arg">v1.2.0</span>
+
+<span class="git-comment"># Supprimer un tag local et remote</span>
+<span class="git-cmd">git tag</span> <span class="git-flag">-d</span> <span class="git-arg">v1.2.0-beta</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin</span> <span class="git-flag">:refs/tags/</span><span class="git-arg">v1.2.0-beta</span></code></pre>
+
+      <div class="info">
+        <strong>Versions pré-release :</strong> <code>1.0.0-alpha.1</code>, <code>1.0.0-beta.2</code>,
+        <code>1.0.0-rc.1</code>. En npm, une version MINOR ou PATCH sans BREAKING CHANGE
+        garantit la compatibilité ascendante.
+      </div>
+    </section>
+
+    <!-- S6 — Git Hooks -->
+    <section id="hooks" class="section reveal">
+      <h2>6. Git Hooks</h2>
+      <p>
+        Les <strong>Git Hooks</strong> sont des scripts qui s'exécutent automatiquement
+        lors d'événements Git (commit, push…). Ils vivent dans <code>.git/hooks/</code>.
+      </p>
+
+      <h3>Hooks côté client (les plus utilisés)</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Hook</th><th>Déclenché</th><th>Usage typique</th></tr></thead>
+          <tbody>
+            <tr><td><code>pre-commit</code></td><td>Avant la création du commit</td><td>Lancer lint, formatter le code</td></tr>
+            <tr><td><code>commit-msg</code></td><td>Après la saisie du message</td><td>Valider le format Conventional Commits</td></tr>
+            <tr><td><code>pre-push</code></td><td>Avant le push vers le remote</td><td>Lancer les tests</td></tr>
+            <tr><td><code>post-commit</code></td><td>Après la création du commit</td><td>Notifications, logs</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Hook pre-commit manuel</h3>
+      <pre><code><span class="git-comment">#!/bin/bash</span>
+<span class="git-comment"># .git/hooks/pre-commit</span>
+<span class="git-cmd">echo</span> <span class="git-arg">"🔍 Running lint before commit..."</span>
+<span class="git-cmd">npm run lint</span>
+<span class="git-cmd">if</span> [ $? <span class="git-flag">-ne</span> 0 ]; then
+  <span class="git-cmd">echo</span> <span class="git-arg">"❌ Lint failed. Commit aborted."</span>
+  <span class="git-cmd">exit</span> <span class="git-arg">1</span>
+fi
+<span class="git-cmd">echo</span> <span class="git-arg">"✅ Lint passed!"</span></code></pre>
+
+      <pre><code><span class="git-comment"># Rendre le hook exécutable</span>
+<span class="git-cmd">chmod</span> <span class="git-flag">+x</span> <span class="git-arg">.git/hooks/pre-commit</span></code></pre>
+
+      <h3>Husky + lint-staged (recommandé pour Node.js)</h3>
+      <pre><code><span class="git-comment"># Installation</span>
+<span class="git-cmd">npm install</span> <span class="git-flag">--save-dev</span> <span class="git-arg">husky lint-staged</span>
+<span class="git-cmd">npx husky</span> <span class="git-arg">init</span>
+
+<span class="git-comment"># package.json</span>
+{
+  <span class="str">"lint-staged"</span>: {
+    <span class="str">"*.{js,ts}"</span>: [<span class="str">"eslint --fix"</span>, <span class="str">"prettier --write"</span>],
+    <span class="str">"*.{css,md}"</span>: [<span class="str">"prettier --write"</span>]
+  }
+}
+
+<span class="git-comment"># .husky/pre-commit</span>
+<span class="git-cmd">npx lint-staged</span></code></pre>
+
+      <h3>git bisect — trouver le commit qui a introduit un bug</h3>
+      <pre><code><span class="git-cmd">git bisect</span> <span class="git-arg">start</span>
+<span class="git-cmd">git bisect</span> <span class="git-arg">bad</span>                    <span class="git-comment"># HEAD contient le bug</span>
+<span class="git-cmd">git bisect</span> <span class="git-arg">good v1.0.0</span>           <span class="git-comment"># Cette version était bonne</span>
+<span class="git-comment"># Git checkout automatiquement le commit médian</span>
+<span class="git-comment"># Tester → indiquer si bon ou mauvais</span>
+<span class="git-cmd">git bisect</span> <span class="git-arg">good</span>                   <span class="git-comment"># ou git bisect bad</span>
+<span class="git-comment"># Répéter jusqu'à trouver le coupable</span>
+<span class="git-cmd">git bisect</span> <span class="git-arg">reset</span>                  <span class="git-comment"># Revenir à HEAD</span></code></pre>
+
+      <div style="margin-top:2rem;text-align:center">
+        <a href="exercices.html" class="btn btn-git" style="font-size:0.95rem;padding:0.6rem 1.4rem;">
+          → Passer aux exercices O08
+        </a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>Formation Git &amp; GitHub Avancé · Module O08 — Workflow d'équipe &amp; Bonnes pratiques</p>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => io.observe(r));
+
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const ioNav = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => ioNav.observe(s));
+</script>
+</body>
+</html>

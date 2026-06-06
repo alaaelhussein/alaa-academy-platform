@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>TE01 — Introduction aux Tests | Formation Tests & Qualité</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .pyramid-row {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1.2rem;
+      margin: 0.3rem auto;
+      font-size: 0.82rem; font-weight: 600;
+      transition: var(--transition);
+    }
+    .pyramid-row:hover { filter: brightness(1.15); }
+    .pyramid-e2e   { background: rgba(248,81,73,0.18);  border: 1px solid rgba(248,81,73,0.35);  color: #f87171; max-width: 260px; }
+    .pyramid-int   { background: rgba(240,196,25,0.14); border: 1px solid rgba(240,196,25,0.30); color: #fde68a; max-width: 380px; }
+    .pyramid-unit  { background: rgba(110,159,24,0.16); border: 1px solid rgba(110,159,24,0.35); color: #a3e635; max-width: 560px; }
+    .pyramid-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 0.7rem; opacity: 0.7; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .stat-box {
+      background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem; text-align: center;
+    }
+    .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--tests-lite); }
+    .stat-desc { font-size: 0.73rem; color: var(--muted); margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🧪 Tests &amp; Qualité</span>
+  <span class="header-sub">TE01 — Introduction aux Tests</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <!-- ═══ SECTION 1 ═══ -->
+  <div class="cours-section reveal" id="s1">
+    <div style="font-size:0.7rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--tests);margin-bottom:0.5rem">MODULE TE01</div>
+    <h1 style="font-size:1.55rem;font-weight:800;color:var(--text);margin-bottom:0.5rem">Introduction aux Tests</h1>
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:1.8rem">Poser les bases : pourquoi tester, quels types de tests existent, comment structurer une suite de tests efficace avec Vitest.</p>
+
+    <h2>1. Pourquoi tester ?</h2>
+    <p>Le code non testé est du code qui attend son bug de production. Les tests automatisés sont l'un des investissements à meilleur retour en génie logiciel — pourtant systématiquement sacrifiés quand le temps manque.</p>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-val">10×</div>
+        <div class="stat-desc">coût d'un bug trouvé en prod vs en développement</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">68%</div>
+        <div class="stat-desc">des projets dépassent leur budget à cause de bugs tardifs</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">40%</div>
+        <div class="stat-desc">du temps dev consacré à déboguer sans tests</div>
+      </div>
+    </div>
+
+    <h3>Trois raisons fondamentales de tester</h3>
+    <ul>
+      <li><strong>Filet de sécurité pour refactorer</strong> — sans tests, modifier du code existant est risqué. Avec des tests verts, vous pouvez restructurer sereinement et savoir immédiatement si vous avez cassé quelque chose.</li>
+      <li><strong>Documentation vivante</strong> — un test bien nommé décrit le comportement attendu du code mieux qu'un commentaire. Un nouveau développeur lit les tests pour comprendre l'intention.</li>
+      <li><strong>Confiance en déploiement</strong> — une CI qui passe = signal que les cas couverts fonctionnent. Pas de garantie absolue, mais une réduction drastique du risque.</li>
+    </ul>
+
+    <pre class="code-block"><span class="cm">// Sans tests — refactoring anxiogène</span>
+<span class="kw">function</span> <span class="fn">calculateDiscount</span>(price, user) {
+  <span class="cm">// Modifié il y a 6 mois, personne ne sait exactement ce que ça fait</span>
+  <span class="kw">if</span> (user.premium &amp;&amp; price &gt; <span class="nm">100</span>) <span class="kw">return</span> price * <span class="nm">0.8</span>;
+  <span class="kw">if</span> (user.premium) <span class="kw">return</span> price * <span class="nm">0.9</span>;
+  <span class="kw">return</span> price;
+}
+
+<span class="cm">// Avec tests — comportement documenté et vérifié</span>
+<span class="fn">describe</span>(<span class="st">'calculateDiscount'</span>, () =&gt; {
+  <span class="fn">it</span>(<span class="st">'applique 20% pour un utilisateur premium avec prix &gt; 100'</span>, () =&gt; {
+    <span class="fn">expect</span>(<span class="fn">calculateDiscount</span>(<span class="nm">150</span>, { premium: <span class="kw">true</span> })).<span class="fn">toBe</span>(<span class="nm">120</span>);
+  });
+  <span class="fn">it</span>(<span class="st">'applique 10% pour un utilisateur premium avec prix ≤ 100'</span>, () =&gt; {
+    <span class="fn">expect</span>(<span class="fn">calculateDiscount</span>(<span class="nm">80</span>, { premium: <span class="kw">true</span> })).<span class="fn">toBe</span>(<span class="nm">72</span>);
+  });
+  <span class="fn">it</span>(<span class="st">'ne réduit pas le prix pour un utilisateur non-premium'</span>, () =&gt; {
+    <span class="fn">expect</span>(<span class="fn">calculateDiscount</span>(<span class="nm">200</span>, { premium: <span class="kw">false</span> })).<span class="fn">toBe</span>(<span class="nm">200</span>);
+  });
+});</pre>
+
+    <div class="info">
+      <strong>Règle IBM (1994) :</strong> corriger un bug en phase de conception coûte 1$. En phase de développement : 10$. En phase de test : 100$. En production : 1000$. Les chiffres exacts varient, mais le ratio exponentiel est universellement observé.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 2 ═══ -->
+  <div class="cours-section reveal" id="s2">
+    <h2>2. La pyramide des tests</h2>
+    <p>Mike Cohn a formalisé en 2009 la <strong>pyramide des tests</strong> : une stratégie d'équilibre entre trois niveaux de tests aux caractéristiques opposées. Plus on monte dans la pyramide, plus les tests sont lents, fragiles et coûteux.</p>
+
+    <div style="text-align:center;padding:1.5rem 0;display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:1rem">
+      <div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.5rem;letter-spacing:1px">LENT · COÛTEUX · FRAGILE</div>
+      <div class="pyramid-row pyramid-e2e"><span class="pyramid-label">E2E</span>Tests End-to-End — ~5–10%</div>
+      <div class="pyramid-row pyramid-int"><span class="pyramid-label">INT</span>Tests d'Intégration — ~20–30%</div>
+      <div class="pyramid-row pyramid-unit"><span class="pyramid-label">UNIT</span>Tests Unitaires — ~60–70%</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:0.5rem;letter-spacing:1px">RAPIDE · BON MARCHÉ · FIABLE</div>
+    </div>
+
+    <table class="ts-table">
+      <thead>
+        <tr>
+          <th>Niveau</th>
+          <th>Vitesse</th>
+          <th>Coût d'écriture</th>
+          <th>Fiabilité</th>
+          <th>Portée</th>
+          <th>Outil type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:var(--tests-lite)">Unitaires</strong></td>
+          <td><span style="color:#a3e635">Très rapide</span> (~ms)</td>
+          <td><span style="color:#a3e635">Faible</span></td>
+          <td><span style="color:#a3e635">Très fiable</span></td>
+          <td>1 fonction / classe</td>
+          <td><code>Vitest</code>, <code>Jest</code></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#fde68a">Intégration</strong></td>
+          <td><span style="color:#fde68a">Moyen</span> (~100ms)</td>
+          <td><span style="color:#fde68a">Moyen</span></td>
+          <td><span style="color:#fde68a">Fiable</span></td>
+          <td>Plusieurs modules</td>
+          <td><code>Supertest</code>, <code>Vitest</code></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#f87171">E2E</strong></td>
+          <td><span style="color:#f87171">Lent</span> (~secondes)</td>
+          <td><span style="color:#f87171">Élevé</span></td>
+          <td><span style="color:#f87171">Fragile</span></td>
+          <td>Parcours complet</td>
+          <td><code>Cypress</code>, <code>Playwright</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="warn">
+      <strong>Antipattern — le cornet de glace :</strong> l'inverse de la pyramide. Beaucoup de tests E2E, peu d'unitaires. Résultat : une CI qui prend 30 minutes, des tests qui cassent pour un délai réseau, et une équipe qui finit par désactiver les tests.
+    </div>
+
+    <h3>La règle des 70/20/10</h3>
+    <p>Google a popularisé cette répartition : 70% de tests unitaires, 20% d'intégration, 10% E2E. C'est un guide, pas une loi — certains projets backend API inversent les proportions unitaires/intégration car la logique business est surtout dans les interactions entre couches.</p>
+  </div>
+
+  <!-- ═══ SECTION 3 ═══ -->
+  <div class="cours-section reveal" id="s3">
+    <h2>3. Types de tests</h2>
+    <p>Au-delà de la pyramide classique, l'écosystème moderne du test web reconnaît plusieurs catégories spécialisées, chacune répondant à un besoin précis.</p>
+
+    <table class="ts-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Objectif</th>
+          <th>Outil recommandé</th>
+          <th>Quand l'utiliser</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Unitaires</strong></td>
+          <td>Vérifier une fonction en isolation</td>
+          <td><code>Vitest</code> / <code>Jest</code></td>
+          <td>Logique métier, utils, calculs</td>
+        </tr>
+        <tr>
+          <td><strong>Intégration</strong></td>
+          <td>Vérifier que plusieurs modules coopèrent</td>
+          <td><code>Supertest</code> + <code>Vitest</code></td>
+          <td>Routes API, services + BDD</td>
+        </tr>
+        <tr>
+          <td><strong>End-to-End</strong></td>
+          <td>Simuler un vrai utilisateur</td>
+          <td><code>Cypress</code> / <code>Playwright</code></td>
+          <td>Parcours critiques (login, checkout)</td>
+        </tr>
+        <tr>
+          <td><strong>Snapshot</strong></td>
+          <td>Détecter des régressions de rendu</td>
+          <td><code>Vitest</code> / <code>Jest</code></td>
+          <td>Composants UI React/Vue</td>
+        </tr>
+        <tr>
+          <td><strong>Performance</strong></td>
+          <td>Vérifier temps de réponse, charge</td>
+          <td><code>k6</code> / <code>Lighthouse CI</code></td>
+          <td>APIs critiques, pages clés</td>
+        </tr>
+        <tr>
+          <td><strong>Accessibilité</strong></td>
+          <td>WCAG, aria, contraste</td>
+          <td><code>axe-core</code> / <code>jest-axe</code></td>
+          <td>Composants, pages publiques</td>
+        </tr>
+        <tr>
+          <td><strong>Mutation</strong></td>
+          <td>Évaluer la qualité des tests eux-mêmes</td>
+          <td><code>Stryker</code></td>
+          <td>Audits qualité tests existants</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Tests de composants — une catégorie émergente</h3>
+    <p>Popularisée par React Testing Library, cette approche teste un composant monté avec son vrai DOM (via jsdom ou un vrai navigateur), à mi-chemin entre unitaire et intégration. Cypress Component Testing et Vitest + Testing Library sont les solutions les plus utilisées.</p>
+
+    <pre class="code-block"><span class="cm">// Exemple test de composant React avec Vitest + Testing Library</span>
+<span class="kw">import</span> { render, screen, fireEvent } <span class="kw">from</span> <span class="st">'@testing-library/react'</span>;
+<span class="kw">import</span> { <span class="ty">Counter</span> } <span class="kw">from</span> <span class="st">'./Counter'</span>;
+
+<span class="fn">test</span>(<span class="st">'incrémente le compteur au clic'</span>, () =&gt; {
+  <span class="fn">render</span>(&lt;<span class="ty">Counter</span> initialValue={<span class="nm">0</span>} /&gt;);
+  <span class="kw">const</span> btn = screen.<span class="fn">getByRole</span>(<span class="st">'button'</span>, { name: <span class="st">'+'</span> });
+  fireEvent.<span class="fn">click</span>(btn);
+  <span class="fn">expect</span>(screen.<span class="fn">getByText</span>(<span class="st">'1'</span>)).<span class="fn">toBeInTheDocument</span>();
+});</pre>
+
+    <div class="tip">
+      <strong>Conseil :</strong> Commencez toujours par les tests unitaires sur la logique métier pure. Ajoutez des tests d'intégration sur les points de connexion (API, BDD). Réservez les E2E pour les 3-5 parcours utilisateur les plus critiques.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 4 ═══ -->
+  <div class="cours-section reveal" id="s4">
+    <h2>4. Setup Vitest</h2>
+    <p><strong>Vitest</strong> est le test runner de l'écosystème Vite — ultra-rapide grâce au HMR, compatible avec l'API Jest, support natif de TypeScript et ESM. C'est le choix par défaut pour tout projet Vite (React, Vue, Svelte).</p>
+
+    <h3>Installation dans un projet existant</h3>
+    <pre class="code-block"><span class="cm"># Créer un nouveau projet Vite (si besoin)</span>
+<span class="fn">npm</span> create vite@latest mon-projet -- --template vanilla-ts
+<span class="kw">cd</span> mon-projet
+
+<span class="cm"># Installer Vitest</span>
+<span class="fn">npm</span> install -D vitest
+
+<span class="cm"># Pour les tests de composants React</span>
+<span class="fn">npm</span> install -D @testing-library/react @testing-library/jest-dom jsdom
+
+<span class="cm"># Pour les tests de composants Vue</span>
+<span class="fn">npm</span> install -D @testing-library/vue jsdom</pre>
+
+    <h3>Configuration — vitest.config.ts</h3>
+    <pre class="code-block"><span class="cm">// vitest.config.ts</span>
+<span class="kw">import</span> { defineConfig } <span class="kw">from</span> <span class="st">'vitest/config'</span>;
+
+<span class="kw">export default</span> <span class="fn">defineConfig</span>({
+  test: {
+    <span class="cm">// Environnement DOM pour tester des composants</span>
+    environment: <span class="st">'jsdom'</span>,
+
+    <span class="cm">// Chargement auto des matchers jest-dom</span>
+    setupFiles: [<span class="st">'./src/test/setup.ts'</span>],
+
+    <span class="cm">// Fichiers de tests inclus</span>
+    include: [<span class="st">'**/*.{test,spec}.{ts,tsx,js,jsx}'</span>],
+
+    <span class="cm">// Couverture de code</span>
+    coverage: {
+      provider: <span class="st">'v8'</span>,
+      reporter: [<span class="st">'text'</span>, <span class="st">'html'</span>, <span class="st">'lcov'</span>],
+      thresholds: {
+        lines:      <span class="nm">80</span>,
+        functions:  <span class="nm">80</span>,
+        branches:   <span class="nm">70</span>,
+        statements: <span class="nm">80</span>,
+      }
+    },
+
+    <span class="cm">// Tests en parallèle (défaut)</span>
+    pool: <span class="st">'threads'</span>,
+  }
+});</pre>
+
+    <h3>Scripts package.json</h3>
+    <pre class="code-block"><span class="cm">// package.json</span>
+{
+  <span class="st">"scripts"</span>: {
+    <span class="st">"test"</span>:         <span class="st">"vitest"</span>,              <span class="cm">// Mode watch</span>
+    <span class="st">"test:run"</span>:     <span class="st">"vitest run"</span>,          <span class="cm">// Une seule passe (CI)</span>
+    <span class="st">"test:ui"</span>:      <span class="st">"vitest --ui"</span>,         <span class="cm">// Interface graphique</span>
+    <span class="st">"test:coverage"</span>: <span class="st">"vitest run --coverage"</span> <span class="cm">// Rapport couverture</span>
+  }
+}</pre>
+
+    <h3>Premier test fonctionnel</h3>
+    <pre class="code-block"><span class="cm">// src/utils/math.ts</span>
+<span class="kw">export function</span> <span class="fn">add</span>(a: <span class="ty">number</span>, b: <span class="ty">number</span>): <span class="ty">number</span> {
+  <span class="kw">return</span> a + b;
+}
+
+<span class="kw">export function</span> <span class="fn">divide</span>(a: <span class="ty">number</span>, b: <span class="ty">number</span>): <span class="ty">number</span> {
+  <span class="kw">if</span> (b === <span class="nm">0</span>) <span class="kw">throw new</span> <span class="ty">Error</span>(<span class="st">'Division par zéro'</span>);
+  <span class="kw">return</span> a / b;
+}
+
+<span class="cm">// src/utils/math.test.ts</span>
+<span class="kw">import</span> { describe, it, expect } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { add, divide } <span class="kw">from</span> <span class="st">'./math'</span>;
+
+<span class="fn">describe</span>(<span class="st">'math utils'</span>, () =&gt; {
+  <span class="fn">describe</span>(<span class="st">'add'</span>, () =&gt; {
+    <span class="fn">it</span>(<span class="st">'additionne deux entiers positifs'</span>, () =&gt; {
+      <span class="fn">expect</span>(<span class="fn">add</span>(<span class="nm">2</span>, <span class="nm">3</span>)).<span class="fn">toBe</span>(<span class="nm">5</span>);
+    });
+    <span class="fn">it</span>(<span class="st">'additionne des nombres négatifs'</span>, () =&gt; {
+      <span class="fn">expect</span>(<span class="fn">add</span>(-<span class="nm">1</span>, -<span class="nm">2</span>)).<span class="fn">toBe</span>(-<span class="nm">3</span>);
+    });
+  });
+
+  <span class="fn">describe</span>(<span class="st">'divide'</span>, () =&gt; {
+    <span class="fn">it</span>(<span class="st">'divise correctement'</span>, () =&gt; {
+      <span class="fn">expect</span>(<span class="fn">divide</span>(<span class="nm">10</span>, <span class="nm">2</span>)).<span class="fn">toBe</span>(<span class="nm">5</span>);
+    });
+    <span class="fn">it</span>(<span class="st">'lève une erreur pour une division par zéro'</span>, () =&gt; {
+      <span class="fn">expect</span>(() =&gt; <span class="fn">divide</span>(<span class="nm">10</span>, <span class="nm">0</span>)).<span class="fn">toThrow</span>(<span class="st">'Division par zéro'</span>);
+    });
+  });
+});</pre>
+
+    <div class="info">
+      <strong>Vitest UI :</strong> lancez <code>npx vitest --ui</code> pour obtenir une interface web interactive montrant vos tests, leur état, le code couvert et les snapshots. Idéal en développement.
+    </div>
+  </div>
+
+  <!-- ═══ SECTION 5 ═══ -->
+  <div class="cours-section reveal" id="s5">
+    <h2>5. Anatomie d'un test</h2>
+    <p>Un test bien écrit suit une structure reconnaissable immédiatement. Maîtriser cette anatomie permet de lire et écrire des tests lisibles par tous les membres de l'équipe.</p>
+
+    <h3>Les blocs de base</h3>
+    <pre class="code-block"><span class="kw">import</span> { describe, it, test, expect } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="cm">// describe — regroupe des tests liés (suite)</span>
+<span class="fn">describe</span>(<span class="st">'nom de la fonctionnalité ou du module'</span>, () =&gt; {
+
+  <span class="cm">// it / test — un cas de test (synonymes)</span>
+  <span class="fn">it</span>(<span class="st">'devrait faire quelque chose de précis'</span>, () =&gt; {
+    <span class="cm">// Corps du test</span>
+  });
+
+  <span class="fn">test</span>(<span class="st">'même chose avec test()'</span>, () =&gt; {
+    <span class="cm">// Identique à it()</span>
+  });
+});</pre>
+
+    <h3>Le pattern AAA — Arrange / Act / Assert</h3>
+    <p>Le pattern AAA est la convention la plus répandue pour structurer un test. Elle sépare clairement les trois phases : préparation, exécution, vérification.</p>
+
+    <pre class="code-block"><span class="kw">import</span> { describe, it, expect } <span class="kw">from</span> <span class="st">'vitest'</span>;
+<span class="kw">import</span> { <span class="ty">ShoppingCart</span> } <span class="kw">from</span> <span class="st">'./ShoppingCart'</span>;
+
+<span class="fn">describe</span>(<span class="st">'ShoppingCart'</span>, () =&gt; {
+  <span class="fn">it</span>(<span class="st">'calcule le total avec TVA'</span>, () =&gt; {
+
+    <span class="cm">// ── ARRANGE — préparer les données et l'état initial</span>
+    <span class="kw">const</span> cart = <span class="kw">new</span> <span class="ty">ShoppingCart</span>({ tvaRate: <span class="nm">0.2</span> });
+    cart.<span class="fn">addItem</span>({ id: <span class="st">'A1'</span>, name: <span class="st">'Clavier'</span>, price: <span class="nm">80</span>, qty: <span class="nm">2</span> });
+    cart.<span class="fn">addItem</span>({ id: <span class="st">'B2'</span>, name: <span class="st">'Souris'</span>,  price: <span class="nm">40</span>, qty: <span class="nm">1</span> });
+
+    <span class="cm">// ── ACT — exécuter l'action testée</span>
+    <span class="kw">const</span> total = cart.<span class="fn">getTotalWithTVA</span>();
+
+    <span class="cm">// ── ASSERT — vérifier le résultat</span>
+    <span class="fn">expect</span>(total).<span class="fn">toBe</span>(<span class="nm">240</span>); <span class="cm">// (80×2 + 40) × 1.2 = 240</span>
+  });
+
+  <span class="fn">it</span>(<span class="st">'retourne 0 pour un panier vide'</span>, () =&gt; {
+    <span class="cm">// Arrange</span>
+    <span class="kw">const</span> cart = <span class="kw">new</span> <span class="ty">ShoppingCart</span>();
+
+    <span class="cm">// Act &amp; Assert (combinés quand le cas est trivial)</span>
+    <span class="fn">expect</span>(cart.<span class="fn">getTotalWithTVA</span>()).<span class="fn">toBe</span>(<span class="nm">0</span>);
+  });
+
+  <span class="fn">it</span>(<span class="st">'lève une erreur si la quantité est négative'</span>, () =&gt; {
+    <span class="cm">// Arrange</span>
+    <span class="kw">const</span> cart = <span class="kw">new</span> <span class="ty">ShoppingCart</span>();
+
+    <span class="cm">// Act &amp; Assert</span>
+    <span class="fn">expect</span>(() =&gt;
+      cart.<span class="fn">addItem</span>({ id: <span class="st">'X'</span>, name: <span class="st">'Erreur'</span>, price: <span class="nm">10</span>, qty: -<span class="nm">1</span> })
+    ).<span class="fn">toThrow</span>(<span class="st">'Quantité invalide'</span>);
+  });
+});</pre>
+
+    <h3>Nommage des tests — la convention "should"</h3>
+    <pre class="code-block"><span class="cm">// ❌ Mauvais — vague, peu informatif</span>
+<span class="fn">it</span>(<span class="st">'test login'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+<span class="fn">it</span>(<span class="st">'erreur'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+
+<span class="cm">// ✅ Bon — décrit le comportement attendu</span>
+<span class="fn">it</span>(<span class="st">'devrait retourner un token JWT valide pour des identifiants corrects'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+<span class="fn">it</span>(<span class="st">'devrait rejeter avec 401 pour un mot de passe incorrect'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+<span class="fn">it</span>(<span class="st">'devrait rejeter avec 429 après 5 tentatives échouées'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+
+<span class="cm">// Style alternatif (sujet + verbe + résultat)</span>
+<span class="fn">describe</span>(<span class="st">'login'</span>, () =&gt; {
+  <span class="fn">it</span>(<span class="st">'retourne un token avec les bons identifiants'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+  <span class="fn">it</span>(<span class="st">'lève une UnauthorizedError avec un mauvais mot de passe'</span>, () =&gt; { <span class="cm">/* ... */</span> });
+});</pre>
+  </div>
+
+  <!-- ═══ SECTION 6 ═══ -->
+  <div class="cours-section reveal" id="s6">
+    <h2>6. Bonnes pratiques</h2>
+    <p>Des tests bien écrits sont aussi importants que du bon code de production. Un mauvais test crée une fausse confiance et ralentit le développement.</p>
+
+    <h3>Un test = une assertion logique</h3>
+    <pre class="code-block"><span class="cm">// ❌ Mauvais — teste plusieurs choses, difficile à diagnostiquer</span>
+<span class="fn">it</span>(<span class="st">'user service works'</span>, () =&gt; {
+  <span class="kw">const</span> user = <span class="fn">createUser</span>(<span class="st">'Alice'</span>);
+  <span class="fn">expect</span>(user.name).<span class="fn">toBe</span>(<span class="st">'Alice'</span>);
+  <span class="fn">expect</span>(user.id).<span class="fn">toBeDefined</span>();
+  <span class="fn">expect</span>(user.createdAt).<span class="fn">toBeInstanceOf</span>(<span class="ty">Date</span>);
+  <span class="fn">expect</span>(user.role).<span class="fn">toBe</span>(<span class="st">'user'</span>);
+  <span class="cm">// Si le 2e expect échoue, on ne sait pas si les suivants passent</span>
+});
+
+<span class="cm">// ✅ Bon — un comportement par test</span>
+<span class="fn">describe</span>(<span class="st">'createUser'</span>, () =&gt; {
+  <span class="fn">it</span>(<span class="st">'assigne le nom fourni'</span>,       () =&gt; <span class="fn">expect</span>(<span class="fn">createUser</span>(<span class="st">'Alice'</span>).name).<span class="fn">toBe</span>(<span class="st">'Alice'</span>));
+  <span class="fn">it</span>(<span class="st">'génère un identifiant unique'</span>,  () =&gt; <span class="fn">expect</span>(<span class="fn">createUser</span>(<span class="st">'Alice'</span>).id).<span class="fn">toBeDefined</span>());
+  <span class="fn">it</span>(<span class="st">'horodate la création'</span>,          () =&gt; <span class="fn">expect</span>(<span class="fn">createUser</span>(<span class="st">'Alice'</span>).createdAt).<span class="fn">toBeInstanceOf</span>(<span class="ty">Date</span>));
+  <span class="fn">it</span>(<span class="st">"attribue le rôle 'user' par défaut"</span>, () =&gt; <span class="fn">expect</span>(<span class="fn">createUser</span>(<span class="st">'Alice'</span>).role).<span class="fn">toBe</span>(<span class="st">'user'</span>));
+});</pre>
+
+    <h3>Isolation stricte des tests</h3>
+    <pre class="code-block"><span class="kw">import</span> { beforeEach, afterEach, vi } <span class="kw">from</span> <span class="st">'vitest'</span>;
+
+<span class="cm">// ✅ Réinitialiser l'état entre chaque test</span>
+<span class="fn">describe</span>(<span class="st">'UserRepository'</span>, () =&gt; {
+  <span class="kw">let</span> repo: <span class="ty">UserRepository</span>;
+
+  <span class="fn">beforeEach</span>(() =&gt; {
+    <span class="cm">// Nouveau repo propre pour chaque test</span>
+    repo = <span class="kw">new</span> <span class="ty">UserRepository</span>(<span class="fn">createInMemoryDB</span>());
+  });
+
+  <span class="fn">afterEach</span>(() =&gt; {
+    <span class="cm">// Nettoyer les mocks et timers</span>
+    vi.<span class="fn">restoreAllMocks</span>();
+  });
+
+  <span class="fn">it</span>(<span class="st">'sauvegarde un utilisateur'</span>, <span class="kw">async</span> () =&gt; {
+    <span class="kw">const</span> user = <span class="kw">await</span> repo.<span class="fn">save</span>({ name: <span class="st">'Bob'</span> });
+    <span class="fn">expect</span>(user.id).<span class="fn">toBeDefined</span>();
+  });
+});</pre>
+
+    <h3>Checklist des bonnes pratiques</h3>
+    <table class="ts-table">
+      <thead><tr><th>Pratique</th><th>Description</th><th>Priorité</th></tr></thead>
+      <tbody>
+        <tr><td>Tests déterministes</td><td>Même résultat à chaque exécution, sans dépendre de l'heure ou d'une API externe</td><td><span style="color:#a3e635">Critique</span></td></tr>
+        <tr><td>Noms descriptifs</td><td>Un test qui échoue doit expliquer clairement ce qui ne marche pas</td><td><span style="color:#a3e635">Critique</span></td></tr>
+        <tr><td>Pas de logique dans les tests</td><td>Éviter les if/for dans les tests — chaque branche mérite son propre test</td><td><span style="color:#a3e635">Critique</span></td></tr>
+        <tr><td>Tests rapides</td><td>Un test unitaire doit s'exécuter en &lt; 10ms. Au-delà, il y a probablement une dépendance I/O à mocker</td><td><span style="color:#fde68a">Important</span></td></tr>
+        <tr><td>Tester les cas limites</td><td>null, undefined, 0, chaîne vide, tableau vide, valeurs négatives</td><td><span style="color:#fde68a">Important</span></td></tr>
+        <tr><td>Éviter les tests fragiles</td><td>Ne pas dépendre de l'ordre d'exécution, d'un port réseau, de l'heure système</td><td><span style="color:#fde68a">Important</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip">
+      <strong>Règle de Kent Beck :</strong> "Write the test that you wish you had." Imaginez d'abord l'assertion idéale, puis écrivez le code qui la satisfait. C'est l'essence du TDD.
+    </div>
+
+    <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem">
+      <a href="exercices.html" class="btn btn-primary">📝 Exercices TE01</a>
+      <a href="../quiz/quiz.html?module=TE01" class="btn btn-sec">🎯 QCM TE01</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+      <a href="../02-vitest-jest/cours.html" class="btn btn-ts">TE02 — Tests Unitaires →</a>
+    </div>
+  </div>
+
+</div>
+<footer class="site-footer">TE01 — Introduction aux Tests · Formation Tests &amp; Qualité</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

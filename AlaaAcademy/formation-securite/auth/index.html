@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Authentification sécurisée — Formation Sécurité Web</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--auth:#f97316;--auth-dark:#c2410c;}
+
+    /* Hero */
+    .hero{padding:3.5rem 0 2.5rem;text-align:center;position:relative;}
+    .hero-badge{display:inline-block;background:rgba(249,115,22,0.10);border:1px solid rgba(249,115,22,0.25);color:#f97316;padding:0.3rem 0.9rem;border-radius:20px;font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:1.1rem;}
+    .hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;line-height:1.15;margin-bottom:0.8rem;}
+    .hero h1 span{background:linear-gradient(135deg,#f97316,#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .hero p{color:#8b949e;font-size:1rem;max-width:540px;margin:0 auto 2rem;line-height:1.7;}
+    .hero-ctas{display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap;}
+
+    /* Stats row */
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:3rem;}
+    .stat-pill{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;text-align:center;}
+    .stat-pill .num{font-size:1.6rem;font-weight:700;color:#f97316;display:block;}
+    .stat-pill .txt{font-size:0.72rem;color:#8b949e;}
+    @media(max-width:600px){.stats-row{grid-template-columns:1fr 1fr;}}
+
+    /* Module cards */
+    .modules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.2rem;margin-bottom:3rem;}
+    .mod-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.4rem;display:flex;flex-direction:column;gap:0.6rem;cursor:pointer;transition:transform 0.2s,border-color 0.2s;}
+    .mod-card:hover{transform:translateY(-4px);border-color:rgba(249,115,22,0.35);}
+    .mod-header{display:flex;align-items:center;gap:0.8rem;margin-bottom:0.2rem;}
+    .mod-icon{font-size:1.8rem;line-height:1;}
+    .mod-num{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#f97316;}
+    .mod-title{font-size:0.95rem;font-weight:700;}
+    .mod-desc{font-size:0.79rem;color:#8b949e;line-height:1.55;}
+    .mod-tags{display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.2rem;}
+    .mod-tag{font-size:0.65rem;padding:0.15rem 0.5rem;border-radius:4px;background:rgba(249,115,22,0.08);color:#f97316;border:1px solid rgba(249,115,22,0.2);}
+    .mod-footer{display:flex;justify-content:space-between;align-items:center;margin-top:0.3rem;}
+    .mod-link-cours{font-size:0.78rem;color:#f97316;text-decoration:none;}
+    .mod-link-cours:hover{text-decoration:underline;}
+    .mod-link-mini{font-size:0.75rem;color:#8b949e;text-decoration:none;padding:0.2rem 0.6rem;border-radius:5px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);}
+    .mod-link-mini:hover{color:#f97316;border-color:rgba(249,115,22,0.3);}
+
+    /* Bottom nav */
+    .bottom-nav{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin-bottom:2rem;}
+    .nav-big{display:flex;flex-direction:column;align-items:center;gap:0.35rem;padding:1.2rem 2rem;border-radius:14px;border:1px solid rgba(255,255,255,0.10);background:rgba(22,27,34,0.60);text-decoration:none;color:inherit;transition:all 0.2s;min-width:160px;}
+    .nav-big:hover{border-color:rgba(249,115,22,0.4);background:rgba(249,115,22,0.06);}
+    .nav-big .ni{font-size:1.8rem;}
+    .nav-big .nl{font-size:0.85rem;font-weight:700;}
+    .nav-big .nd{font-size:0.72rem;color:#8b949e;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">Formation Authentification</span>
+  <a class="back-link" href="../../index.html">← Accueil</a>
+</header>
+
+<div class="layout" style="display:block;padding:0 1.5rem;">
+<div style="max-width:1000px;margin:0 auto;">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">Formation S02</div>
+    <h1>Authentification<br><span>sécurisée</span></h1>
+    <p>Maîtrisez les fondements de l'authentification moderne — mots de passe, sessions, JWT, OAuth2, TOTP et SSO.</p>
+    <div class="hero-ctas">
+      <a href="../09-auth-passwords/cours.html" class="btn btn-primary" style="background:var(--auth);border-color:var(--auth-dark)">Commencer A01 →</a>
+      <a href="../quiz-auth/index.html" class="btn btn-sec">📝 QCM</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-pill"><span class="num">6</span><span class="txt">Modules</span></div>
+    <div class="stat-pill"><span class="num">70</span><span class="txt">Questions QCM</span></div>
+    <div class="stat-pill"><span class="num">6</span><span class="txt">Mini-projets</span></div>
+    <div class="stat-pill"><span class="num">A01–A06</span><span class="txt">Progression</span></div>
+  </div>
+
+  <!-- Modules -->
+  <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem">Modules de formation</div>
+  <div class="modules-grid" id="modules-grid"></div>
+
+  <!-- Bottom nav -->
+  <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin-bottom:1rem">Ressources</div>
+  <div class="bottom-nav">
+    <a href="../quiz-auth/index.html" class="nav-big">
+      <span class="ni">📝</span><span class="nl">QCM — Auth</span><span class="nd">7 quiz × 10 questions</span>
+    </a>
+    <a href="../index.html" class="nav-big">
+      <span class="ni">🛡️</span><span class="nl">OWASP Top 10</span><span class="nd">Formation sécurité S01</span>
+    </a>
+    <a href="../../index.html" class="nav-big">
+      <span class="ni">🏠</span><span class="nl">Accueil</span><span class="nd">Toutes les formations</span>
+    </a>
+  </div>
+
+</div>
+</div>
+
+<footer class="site-footer">Formation Sécurité Web · Authentification sécurisée — S02</footer>
+<script src="../shared.js" defer></script>
+<script>
+  const MODULES = [
+    {
+      id:'A01', icon:'🔑', num:'A01',
+      title:'Mots de passe & Hachage',
+      desc:'bcrypt, Argon2id, salt, pepper, HIBP k-anonymity, politiques NIST 2024.',
+      tags:['bcrypt','Argon2id','HIBP'],
+      cours:'../09-auth-passwords/cours.html',
+      mini:'../09-auth-passwords/mini-projet/index.html',
+      miniLabel:'Password Analyzer',
+    },
+    {
+      id:'A02', icon:'🍪', num:'A02',
+      title:'Sessions & Cookies sécurisés',
+      desc:'HttpOnly, Secure, SameSite, __Host- prefix, session fixation, Redis.',
+      tags:['HttpOnly','SameSite','Redis'],
+      cours:'../10-sessions-cookies/cours.html',
+      mini:'../10-sessions-cookies/mini-projet/index.html',
+      miniLabel:'Cookie Inspector',
+    },
+    {
+      id:'A03', icon:'🎟️', num:'A03',
+      title:'JWT & Tokens',
+      desc:'Structure JWT, alg:none, HS256 vs RS256, claims, Access + Refresh tokens.',
+      tags:['JWT','PKCE','Refresh'],
+      cours:'../11-jwt/cours.html',
+      mini:'../11-jwt/mini-projet/index.html',
+      miniLabel:'JWT Decoder',
+    },
+    {
+      id:'A04', icon:'🔄', num:'A04',
+      title:'OAuth2 & OpenID Connect',
+      desc:'Authorization Code, PKCE, Implicit déprécié, OIDC ID Token, erreurs classiques.',
+      tags:['OAuth2','OIDC','PKCE'],
+      cours:'../12-oauth2-oidc/cours.html',
+      mini:'../12-oauth2-oidc/mini-projet/index.html',
+      miniLabel:'Flow Visualizer',
+    },
+    {
+      id:'A05', icon:'⏱️', num:'A05',
+      title:'TOTP & 2FA',
+      desc:'RFC 6238, HMAC-SHA1, enrollment QR, backup codes, FIDO2, SIM swapping.',
+      tags:['TOTP','FIDO2','2FA'],
+      cours:'../13-totp-2fa/cours.html',
+      mini:'../13-totp-2fa/mini-projet/index.html',
+      miniLabel:'TOTP Simulator',
+    },
+    {
+      id:'A06', icon:'🏢', num:'A06',
+      title:'SSO & Stratégies',
+      desc:'SAML vs OIDC, Passport.js, Passkeys/WebAuthn, SSO enterprise, BFF pattern.',
+      tags:['SSO','SAML','Passkeys'],
+      cours:'../14-sso-strategies/cours.html',
+      mini:'../14-sso-strategies/mini-projet/index.html',
+      miniLabel:'Strategy Picker',
+    },
+  ];
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  document.getElementById('modules-grid').innerHTML = MODULES.map(m => `
+    <div class="mod-card" onclick="location.href='${m.cours}'">
+      <div class="mod-header">
+        <span class="mod-icon">${m.icon}</span>
+        <div>
+          <div class="mod-num">${m.num}</div>
+          <div class="mod-title">${esc(m.title)}</div>
+        </div>
+      </div>
+      <div class="mod-desc">${esc(m.desc)}</div>
+      <div class="mod-tags">${m.tags.map(t => `<span class="mod-tag">${esc(t)}</span>`).join('')}</div>
+      <div class="mod-footer">
+        <a class="mod-link-cours" href="${m.cours}" onclick="event.stopPropagation()">→ Cours</a>
+        <a class="mod-link-mini" href="${m.mini}" onclick="event.stopPropagation()">${esc(m.miniLabel)} ↗</a>
+      </div>
+    </div>`
+  ).join('');
+</script>
+</body>
+</html>

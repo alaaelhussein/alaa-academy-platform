@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 11 — Hébergement BDD en Production</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #8B5CF6; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #8B5CF640; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #8B5CF6; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #8B5CF6; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #8B5CF618; color: #8B5CF6; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #8B5CF6, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">11</span></div>
+    <div><h1>☁️ Hébergement BDD</h1><p>Déployer sa BDD en production</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="local-vs-cloud">
+      <h2><span class="num">01</span> BDD locale vs cloud</h2>
+      <p>En développement, ta BDD tourne en local (XAMPP, Docker). En production, elle doit être sur un serveur accessible depuis internet.</p>
+      <table>
+        <thead>
+          <tr><th>Critère</th><th>BDD locale</th><th>BDD cloud</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Disponibilité</td><td>Seulement sur ton PC</td><td>24/7, accessible partout</td></tr>
+          <tr><td>URL de connexion</td><td><code>localhost:3306</code></td><td><code>host.provider.com:5432</code></td></tr>
+          <tr><td>Backups</td><td>Manuel</td><td>Automatiques (selon le plan)</td></tr>
+          <tr><td>Scalabilité</td><td>Limitée à ta machine</td><td>Scalable (vertical/horizontal)</td></tr>
+          <tr><td>SSL</td><td>Non nécessaire</td><td>Obligatoire</td></tr>
+        </tbody>
+      </table>
+      <p>La connexion passe toujours par une <strong>DATABASE_URL</strong> :</p>
+      <pre><code class="language-bash"># Format PostgreSQL
+DATABASE_URL="postgresql://user:password@host:5432/dbname?sslmode=require"
+
+# Format MySQL
+DATABASE_URL="mysql://user:password@host:3306/dbname"
+
+# Exemples réels
+DATABASE_URL="postgresql://alaa:secretpass@db.railway.app:5432/myapp?sslmode=require"
+DATABASE_URL="postgresql://postgres:pass@db.supabase.co:5432/postgres"</code></pre>
+    </section>
+
+    <section id="hebergeurs">
+      <h2><span class="num">02</span> Comparatif hébergeurs BDD 2026</h2>
+      <table>
+        <thead>
+          <tr><th>Hébergeur</th><th>BDD</th><th>Free tier</th><th>Prix départ</th><th>Points forts</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Supabase</strong></td><td>PostgreSQL</td><td>✅ 500MB</td><td>$25/mois</td><td>Auth + Realtime inclus</td></tr>
+          <tr><td><strong>Railway</strong></td><td>PG, MySQL, Redis</td><td>✅ $5 crédits</td><td>~$5-15/mois</td><td>Déploiement ultra simple</td></tr>
+          <tr><td><strong>Render</strong></td><td>PostgreSQL</td><td>✅ 90j puis suspendu</td><td>$7/mois</td><td>Simple, bien intégré</td></tr>
+          <tr><td><strong>Neon</strong></td><td>PostgreSQL</td><td>✅ 0.5GB</td><td>$19/mois</td><td>Serverless, branching</td></tr>
+          <tr><td><strong>PlanetScale</strong></td><td>MySQL</td><td>Hobby plan</td><td>$39/mois</td><td>Branching, Vitesse</td></tr>
+          <tr><td><strong>AWS RDS</strong></td><td>PG, MySQL, MS SQL</td><td>12 mois limités</td><td>~$15-50/mois</td><td>Enterprise, multi-région</td></tr>
+          <tr><td><strong>Hetzner</strong></td><td>PG, MySQL</td><td>Non</td><td>~$5/mois</td><td>Rapport qualité/prix Europe</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="env-vars">
+      <h2><span class="num">03</span> Variables d'environnement</h2>
+      <p>Ne jamais hardcoder les credentials de BDD dans le code. Utilise des variables d'environnement.</p>
+      <pre><code class="language-bash"># .env (ne jamais committer ce fichier !)
+DATABASE_URL="postgresql://user:pass@host:5432/dbname?sslmode=require"
+DB_HOST=db.railway.app
+DB_PORT=5432
+DB_USER=postgres
+DB_PASS=supersecretpass
+DB_NAME=myapp</code></pre>
+      <pre><code class="language-javascript">// Node.js - charger le .env
+import 'dotenv/config';  // npm install dotenv
+
+// Utiliser les variables
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+
+// Vérifier que les variables sont définies au démarrage
+const required = ['DATABASE_URL', 'JWT_SECRET'];
+for (const key of required) {
+  if (!process.env[key]) throw new Error(`Variable d'env manquante: ${key}`);
+}</code></pre>
+      <div class="warn">⚠️ <span>Ajoute <code>.env</code> dans ton <code>.gitignore</code>. Si tu commites accidentellement un mot de passe, change-le immédiatement sur la plateforme d'hébergement — GitHub/GitLab scannent les secrets exposés.</span></div>
+    </section>
+
+    <section id="backups">
+      <h2><span class="num">04</span> Backups automatiques</h2>
+      <p>Un backup qui n'existe pas = des données perdues à jamais. Configure des sauvegardes automatiques dès le début.</p>
+      <pre><code class="language-bash"># Backup manuel PostgreSQL avec pg_dump
+pg_dump $DATABASE_URL > backup_$(date +%Y%m%d_%H%M%S).sql
+
+# Restore
+psql $DATABASE_URL < backup_20260115_103000.sql
+
+# Script de backup automatique (cron)
+#!/bin/bash
+DATE=$(date +%Y%m%d_%H%M%S)
+BACKUP_DIR="/backups"
+pg_dump $DATABASE_URL | gzip > "$BACKUP_DIR/backup_$DATE.sql.gz"
+
+# Supprimer les backups > 30 jours
+find $BACKUP_DIR -name "*.sql.gz" -mtime +30 -delete
+
+echo "Backup $DATE terminé"</code></pre>
+      <pre><code class="language-bash"># Crontab : backup quotidien à 3h du matin
+crontab -e
+0 3 * * * /path/to/backup.sh >> /var/log/backup.log 2>&1</code></pre>
+      <div class="tip">💡 <span>La règle 3-2-1 : 3 copies, sur 2 supports différents, dont 1 hors site. En pratique : backup local + stockage S3 ou Google Cloud Storage.</span></div>
+    </section>
+
+    <section id="pooling">
+      <h2><span class="num">05</span> Connection Pooling</h2>
+      <p>PostgreSQL crée un <strong>processus par connexion</strong>. Si ton app ouvre 1000 connexions simultanées, PostgreSQL ouvre 1000 processus — épuisant la RAM du serveur.</p>
+      <p>Le <strong>connection pooling</strong> maintient un nombre limité de connexions réutilisées entre plusieurs clients.</p>
+      <pre><code class="language-javascript">// Prisma Accelerate (connection pooling géré)
+// Dans .env :
+// DATABASE_URL="prisma://accelerate.prisma-data.net/?api_key=..."
+// DIRECT_URL="postgresql://..." (pour les migrations)
+
+// Avec pg (Node.js), utiliser un pool
+import pg from 'pg';
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,              // max 10 connexions simultanées
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
+});
+
+// Vérifier l'état du pool
+pool.on('connect', () => console.log('Nouvelle connexion PG'));
+pool.on('error', (err) => console.error('Erreur pool PG', err));</code></pre>
+      <table>
+        <thead>
+          <tr><th>Solution</th><th>Type</th><th>Recommandé pour</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>PgBouncer</strong></td><td>Proxy self-hosted</td><td>VPS/dédié avec gros trafic</td></tr>
+          <tr><td><strong>Prisma Accelerate</strong></td><td>Service géré</td><td>Apps Prisma, serverless</td></tr>
+          <tr><td><strong>Supabase Pooler</strong></td><td>Inclus</td><td>Projets Supabase</td></tr>
+          <tr><td><strong>Pool dans le code</strong></td><td>Bibliothèque</td><td>Apps Node.js avec serveur persistant</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>Toujours utiliser <code>DATABASE_URL</code> comme variable d'environnement — jamais dans le code</li>
+        <li>Free tiers en 2026 : Supabase (500MB), Railway ($5 crédits), Render (90j), Neon (0.5GB)</li>
+        <li>Backups automatiques : <code>pg_dump</code> + cron + stockage S3 (règle 3-2-1)</li>
+        <li>En production, toujours activer SSL : <code>sslmode=require</code> dans la DATABASE_URL</li>
+        <li>Connection pooling indispensable sur les apps avec beaucoup de connexions simultanées</li>
+        <li>Changer immédiatement tout credential commité par erreur dans git</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=11" class="btn-quiz">🧠 Passer le QCM du module 11</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

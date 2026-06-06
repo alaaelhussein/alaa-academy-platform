@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 08 — Services, Events &amp; Déploiement | Formation Symfony</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🎼 Formation Symfony Backend</span>
+  <span class="header-sub">Module 08 — Services, Events &amp; Déploiement</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Module 08</span>
+    <a class="nav-link active" href="#intro">Introduction</a>
+    <a class="nav-link" href="#services">Services &amp; DI</a>
+    <a class="nav-link" href="#di">Injection avancée</a>
+    <a class="nav-link" href="#evenements">EventDispatcher</a>
+    <a class="nav-link" href="#messenger">Messenger &amp; Async</a>
+    <a class="nav-link" href="#commands">Console Commands</a>
+    <a class="nav-link" href="#docker">Docker multi-stage</a>
+    <a class="nav-link" href="#deploy">Déploiement prod</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+    <a class="nav-link" href="../quiz/quiz.html?module=SF08">🧠 QCM SF08</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section reveal" id="intro">
+      <h2>Architecture orientée services</h2>
+      <div class="info-box">
+        Symfony est fondé sur l'<strong>Inversion of Control</strong>. Le container DI instancie et câble automatiquement tous vos services — vous déclarez les dépendances, Symfony les injecte.
+      </div>
+    </div>
+
+    <div class="section reveal" id="services">
+      <h2>Services &amp; Dependency Injection</h2>
+      <pre><code class="language-yaml"># config/services.yaml
+services:
+    _defaults:
+        autowire: true       # injection auto par type-hint
+        autoconfigure: true  # tags auto (EventListener, Command…)
+        public: false        # services privés par défaut (optimisation)
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # Service explicite avec paramètre
+    App\Service\MailerService:
+        arguments:
+            $from: '%env(MAILER_FROM)%'
+
+    # Alias d'interface
+    App\Contract\PaymentInterface: '@App\Service\StripePaymentService'
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// Service simple — auto-déclaré via autowire
+namespace App\Service;
+
+class ArticleService
+{
+    public function __construct(
+        private readonly ArticleRepository      $articleRepo,
+        private readonly EntityManagerInterface $em,
+        private readonly LoggerInterface        $logger,
+        private readonly string                 $uploadDir,  // paramètre
+    ) {}
+
+    public function publish(Article $article): void
+    {
+        if ($article-&gt;isPublished()) {
+            throw new \LogicException('Article already published');
+        }
+
+        $article-&gt;setPublished(true);
+        $article-&gt;setPublishedAt(new \DateTimeImmutable());
+        $this-&gt;em-&gt;flush();
+
+        $this-&gt;logger-&gt;info('Article published', ['id' =&gt; $article-&gt;getId()]);
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="di">
+      <h2>Injection avancée</h2>
+
+      <h3>#[Autowire] — injection explicite</h3>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+class MyService
+{
+    public function __construct(
+        // Paramètre de config
+        #[Autowire('%kernel.project_dir%/var/uploads')]
+        private readonly string $uploadDir,
+
+        // Paramètre d'env
+        #[Autowire(env: 'MAILER_FROM')]
+        private readonly string $mailerFrom,
+
+        // Service nommé
+        #[Autowire(service: 'cache.app')]
+        private readonly CacheInterface $cache,
+    ) {}
+}
+</code></pre>
+
+      <h3>Tagged Services — patterns décorateur</h3>
+      <pre><code class="language-php">&lt;?php
+// Interface tagger
+interface ReportGeneratorInterface
+{
+    public function generate(array $data): string;
+    public function supports(string $format): bool;
+}
+
+// Service qui collecte tous les generators
+class ReportManager
+{
+    /** @param iterable&lt;ReportGeneratorInterface&gt; $generators */
+    public function __construct(
+        #[TaggedIterator('app.report_generator')]
+        private readonly iterable $generators,
+    ) {}
+
+    public function generate(string $format, array $data): string
+    {
+        foreach ($this-&gt;generators as $gen) {
+            if ($gen-&gt;supports($format)) return $gen-&gt;generate($data);
+        }
+        throw new \InvalidArgumentException("Format '$format' non supporté");
+    }
+}
+
+// Implémentation — auto-taggée via autoconfigure
+#[AutoconfigureTag('app.report_generator')]
+class PdfReportGenerator implements ReportGeneratorInterface { /* … */ }
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="evenements">
+      <h2>EventDispatcher — découpler les composants</h2>
+      <pre><code class="language-php">&lt;?php
+// 1. Définir l'événement
+namespace App\Event;
+
+use App\Entity\Article;
+use Symfony\Contracts\EventDispatcher\Event;
+
+class ArticlePublishedEvent extends Event
+{
+    public const NAME = 'article.published';
+
+    public function __construct(public readonly Article $article) {}
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// 2. Dispatcher l'événement dans le service
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+
+class ArticleService
+{
+    public function __construct(
+        private readonly EntityManagerInterface  $em,
+        private readonly EventDispatcherInterface $dispatcher,
+    ) {}
+
+    public function publish(Article $article): void
+    {
+        $article-&gt;setPublished(true);
+        $this-&gt;em-&gt;flush();
+
+        $this-&gt;dispatcher-&gt;dispatch(new ArticlePublishedEvent($article));
+    }
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// 3. Listener — réagit à l'événement
+namespace App\EventListener;
+
+use App\Event\ArticlePublishedEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener(event: ArticlePublishedEvent::class)]
+class SendArticleNotification
+{
+    public function __construct(private readonly MailerInterface $mailer) {}
+
+    public function __invoke(ArticlePublishedEvent $event): void
+    {
+        // Envoyer email, notification Slack, etc.
+        $article = $event-&gt;article;
+        $this-&gt;mailer-&gt;send(/* … */);
+    }
+}
+</code></pre>
+
+      <h3>Événements Symfony natifsf</h3>
+      <pre><code class="language-php">&lt;?php
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+
+// Listener sur kernel.request
+#[AsEventListener(event: KernelEvents::REQUEST, priority: 20)]
+class LocaleListener
+{
+    public function __invoke(RequestEvent $event): void
+    {
+        $request = $event-&gt;getRequest();
+        $locale  = $request-&gt;query-&gt;get('lang', 'fr');
+        $request-&gt;setLocale($locale);
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="messenger">
+      <h2>Symfony Messenger — messages asynchrones</h2>
+      <pre><code class="language-bash">composer require symfony/messenger symfony/doctrine-messenger
+# ou pour Redis: composer require symfony/redis-messenger
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// 1. Message (simple DTO)
+namespace App\Message;
+
+class SendWelcomeEmail
+{
+    public function __construct(
+        public readonly int    $userId,
+        public readonly string $email,
+    ) {}
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// 2. Handler
+namespace App\MessageHandler;
+
+use App\Message\SendWelcomeEmail;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+#[AsMessageHandler]
+class SendWelcomeEmailHandler
+{
+    public function __construct(private readonly MailerInterface $mailer) {}
+
+    public function __invoke(SendWelcomeEmail $message): void
+    {
+        $this-&gt;mailer-&gt;send(/* email de bienvenue à $message-&gt;email */);
+    }
+}
+</code></pre>
+
+      <pre><code class="language-php">&lt;?php
+// 3. Dispatcher dans un controller/service
+use Symfony\Component\Messenger\MessageBusInterface;
+
+class RegistrationController extends AbstractController
+{
+    public function __construct(private readonly MessageBusInterface $bus) {}
+
+    #[Route('/register', methods: ['POST'])]
+    public function register(/* … */): Response
+    {
+        // … créer l'utilisateur …
+        $this-&gt;bus-&gt;dispatch(new SendWelcomeEmail($user-&gt;getId(), $user-&gt;getEmail()));
+        return $this-&gt;redirectToRoute('app_login');
+    }
+}
+</code></pre>
+
+      <pre><code class="language-yaml"># config/packages/messenger.yaml
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+            async_priority_high:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: high
+
+        routing:
+            'App\Message\SendWelcomeEmail': async
+            'App\Message\GenerateReport':   async_priority_high
+</code></pre>
+
+      <pre><code class="language-bash"># Consommer les messages en worker
+php bin/console messenger:consume async -vv
+php bin/console messenger:consume async --time-limit=3600  # 1h max
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="commands">
+      <h2>Console Commands avancées</h2>
+      <pre><code class="language-php">&lt;?php
+namespace App\Command;
+
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\{InputArgument, InputOption, InputInterface};
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+#[AsCommand(
+    name:        'app:articles:cleanup',
+    description: 'Supprime les articles dépubliés de plus de 30 jours',
+)]
+class CleanupArticlesCommand extends Command
+{
+    public function __construct(private readonly ArticleRepository $repo) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this
+            -&gt;addArgument('days', InputArgument::OPTIONAL, 'Âge en jours', 30)
+            -&gt;addOption('dry-run', null, InputOption::VALUE_NONE, 'Simulation sans suppression');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io     = new SymfonyStyle($input, $output);
+        $days   = (int) $input-&gt;getArgument('days');
+        $dryRun = $input-&gt;getOption('dry-run');
+
+        $date     = new \DateTimeImmutable("-{$days} days");
+        $articles = $this-&gt;repo-&gt;findOldUnpublished($date);
+
+        $io-&gt;title('Nettoyage des articles');
+        $io-&gt;info(sprintf('%d article(s) trouvé(s)', count($articles)));
+
+        if ($dryRun) {
+            $io-&gt;warning('Mode simulation — aucune suppression');
+            return Command::SUCCESS;
+        }
+
+        // … supprimer les articles …
+        $io-&gt;success(sprintf('%d article(s) supprimé(s)', count($articles)));
+        return Command::SUCCESS;
+    }
+}
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="docker">
+      <h2>Docker multi-stage</h2>
+      <pre><code class="language-dockerfile"># Dockerfile — multi-stage Symfony
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-scripts --prefer-dist
+
+# ── Stage PHP-FPM ──────────────────────────────────────────
+FROM php:8.3-fpm-alpine AS app
+
+RUN apk add --no-cache \
+      icu-dev libpq-dev libzip-dev \
+    &amp;&amp; docker-php-ext-install intl pdo_pgsql zip opcache
+
+# Configuration OPcache production
+COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+
+WORKDIR /var/www/html
+
+COPY --from=vendor /app/vendor vendor/
+COPY . .
+
+RUN php bin/console cache:warmup --env=prod \
+    &amp;&amp; chown -R www-data:www-data var/
+
+EXPOSE 9000
+</code></pre>
+
+      <pre><code class="language-yaml"># docker-compose.yml
+services:
+  php:
+    build:
+      context: .
+      target: app
+    volumes:
+      - .:/var/www/html:cached
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql://app:secret@db:5432/app
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB:       app
+      POSTGRES_USER:     app
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  postgres_data:
+</code></pre>
+    </div>
+
+    <div class="section reveal" id="deploy">
+      <h2>Déploiement en production</h2>
+      <pre><code class="language-bash"># Checklist déploiement Symfony
+# 1. Variables d'environnement prod
+APP_ENV=prod
+APP_DEBUG=0
+APP_SECRET=xxx-secret-32-chars-xxx
+
+# 2. Installation des dépendances (sans dev)
+composer install --no-dev --optimize-autoloader
+
+# 3. Warmup du cache
+php bin/console cache:clear --env=prod
+php bin/console cache:warmup --env=prod
+
+# 4. Migrations BDD
+php bin/console doctrine:migrations:migrate --no-interaction --env=prod
+
+# 5. Assets
+php bin/console assets:install --env=prod
+
+# 6. OPcache (PHP) — opcache.preload en PHP 7.4+
+# opcache.preload=/var/www/html/var/cache/prod/App_KernelProdContainer.php
+</code></pre>
+
+      <h3>CI/CD GitHub Actions</h3>
+      <pre><code class="language-yaml"># .github/workflows/deploy.yml
+name: Deploy to Production
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_pgsql, zip
+
+      - name: Install deps
+        run: composer install --no-dev --optimize-autoloader
+
+      - name: Run tests
+        run: php bin/phpunit
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host:     ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key:      ${{ secrets.SSH_KEY }}
+          script: |
+            cd /var/www/html
+            git pull origin main
+            composer install --no-dev --optimize-autoloader
+            php bin/console doctrine:migrations:migrate --no-interaction
+            php bin/console cache:clear
+            sudo systemctl reload php8.3-fpm
+</code></pre>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(13,183,237,0.05);border:1px solid rgba(13,183,237,0.15);border-radius:var(--radius);text-align:center;">
+        <div style="display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;">
+          <a href="mini-projet/index.html" class="btn btn-symfony">▶ Mini-projet SF08</a>
+          <a href="../quiz/quiz.html?module=SF08" class="btn">🧠 QCM SF08</a>
+          <a href="../projet-final/index.html" class="btn" style="background:rgba(10,110,180,0.10);color:var(--symfony);border-color:rgba(10,110,180,0.3);">🏆 Projet Final →</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js"></script>
+</body>
+</html>

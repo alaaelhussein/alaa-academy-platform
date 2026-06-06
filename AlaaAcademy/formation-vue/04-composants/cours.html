@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V04 — Composants | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V04 — Composants</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V04 — Composants</div>
+    <a href="#s1" class="nav-link">1. Créer &amp; enregistrer</a>
+    <a href="#s2" class="nav-link">2. Props</a>
+    <a href="#s3" class="nav-link">3. Emits</a>
+    <a href="#s4" class="nav-link">4. Slots</a>
+    <a href="#s5" class="nav-link">5. v-model sur composant</a>
+    <a href="#s6" class="nav-link">6. provide / inject</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V04" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ═══ S1 ═══════════════════════════════════════ -->
+    <section id="s1" class="section reveal">
+      <h2>1. Créer et enregistrer un composant</h2>
+      <p>Un composant Vue est un bloc réutilisable qui encapsule template, logique et style. Il existe deux façons de l'enregistrer : <strong>globalement</strong> (disponible partout) ou <strong>localement</strong> (disponible uniquement dans le composant parent).</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Enregistrement global — <code>app.component()</code></h3>
+      <pre><code class="language-javascript">const app = Vue.createApp({});
+
+// Enregistrement global : disponible dans toute l'app
+app.component('MonBouton', {
+  template: `&lt;button class="btn"&gt;
+               &lt;slot /&gt;
+             &lt;/button&gt;`
+});
+
+app.mount('#app');</code></pre>
+      <pre><code class="language-html">&lt;!-- Utilisation dans n'importe quel template --&gt;
+&lt;MonBouton&gt;Cliquez-moi&lt;/MonBouton&gt;
+&lt;!-- ou en kebab-case --&gt;
+&lt;mon-bouton&gt;Cliquez-moi&lt;/mon-bouton&gt;</code></pre>
+
+      <div class="tip">
+        <strong>Convention de nommage :</strong> PascalCase dans le JS (<code>MonBouton</code>), kebab-case dans le HTML (<code>&lt;mon-bouton&gt;</code>). Vue accepte les deux dans les templates en-ligne.
+      </div>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Enregistrement local — <code>components</code></h3>
+      <pre><code class="language-javascript">const MonBouton = {
+  template: `&lt;button class="btn"&gt;&lt;slot /&gt;&lt;/button&gt;`
+};
+
+const MaCard = {
+  components: { MonBouton },   // enregistrement local
+  template: `
+    &lt;div class="card"&gt;
+      &lt;MonBouton&gt;OK&lt;/MonBouton&gt;
+    &lt;/div&gt;`
+};</code></pre>
+
+      <div class="info">
+        <strong>Conseil :</strong> Préférez l'enregistrement local pour de meilleures performances (tree-shaking) et une meilleure lisibilité. Utilisez le global uniquement pour des composants véritablement utilisés partout (ex : icônes, boutons de base).
+      </div>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Structure complète d'un composant</h3>
+      <pre><code class="language-javascript">const MonComposant = {
+  // Données réactives locales
+  data() {
+    return { compteur: 0 };
+  },
+  // Propriétés reçues du parent
+  props: ['titre'],
+  // Événements émis vers le parent
+  emits: ['incrementer'],
+  // Méthodes
+  methods: {
+    incrementer() {
+      this.compteur++;
+      this.$emit('incrementer', this.compteur);
+    }
+  },
+  // Template HTML
+  template: `
+    &lt;div&gt;
+      &lt;h3&gt;{{ titre }}&lt;/h3&gt;
+      &lt;p&gt;Compteur : {{ compteur }}&lt;/p&gt;
+      &lt;button @click="incrementer"&gt;+&lt;/button&gt;
+    &lt;/div&gt;`
+};</code></pre>
+    </section>
+
+    <!-- ═══ S2 ═══════════════════════════════════════ -->
+    <section id="s2" class="section reveal">
+      <h2>2. Props — passer des données vers l'enfant</h2>
+      <p>Les <strong>props</strong> permettent au composant parent de transmettre des données vers l'enfant. C'est le flux de données <em>descendant</em> (parent → enfant).</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Définition simple (tableau de strings)</h3>
+      <pre><code class="language-javascript">const Carte = {
+  props: ['titre', 'description', 'actif'],
+  template: `
+    &lt;div :class="['card', { active: actif }]"&gt;
+      &lt;h3&gt;{{ titre }}&lt;/h3&gt;
+      &lt;p&gt;{{ description }}&lt;/p&gt;
+    &lt;/div&gt;`
+};</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Définition avancée (objet avec types)</h3>
+      <pre><code class="language-javascript">const Carte = {
+  props: {
+    // Type simple
+    titre: String,
+
+    // Type + required
+    id: {
+      type: Number,
+      required: true
+    },
+
+    // Type + valeur par défaut
+    couleur: {
+      type: String,
+      default: 'blue'
+    },
+
+    // Plusieurs types acceptés
+    valeur: {
+      type: [String, Number],
+      default: 0
+    },
+
+    // Objet avec valeur par défaut (factory function !)
+    config: {
+      type: Object,
+      default: () => ({ taille: 'md', arrondi: true })
+    },
+
+    // Validation personnalisée
+    statut: {
+      type: String,
+      validator: (val) => ['actif', 'inactif', 'brouillon'].includes(val)
+    }
+  },
+  template: `&lt;div&gt;{{ titre }}&lt;/div&gt;`
+};</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Passage de props depuis le parent</h3>
+      <pre><code class="language-html">&lt;!-- Valeurs statiques (string) --&gt;
+&lt;Carte titre="Mon titre" couleur="green" /&gt;
+
+&lt;!-- Valeurs dynamiques (v-bind) --&gt;
+&lt;Carte :titre="article.titre" :id="article.id" :actif="true" /&gt;
+
+&lt;!-- Passage de tout un objet avec v-bind --&gt;
+&lt;Carte v-bind="article" /&gt;
+&lt;!-- équivalent à :titre="article.titre" :id="article.id" etc. --&gt;</code></pre>
+
+      <div class="warn">
+        <strong>Règle d'or :</strong> Ne JAMAIS modifier une prop directement dans l'enfant ! C'est une violation du flux de données. Si vous avez besoin d'une valeur modifiable, copiez-la dans <code>data()</code> ou utilisez les <code>emits</code>.
+      </div>
+
+      <pre><code class="language-javascript">// ❌ Mauvais : mutater une prop
+props: ['valeur'],
+methods: {
+  reset() { this.valeur = 0; } // Erreur Vue !
+},
+
+// ✅ Bon : copier en data locale
+props: ['valeurInitiale'],
+data() {
+  return { valeurLocale: this.valeurInitiale };
+},
+methods: {
+  reset() { this.valeurLocale = 0; } // OK
+}</code></pre>
+    </section>
+
+    <!-- ═══ S3 ═══════════════════════════════════════ -->
+    <section id="s3" class="section reveal">
+      <h2>3. Emits — communiquer vers le parent</h2>
+      <p>Les <strong>emits</strong> permettent à l'enfant d'envoyer des messages/événements vers le parent. C'est le flux de données <em>remontant</em> (enfant → parent).</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Déclarer et émettre un événement</h3>
+      <pre><code class="language-javascript">const BoutonAimer = {
+  emits: ['aimer'],          // Déclaration explicite (bonne pratique)
+  data() {
+    return { aime: false };
+  },
+  methods: {
+    basculer() {
+      this.aime = !this.aime;
+      this.$emit('aimer', this.aime);  // Émission avec payload
+    }
+  },
+  template: `
+    &lt;button @click="basculer"&gt;
+      {{ aime ? '❤️' : '🤍' }} Aimer
+    &lt;/button&gt;`
+};</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Écouter dans le parent</h3>
+      <pre><code class="language-html">&lt;BoutonAimer @aimer="gererAimer" /&gt;
+&lt;!-- ou avec une expression inline --&gt;
+&lt;BoutonAimer @aimer="(val) => console.log('Aimé ?', val)" /&gt;</code></pre>
+
+      <pre><code class="language-javascript">// Dans le parent
+methods: {
+  gererAimer(estAime) {
+    console.log('Aimé :', estAime);
+    this.articles[0].aime = estAime;
+  }
+}</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Déclaration avec validation</h3>
+      <pre><code class="language-javascript">const Formulaire = {
+  emits: {
+    // Pas de validation
+    annuler: null,
+
+    // Avec validation du payload
+    soumettre: (donnees) => {
+      if (!donnees.email) {
+        console.warn('Email manquant dans l\'événement soumettre');
+        return false;  // Avertissement (n'empêche pas l'émission)
+      }
+      return true;
+    }
+  },
+  methods: {
+    onSubmit() {
+      this.$emit('soumettre', { email: this.email, nom: this.nom });
+    }
+  }
+};</code></pre>
+
+      <div class="tip">
+        <strong>Nommage :</strong> Convention kebab-case pour les événements personnalisés : <code>mise-a-jour</code>, <code>element-supprime</code>. Évitez les noms déjà utilisés par le DOM natif comme <code>click</code>, <code>input</code>.
+      </div>
+    </section>
+
+    <!-- ═══ S4 ═══════════════════════════════════════ -->
+    <section id="s4" class="section reveal">
+      <h2>4. Slots — projeter du contenu</h2>
+      <p>Les <strong>slots</strong> permettent au composant parent d'injecter du contenu HTML dans le template de l'enfant. C'est le mécanisme de composition en Vue.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Slot par défaut</h3>
+      <pre><code class="language-javascript">const Alerte = {
+  props: ['type'],
+  template: `
+    &lt;div :class="['alerte', 'alerte-' + type]"&gt;
+      &lt;slot /&gt;             &lt;!-- Contenu injecté ici --&gt;
+    &lt;/div&gt;`
+};</code></pre>
+      <pre><code class="language-html">&lt;Alerte type="succes"&gt;
+  &lt;strong&gt;Bravo !&lt;/strong&gt; Votre formulaire a été envoyé.
+&lt;/Alerte&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Contenu par défaut du slot</h3>
+      <pre><code class="language-javascript">const Bouton = {
+  template: `
+    &lt;button class="btn"&gt;
+      &lt;slot&gt;Cliquer ici&lt;/slot&gt;   &lt;!-- Contenu de repli --&gt;
+    &lt;/button&gt;`
+};
+
+// &lt;Bouton /&gt;                → "Cliquer ici"
+// &lt;Bouton&gt;Valider&lt;/Bouton&gt; → "Valider"</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Slots nommés</h3>
+      <pre><code class="language-javascript">const Modal = {
+  template: `
+    &lt;div class="modal"&gt;
+      &lt;div class="modal-header"&gt;
+        &lt;slot name="header"&gt;Titre par défaut&lt;/slot&gt;
+      &lt;/div&gt;
+      &lt;div class="modal-body"&gt;
+        &lt;slot /&gt;                    &lt;!-- slot par défaut --&gt;
+      &lt;/div&gt;
+      &lt;div class="modal-footer"&gt;
+        &lt;slot name="footer" /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;`
+};</code></pre>
+      <pre><code class="language-html">&lt;Modal&gt;
+  &lt;template #header&gt;
+    &lt;h2&gt;Confirmation&lt;/h2&gt;
+  &lt;/template&gt;
+
+  &lt;!-- Slot par défaut (contenu direct) --&gt;
+  &lt;p&gt;Voulez-vous vraiment supprimer cet élément ?&lt;/p&gt;
+
+  &lt;template #footer&gt;
+    &lt;button @click="fermer"&gt;Annuler&lt;/button&gt;
+    &lt;button @click="confirmer" class="btn-danger"&gt;Supprimer&lt;/button&gt;
+  &lt;/template&gt;
+&lt;/Modal&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Scoped slots — données de l'enfant vers le parent</h3>
+      <pre><code class="language-javascript">const ListeItems = {
+  data() {
+    return { items: ['Pomme', 'Banane', 'Cerise'] };
+  },
+  template: `
+    &lt;ul&gt;
+      &lt;li v-for="(item, i) in items" :key="i"&gt;
+        &lt;slot :item="item" :index="i" /&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;`
+};</code></pre>
+      <pre><code class="language-html">&lt;ListeItems&gt;
+  &lt;!-- On récupère les données du slot --&gt;
+  &lt;template #default="{ item, index }"&gt;
+    &lt;span&gt;{{ index + 1 }}. {{ item }}&lt;/span&gt;
+  &lt;/template&gt;
+&lt;/ListeItems&gt;</code></pre>
+    </section>
+
+    <!-- ═══ S5 ═══════════════════════════════════════ -->
+    <section id="s5" class="section reveal">
+      <h2>5. v-model sur composant</h2>
+      <p>Pour créer un composant qui supporte <code>v-model</code> (liaison bidirectionnelle), il faut implémenter le contrat <code>:modelValue</code> + <code>@update:modelValue</code>.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Comment fonctionne v-model</h3>
+      <pre><code class="language-html">&lt;!-- Ces deux lignes sont équivalentes : --&gt;
+&lt;MonInput v-model="texte" /&gt;
+&lt;MonInput :modelValue="texte" @update:modelValue="texte = $event" /&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Implémenter le composant</h3>
+      <pre><code class="language-javascript">const MonInput = {
+  props: {
+    modelValue: String   // Reçoit la valeur depuis le parent
+  },
+  emits: ['update:modelValue'],
+  template: `
+    &lt;input
+      :value="modelValue"
+      @input="$emit('update:modelValue', $event.target.value)"
+      class="form-input"
+    /&gt;`
+};</code></pre>
+
+      <pre><code class="language-html">&lt;!-- Utilisation --&gt;
+&lt;MonInput v-model="nomUtilisateur" /&gt;
+&lt;p&gt;Bonjour, {{ nomUtilisateur }} !&lt;/p&gt;</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Plusieurs v-model (Vue 3 uniquement)</h3>
+      <pre><code class="language-javascript">const NomComplet = {
+  props: {
+    prenom: String,
+    nom: String
+  },
+  emits: ['update:prenom', 'update:nom'],
+  template: `
+    &lt;div class="form-row"&gt;
+      &lt;input
+        :value="prenom"
+        @input="$emit('update:prenom', $event.target.value)"
+        placeholder="Prénom"
+      /&gt;
+      &lt;input
+        :value="nom"
+        @input="$emit('update:nom', $event.target.value)"
+        placeholder="Nom"
+      /&gt;
+    &lt;/div&gt;`
+};</code></pre>
+
+      <pre><code class="language-html">&lt;NomComplet
+  v-model:prenom="utilisateur.prenom"
+  v-model:nom="utilisateur.nom"
+/&gt;</code></pre>
+    </section>
+
+    <!-- ═══ S6 ═══════════════════════════════════════ -->
+    <section id="s6" class="section reveal">
+      <h2>6. provide / inject — partage sans prop drilling</h2>
+      <p>Le <strong>prop drilling</strong> est le problème de passer des props à travers plusieurs niveaux de composants. <code>provide/inject</code> résout cela en créant un "canal" direct entre ancêtre et descendant.</p>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Sans provide/inject (prop drilling)</h3>
+      <pre><code class="language-javascript">// ❌ Prop drilling : A → B → C → D juste pour passer "theme"
+const ComposantA = { /* fournit theme */ };
+const ComposantB = { props: ['theme'], /* passe à C */ };
+const ComposantC = { props: ['theme'], /* passe à D */ };
+const ComposantD = { props: ['theme'], /* ENFIN utilise theme */ };</code></pre>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">Avec provide/inject</h3>
+      <pre><code class="language-javascript">// ✅ ComposantA fournit directement à ComposantD
+const ComposantA = {
+  data() {
+    return { theme: 'sombre', utilisateur: { nom: 'Alice' } };
+  },
+  provide() {
+    // IMPORTANT : utiliser une fonction pour accéder à this.data
+    return {
+      theme: this.theme,
+      utilisateur: this.utilisateur
+    };
+  },
+  template: `&lt;div&gt;&lt;ComposantB /&gt;&lt;/div&gt;`
+};
+
+const ComposantD = {
+  inject: ['theme', 'utilisateur'],
+  template: `&lt;p&gt;Thème: {{ theme }}, User: {{ utilisateur.nom }}&lt;/p&gt;`
+};</code></pre>
+
+      <div class="warn">
+        <strong>Réactivité :</strong> Par défaut, <code>provide</code> ne maintient pas la réactivité ! Si <code>theme</code> change dans A, D ne sera pas mis à jour. Pour conserver la réactivité, fournissez une référence réactive ou utilisez <code>computed()</code>.
+      </div>
+
+      <h3 style="margin:1.4rem 0 0.7rem;font-size:1rem;color:var(--vue)">provide réactif avec computed</h3>
+      <pre><code class="language-javascript">// Vue 3 — provide réactif
+const app = Vue.createApp({
+  data() {
+    return { themeActuel: 'sombre' };
+  },
+  provide() {
+    return {
+      // Vue.computed() maintient la réactivité
+      theme: Vue.computed(() => this.themeActuel)
+    };
+  }
+});</code></pre>
+
+      <pre><code class="language-javascript">// Inject avec valeur par défaut
+const ComposantD = {
+  inject: {
+    theme: {
+      default: 'clair'   // Valeur de repli si rien n'est fourni
+    }
+  }
+};</code></pre>
+
+      <div class="info">
+        <strong>Cas d'usage :</strong> provide/inject est idéal pour les configurations globales (thème, locale, données d'authentification) mais pour la gestion d'état complexe, préférez Pinia (V08).
+      </div>
+
+      <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+        <a href="exercices.html" class="btn btn-vue">📝 Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+        <a href="../quiz/quiz.html?module=V04" class="btn" style="color:var(--purple);border-color:rgba(210,168,255,0.3)">🧠 QCM</a>
+        <a href="../05-evenements-formulaires/cours.html" class="btn btn-vue">Suivant →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Formation Vue 3 — V04 Composants</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

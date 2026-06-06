@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 05 — MySQL en Pratique</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #00758F; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #00758F40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #00758F; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #00758F; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #00758F18; color: #00758F; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #00758F, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">05</span></div>
+    <div><h1>🐬 MySQL en Pratique</h1><p>MySQL en pratique</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="installation">
+      <h2><span class="num">01</span> Installation locale</h2>
+      <p>Pour développer en local avec MySQL, deux approches principales :</p>
+      <p><strong>Option 1 — XAMPP</strong> (le plus simple pour débuter)</p>
+      <ul>
+        <li>Télécharge XAMPP sur <code>apachefriends.org</code></li>
+        <li>Lance Apache + MySQL dans le panneau de contrôle</li>
+        <li>Accède à phpMyAdmin via <code>http://localhost/phpmyadmin</code></li>
+        <li>MySQL écoute sur le port <code>3306</code>, user <code>root</code>, pas de mot de passe par défaut</li>
+      </ul>
+      <p><strong>Option 2 — Docker</strong> (recommandé pour les projets modernes)</p>
+      <pre><code class="language-yaml"># docker-compose.yml
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: myapp
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    environment:
+      PMA_HOST: mysql
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:</code></pre>
+      <pre><code class="language-bash"># Démarrer
+docker compose up -d
+
+# Se connecter en ligne de commande
+docker exec -it <container_id> mysql -u appuser -p</code></pre>
+    </section>
+
+    <section id="outils">
+      <h2><span class="num">02</span> phpMyAdmin et MySQL Workbench</h2>
+      <table>
+        <thead>
+          <tr><th>Outil</th><th>Type</th><th>Avantages</th><th>Idéal pour</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>phpMyAdmin</strong></td><td>Interface web</td><td>Accessible depuis un navigateur, inclus dans XAMPP/hébergeurs</td><td>Gestion rapide, hébergement mutualisé</td></tr>
+          <tr><td><strong>MySQL Workbench</strong></td><td>App desktop</td><td>Designer visuel de schéma, profiler de requêtes</td><td>Modélisation, analyse de performances</td></tr>
+          <tr><td><strong>DBeaver</strong></td><td>App desktop</td><td>Supporte MySQL, PostgreSQL, MongoDB et +50 BDD</td><td>Développeur full-stack multi-BDD</td></tr>
+          <tr><td><strong>TablePlus</strong></td><td>App desktop (macOS/Win)</td><td>Interface moderne, rapide, multi-BDD</td><td>Développement quotidien</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="create">
+      <h2><span class="num">03</span> Créer une BDD et des tables</h2>
+      <pre><code class="language-sql">-- Créer la base de données
+CREATE DATABASE myapp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Utiliser cette BDD
+USE myapp;
+
+-- Créer une table avec types MySQL spécifiques
+CREATE TABLE users (
+  id         INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  email      VARCHAR(255) UNIQUE NOT NULL,
+  nom        VARCHAR(100) NOT NULL,
+  role       ENUM('user', 'admin', 'moderator') DEFAULT 'user',
+  is_active  TINYINT(1) DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Voir les tables de la BDD courante
+SHOW TABLES;
+
+-- Voir la structure d'une table
+DESCRIBE users;
+-- ou
+SHOW CREATE TABLE users;</code></pre>
+      <div class="tip">💡 <span>Utilise toujours <code>utf8mb4</code> pour l'encodage — c'est le seul qui supporte les emojis (le vrai UTF-8). <code>utf8</code> en MySQL est en réalité un UTF-8 tronqué à 3 octets.</span></div>
+    </section>
+
+    <section id="types-mysql">
+      <h2><span class="num">04</span> Types de colonnes spécifiques à MySQL</h2>
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Taille</th><th>Usage typique</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>TINYINT(1)</code></td><td>1 octet</td><td>Booléen (0/1), is_active, is_premium</td></tr>
+          <tr><td><code>SMALLINT</code></td><td>2 octets</td><td>Scores, notes (0-32767)</td></tr>
+          <tr><td><code>BIGINT UNSIGNED</code></td><td>8 octets</td><td>IDs très grands, timestamps Unix</td></tr>
+          <tr><td><code>MEDIUMTEXT</code></td><td>16 MB</td><td>Articles longs, HTML</td></tr>
+          <tr><td><code>LONGTEXT</code></td><td>4 GB</td><td>Contenu très volumineux</td></tr>
+          <tr><td><code>ENUM(...)</code></td><td>1-2 octets</td><td>Valeurs fixes : statuts, rôles</td></tr>
+          <tr><td><code>SET(...)</code></td><td>1-8 octets</td><td>Ensemble de valeurs multiples</td></tr>
+          <tr><td><code>JSON</code></td><td>Variable</td><td>Données JSON (MySQL 5.7+)</td></tr>
+        </tbody>
+      </table>
+      <pre><code class="language-sql">-- Exemple avec ENUM et JSON
+CREATE TABLE products (
+  id       INT PRIMARY KEY AUTO_INCREMENT,
+  title    VARCHAR(200) NOT NULL,
+  status   ENUM('draft', 'published', 'archived') DEFAULT 'draft',
+  tags     JSON,
+  price    DECIMAL(10,2) NOT NULL,
+  stock    SMALLINT UNSIGNED DEFAULT 0
+);
+
+-- Insérer avec JSON
+INSERT INTO products (title, status, tags, price)
+VALUES ('Formation SQL', 'published', '["bdd","sql","web"]', 49.99);
+
+-- Requêter le JSON (MySQL 5.7+)
+SELECT title, JSON_EXTRACT(tags, '$[0]') AS first_tag FROM products;</code></pre>
+    </section>
+
+    <section id="nodejs">
+      <h2><span class="num">05</span> Connexion depuis Node.js et PHP</h2>
+      <p><strong>Node.js avec mysql2 (recommandé)</strong></p>
+      <pre><code class="language-bash">npm install mysql2</code></pre>
+      <pre><code class="language-javascript">import mysql from 'mysql2/promise';
+
+// Pool de connexions (recommandé en production)
+const pool = mysql.createPool({
+  host:     process.env.DB_HOST,
+  user:     process.env.DB_USER,
+  password: process.env.DB_PASS,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+});
+
+// Requête simple
+const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+
+// Requête avec plusieurs paramètres
+const [users] = await pool.query(
+  'SELECT * FROM users WHERE role = ? AND is_active = 1 LIMIT ?',
+  ['admin', 20]
+);
+
+// INSERT et récupérer l'ID généré
+const [result] = await pool.query(
+  'INSERT INTO users (nom, email) VALUES (?, ?)',
+  ['Alaa', 'alaa@example.com']
+);
+const newUserId = result.insertId;
+
+// Transaction
+const conn = await pool.getConnection();
+try {
+  await conn.beginTransaction();
+  await conn.query('UPDATE accounts SET balance = balance - ? WHERE id = ?', [100, fromId]);
+  await conn.query('UPDATE accounts SET balance = balance + ? WHERE id = ?', [100, toId]);
+  await conn.commit();
+} catch (err) {
+  await conn.rollback();
+  throw err;
+} finally {
+  conn.release();
+}</code></pre>
+      <p><strong>PHP avec PDO</strong></p>
+      <pre><code class="language-php">&lt;?php
+$pdo = new PDO(
+  'mysql:host=localhost;dbname=myapp;charset=utf8mb4',
+  'appuser',
+  'apppass',
+  [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+);
+
+// Requête préparée (sécurisée contre l'injection SQL)
+$stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email');
+$stmt->execute(['email' => $email]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);</code></pre>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir</h2>
+      <ul>
+        <li>XAMPP ou Docker pour développer MySQL en local</li>
+        <li>Toujours utiliser <code>utf8mb4</code> pour l'encodage (support des emojis)</li>
+        <li>Types spéciaux utiles : <code>ENUM</code> pour les statuts, <code>TINYINT(1)</code> pour les booléens, <code>JSON</code> pour les données flexibles</li>
+        <li>En Node.js, utilise <code>mysql2/promise</code> avec un pool de connexions</li>
+        <li>Toujours utiliser des <strong>requêtes paramétrées</strong> (<code>?</code> en mysql2, <code>:name</code> en PDO)</li>
+        <li>Les <strong>transactions</strong> garantissent que toutes les opérations réussissent ou aucune</li>
+      </ul>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=05" class="btn-quiz">🧠 Passer le QCM du module 05</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

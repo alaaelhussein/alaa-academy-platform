@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA07 — Performances CSS | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem; background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem; }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; margin-bottom: 2rem; font-size: 0.85rem; color: var(--yellow); }
+
+    .pipeline { display: flex; align-items: center; gap: 0; margin: 1.2rem 0; flex-wrap: wrap; }
+    .pipe-step { padding: 0.55rem 0.9rem; font-size: 0.78rem; font-weight: 700; border-radius: 0; }
+    .pipe-step:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .pipe-step:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .pipe-arrow { color: var(--faint); font-size: 0.9rem; padding: 0 0.2rem; }
+    .pipe-parse    { background: rgba(168,85,247,0.15); color: var(--css); }
+    .pipe-style    { background: rgba(121,192,255,0.15); color: var(--blue); }
+    .pipe-layout   { background: rgba(248,81,73,0.15); color: var(--red); }
+    .pipe-paint    { background: rgba(251,191,36,0.15); color: var(--yellow); }
+    .pipe-composite{ background: rgba(63,185,80,0.15); color: var(--green); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA07 — Performances CSS</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA07 · Performances</span>
+  <a class="nav-link" href="#pipeline">Pipeline de rendu</a>
+  <a class="nav-link" href="#reflow">Layout vs Paint vs Composite</a>
+  <a class="nav-link" href="#animer">Animer efficacement</a>
+  <a class="nav-link" href="#will-change">will-change</a>
+  <a class="nav-link" href="#contain">contain</a>
+  <a class="nav-link" href="#critical">Critical CSS</a>
+  <a class="nav-link" href="#specificite">Spécificité</a>
+  <a class="nav-link" href="#devtools">DevTools</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../06-css-moderne/cours.html">← CA06</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA07">🎯 QCM CA07</a>
+  <a class="nav-link" href="../quiz/index.html">🏆 Quiz Final</a>
+</nav>
+
+<main class="content">
+  <div class="premium-banner">⭐ <span><strong>Module Premium</strong> — Ce contenu est réservé aux abonnés AlaaAcademy.</span></div>
+
+  <div class="section" id="pipeline">
+    <h2 class="section-title"><span class="module-num">CA07</span> Le Pipeline de Rendu</h2>
+    <p style="margin-bottom:1rem">Le navigateur passe par plusieurs étapes pour afficher chaque frame. Comprendre ce pipeline permet d'identifier quelles propriétés CSS sont "gratuites" et lesquelles sont coûteuses.</p>
+    <div class="pipeline">
+      <span class="pipe-step pipe-parse">Parse</span>
+      <span class="pipe-arrow">→</span>
+      <span class="pipe-step pipe-style">Style</span>
+      <span class="pipe-arrow">→</span>
+      <span class="pipe-step pipe-layout">Layout</span>
+      <span class="pipe-arrow">→</span>
+      <span class="pipe-step pipe-paint">Paint</span>
+      <span class="pipe-arrow">→</span>
+      <span class="pipe-step pipe-composite">Composite</span>
+    </div>
+    <table>
+      <thead><tr><th>Étape</th><th>Rôle</th><th>Déclencheur</th></tr></thead>
+      <tbody>
+        <tr><td style="color:var(--css)"><strong>Parse</strong></td><td>Lire et parser le CSS, construire le CSSOM</td><td>Chargement initial</td></tr>
+        <tr><td style="color:var(--blue)"><strong>Style</strong></td><td>Calculer les styles finaux de chaque élément</td><td>Modification de classe/style</td></tr>
+        <tr><td style="color:var(--red)"><strong>Layout</strong></td><td>Calculer la taille et position de chaque élément</td><td>width, height, margin, padding…</td></tr>
+        <tr><td style="color:var(--yellow)"><strong>Paint</strong></td><td>Dessiner pixels, couleurs, ombres</td><td>color, background, box-shadow…</td></tr>
+        <tr><td style="color:var(--green)"><strong>Composite</strong></td><td>Assembler les layers GPU sur l'écran</td><td>transform, opacity</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="reflow">
+    <h2 class="section-title">Layout (Reflow) vs Paint vs Composite</h2>
+    <div class="warn">Un <strong>reflow</strong> déclenche les 3 étapes Layout → Paint → Composite. C'est l'opération la plus coûteuse. À éviter dans les animations.</div>
+    <table style="margin-top:1rem">
+      <thead><tr><th>Propriété modifiée</th><th>Pipeline déclenché</th><th>Coût</th></tr></thead>
+      <tbody>
+        <tr><td><code>transform</code>, <code>opacity</code></td><td>Composite uniquement</td><td style="color:var(--green)">Très faible</td></tr>
+        <tr><td><code>color</code>, <code>background</code>, <code>box-shadow</code></td><td>Paint → Composite</td><td style="color:var(--yellow)">Moyen</td></tr>
+        <tr><td><code>width</code>, <code>height</code>, <code>margin</code>, <code>padding</code></td><td>Layout → Paint → Composite</td><td style="color:var(--red)">Élevé (reflow)</td></tr>
+        <tr><td><code>display</code>, <code>float</code>, <code>position</code></td><td>Layout → Paint → Composite</td><td style="color:var(--red)">Très élevé</td></tr>
+        <tr><td><code>border-radius</code>, <code>filter</code></td><td>Paint → Composite</td><td style="color:var(--yellow)">Moyen</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="animer">
+    <h2 class="section-title">Animer efficacement</h2>
+    <pre><code><span class="cm">/* ❌ Mauvais — déclenche Layout à chaque frame */</span>
+<span class="at">@keyframes</span> <span class="val">moveLeft</span> {
+  <span class="kw">from</span> { <span class="prop">left</span>: <span class="val">0</span>; }
+  <span class="kw">to</span>   { <span class="prop">left</span>: <span class="val">200px</span>; }
+}
+
+<span class="cm">/* ✅ Bon — Composite uniquement, 60fps garanti */</span>
+<span class="at">@keyframes</span> <span class="val">moveLeft</span> {
+  <span class="kw">from</span> { <span class="prop">transform</span>: <span class="val">translateX(0)</span>; }
+  <span class="kw">to</span>   { <span class="prop">transform</span>: <span class="val">translateX(200px)</span>; }
+}
+
+<span class="cm">/* ❌ Mauvais — margin/height déclenche reflow */</span>
+<span class="sel">.btn:hover</span> { <span class="prop">margin-top</span>: <span class="val">-4px</span>; }
+
+<span class="cm">/* ✅ Bon */</span>
+<span class="sel">.btn</span>       { <span class="prop">transition</span>: <span class="val">transform 0.2s ease</span>; }
+<span class="sel">.btn:hover</span> { <span class="prop">transform</span>: <span class="val">translateY(-4px)</span>; }</code></pre>
+    <div class="tip">Règle d'or : <strong>animer uniquement</strong> <code>transform</code> et <code>opacity</code>. Ces deux propriétés sont traitées par le GPU (compositing) sans toucher au Layout ni au Paint.</div>
+  </div>
+
+  <div class="section" id="will-change">
+    <h2 class="section-title">will-change — Promotion de layer</h2>
+    <pre><code><span class="cm">/* Prévient le browser d'une animation imminente */</span>
+<span class="sel">.modal</span> { <span class="prop">will-change</span>: <span class="val">transform, opacity</span>; }
+
+<span class="cm">/* Appliquer via JS avant l'animation, retirer après */</span>
+<span class="kw">btn</span>.addEventListener(<span class="str">'mouseenter'</span>, () => {
+  <span class="kw">card</span>.style.willChange = <span class="str">'transform'</span>;
+});
+<span class="kw">card</span>.addEventListener(<span class="str">'transitionend'</span>, () => {
+  <span class="kw">card</span>.style.willChange = <span class="str">'auto'</span>;
+});</code></pre>
+    <div class="warn">
+      <strong>Pièges de will-change :</strong>
+      <ul style="margin-top:0.4rem;padding-left:1.2rem">
+        <li>Ne pas utiliser sur trop d'éléments — chaque layer GPU consomme de la mémoire vidéo</li>
+        <li>Éviter <code>will-change: all</code> — trop générique et inutile</li>
+        <li>Ne pas laisser en permanence sur des éléments statiques</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section" id="contain">
+    <h2 class="section-title">contain — Isolation des calculs</h2>
+    <pre><code><span class="cm">/* Isoler les calculs de style/layout à un sous-arbre */</span>
+<span class="sel">.widget</span> { <span class="prop">contain</span>: <span class="val">strict</span>; }
+<span class="cm">/* = contain: size layout style paint */</span>
+
+<span class="cm">/* Valeurs individuelles */</span>
+<span class="sel">.list-item</span> { <span class="prop">contain</span>: <span class="val">layout style</span>; }
+<span class="cm">/* Les changements dans .list-item ne recalculent pas le reste */</span>
+
+<span class="cm">/* content-visibility : skip les éléments off-screen */</span>
+<span class="sel">.article-section</span> {
+  <span class="prop">content-visibility</span>: <span class="val">auto</span>;
+  <span class="prop">contain-intrinsic-size</span>: <span class="val">0 500px</span>; <span class="cm">/* taille estimée */</span>
+}
+<span class="cm">/* Le browser skip le rendu des sections hors viewport */</span></code></pre>
+    <div class="tip"><code>content-visibility: auto</code> peut accélérer le chargement initial de 50-70% sur les pages longues en sautant le rendu des éléments invisibles.</div>
+  </div>
+
+  <div class="section" id="critical">
+    <h2 class="section-title">Critical CSS — Above the Fold</h2>
+    <p style="margin-bottom:1rem">Le <strong>Critical CSS</strong> est le CSS minimal nécessaire pour afficher la partie visible de la page sans attendre le CSS complet.</p>
+    <pre><code><span class="cm">/* HTML : inliner le critical CSS */</span>
+<span class="cm">/* &lt;head&gt;
+  &lt;!-- Critical CSS inline → pas de blocage du rendu --&gt;
+  &lt;style&gt;
+    body { margin: 0; font-family: system-ui; }
+    .hero { ... }
+    .nav { ... }
+  &lt;/style&gt;
+
+  &lt;!-- CSS complet chargé en async --&gt;
+  &lt;link rel="preload" href="styles.css" as="style"
+        onload="this.onload=null;this.rel='stylesheet'"&gt;
+  &lt;noscript&gt;&lt;link rel="stylesheet" href="styles.css"&gt;&lt;/noscript&gt;
+&lt;/head&gt; */</span>
+
+<span class="cm">/* Outils : PurgeCSS, critters, penthouse */</span></code></pre>
+  </div>
+
+  <div class="section" id="specificite">
+    <h2 class="section-title">Spécificité et maintenabilité</h2>
+    <pre><code><span class="cm">/* ❌ Spécificité trop haute — difficile à surcharger */</span>
+<span class="sel">#header .nav li a.active</span> { <span class="prop">color</span>: <span class="val">blue</span>; } <span class="cm">/* 1,2,1 */</span>
+
+<span class="cm">/* ✅ Spécificité minimale — plus maintenable */</span>
+<span class="sel">.nav__link--active</span> { <span class="prop">color</span>: <span class="val">var(--css)</span>; } <span class="cm">/* 0,1,0 */</span>
+
+<span class="cm">/* Éviter les !important sauf en utilities */</span>
+<span class="sel">.hidden</span> { <span class="prop">display</span>: <span class="val">none</span> <span class="kw">!important</span>; } <span class="cm">/* OK pour utility */</span>
+
+<span class="cm">/* Utiliser @layer pour contrôler la priorité sans spécificité */</span>
+<span class="at">@layer</span> <span class="val">utilities</span> {
+  <span class="sel">.hidden</span> { <span class="prop">display</span>: <span class="val">none</span>; }
+  <span class="cm">/* Prend le dessus sur les components par l'ordre des layers */</span>
+}</code></pre>
+  </div>
+
+  <div class="section" id="devtools">
+    <h2 class="section-title">Chrome DevTools — Analyser les performances</h2>
+    <table>
+      <thead><tr><th>Panneau</th><th>Utilisation</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Performance</strong></td><td>Enregistrer et analyser les frames, voir les Paint et Layout events</td></tr>
+        <tr><td><strong>Layers</strong></td><td>Visualiser les layers GPU (More Tools → Layers)</td></tr>
+        <tr><td><strong>Rendering</strong></td><td>Overlay "Paint flashing" pour voir ce qui est repeint, FPS meter</td></tr>
+        <tr><td><strong>Coverage</strong></td><td>Voir le % de CSS inutilisé sur la page</td></tr>
+        <tr><td><strong>Network</strong></td><td>Voir le poids des fichiers CSS et leur impact sur le render-blocking</td></tr>
+      </tbody>
+    </table>
+    <div class="tip">Activez "Paint flashing" (DevTools → Rendering) pour voir en rouge les zones qui se repeignent. Si l'écran flashe entièrement à chaque scroll, il y a un problème de performance.</div>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA07 — Dernière leçon</h2>
+    <table>
+      <thead><tr><th>Règle</th><th>Pourquoi</th></tr></thead>
+      <tbody>
+        <tr><td>Animer <code>transform</code> + <code>opacity</code></td><td>Composite uniquement — GPU, zéro reflow</td></tr>
+        <tr><td>Éviter <code>will-change: all</code></td><td>Trop de layers GPU = mémoire gaspillée</td></tr>
+        <tr><td>Utiliser <code>contain: layout</code></td><td>Isoler les recalculs de layout</td></tr>
+        <tr><td><code>content-visibility: auto</code></td><td>Skip le rendu des éléments off-screen</td></tr>
+        <tr><td>Critical CSS inline</td><td>Zéro blocage du rendu initial</td></tr>
+        <tr><td>Spécificité minimale (BEM)</td><td>Maintenabilité, moins de conflits</td></tr>
+        <tr><td>Purger le CSS inutilisé</td><td>Moins de CSS = parse plus rapide</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA07</a>
+      <a href="../quiz/quiz.html?module=CA07" class="btn btn-css">🎯 QCM CA07</a>
+      <a href="../quiz/index.html" class="btn btn-green">🏆 Quiz Final →</a>
+      <a href="../projet-final/index.html" class="btn btn-primary">🚀 Projet Final</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

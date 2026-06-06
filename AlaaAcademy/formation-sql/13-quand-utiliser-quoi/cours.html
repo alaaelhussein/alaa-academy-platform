@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Module 13 — Guide de Décision : Quelle BDD Choisir ?</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35ebnpW4T7ZogFtd+g==" crossorigin="anonymous" defer></script>
+  <script defer>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+  <script src="../shared.js" defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header.site-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+    .module-badge { background: #21262d; color: #F59E0B; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid #F59E0B40; white-space: nowrap; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #F59E0B; }
+    header p { color: #8b949e; font-size: 0.9rem; margin-top: 0.25rem; }
+    .back-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; background: #21262d; color: #8b949e; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #30363d; transition: color 0.2s; white-space: nowrap; }
+    .back-link:hover { color: #e6edf3; border-color: #8b949e; }
+    section { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.6rem; margin-bottom: 1.4rem; }
+    section h2 { font-size: 1.05rem; font-weight: 700; color: #F59E0B; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    section h2 .num { background: #F59E0B18; color: #F59E0B; font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    pre { margin: 0.8rem 0; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid #30363d; }
+    pre code.hljs { padding: 1rem 1.2rem; background: #0d1117 !important; border-radius: 8px; }
+    .tip { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(62,207,142,0.07); border-left: 3px solid #3ECF8E; color: #a7f3d0; }
+    .warn { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: 8px; margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.55; background: rgba(248,81,73,0.07); border-left: 3px solid #f85149; color: #ffa198; }
+    ul, ol { color: #c9d1d9; font-size: 0.93rem; line-height: 1.7; padding-left: 1.4rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+    code { background: #21262d; color: #79c0ff; font-family: monospace; font-size: 0.85rem; padding: 0.15rem 0.4rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    th { background: rgba(255,255,255,0.03); border: 1px solid #30363d; padding: 0.58rem 0.88rem; text-align: left; color: #8b949e; font-size: 0.74rem; text-transform: uppercase; }
+    td { border: 1px solid #30363d; padding: 0.55rem 0.88rem; color: #c9d1d9; }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .btn-quiz { display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #F59E0B, #3ECF8E); color: #0d1117; font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.6rem; border-radius: 10px; text-decoration: none; margin-top: 1rem; transition: opacity 0.2s; }
+    .btn-quiz:hover { opacity: 0.85; }
+    footer { text-align: center; color: #484f58; font-size: 0.78rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <div><span class="module-badge">13</span></div>
+    <div><h1>🧭 Quelle BDD Choisir ?</h1><p>Le guide de décision ultime</p></div>
+    <a href="../index.html" class="back-link">← Formation</a>
+  </header>
+  <main>
+    <section id="sql-vs-nosql">
+      <h2><span class="num">01</span> SQL vs NoSQL — critères de choix</h2>
+      <p>La question n'est pas "SQL ou NoSQL ?" mais "quels sont mes besoins ?"</p>
+      <table>
+        <thead>
+          <tr><th>Critère</th><th>Choisir SQL si...</th><th>Choisir NoSQL si...</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Structure des données</strong></td><td>Données relationnelles, schéma fixe</td><td>Schéma variable, documents imbriqués</td></tr>
+          <tr><td><strong>Cohérence</strong></td><td>Transactions ACID requises (banque, e-commerce)</td><td>Cohérence éventuelle acceptable</td></tr>
+          <tr><td><strong>Requêtes</strong></td><td>Requêtes complexes, JOIN, agrégations</td><td>Accès par clé simple, documents entiers</td></tr>
+          <tr><td><strong>Scalabilité</strong></td><td>Scalabilité verticale suffit</td><td>Scalabilité horizontale nécessaire</td></tr>
+          <tr><td><strong>Équipe</strong></td><td>Compétences SQL disponibles</td><td>Équipe habituée au JSON/JS</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">💡 <span>En 2026, <strong>PostgreSQL avec JSONB</strong> couvre 95% des cas d'usage NoSQL tout en gardant les avantages SQL. Avant de choisir MongoDB, vérifie si PostgreSQL + JSONB ne suffit pas.</span></div>
+    </section>
+
+    <section id="pg-vs-mysql">
+      <h2><span class="num">02</span> PostgreSQL vs MySQL</h2>
+      <table>
+        <thead>
+          <tr><th>Choisir PostgreSQL si...</th><th>Choisir MySQL si...</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Projet Node.js/TypeScript moderne</td><td>Hébergement mutualisé PHP (XAMPP, cPanel)</td></tr>
+          <tr><td>Tu as besoin de JSONB, ARRAY, UUID natif</td><td>WordPress, Laravel (optimisé MySQL)</td></tr>
+          <tr><td>Full-text search avancé</td><td>Compatibilité avec des apps existantes MySQL</td></tr>
+          <tr><td>Supabase, Prisma, Railway</td><td>Hors budget pour PostgreSQL managé</td></tr>
+          <tr><td>DDL transactionnel (ALTER dans une transaction)</td><td>L'équipe ne connaît que MySQL</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="mongodb-use-cases">
+      <h2><span class="num">03</span> MongoDB — cas d'usage réels</h2>
+      <p>MongoDB est souvent mal utilisé. Voici les cas où il apporte une vraie valeur :</p>
+      <ul>
+        <li><strong>Catalogue produits e-commerce</strong> — chaque produit a des attributs différents (vêtements: taille/couleur, électronique: CPU/RAM)</li>
+        <li><strong>CMS headless</strong> — articles avec des blocs de contenu de types variables</li>
+        <li><strong>IoT et logs</strong> — événements avec structures qui évoluent</li>
+        <li><strong>Profils utilisateurs</strong> — paramètres, préférences très variables</li>
+        <li><strong>Applications mobiles</strong> — Atlas Device Sync pour la synchronisation offline</li>
+      </ul>
+      <div class="warn">⚠️ <span>MongoDB n'est <strong>pas</strong> la bonne solution pour : les données financières (pas de vraies transactions ACID jusqu'à v4), les données très relationnelles, ou "parce que c'est plus simple que SQL". Apprendre SQL d'abord.</span></div>
+    </section>
+
+    <section id="redis-usage">
+      <h2><span class="num">04</span> Redis — toujours complémentaire</h2>
+      <p>Redis ne remplace jamais une BDD principale. Il accélère et complète.</p>
+      <pre><code class="language-javascript">// Architecture typique : PostgreSQL + Redis
+// PostgreSQL = source de vérité (toutes les données)
+// Redis      = accélérateur (cache, sessions, compteurs)
+
+// Pattern : cache-aside
+async function getUser(id) {
+  // 1. Chercher dans Redis (cache)
+  const cached = await redis.get(`user:${id}`);
+  if (cached) return JSON.parse(cached);
+
+  // 2. Si pas en cache, aller en PostgreSQL
+  const user = await prisma.user.findUnique({ where: { id } });
+
+  // 3. Mettre en cache pour 5 minutes
+  await redis.setex(`user:${id}`, 300, JSON.stringify(user));
+  return user;
+}</code></pre>
+    </section>
+
+    <section id="tableau-decision">
+      <h2><span class="num">05</span> Tableau de décision rapide</h2>
+      <table>
+        <thead>
+          <tr><th>Situation</th><th>Solution recommandée</th><th>Raison</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Blog / site vitrine</td><td>MySQL</td><td>Hébergement mutualisé PHP</td></tr>
+          <tr><td>App Node.js/React moderne</td><td>PostgreSQL + Prisma</td><td>Type-safety, JSONB, migrations</td></tr>
+          <tr><td>App avec auth + realtime</td><td>Supabase</td><td>Tout-en-un, free tier</td></tr>
+          <tr><td>App mobile</td><td>Firebase</td><td>SDK natif Android/iOS</td></tr>
+          <tr><td>Cache, sessions</td><td>Redis</td><td>Vitesse en mémoire</td></tr>
+          <tr><td>Logs volumineux</td><td>MongoDB</td><td>Documents flexibles</td></tr>
+          <tr><td>Startup, MVP rapide</td><td>Supabase ou Railway+Pg</td><td>Démarrage rapide, gratuit</td></tr>
+          <tr><td>App enterprise .NET</td><td>Azure SQL</td><td>Écosystème Microsoft</td></tr>
+          <tr><td>App Java enterprise</td><td>Oracle ou AWS RDS</td><td>Compatibilité Java</td></tr>
+          <tr><td>Hébergement mutualisé</td><td>MySQL</td><td>Disponible partout</td></tr>
+          <tr><td>VPS européen</td><td>PostgreSQL sur Hetzner</td><td>Rapport qualité/prix</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="retenir">
+      <h2><span class="num">06</span> À retenir — les 3 règles d'or</h2>
+      <ul>
+        <li><strong>Règle 1</strong> : Commence par PostgreSQL. C'est la BDD la plus polyvalente et la plus moderne. PostgreSQL + JSONB couvre 95% des besoins.</li>
+        <li><strong>Règle 2</strong> : Ajoute Redis seulement quand les performances l'exigent — jamais par défaut. Cache, sessions, rate limiting : Redis. Données persistantes : SQL.</li>
+        <li><strong>Règle 3</strong> : Choisis en fonction de tes besoins ACTUELS, pas des besoins hypothétiques de "quand tu auras des millions d'utilisateurs". L'over-engineering est l'ennemi du démarrage.</li>
+      </ul>
+      <div class="tip">💡 <span>Stack recommandé pour un projet moderne en 2026 : <strong>PostgreSQL (Supabase ou Railway) + Prisma + Redis optionnel</strong>. C'est la combinaison type-safe, scalable et déployable en moins d'une heure.</span></div>
+      <div style="text-align:center;margin-top:1.5rem">
+        <a href="../quiz/quiz.html?module=13" class="btn-quiz">🧠 Passer le QCM du module 13</a>
+      </div>
+    </section>
+  </main>
+  <footer><p>Formation Bases de Données 2026 · <a href="../index.html">Retour à la formation</a></p></footer>
+</div>
+</body>
+</html>

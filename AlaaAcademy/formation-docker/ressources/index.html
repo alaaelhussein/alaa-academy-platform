@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Ressources — Formation Docker</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    :root{--docker:#2496ed;--docker-dark:#1a6db5;--bg:#0a0e1a;--surface:rgba(22,27,34,0.70);--border:rgba(255,255,255,0.08);--text:#e6edf3;--muted:#8b949e;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+    main{max-width:1100px;margin:2rem auto;padding:0 1.5rem;}
+    h1{font-size:1.5rem;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:var(--muted);font-size:0.88rem;margin-bottom:2rem;}
+
+    .filter-tabs{display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .ftab{padding:0.4rem 0.9rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;font-size:0.82rem;transition:all 0.2s;}
+    .ftab.active,.ftab:hover{color:var(--docker);border-color:rgba(36,150,237,0.4);background:rgba(36,150,237,0.07);}
+
+    .section{margin-bottom:2.5rem;}
+    .section-header{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+
+    .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;}
+    .cs-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;overflow:hidden;}
+    .cs-card h3{font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:0.8rem;display:flex;align-items:center;gap:0.4rem;}
+
+    .cmd-table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+    .cmd-table tr:not(:last-child) td{border-bottom:1px solid rgba(255,255,255,0.04);}
+    .cmd-table td{padding:0.38rem 0;}
+    .cmd-table td:first-child{font-family:monospace;color:#2496ed;padding-right:0.8rem;white-space:nowrap;font-weight:500;}
+    .cmd-table td:last-child{color:var(--muted);}
+
+    pre.code-block{background:rgba(10,14,26,0.8);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.78rem;overflow-x:auto;margin:0;line-height:1.6;}
+    .df-instr{color:#2496ed;font-weight:600;}
+    .df-arg{color:#a5d6ff;}
+    .df-comment{color:#8b949e;font-style:italic;}
+    .compose-key{color:#79c0ff;}
+    .compose-str{color:#a5d6ff;}
+    .compose-num{color:#3fb950;}
+    .compose-comment{color:#8b949e;font-style:italic;}
+
+    .pill{display:inline-block;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.72rem;font-family:monospace;margin:0.15rem;}
+    .pill-docker{background:rgba(36,150,237,0.1);color:#2496ed;border:1px solid rgba(36,150,237,0.2);}
+    .pill-green{background:rgba(63,185,80,0.1);color:#3fb950;border:1px solid rgba(63,185,80,0.2);}
+    .pill-blue{background:rgba(121,192,255,0.1);color:#79c0ff;border:1px solid rgba(121,192,255,0.2);}
+    .pill-yellow{background:rgba(240,196,25,0.1);color:#f0c419;border:1px solid rgba(240,196,25,0.2);}
+    .pill-red{background:rgba(248,81,73,0.1);color:#f85149;border:1px solid rgba(248,81,73,0.2);}
+
+    .info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0.8rem;}
+    .info-card{background:rgba(10,14,26,0.7);border:1px solid var(--border);border-radius:8px;padding:1rem;}
+    .info-card h4{font-size:0.85rem;font-weight:600;margin-bottom:0.5rem;}
+    .info-card p{font-size:0.82rem;color:var(--muted);line-height:1.5;}
+    .info-card code{background:rgba(36,150,237,0.1);color:#2496ed;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.78rem;}
+
+    .search-box{background:rgba(22,27,34,0.8);border:1px solid var(--border);border-radius:8px;padding:0.55rem 1rem;color:var(--text);font-size:0.88rem;width:100%;max-width:400px;margin-bottom:1.5rem;outline:none;}
+    .search-box:focus{border-color:rgba(36,150,237,0.4);}
+    .search-box::placeholder{color:var(--muted);}
+
+    .btn-dl{display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.9rem;border-radius:6px;border:1px solid rgba(36,150,237,0.3);background:rgba(36,150,237,0.08);color:#2496ed;font-size:0.82rem;cursor:pointer;text-decoration:none;margin-bottom:1.5rem;}
+    .btn-dl:hover{background:rgba(36,150,237,0.15);}
+
+    .highlight{background:rgba(240,196,25,0.2);border-radius:2px;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐳 Formation Docker</span>
+  <span class="header-sub">Ressources & Cheatsheets</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<main>
+  <h1>Ressources & Cheatsheets Docker</h1>
+  <p class="subtitle">Toutes les commandes, Dockerfile, Docker Compose et patterns de sécurité en un seul endroit.</p>
+
+  <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+    <input type="search" class="search-box" id="search" placeholder="🔍 Rechercher (ex: volume, healthcheck, FROM…)" oninput="filterAll()">
+    <button class="btn-dl" onclick="telechargerCheatsheet()">⬇ Télécharger .md</button>
+  </div>
+
+  <div class="filter-tabs">
+    <div class="ftab active" onclick="showSection('all')">Tout</div>
+    <div class="ftab" onclick="showSection('docker-cli')">Docker CLI</div>
+    <div class="ftab" onclick="showSection('dockerfile')">Dockerfile</div>
+    <div class="ftab" onclick="showSection('compose')">Docker Compose</div>
+    <div class="ftab" onclick="showSection('registres')">Registres</div>
+    <div class="ftab" onclick="showSection('securite')">Sécurité</div>
+  </div>
+
+  <!-- DOCKER CLI -->
+  <div class="section" id="sec-docker-cli">
+    <div class="section-header">🐳 Docker CLI — Commandes essentielles</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🚀 Images</h3>
+        <table class="cmd-table">
+          <tr><td>docker pull nginx:alpine</td><td>Télécharger une image</td></tr>
+          <tr><td>docker images</td><td>Lister les images locales</td></tr>
+          <tr><td>docker image rm nginx</td><td>Supprimer une image</td></tr>
+          <tr><td>docker image prune</td><td>Supprimer les images non utilisées</td></tr>
+          <tr><td>docker image history img</td><td>Historique des layers</td></tr>
+          <tr><td>docker image inspect img</td><td>Métadonnées complètes</td></tr>
+          <tr><td>docker build -t monapp:1.0 .</td><td>Construire une image</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>⚙️ Conteneurs — Cycle de vie</h3>
+        <table class="cmd-table">
+          <tr><td>docker run -d -p 80:80 nginx</td><td>Lancer en arrière-plan</td></tr>
+          <tr><td>docker run -it --rm ubuntu bash</td><td>Shell interactif, auto-remove</td></tr>
+          <tr><td>docker ps</td><td>Conteneurs actifs</td></tr>
+          <tr><td>docker ps -a</td><td>Tous les conteneurs</td></tr>
+          <tr><td>docker stop &lt;id&gt;</td><td>Arrêt gracieux (SIGTERM)</td></tr>
+          <tr><td>docker kill &lt;id&gt;</td><td>Arrêt forcé (SIGKILL)</td></tr>
+          <tr><td>docker rm &lt;id&gt;</td><td>Supprimer un conteneur</td></tr>
+          <tr><td>docker container prune</td><td>Supprimer tous les stoppés</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🔍 Inspection & Logs</h3>
+        <table class="cmd-table">
+          <tr><td>docker logs -f &lt;id&gt;</td><td>Suivre les logs en temps réel</td></tr>
+          <tr><td>docker logs --tail 50 &lt;id&gt;</td><td>50 dernières lignes</td></tr>
+          <tr><td>docker exec -it &lt;id&gt; bash</td><td>Shell dans un conteneur actif</td></tr>
+          <tr><td>docker inspect &lt;id&gt;</td><td>Métadonnées JSON complètes</td></tr>
+          <tr><td>docker inspect --format '{{.NetworkSettings.IPAddress}}' id</td><td>IP du conteneur</td></tr>
+          <tr><td>docker stats</td><td>CPU/Mém en temps réel</td></tr>
+          <tr><td>docker top &lt;id&gt;</td><td>Processus dans le conteneur</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>💾 Volumes</h3>
+        <table class="cmd-table">
+          <tr><td>docker volume create pgdata</td><td>Créer un volume nommé</td></tr>
+          <tr><td>docker volume ls</td><td>Lister les volumes</td></tr>
+          <tr><td>docker volume inspect pgdata</td><td>Détails du volume</td></tr>
+          <tr><td>docker volume rm pgdata</td><td>Supprimer un volume</td></tr>
+          <tr><td>docker volume prune</td><td>Supprimer les volumes inutilisés</td></tr>
+          <tr><td>-v pgdata:/var/lib/postgresql</td><td>Volume nommé dans docker run</td></tr>
+          <tr><td>-v $(pwd):/app:ro</td><td>Bind mount en lecture seule</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🌐 Réseaux</h3>
+        <table class="cmd-table">
+          <tr><td>docker network ls</td><td>Lister les réseaux</td></tr>
+          <tr><td>docker network create monreseau</td><td>Créer un réseau bridge</td></tr>
+          <tr><td>docker network inspect monreseau</td><td>Détails du réseau</td></tr>
+          <tr><td>docker network connect monreseau ctn</td><td>Connecter un conteneur</td></tr>
+          <tr><td>docker network disconnect monreseau ctn</td><td>Déconnecter un conteneur</td></tr>
+          <tr><td>docker network rm monreseau</td><td>Supprimer un réseau</td></tr>
+          <tr><td>docker network prune</td><td>Supprimer les réseaux inutilisés</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🧹 Nettoyage & Système</h3>
+        <table class="cmd-table">
+          <tr><td>docker system df</td><td>Espace disque utilisé</td></tr>
+          <tr><td>docker system prune</td><td>Supprimer ressources inutilisées</td></tr>
+          <tr><td>docker system prune -a</td><td>+ images non taguées</td></tr>
+          <tr><td>docker system info</td><td>Info sur le daemon Docker</td></tr>
+          <tr><td>docker cp src.txt ctn:/app/</td><td>Copier un fichier dans un conteneur</td></tr>
+          <tr><td>docker update --memory 512m ctn</td><td>Limiter la mémoire à chaud</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCKERFILE -->
+  <div class="section" id="sec-dockerfile">
+    <div class="section-header">📄 Dockerfile — Instructions & Best Practices</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>📋 Instructions principales</h3>
+        <table class="cmd-table">
+          <tr><td>FROM node:18-alpine</td><td>Image de base (toujours en premier)</td></tr>
+          <tr><td>WORKDIR /app</td><td>Répertoire de travail</td></tr>
+          <tr><td>COPY package*.json ./</td><td>Copier des fichiers</td></tr>
+          <tr><td>RUN npm ci</td><td>Exécuter une commande (layer)</td></tr>
+          <tr><td>ENV NODE_ENV=production</td><td>Variable d'environnement</td></tr>
+          <tr><td>ARG VERSION=1.0</td><td>Argument de build</td></tr>
+          <tr><td>EXPOSE 3000</td><td>Documenter le port</td></tr>
+          <tr><td>USER node</td><td>Utilisateur d'exécution</td></tr>
+          <tr><td>HEALTHCHECK --interval=30s CMD curl...</td><td>Surveillance de santé</td></tr>
+          <tr><td>CMD ["node", "server.js"]</td><td>Commande par défaut (exec form)</td></tr>
+          <tr><td>ENTRYPOINT ["docker-entrypoint.sh"]</td><td>Point d'entrée fixe</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card" style="grid-column:1/-1">
+        <h3>🏗️ Multi-stage build Node.js</h3>
+        <pre class="code-block"><span class="df-comment"># Stage 1 : Build</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18 AS builder</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci</span>
+<span class="df-instr">COPY</span> <span class="df-arg">. .</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm run build</span>
+
+<span class="df-comment"># Stage 2 : Production</span>
+<span class="df-instr">FROM</span> <span class="df-arg">node:18-alpine</span>
+<span class="df-instr">WORKDIR</span> <span class="df-arg">/app</span>
+<span class="df-instr">COPY</span> <span class="df-arg">package*.json ./</span>
+<span class="df-instr">RUN</span> <span class="df-arg">npm ci --only=production</span>
+<span class="df-instr">COPY</span> <span class="df-arg">--from=builder /app/dist ./dist</span>
+<span class="df-instr">USER</span> <span class="df-arg">node</span>
+<span class="df-instr">EXPOSE</span> <span class="df-arg">3000</span>
+<span class="df-instr">HEALTHCHECK</span> <span class="df-arg">--interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost:3000/health || exit 1</span>
+<span class="df-instr">CMD</span> <span class="df-arg">["node", "dist/server.js"]</span></pre>
+      </div>
+
+      <div class="cs-card">
+        <h3>✅ Ordre optimal pour le cache</h3>
+        <table class="cmd-table">
+          <tr><td>1. FROM</td><td>Image de base avec tag précis</td></tr>
+          <tr><td>2. ARG / ENV</td><td>Variables qui changent rarement</td></tr>
+          <tr><td>3. WORKDIR</td><td>Répertoire de travail</td></tr>
+          <tr><td>4. COPY package*.json ./</td><td>Manifeste des deps (stable)</td></tr>
+          <tr><td>5. RUN npm ci</td><td>Installation des deps (caché)</td></tr>
+          <tr><td>6. COPY . .</td><td>Code source (change souvent)</td></tr>
+          <tr><td>7. RUN build</td><td>Compilation</td></tr>
+          <tr><td>8. USER / EXPOSE / CMD</td><td>Métadonnées</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>📦 Tailles des images Node.js</h3>
+        <table class="cmd-table">
+          <tr><td>node:18</td><td>~950 MB — complète, bash, apt</td></tr>
+          <tr><td>node:18-slim</td><td>~240 MB — minimale, bash</td></tr>
+          <tr><td>node:18-alpine</td><td>~115 MB — très légère, sh, apk</td></tr>
+          <tr><td>distroless/nodejs18</td><td>~85 MB — pas de shell</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCKER COMPOSE -->
+  <div class="section" id="sec-compose">
+    <div class="section-header">🎼 Docker Compose — YAML & Commandes</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>⌨️ Commandes Compose</h3>
+        <table class="cmd-table">
+          <tr><td>docker compose up -d</td><td>Démarrer en arrière-plan</td></tr>
+          <tr><td>docker compose down -v</td><td>Arrêter + supprimer volumes</td></tr>
+          <tr><td>docker compose ps</td><td>État des services</td></tr>
+          <tr><td>docker compose logs -f api</td><td>Logs d'un service</td></tr>
+          <tr><td>docker compose exec api bash</td><td>Shell dans un service</td></tr>
+          <tr><td>docker compose build --no-cache</td><td>Rebuild sans cache</td></tr>
+          <tr><td>docker compose up --scale api=3</td><td>Scaler un service</td></tr>
+          <tr><td>docker compose pull</td><td>Mettre à jour les images</td></tr>
+          <tr><td>docker compose config</td><td>Valider et afficher la config</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card" style="grid-column:1/-1">
+        <h3>📄 Structure docker-compose.yml complète</h3>
+        <pre class="code-block"><span class="compose-key">services</span>:
+  <span class="compose-key">web</span>:
+    <span class="compose-key">build</span>: <span class="compose-str">.</span>
+    <span class="compose-key">image</span>: <span class="compose-str">monapp:latest</span>
+    <span class="compose-key">ports</span>:
+      - <span class="compose-str">"80:3000"</span>
+    <span class="compose-key">environment</span>:
+      - <span class="compose-str">NODE_ENV=production</span>
+    <span class="compose-key">volumes</span>:
+      - <span class="compose-str">./src:/app/src</span>
+    <span class="compose-key">depends_on</span>:
+      <span class="compose-key">db</span>:
+        <span class="compose-key">condition</span>: <span class="compose-str">service_healthy</span>
+    <span class="compose-key">networks</span>:
+      - <span class="compose-str">frontend</span>
+      - <span class="compose-str">backend</span>
+    <span class="compose-key">restart</span>: <span class="compose-str">unless-stopped</span>
+    <span class="compose-key">deploy</span>:
+      <span class="compose-key">resources</span>:
+        <span class="compose-key">limits</span>:
+          <span class="compose-key">cpus</span>: <span class="compose-str">'0.5'</span>
+          <span class="compose-key">memory</span>: <span class="compose-str">512M</span>
+
+  <span class="compose-key">db</span>:
+    <span class="compose-key">image</span>: <span class="compose-str">postgres:15-alpine</span>
+    <span class="compose-key">volumes</span>:
+      - <span class="compose-str">pgdata:/var/lib/postgresql/data</span>
+    <span class="compose-key">environment</span>:
+      <span class="compose-key">POSTGRES_DB</span>: <span class="compose-str">mydb</span>
+      <span class="compose-key">POSTGRES_USER</span>: <span class="compose-str">user</span>
+      <span class="compose-key">POSTGRES_PASSWORD</span>: <span class="compose-str">secret</span>
+    <span class="compose-key">healthcheck</span>:
+      <span class="compose-key">test</span>: [<span class="compose-str">"CMD-SHELL"</span>, <span class="compose-str">"pg_isready -U user"</span>]
+      <span class="compose-key">interval</span>: <span class="compose-str">10s</span>
+      <span class="compose-key">retries</span>: <span class="compose-num">5</span>
+    <span class="compose-key">networks</span>:
+      - <span class="compose-str">backend</span>
+
+<span class="compose-key">volumes</span>:
+  <span class="compose-key">pgdata</span>:
+
+<span class="compose-key">networks</span>:
+  <span class="compose-key">frontend</span>:
+  <span class="compose-key">backend</span>:</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTRES -->
+  <div class="section" id="sec-registres">
+    <div class="section-header">📡 Registres — Docker Hub, GHCR, Privé</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🐳 Docker Hub</h3>
+        <table class="cmd-table">
+          <tr><td>docker login -u monuser</td><td>Authentification</td></tr>
+          <tr><td>docker tag monapp monuser/monapp:1.0</td><td>Tagger pour le Hub</td></tr>
+          <tr><td>docker push monuser/monapp:1.0</td><td>Pousser vers le Hub</td></tr>
+          <tr><td>docker push --all-tags monuser/monapp</td><td>Pousser tous les tags</td></tr>
+          <tr><td>docker pull monuser/monapp:1.0</td><td>Télécharger une image</td></tr>
+          <tr><td>docker logout</td><td>Déconnexion</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🏠 Registre privé (registry:2)</h3>
+        <table class="cmd-table">
+          <tr><td>docker run -d -p 5000:5000 registry:2</td><td>Lancer le registre local</td></tr>
+          <tr><td>docker tag monapp localhost:5000/monapp</td><td>Tagger pour le registre local</td></tr>
+          <tr><td>docker push localhost:5000/monapp</td><td>Pousser vers le registre local</td></tr>
+          <tr><td>docker pull localhost:5000/monapp</td><td>Tirer depuis le registre local</td></tr>
+          <tr><td>curl localhost:5000/v2/_catalog</td><td>Lister les dépôts</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🏗️ buildx — Multi-arch</h3>
+        <table class="cmd-table">
+          <tr><td>docker buildx create --use</td><td>Créer un builder multi-arch</td></tr>
+          <tr><td>docker buildx build --platform linux/amd64,linux/arm64 -t monapp:latest --push .</td><td>Build multi-arch + push</td></tr>
+          <tr><td>docker buildx imagetools inspect monapp</td><td>Vérifier les architectures</td></tr>
+          <tr><td>docker buildx ls</td><td>Lister les builders</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>🏷️ Stratégie de tags SemVer</h3>
+        <table class="cmd-table">
+          <tr><td>monapp:1.2.3</td><td>Version exacte (immuable)</td></tr>
+          <tr><td>monapp:1.2</td><td>Patch flottant</td></tr>
+          <tr><td>monapp:1</td><td>Minor flottant</td></tr>
+          <tr><td>monapp:latest</td><td>Dernière stable (à éviter en prod)</td></tr>
+          <tr><td>monapp:sha-abc1234</td><td>Tag par SHA de commit (CI/CD)</td></tr>
+          <tr><td>monapp:develop</td><td>Branche de développement</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SÉCURITÉ -->
+  <div class="section" id="sec-securite">
+    <div class="section-header">🔐 Sécurité — Checklist production</div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <h3>🔍 Scan de vulnérabilités</h3>
+        <table class="cmd-table">
+          <tr><td>docker scout cves monapp:latest</td><td>Lister les CVEs</td></tr>
+          <tr><td>docker scout quickview monapp</td><td>Vue d'ensemble rapide</td></tr>
+          <tr><td>docker scout recommendations monapp</td><td>Recommandations de mise à jour</td></tr>
+          <tr><td>trivy image monapp:latest</td><td>Scan Trivy (open-source)</td></tr>
+          <tr><td>snyk container test monapp:latest</td><td>Scan Snyk</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <h3>📁 .dockerignore essentiel</h3>
+        <pre class="code-block">.env
+.env.*
+*.pem
+*.key
+secrets/
+.git/
+node_modules/
+coverage/
+.DS_Store
+*.log
+dist/         <span class="df-comment"># si géré par le build</span>
+__pycache__/
+*.pyc</pre>
+      </div>
+    </div>
+
+    <div class="info-grid" style="margin-top:1rem;">
+      <div class="info-card">
+        <h4>👤 USER non-root</h4>
+        <p>
+          Utiliser <code>USER node</code> dans les images Node.js officielles.<br>
+          Pour Alpine : <code>RUN addgroup -S app &amp;&amp; adduser -S app -G app</code><br>
+          Combiner avec <code>COPY --chown=node:node . .</code> pour éviter un layer RUN chown.
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>🔑 Secrets BuildKit</h4>
+        <p>
+          Ne jamais mettre de secrets dans <code>ENV</code> ou <code>ARG</code> — visibles dans les layers.<br>
+          Utiliser <code>--mount=type=secret,id=mykey</code> dans RUN.<br>
+          Lancer avec <code>docker build --secret id=mykey,src=.secrets/key .</code>
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>🏥 HEALTHCHECK</h4>
+        <p>
+          Permet à Docker Compose d'attendre avec <code>condition: service_healthy</code>.<br>
+          Format : <code>HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f ...</code><br>
+          States : starting → healthy / unhealthy
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>📏 Limites runtime</h4>
+        <p>
+          Mémoire : <code>docker run --memory=512m</code><br>
+          CPU : <code>docker run --cpus=0.5</code><br>
+          PID : <code>docker run --pids-limit=100</code><br>
+          Lecture seule : <code>docker run --read-only</code>
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>🌐 Isolation réseau</h4>
+        <p>
+          Ne pas utiliser <code>--network host</code> en production.<br>
+          Créer des réseaux dédiés par tier (frontend/backend).<br>
+          Les conteneurs sans <code>--network</code> sont sur le bridge par défaut (pas de DNS).
+        </p>
+      </div>
+      <div class="info-card">
+        <h4>✅ Checklist prod</h4>
+        <p>
+          <code>✓</code> Multi-stage build<br>
+          <code>✓</code> Tag précis (pas :latest)<br>
+          <code>✓</code> USER non-root<br>
+          <code>✓</code> HEALTHCHECK<br>
+          <code>✓</code> .dockerignore<br>
+          <code>✓</code> Scan CVE en CI/CD
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../shared.js" defer></script>
+<script>
+  let currentFilter = 'all';
+  const sectionMap = {
+    'docker-cli': 'sec-docker-cli',
+    'dockerfile':  'sec-dockerfile',
+    'compose':     'sec-compose',
+    'registres':   'sec-registres',
+    'securite':    'sec-securite'
+  };
+
+  function showSection(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.ftab').forEach((t, i) => {
+      const filters = ['all', 'docker-cli', 'dockerfile', 'compose', 'registres', 'securite'];
+      t.classList.toggle('active', filters[i] === filter);
+    });
+    Object.values(sectionMap).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = (filter === 'all' || sectionMap[filter] === id) ? '' : 'none';
+    });
+  }
+
+  function filterAll() {
+    const term = document.getElementById('search').value.toLowerCase().trim();
+    if (!term) { showSection(currentFilter); return; }
+    Object.values(sectionMap).forEach(id => {
+      const el = document.getElementById(id); if (el) el.style.display = '';
+    });
+    document.querySelectorAll('.cmd-table tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+  }
+
+  const CHEATSHEET_MD = `# Formation Docker — Cheatsheet
+
+## Docker CLI — Images
+| Commande | Description |
+|----------|-------------|
+| docker pull nginx:alpine | Télécharger une image |
+| docker images | Lister les images locales |
+| docker build -t monapp:1.0 . | Construire une image |
+| docker image prune | Supprimer les images inutilisées |
+| docker image history img | Historique des layers |
+
+## Docker CLI — Conteneurs
+| Commande | Description |
+|----------|-------------|
+| docker run -d -p 80:80 nginx | Lancer en arrière-plan |
+| docker run -it --rm ubuntu bash | Shell interactif |
+| docker ps | Conteneurs actifs |
+| docker stop <id> | Arrêt gracieux |
+| docker rm <id> | Supprimer un conteneur |
+| docker logs -f <id> | Suivre les logs |
+| docker exec -it <id> bash | Shell dans un conteneur actif |
+| docker inspect <id> | Métadonnées complètes |
+| docker stats | CPU/Mém en temps réel |
+| docker system prune | Nettoyage complet |
+
+## Dockerfile — Instructions clés
+| Instruction | Usage |
+|-------------|-------|
+| FROM node:18-alpine | Image de base légère |
+| WORKDIR /app | Répertoire de travail |
+| COPY package*.json ./ | Copier les manifestes en premier |
+| RUN npm ci | Installer les deps (layer caché) |
+| ENV NODE_ENV=production | Variable d'environnement |
+| EXPOSE 3000 | Documenter le port |
+| USER node | Utilisateur non-root |
+| HEALTHCHECK --interval=30s CMD curl -f http://localhost:3000/health | Surveillance |
+| CMD ["node", "server.js"] | Commande en exec form |
+
+## Docker Compose — Commandes
+| Commande | Description |
+|----------|-------------|
+| docker compose up -d | Démarrer en arrière-plan |
+| docker compose down -v | Arrêter + supprimer volumes |
+| docker compose ps | État des services |
+| docker compose logs -f api | Logs d'un service |
+| docker compose exec api bash | Shell dans un service |
+| docker compose up --scale api=3 | Scaler un service |
+
+## Registres
+| Commande | Description |
+|----------|-------------|
+| docker login -u monuser | Authentification Docker Hub |
+| docker tag monapp monuser/monapp:1.0 | Tagger pour le Hub |
+| docker push monuser/monapp:1.0 | Pousser vers le Hub |
+| docker scout cves monapp:latest | Scanner les CVEs |
+
+## Sécurité — Checklist prod
+- Multi-stage build (image sans outils de build)
+- Tag précis, jamais :latest en prod
+- USER non-root (USER node pour Node.js)
+- HEALTHCHECK pour services critiques
+- .dockerignore pour exclure .env, .git, node_modules
+- Scan CVE avec Docker Scout ou Trivy en CI/CD
+- Limites mémoire et CPU (--memory, --cpus)
+- Jamais de secrets dans ENV ou ARG
+`;
+
+  function telechargerCheatsheet() {
+    const blob = new Blob([CHEATSHEET_MD], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'docker-cheatsheet.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+</script>
+</body>
+</html>

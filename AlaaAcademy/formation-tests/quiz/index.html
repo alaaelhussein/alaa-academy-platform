@@ -1,0 +1,171 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+<title>Hub Quiz — Tests & Qualité</title>
+<style>
+:root {
+  --bg: #0a0e0a; --bg2: #0d120d; --bg3: #141a14;
+  --tests: #6E9F18; --tests-dark: #4d6e11; --tests-lite: #a3e635;
+  --text: #e6edf3; --text2: #8b949e;
+  --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --ok: #3fb950; --ko: #f85149;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+.nav { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.nav a { color: var(--tests-lite); text-decoration: none; font-size: .85rem; }
+.nav a:hover { text-decoration: underline; }
+.nav .title { font-weight: 700; color: var(--text); font-size: 1.05rem; margin-left: auto; margin-right: auto; }
+
+.container { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+
+.hub-header { text-align: center; margin-bottom: 36px; }
+.hub-header h1 { font-size: 1.8rem; font-weight: 900; color: var(--tests-lite); margin-bottom: 8px; }
+.hub-header p { color: var(--text2); font-size: .95rem; }
+
+.global-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 32px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+.stat-val { font-size: 2rem; font-weight: 900; color: var(--tests-lite); }
+.stat-label { font-size: .75rem; color: var(--text2); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+.section-title { font-size: .75rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--tests); margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+.quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-bottom: 32px; }
+.quiz-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 8px; transition: all .2s; text-decoration: none; color: var(--text); }
+.quiz-card:hover { border-color: var(--tests); background: rgba(110,159,24,.06); transform: translateY(-2px); }
+.quiz-card.done { border-color: rgba(63,185,80,.4); }
+.qc-header { display: flex; align-items: center; justify-content: space-between; }
+.qc-tag { font-size: .68rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--tests-lite); }
+.qc-done-badge { font-size: .7rem; color: var(--ok); font-weight: 700; }
+.qc-title { font-size: .92rem; font-weight: 700; line-height: 1.35; }
+.qc-meta { font-size: .75rem; color: var(--text2); }
+.qc-progress { margin-top: 4px; }
+.qc-bar-outer { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.qc-bar-inner { height: 100%; border-radius: 2px; transition: width .4s; }
+.qc-score { font-size: .75rem; color: var(--ok); margin-top: 3px; font-weight: 700; }
+
+.btn-start { display: inline-block; margin-top: 8px; padding: 8px 16px; background: var(--tests); color: #fff; border-radius: 7px; font-size: .85rem; font-weight: 700; text-decoration: none; transition: background .2s; }
+.btn-start:hover { background: var(--tests-dark); }
+.btn-reset { padding: 6px 14px; background: transparent; border: 1px solid var(--border); color: var(--text2); border-radius: 6px; font-size: .8rem; cursor: pointer; transition: all .2s; }
+.btn-reset:hover { border-color: var(--ko); color: var(--ko); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="../index.html">← Formation Tests</a>
+  <span class="title">🎯 Hub Quiz — Tests &amp; Qualité</span>
+</nav>
+
+<div class="container">
+  <div class="hub-header">
+    <h1>Quiz Tests &amp; Qualité</h1>
+    <p>7 modules · 70 questions · Testez vos connaissances sur Vitest, Cypress, TDD et le Coverage CI</p>
+  </div>
+
+  <div class="global-stats" id="global-stats"></div>
+
+  <div class="section-title">Modules fondamentaux</div>
+  <div class="quiz-grid" id="grid-fondamentaux"></div>
+
+  <div class="section-title">Modules avancés &amp; Outillage</div>
+  <div class="quiz-grid" id="grid-avances"></div>
+
+  <div style="text-align:center;margin-top:24px">
+    <button class="btn-reset" onclick="resetAll()">Réinitialiser toute la progression</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const LS_KEY = 'sec-tests-quiz-';
+
+const modulesMeta = [
+  { id: 'TE01', section: 'fondamentaux', desc: 'Pyramide, AAA, Vitest setup, bonnes pratiques' },
+  { id: 'TE02', section: 'fondamentaux', desc: 'Matchers, hooks, async, snapshots' },
+  { id: 'TE03', section: 'fondamentaux', desc: 'vi.fn(), vi.mock(), vi.spyOn(), MSW' },
+  { id: 'TE04', section: 'avances',      desc: 'cy.get(), cy.intercept(), fixtures, commandes' },
+  { id: 'TE05', section: 'avances',      desc: 'Red/Green/Refactor, baby steps, kata TDD' },
+  { id: 'TE06', section: 'avances',      desc: 'Métriques, seuils, GitHub Actions, Codecov' },
+  { id: 'TEFINAL', section: 'avances',   desc: 'Quiz de synthèse — tous les modules' },
+];
+
+function getSaved(id) {
+  try { return JSON.parse(localStorage.getItem(LS_KEY + id) || 'null'); } catch { return null; }
+}
+
+function render() {
+  const fGrid = document.getElementById('grid-fondamentaux');
+  const aGrid = document.getElementById('grid-avances');
+  fGrid.innerHTML = '';
+  aGrid.innerHTML = '';
+
+  let totalDone = 0, totalCorrect = 0, totalQuestions = 0;
+
+  modulesMeta.forEach(meta => {
+    const data = QUIZ_DATA_TESTS[meta.id];
+    if (!data) return;
+    const saved = getSaved(meta.id);
+    const n = data.questions.length;
+    totalQuestions += n;
+
+    if (saved) {
+      totalDone++;
+      totalCorrect += saved.score;
+    }
+
+    const card = document.createElement('a');
+    card.className = 'quiz-card' + (saved ? ' done' : '');
+    card.href = 'quiz.html?module=' + meta.id;
+
+    const pct = saved ? Math.round(saved.score / saved.total * 100) : 0;
+    const barColor = pct >= 80 ? '#6E9F18' : pct >= 50 ? '#f0c419' : '#f85149';
+
+    card.innerHTML = `
+      <div class="qc-header">
+        <span class="qc-tag">${meta.id}</span>
+        ${saved ? '<span class="qc-done-badge">✅ Complété</span>' : ''}
+      </div>
+      <div class="qc-title">${data.label.replace(meta.id + ' — ', '')}</div>
+      <div class="qc-meta">${meta.desc}</div>
+      <div class="qc-meta">${n} questions</div>
+      ${saved ? `
+        <div class="qc-progress">
+          <div class="qc-bar-outer"><div class="qc-bar-inner" style="width:${pct}%;background:${barColor}"></div></div>
+          <div class="qc-score">${saved.score}/${saved.total} — ${pct}%</div>
+        </div>
+      ` : '<a class="btn-start" href="quiz.html?module=' + meta.id + '">Démarrer →</a>'}
+    `;
+
+    (meta.section === 'fondamentaux' ? fGrid : aGrid).appendChild(card);
+  });
+
+  // Global stats
+  const statsEl = document.getElementById('global-stats');
+  const totalPct = totalQuestions > 0 ? Math.round(totalCorrect / totalQuestions * 100) : 0;
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-val">${totalDone}</div><div class="stat-label">Modules terminés</div></div>
+    <div class="stat-card"><div class="stat-val">${modulesMeta.length}</div><div class="stat-label">Modules total</div></div>
+    <div class="stat-card"><div class="stat-val">${totalCorrect}</div><div class="stat-label">Bonnes réponses</div></div>
+    <div class="stat-card"><div class="stat-val">${totalPct}%</div><div class="stat-label">Score global</div></div>
+  `;
+}
+
+function resetAll() {
+  if (!confirm('Réinitialiser toute la progression ?')) return;
+  modulesMeta.forEach(m => { try { localStorage.removeItem(LS_KEY + m.id); } catch {} });
+  render();
+}
+
+render();
+</script>
+<script src="../../js/quiz-lock.js" defer></script>
+</body>
+</html>

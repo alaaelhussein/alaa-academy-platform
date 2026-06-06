@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Projet Final — Blog API REST | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .hero {
+      background: linear-gradient(135deg, rgba(104,160,99,0.12) 0%, rgba(10,14,26,0) 60%);
+      border: 1px solid rgba(104,160,99,0.2);
+      border-radius: 18px;
+      padding: 2.5rem;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; color: var(--node); margin-bottom: 0.5rem; }
+    .hero p  { color: var(--muted); font-size: 0.95rem; max-width: 580px; margin: 0 auto; line-height: 1.7; }
+
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .feature-card { background: rgba(22,27,34,0.70); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1rem; text-align: center; transition: border-color 0.2s; }
+    .feature-card:hover { border-color: rgba(104,160,99,0.3); }
+    .feature-card .icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .feature-card h3 { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
+    .feature-card p  { font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+
+    .endpoint-table { width:100%; border-collapse:collapse; font-size:0.81rem; }
+    .endpoint-table th { background:rgba(104,160,99,0.10); color:var(--node); padding:0.6rem 0.8rem; text-align:left; font-weight:700; border-bottom:1px solid var(--border); }
+    .endpoint-table td { padding:0.45rem 0.8rem; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:middle; }
+    .endpoint-table tr:hover td { background:rgba(255,255,255,0.02); }
+    .method { font-family:monospace; font-weight:700; padding:0.12rem 0.45rem; border-radius:4px; font-size:0.75rem; display:inline-block; min-width:50px; text-align:center; }
+    .m-get    { background:rgba(63,185,80,0.15);  color:#3fb950; }
+    .m-post   { background:rgba(88,166,255,0.15); color:#58a6ff; }
+    .m-put    { background:rgba(210,153,34,0.15); color:#d29922; }
+    .m-patch  { background:rgba(188,140,255,0.15);color:#bc8cff; }
+    .m-delete { background:rgba(248,81,73,0.15);  color:#f85149; }
+    .lock-icon { font-size:0.75rem; color:#d29922; }
+
+    .tech-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    .tech-badge { background: rgba(104,160,99,0.10); border: 1px solid rgba(104,160,99,0.2); border-radius: 20px; padding: 0.2rem 0.7rem; font-size: 0.75rem; color: var(--node); font-family: monospace; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">Projet Final — Blog API REST</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Projet Final</div>
+    <a href="#hero"         class="nav-link">Présentation</a>
+    <a href="#features"     class="nav-link">Fonctionnalités</a>
+    <a href="#architecture" class="nav-link">Architecture</a>
+    <a href="#endpoints"    class="nav-link">Endpoints</a>
+    <a href="#demarrage"    class="nav-link">Démarrage</a>
+    <a href="#exemples"     class="nav-link">Exemples curl</a>
+    <a href="#technologies" class="nav-link">Technologies</a>
+    <a href="../index.html" class="nav-link" style="margin-top:1rem;color:var(--muted)">← Accueil Formation</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- HERO -->
+    <div class="hero" id="hero">
+      <h1>🏆 Projet Final — Blog API REST</h1>
+      <p>Full-stack Node.js avec auth JWT, CRUD complet, commentaires, pagination et sécurité production. Met en pratique tous les modules N01–N11 de la formation.</p>
+      <div class="tech-badges" style="justify-content:center;margin-top:1rem">
+        <span class="tech-badge">Node.js</span>
+        <span class="tech-badge">Express</span>
+        <span class="tech-badge">JWT</span>
+        <span class="tech-badge">bcryptjs</span>
+        <span class="tech-badge">helmet</span>
+        <span class="tech-badge">cors</span>
+        <span class="tech-badge">rate-limit</span>
+        <span class="tech-badge">dotenv</span>
+      </div>
+    </div>
+
+    <!-- FEATURES -->
+    <section id="features" class="section">
+      <h2 class="section-title">Fonctionnalités</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="icon">🔑</div>
+          <h3>Auth JWT</h3>
+          <p>Register, Login, tokens signés, middleware verifyToken</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📝</div>
+          <h3>Articles CRUD</h3>
+          <p>Création, lecture, mise à jour, suppression avec contrôle d'accès auteur/admin</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">💬</div>
+          <h3>Commentaires</h3>
+          <p>Commentaires imbriqués sous articles, suppression par auteur</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📄</div>
+          <h3>Pagination</h3>
+          <p>?page= &amp; ?limit= sur toutes les listes</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🛡️</div>
+          <h3>Sécurité</h3>
+          <p>helmet, cors, rate-limit, dotenv, error handler production</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🗄️</div>
+          <h3>Persistance JSON</h3>
+          <p>Classe JsonDB — données dans data/*.json survivent aux redémarrages</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture" class="section">
+      <h2 class="section-title">Architecture</h2>
+      <div class="code-block">
+        <pre><code>blog-api/
+├── server.js                  ← Point d'entrée (middleware + montage routes)
+├── .env.example               ← Template variables d'environnement
+├── package.json
+│
+├── routes/                    ← Définitions des routes par ressource
+│   ├── auth.js                ← POST /auth/register, POST /auth/login
+│   ├── articles.js            ← CRUD /articles
+│   ├── users.js               ← GET /users/me, PATCH /users/me, GET /users/:id
+│   └── comments.js            ← GET/POST/DELETE /articles/:id/comments
+│
+├── middleware/                ← Middlewares réutilisables
+│   ├── auth.js                ← verifyToken (JWT)
+│   └── validation.js          ← validateArticle, validateComment
+│
+├── lib/                       ← Utilitaires
+│   └── db.js                  ← Classe JsonDB (persistance)
+│
+└── data/                      ← Fichiers de données JSON
+    ├── users.json
+    ├── articles.json
+    └── comments.json
+
+server.js → routes/ → middleware/ → lib/db.js → data/*.json</code></pre>
+      </div>
+    </section>
+
+    <!-- ENDPOINTS -->
+    <section id="endpoints" class="section">
+      <h2 class="section-title">Endpoints API</h2>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="endpoint-table">
+          <thead>
+            <tr>
+              <th>Méthode</th>
+              <th>URL</th>
+              <th>Auth</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4" style="background:rgba(88,166,255,0.05);color:#58a6ff;font-size:0.75rem;font-weight:700;padding:0.4rem 0.8rem;letter-spacing:1px">AUTHENTIFICATION</td></tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td><code>/auth/register</code></td>
+              <td>—</td>
+              <td>Créer un compte (username, email, password)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td><code>/auth/login</code></td>
+              <td>—</td>
+              <td>Se connecter → retourne token JWT</td>
+            </tr>
+            <tr><td colspan="4" style="background:rgba(104,160,99,0.05);color:#68a063;font-size:0.75rem;font-weight:700;padding:0.4rem 0.8rem;letter-spacing:1px">ARTICLES</td></tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/articles</code></td>
+              <td>—</td>
+              <td>Lister tous les articles (?page= &amp;limit= &amp;auteur=)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/articles/:id</code></td>
+              <td>—</td>
+              <td>Récupérer un article</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td><code>/articles</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Créer un article (titre, contenu requis)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-put">PUT</span></td>
+              <td><code>/articles/:id</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Modifier un article (auteur ou admin)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-delete">DELETE</span></td>
+              <td><code>/articles/:id</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Supprimer un article (auteur ou admin)</td>
+            </tr>
+            <tr><td colspan="4" style="background:rgba(248,81,73,0.04);color:#f85149;font-size:0.75rem;font-weight:700;padding:0.4rem 0.8rem;letter-spacing:1px">COMMENTAIRES</td></tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/articles/:id/comments</code></td>
+              <td>—</td>
+              <td>Commentaires d'un article</td>
+            </tr>
+            <tr>
+              <td><span class="method m-post">POST</span></td>
+              <td><code>/articles/:id/comments</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Commenter un article (texte requis)</td>
+            </tr>
+            <tr>
+              <td><span class="method m-delete">DELETE</span></td>
+              <td><code>/articles/:id/comments/:cid</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Supprimer son commentaire</td>
+            </tr>
+            <tr><td colspan="4" style="background:rgba(188,140,255,0.04);color:#bc8cff;font-size:0.75rem;font-weight:700;padding:0.4rem 0.8rem;letter-spacing:1px">UTILISATEURS</td></tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/users/me</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Mon profil complet</td>
+            </tr>
+            <tr>
+              <td><span class="method m-patch">PATCH</span></td>
+              <td><code>/users/me</code></td>
+              <td><span class="lock-icon">🔒</span></td>
+              <td>Modifier mon username</td>
+            </tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/users/:id</code></td>
+              <td>—</td>
+              <td>Profil public d'un utilisateur</td>
+            </tr>
+            <tr><td colspan="4" style="background:rgba(104,160,99,0.04);color:#68a063;font-size:0.75rem;font-weight:700;padding:0.4rem 0.8rem;letter-spacing:1px">UTILITAIRE</td></tr>
+            <tr>
+              <td><span class="method m-get">GET</span></td>
+              <td><code>/health</code></td>
+              <td>—</td>
+              <td>Status du serveur (uptime, env)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--muted);font-size:0.78rem;margin-top:0.5rem">🔒 = Requires <code>Authorization: Bearer &lt;token&gt;</code> header</p>
+    </section>
+
+    <!-- DÉMARRAGE -->
+    <section id="demarrage" class="section">
+      <h2 class="section-title">Démarrage rapide</h2>
+      <div class="code-block">
+        <pre><code># 1. Installer les dépendances
+npm install
+
+# 2. Configurer l'environnement
+cp .env.example .env
+# Éditez .env et changez JWT_SECRET en production !
+
+# 3. Lancer le serveur
+node server.js
+# → 🟢 Blog API — http://localhost:3000
+
+# 4. Vérifier
+curl http://localhost:3000/health</code></pre>
+      </div>
+    </section>
+
+    <!-- EXEMPLES CURL -->
+    <section id="exemples" class="section">
+      <h2 class="section-title">Exemples curl</h2>
+
+      <h3 style="color:var(--text);font-size:0.92rem;margin:1rem 0 0.4rem">1. S'inscrire</h3>
+      <div class="code-block">
+        <pre><code>curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice","email":"alice@example.com","password":"secret123"}'
+# → { success: true, data: { user: {...}, token: "eyJhbG..." } }</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.92rem;margin:1rem 0 0.4rem">2. Se connecter et récupérer le token</h3>
+      <div class="code-block">
+        <pre><code>curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"alice@example.com","password":"secret123"}'
+# Copiez le token pour les appels suivants</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.92rem;margin:1rem 0 0.4rem">3. Créer un article (avec token)</h3>
+      <div class="code-block">
+        <pre><code>TOKEN="eyJhbGc..."
+
+curl -X POST http://localhost:3000/articles \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"titre":"Node.js en pratique","contenu":"Un article complet sur Node.js et Express..."}'</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.92rem;margin:1rem 0 0.4rem">4. Lister les articles (public)</h3>
+      <div class="code-block">
+        <pre><code>curl "http://localhost:3000/articles?page=1&limit=5"</code></pre>
+      </div>
+
+      <h3 style="color:var(--text);font-size:0.92rem;margin:1rem 0 0.4rem">5. Commenter un article</h3>
+      <div class="code-block">
+        <pre><code>curl -X POST http://localhost:3000/articles/1/comments \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"texte":"Excellent article !"}'</code></pre>
+      </div>
+    </section>
+
+    <!-- TECHNOLOGIES -->
+    <section id="technologies" class="section">
+      <h2 class="section-title">Technologies utilisées</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem">
+        <div class="card" style="padding:0.8rem">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+            <thead><tr style="border-bottom:1px solid var(--border)"><th style="padding:0.3rem;color:var(--node);text-align:left">Paquet</th><th style="padding:0.3rem;color:var(--node);text-align:left">Rôle</th></tr></thead>
+            <tbody>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">express</td><td style="padding:0.3rem;color:var(--muted)">Framework HTTP</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">jsonwebtoken</td><td style="padding:0.3rem;color:var(--muted)">Création/vérification JWT</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">bcryptjs</td><td style="padding:0.3rem;color:var(--muted)">Hachage mots de passe</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">helmet</td><td style="padding:0.3rem;color:var(--muted)">En-têtes HTTP sécurisés</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card" style="padding:0.8rem">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+            <thead><tr style="border-bottom:1px solid var(--border)"><th style="padding:0.3rem;color:var(--node);text-align:left">Paquet</th><th style="padding:0.3rem;color:var(--node);text-align:left">Rôle</th></tr></thead>
+            <tbody>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">cors</td><td style="padding:0.3rem;color:var(--muted)">Cross-origin resource sharing</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">express-rate-limit</td><td style="padding:0.3rem;color:var(--muted)">Protection DDoS</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">dotenv</td><td style="padding:0.3rem;color:var(--muted)">Variables d'environnement</td></tr>
+              <tr><td style="padding:0.3rem;color:var(--text);font-family:monospace">morgan</td><td style="padding:0.3rem;color:var(--muted)">Logger HTTP (dev)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+      <a href="../index.html" class="btn btn-ghost">← Accueil Formation</a>
+      <a href="../ressources/index.html" class="btn btn-node">📚 Cheatsheet →</a>
+    </div>
+
+  </main>
+</div>
+<script src="../shared.js" defer></script>
+</body>
+</html>

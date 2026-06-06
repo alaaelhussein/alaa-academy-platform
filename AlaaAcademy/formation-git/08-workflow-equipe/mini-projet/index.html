@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet O08 — Comparateur de Workflows Git</title>
+  <style>
+    :root {
+      --bg:#0a0e1a;--surface:rgba(22,27,34,0.70);--border:rgba(255,255,255,0.08);
+      --git:#f05033;--git-dark:#bd2b0c;--text:#e6edf3;--muted:#8b949e;
+      --green:#3fb950;--blue:#79c0ff;--yellow:#f0c419;--purple:#bc8cff;
+      --red:#f85149;--orange:#f0c419;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+    header{background:rgba(22,27,34,0.9);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:100}
+    .header-title{color:var(--git);font-weight:700;font-size:1rem}
+    .header-sub{color:var(--muted);font-size:0.85rem}
+    .back-link{margin-left:auto;color:var(--muted);text-decoration:none;font-size:0.85rem}
+    .back-link:hover{color:var(--git)}
+    main{max-width:1100px;margin:2rem auto;padding:0 1.5rem}
+    h1{font-size:1.4rem;color:var(--git);margin-bottom:0.3rem}
+    .subtitle{color:var(--muted);font-size:0.88rem;margin-bottom:2rem}
+
+    /* Tabs */
+    .tabs{display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+    .tab{padding:0.45rem 1rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);
+      color:var(--muted);cursor:pointer;font-size:0.85rem;transition:all 0.2s}
+    .tab.active,.tab:hover{color:var(--git);border-color:rgba(240,80,51,0.4);background:rgba(240,80,51,0.07)}
+
+    /* Cards */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+    .card-title{font-size:1rem;font-weight:600;margin-bottom:0.8rem;display:flex;align-items:center;gap:0.5rem}
+
+    /* Workflow compare */
+    .workflows-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .workflow-card{background:rgba(15,20,30,0.6);border:2px solid var(--border);border-radius:10px;padding:1.2rem;cursor:pointer;transition:all 0.2s}
+    .workflow-card.selected{border-color:var(--git);background:rgba(240,80,51,0.06)}
+    .workflow-card h3{font-size:0.95rem;margin-bottom:0.5rem}
+    .workflow-card p{color:var(--muted);font-size:0.82rem;line-height:1.5}
+    .wf-badge{display:inline-block;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;font-weight:600;margin-bottom:0.6rem}
+    .badge-gitflow{background:rgba(188,140,255,0.15);color:var(--purple);border:1px solid rgba(188,140,255,0.3)}
+    .badge-github{background:rgba(63,185,80,0.15);color:var(--green);border:1px solid rgba(63,185,80,0.3)}
+    .badge-trunk{background:rgba(240,196,25,0.15);color:var(--yellow);border:1px solid rgba(240,196,25,0.3)}
+
+    /* Slider */
+    .slider-section{margin:1.5rem 0}
+    .slider-label{display:flex;justify-content:space-between;margin-bottom:0.5rem;font-size:0.85rem}
+    input[type=range]{width:100%;accent-color:var(--git);cursor:pointer}
+    .slider-values{display:flex;justify-content:space-between;color:var(--muted);font-size:0.78rem;margin-top:0.3rem}
+
+    /* Recommendation */
+    .recommendation{background:rgba(240,80,51,0.07);border:1px solid rgba(240,80,51,0.2);border-radius:10px;padding:1.2rem;margin:1rem 0}
+    .rec-title{color:var(--git);font-weight:600;margin-bottom:0.5rem;font-size:0.95rem}
+    .rec-reason{color:var(--muted);font-size:0.85rem;line-height:1.5}
+
+    /* Metrics table */
+    .metrics-table{width:100%;border-collapse:collapse;font-size:0.85rem}
+    .metrics-table th{text-align:left;padding:0.6rem 0.8rem;border-bottom:1px solid var(--border);color:var(--muted);font-weight:500}
+    .metrics-table td{padding:0.5rem 0.8rem;border-bottom:1px solid rgba(255,255,255,0.04)}
+    .metrics-table tr:hover td{background:rgba(255,255,255,0.02)}
+    .score-bar{display:inline-flex;gap:2px}
+    .score-dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+    .score-dot.filled{background:var(--git)}
+    .score-dot.half{background:rgba(240,80,51,0.4)}
+
+    /* Scenario */
+    .scenario-list{display:flex;flex-direction:column;gap:0.8rem}
+    .scenario-item{background:rgba(15,20,30,0.6);border:1px solid var(--border);border-radius:8px;padding:1rem;cursor:pointer;transition:all 0.2s}
+    .scenario-item:hover{border-color:rgba(240,80,51,0.3)}
+    .scenario-item.active{border-color:var(--git);background:rgba(240,80,51,0.05)}
+    .scenario-title{font-size:0.88rem;font-weight:600;margin-bottom:0.25rem}
+    .scenario-desc{color:var(--muted);font-size:0.82rem}
+    .scenario-result{margin-top:1rem;padding:1rem;background:rgba(63,185,80,0.05);border:1px solid rgba(63,185,80,0.15);border-radius:8px;display:none}
+    .scenario-result.show{display:block}
+    .scenario-result h4{color:var(--green);margin-bottom:0.5rem;font-size:0.88rem}
+    .scenario-result p{color:var(--muted);font-size:0.83rem;line-height:1.5}
+
+    /* Branch diagram */
+    .branch-diagram{background:rgba(10,14,26,0.8);border:1px solid var(--border);border-radius:10px;padding:1rem;overflow-x:auto}
+    canvas{display:block;max-width:100%}
+
+    /* Checklist */
+    .checklist{list-style:none;display:flex;flex-direction:column;gap:0.4rem}
+    .checklist li{display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem;color:var(--muted)}
+    .checklist li::before{content:'✓';color:var(--green);flex-shrink:0;font-weight:700}
+    .checklist li.warn::before{content:'⚠';color:var(--yellow)}
+    .checklist li.bad::before{content:'✗';color:var(--red)}
+
+    /* Summary box */
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.8rem;margin:1rem 0}
+    .summary-box{background:rgba(15,20,30,0.7);border:1px solid var(--border);border-radius:8px;padding:0.8rem;text-align:center}
+    .summary-box .num{font-size:1.6rem;font-weight:700;color:var(--git)}
+    .summary-box .lbl{color:var(--muted);font-size:0.78rem;margin-top:0.2rem}
+
+    /* Tags */
+    .tag{display:inline-block;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.75rem;font-family:monospace;background:rgba(240,80,51,0.1);color:var(--git);border:1px solid rgba(240,80,51,0.2)}
+    .tag-green{background:rgba(63,185,80,0.1);color:var(--green);border-color:rgba(63,185,80,0.2)}
+    .tag-blue{background:rgba(121,192,255,0.1);color:var(--blue);border-color:rgba(121,192,255,0.2)}
+    .tag-yellow{background:rgba(240,196,25,0.1);color:var(--yellow);border-color:rgba(240,196,25,0.2)}
+
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 1rem;border-radius:6px;
+      font-size:0.85rem;cursor:pointer;border:1px solid;transition:all 0.2s;background:transparent}
+    .btn-git{color:var(--git);border-color:rgba(240,80,51,0.35)}
+    .btn-git:hover{background:rgba(240,80,51,0.1)}
+    .btn-ghost{color:var(--muted);border-color:var(--border)}
+    .btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,0.2)}
+
+    .hidden{display:none}
+    .section-divider{border:none;border-top:1px solid var(--border);margin:2rem 0}
+  </style>
+</head>
+<body>
+<header>
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O08 — Mini-projet : Comparateur de Workflows</span>
+  <a class="back-link" href="../exercices.html">← Exercices</a>
+</header>
+<main>
+  <h1>Comparateur de Workflows Git</h1>
+  <p class="subtitle">Comparez GitFlow, GitHub Flow et Trunk-Based Development — trouvez le workflow adapté à votre équipe.</p>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('compare')">⚖️ Comparer</div>
+    <div class="tab" onclick="switchTab('recommander')">🎯 Recommander</div>
+    <div class="tab" onclick="switchTab('scenarios')">📋 Scénarios</div>
+    <div class="tab" onclick="switchTab('visualiser')">🌿 Visualiser</div>
+  </div>
+
+  <!-- TAB: COMPARE -->
+  <div id="tab-compare">
+    <div class="card">
+      <div class="card-title">📊 Tableau comparatif des workflows</div>
+      <table class="metrics-table">
+        <thead>
+          <tr>
+            <th>Critère</th>
+            <th><span class="wf-badge badge-gitflow">GitFlow</span></th>
+            <th><span class="wf-badge badge-github">GitHub Flow</span></th>
+            <th><span class="wf-badge badge-trunk">Trunk-Based</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Complexité</td>
+            <td><div class="score-bar" id="s1"></div></td>
+            <td><div class="score-bar" id="s2"></div></td>
+            <td><div class="score-bar" id="s3"></div></td>
+          </tr>
+          <tr>
+            <td>Fréquence de release</td>
+            <td>Périodique</td>
+            <td>Continue</td>
+            <td>Très continue</td>
+          </tr>
+          <tr>
+            <td>Isolation des features</td>
+            <td><span class="tag-green tag">Forte</span></td>
+            <td><span class="tag-blue tag">Modérée</span></td>
+            <td><span class="tag tag">Faible</span></td>
+          </tr>
+          <tr>
+            <td>CI/CD requis</td>
+            <td>Optionnel</td>
+            <td>Recommandé</td>
+            <td><span class="tag-green tag">Obligatoire</span></td>
+          </tr>
+          <tr>
+            <td>Taille d'équipe idéale</td>
+            <td>5–20</td>
+            <td>2–15</td>
+            <td>1–50+</td>
+          </tr>
+          <tr>
+            <td>Feature Flags</td>
+            <td>Rarement</td>
+            <td>Parfois</td>
+            <td><span class="tag-green tag">Souvent</span></td>
+          </tr>
+          <tr>
+            <td>Branches longues</td>
+            <td><span class="tag tag">Oui</span></td>
+            <td>Non</td>
+            <td>Non</td>
+          </tr>
+          <tr>
+            <td>Idéal pour</td>
+            <td>Logiciel packagé, mobile</td>
+            <td>Web apps, SaaS</td>
+            <td>Startups, FAANG</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="workflows-grid">
+      <div class="workflow-card" id="wf-gitflow" onclick="showDetail('gitflow')">
+        <span class="wf-badge badge-gitflow">GitFlow</span>
+        <h3>🌿 GitFlow</h3>
+        <p>Branches <code>main</code>, <code>develop</code>, <code>feature/</code>, <code>release/</code>, <code>hotfix/</code>. Adapté aux releases versionnées.</p>
+      </div>
+      <div class="workflow-card" id="wf-github" onclick="showDetail('github')">
+        <span class="wf-badge badge-github">GitHub Flow</span>
+        <h3>🔀 GitHub Flow</h3>
+        <p>Une seule branche principale <code>main</code>, branches de feature courtes, PR obligatoire avant merge.</p>
+      </div>
+      <div class="workflow-card" id="wf-trunk" onclick="showDetail('trunk')">
+        <span class="wf-badge badge-trunk">Trunk-Based</span>
+        <h3>🚀 Trunk-Based Dev</h3>
+        <p>Commits directs sur <code>main</code> ou branches de très courte durée (&lt;24h). Feature flags pour isoler.</p>
+      </div>
+    </div>
+
+    <div id="detail-box" class="card hidden">
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- TAB: RECOMMANDER -->
+  <div id="tab-recommander" class="hidden">
+    <div class="card">
+      <div class="card-title">🎯 Trouvez le workflow adapté à votre équipe</div>
+
+      <div class="slider-section">
+        <div class="slider-label">
+          <span>Taille de l'équipe</span>
+          <strong id="team-size-val" style="color:var(--git)">5 développeurs</strong>
+        </div>
+        <input type="range" min="1" max="50" value="5" id="team-size" oninput="updateReco()">
+        <div class="slider-values"><span>1</span><span>10</span><span>25</span><span>50+</span></div>
+      </div>
+
+      <div class="slider-section">
+        <div class="slider-label">
+          <span>Fréquence de release souhaitée</span>
+          <strong id="freq-val" style="color:var(--git)">Hebdomadaire</strong>
+        </div>
+        <input type="range" min="1" max="5" value="3" id="freq" oninput="updateReco()">
+        <div class="slider-values"><span>Annuelle</span><span>Mensuelle</span><span>Hebdo</span><span>Quotidienne</span><span>Continue</span></div>
+      </div>
+
+      <div class="slider-section">
+        <div class="slider-label">
+          <span>Maturité CI/CD</span>
+          <strong id="cicd-val" style="color:var(--git)">Tests auto</strong>
+        </div>
+        <input type="range" min="1" max="4" value="2" id="cicd" oninput="updateReco()">
+        <div class="slider-values"><span>Aucun</span><span>Tests</span><span>CI complet</span><span>CD auto</span></div>
+      </div>
+
+      <div id="recommendation" class="recommendation">
+        <div class="rec-title" id="rec-title">⭐ Recommandation : GitHub Flow</div>
+        <div class="rec-reason" id="rec-reason">Loading…</div>
+      </div>
+
+      <div class="summary-grid" id="rec-scores"></div>
+    </div>
+  </div>
+
+  <!-- TAB: SCENARIOS -->
+  <div id="tab-scenarios" class="hidden">
+    <div class="card">
+      <div class="card-title">📋 Choisissez un scénario concret</div>
+      <div class="scenario-list" id="scenario-list"></div>
+    </div>
+  </div>
+
+  <!-- TAB: VISUALISER -->
+  <div id="tab-visualiser" class="hidden">
+    <div class="card">
+      <div class="card-title">🌿 Visualisation des branches</div>
+      <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap">
+        <button class="btn btn-git" onclick="drawWorkflow('gitflow')">GitFlow</button>
+        <button class="btn btn-ghost" onclick="drawWorkflow('github')">GitHub Flow</button>
+        <button class="btn btn-ghost" onclick="drawWorkflow('trunk')">Trunk-Based</button>
+      </div>
+      <div class="branch-diagram">
+        <canvas id="wf-canvas" width="900" height="280"></canvas>
+      </div>
+      <div id="wf-legend" style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;font-size:0.82rem"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="checklist-title">✅ Points clés — GitFlow</div>
+      <ul class="checklist" id="checklist-content"></ul>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let currentTab = 'compare';
+
+// ── Tab navigation ───────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['compare','recommander','scenarios','visualiser'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  ['compare','recommander','scenarios','visualiser'].forEach(n => {
+    document.getElementById('tab-' + n).classList.toggle('hidden', n !== name);
+  });
+  currentTab = name;
+  if (name === 'recommander') updateReco();
+  if (name === 'scenarios') renderScenarios();
+  if (name === 'visualiser') { drawWorkflow('gitflow'); renderChecklist('gitflow'); }
+}
+
+// ── Compare tab: score dots ──────────────────────────────────────────────────
+const complexityScores = { gitflow: 5, github: 2, trunk: 3 };
+function renderDots(containerId, score, max=5) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  let html = '';
+  for (let i=1;i<=max;i++) html += `<div class="score-dot${i<=score?' filled':''}"></div>`;
+  el.innerHTML = html;
+}
+renderDots('s1', 5); renderDots('s2', 2); renderDots('s3', 3);
+
+// ── Detail cards ──────────────────────────────────────────────────────────────
+const details = {
+  gitflow: {
+    title: '🌿 GitFlow — Détail',
+    badge: 'badge-gitflow',
+    label: 'GitFlow',
+    content: `
+      <p style="color:var(--muted);font-size:0.85rem;line-height:1.6;margin-bottom:1rem">
+        GitFlow utilise <strong>5 types de branches</strong> avec des règles strictes de fusion.
+        Idéal pour les projets avec des releases versionnées (v1.0, v2.0…).
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:0.83rem">
+        <div>
+          <strong style="color:var(--green)">✅ Avantages</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Isolation parfaite des features</li>
+            <li>• Releases bien structurées</li>
+            <li>• Hotfixes rapides sur production</li>
+            <li>• Historique clair et lisible</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color:var(--red)">❌ Inconvénients</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Overhead de gestion élevé</li>
+            <li>• Branches longues = merge conflicts</li>
+            <li>• Trop complexe pour les petites équipes</li>
+            <li>• Déprécié pour le web continu</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  github: {
+    title: '🔀 GitHub Flow — Détail',
+    badge: 'badge-github',
+    label: 'GitHub Flow',
+    content: `
+      <p style="color:var(--muted);font-size:0.85rem;line-height:1.6;margin-bottom:1rem">
+        GitHub Flow simplifie au maximum : <strong>main + branches courtes + PR</strong>.
+        Déploiement continu depuis main. Adopté par GitHub eux-mêmes.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:0.83rem">
+        <div>
+          <strong style="color:var(--green)">✅ Avantages</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Simple à apprendre</li>
+            <li>• Déploiement fréquent</li>
+            <li>• Feedback rapide via PR</li>
+            <li>• Adapté au web</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color:var(--red)">❌ Inconvénients</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Pas de gestion de release</li>
+            <li>• Nécessite CI/CD fiable</li>
+            <li>• Features longues = branches longues</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  trunk: {
+    title: '🚀 Trunk-Based — Détail',
+    badge: 'badge-trunk',
+    label: 'Trunk-Based Dev',
+    content: `
+      <p style="color:var(--muted);font-size:0.85rem;line-height:1.6;margin-bottom:1rem">
+        Trunk-Based Development prône des <strong>commits fréquents sur main</strong> (ou branches de &lt;24h).
+        Les features incomplètes sont masquées par des feature flags. Pratiqué chez Google, Facebook, Netflix.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:0.83rem">
+        <div>
+          <strong style="color:var(--green)">✅ Avantages</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Intégration continue maximale</li>
+            <li>• Zéro merge conflict</li>
+            <li>• Déploiement plusieurs fois/jour</li>
+            <li>• Feedback immédiat</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color:var(--red)">❌ Inconvénients</strong>
+          <ul style="list-style:none;margin-top:0.4rem;color:var(--muted)">
+            <li>• Tests automatiques obligatoires</li>
+            <li>• Feature flags complexifient le code</li>
+            <li>• Discipline d'équipe forte</li>
+            <li>• Difficile pour les débutants</li>
+          </ul>
+        </div>
+      </div>`
+  }
+};
+
+function showDetail(wf) {
+  document.querySelectorAll('.workflow-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('wf-' + wf).classList.add('selected');
+  const d = details[wf];
+  const box = document.getElementById('detail-box');
+  document.getElementById('detail-content').innerHTML = `
+    <div class="card-title"><span class="wf-badge ${d.badge}">${d.label}</span> ${d.title}</div>
+    ${d.content}`;
+  box.classList.remove('hidden');
+}
+
+// ── Recommender ──────────────────────────────────────────────────────────────
+const freqLabels = ['Annuelle','Mensuelle','Hebdomadaire','Quotidienne','Continue'];
+const cicdLabels = ['Aucun','Tests auto','CI complet','CD automatisé'];
+
+function updateReco() {
+  const size = parseInt(document.getElementById('team-size').value);
+  const freq = parseInt(document.getElementById('freq').value);
+  const cicd = parseInt(document.getElementById('cicd').value);
+  document.getElementById('team-size-val').textContent = size + ' développeur' + (size>1?'s':'');
+  document.getElementById('freq-val').textContent = freqLabels[freq-1];
+  document.getElementById('cicd-val').textContent = cicdLabels[cicd-1];
+
+  // Scoring
+  let scores = { gitflow: 0, github: 0, trunk: 0 };
+
+  // Team size
+  if (size <= 3) { scores.github += 3; scores.trunk += 2; }
+  else if (size <= 10) { scores.github += 3; scores.gitflow += 2; scores.trunk += 2; }
+  else if (size <= 25) { scores.gitflow += 3; scores.github += 2; scores.trunk += 2; }
+  else { scores.trunk += 3; scores.gitflow += 2; }
+
+  // Release frequency
+  if (freq <= 2) { scores.gitflow += 3; }
+  else if (freq === 3) { scores.github += 3; scores.gitflow += 1; }
+  else { scores.trunk += 3; scores.github += 2; }
+
+  // CI/CD maturity
+  if (cicd === 1) { scores.gitflow += 2; }
+  else if (cicd === 2) { scores.github += 2; scores.gitflow += 1; }
+  else if (cicd >= 3) { scores.trunk += 3; scores.github += 2; }
+
+  const best = Object.entries(scores).sort((a,b) => b[1]-a[1])[0][0];
+  const labels = { gitflow:'GitFlow', github:'GitHub Flow', trunk:'Trunk-Based Development' };
+  const reasons = {
+    gitflow: `Avec ${size} développeurs, une cadence ${freqLabels[freq-1].toLowerCase()} et un niveau CI/CD "${cicdLabels[cicd-1]}", GitFlow offre l'isolation et la structure dont vous avez besoin pour gérer des releases versionnées proprement.`,
+    github: `GitHub Flow convient parfaitement à votre configuration : équipe de ${size} devs, releases ${freqLabels[freq-1].toLowerCase()}, et "${cicdLabels[cicd-1]}". Simple, efficace, et déploiement continu facilité.`,
+    trunk: `Trunk-Based Development maximise votre vélocité avec votre CI/CD "${cicdLabels[cicd-1]}". Avec ${size} développeurs et une cadence ${freqLabels[freq-1].toLowerCase()}, les commits fréquents sur main accélèrent l'intégration.`
+  };
+
+  document.getElementById('rec-title').textContent = '⭐ Recommandation : ' + labels[best];
+  document.getElementById('rec-reason').textContent = reasons[best];
+
+  const sg = document.getElementById('rec-scores');
+  sg.innerHTML = Object.entries(scores).map(([k,v]) => `
+    <div class="summary-box">
+      <div class="num">${v}</div>
+      <div class="lbl">${labels[k]}</div>
+    </div>`).join('');
+}
+
+// ── Scenarios ────────────────────────────────────────────────────────────────
+const scenarios = [
+  {
+    title: '🏢 Startup SaaS — 4 devs, déploiement quotidien',
+    desc: 'Équipe agile, pas de versioning strict, CI/CD GitHub Actions configuré.',
+    wf: 'github',
+    result: 'GitHub Flow est idéal : branches courtes, PR rapides, déploiement à chaque merge. Aucune complexité inutile pour une petite équipe qui livre souvent.'
+  },
+  {
+    title: '📦 Application Mobile — 12 devs, release mensuelle',
+    desc: 'App iOS/Android, cycles de release rigides, soumission App Store.',
+    wf: 'gitflow',
+    result: 'GitFlow s\'impose : les branches release/ permettent de stabiliser avant soumission, les hotfix/ permettent des correctifs urgents sans perturber le développement en cours.'
+  },
+  {
+    title: '🚀 Grande Entreprise — 80 devs, livraison continue',
+    desc: 'Microservices, CD automatisé, feature flags en place.',
+    wf: 'trunk',
+    result: 'Trunk-Based Development : les commits fréquents sur main, couplés aux feature flags, permettent à 80 devs de travailler sans enfer de merge. CI obligatoire pour éviter les régressions.'
+  },
+  {
+    title: '🎓 Projet étudiant — 3 devs, deadline dans 3 semaines',
+    desc: 'Premier projet collaboratif, débutants en Git.',
+    wf: 'github',
+    result: 'GitHub Flow simplifié : une branche par feature, PR vers main, merge après review. Évitez GitFlow (trop complexe) et Trunk-Based (nécessite tests auto).'
+  },
+  {
+    title: '🔧 Hotfix critique en production',
+    desc: 'Bug bloquant découvert en prod, feature en cours de développement.',
+    wf: 'gitflow',
+    result: 'GitFlow brille ici : créez hotfix/1.0.1 depuis main, corrigez, mergez dans main ET develop. La branche develop reste intacte pendant toute la durée du correctif.'
+  }
+];
+
+function renderScenarios() {
+  const list = document.getElementById('scenario-list');
+  list.innerHTML = scenarios.map((s, i) => `
+    <div class="scenario-item" id="sc-${i}" onclick="toggleScenario(${i})">
+      <div class="scenario-title">${s.title}</div>
+      <div class="scenario-desc">${s.desc}</div>
+      <div class="scenario-result" id="sr-${i}">
+        <h4>✅ Workflow recommandé : ${s.wf === 'gitflow' ? 'GitFlow' : s.wf === 'github' ? 'GitHub Flow' : 'Trunk-Based'}</h4>
+        <p>${s.result}</p>
+      </div>
+    </div>`).join('');
+}
+
+function toggleScenario(i) {
+  const item = document.getElementById('sc-' + i);
+  const result = document.getElementById('sr-' + i);
+  item.classList.toggle('active');
+  result.classList.toggle('show');
+}
+
+// ── Visualiser ────────────────────────────────────────────────────────────────
+const checklists = {
+  gitflow: [
+    'Branche main : code de production stable uniquement',
+    'Branche develop : intégration des features en cours',
+    'Branches feature/ : créées depuis develop, mergées dans develop',
+    'Branches release/ : stabilisation avant merge dans main + develop',
+    'Branches hotfix/ : correctifs urgents depuis main',
+    { warn: true, text: 'Les branches longues augmentent le risque de conflits' },
+    { bad: true, text: 'Ne pas committer directement sur main ou develop' }
+  ],
+  github: [
+    'main est toujours déployable',
+    'Créer une branche descriptive pour chaque feature/fix',
+    'Push régulier pour feedback et backup',
+    'Ouvrir une PR dès le premier commit (draft PR)',
+    'Review obligatoire avant merge dans main',
+    'Déployer main en production immédiatement après merge',
+    { warn: true, text: 'Sans CI, les régressions passent inaperçues' }
+  ],
+  trunk: [
+    'Un seul tronc : main (ou trunk)',
+    'Branches de courte durée < 24h si nécessaire',
+    'Commits atomiques et fréquents sur main',
+    'Feature flags pour masquer le code non terminé',
+    'Tests automatiques à 100% avant tout merge',
+    'Déploiement continu automatisé depuis main',
+    { warn: true, text: 'Nécessite une discipline et des tests solides' },
+    { bad: true, text: 'Ne jamais committer du code cassé sur main' }
+  ]
+};
+
+function renderChecklist(wf) {
+  const labels = { gitflow:'GitFlow', github:'GitHub Flow', trunk:'Trunk-Based Development' };
+  document.getElementById('checklist-title').textContent = '✅ Points clés — ' + labels[wf];
+  document.getElementById('checklist-content').innerHTML = checklists[wf].map(item => {
+    if (typeof item === 'string') return `<li>${item}</li>`;
+    if (item.warn) return `<li class="warn">${item.text}</li>`;
+    if (item.bad) return `<li class="bad">${item.text}</li>`;
+  }).join('');
+}
+
+function drawWorkflow(wf) {
+  // Update checklist
+  renderChecklist(wf);
+
+  // Update legend and active button styles
+  document.querySelectorAll('#tab-visualiser .btn').forEach(b => {
+    b.className = b.textContent.toLowerCase().includes(wf.substring(0,3)) ? 'btn btn-git' : 'btn btn-ghost';
+  });
+
+  const canvas = document.getElementById('wf-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const colors = {
+    main: '#f05033', develop: '#3fb950', feature: '#79c0ff',
+    release: '#bc8cff', hotfix: '#f85149', trunk: '#f0c419'
+  };
+
+  function circle(x, y, r, color, label='') {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = color + '33'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    if (label) {
+      ctx.fillStyle = color; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(label, x, y - r - 5);
+    }
+  }
+
+  function dot(x, y, color) {
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2);
+    ctx.fillStyle = color; ctx.fill();
+  }
+
+  function line(x1, y1, x2, y2, color, dashed=false) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    if (dashed) ctx.setLineDash([5,4]); else ctx.setLineDash([]);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function curve(x1, y1, x2, y2, color) {
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(x1+40, y1, x2-40, y2, x2, y2);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  function label(x, y, text, color) {
+    ctx.fillStyle = color; ctx.font = 'bold 11px Segoe UI,sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(text, x, y);
+  }
+
+  if (wf === 'gitflow') {
+    // Rows: main=50, develop=100, feature=150, release=200, hotfix=250
+    const rows = { main:50, develop:100, feature:150, release:200, hotfix:250 };
+    const pts = [80, 200, 400, 600, 780];
+
+    // Labels
+    label(10, rows.main+4, 'main', colors.main);
+    label(10, rows.develop+4, 'develop', colors.develop);
+    label(10, rows.feature+4, 'feature/', colors.feature);
+    label(10, rows.release+4, 'release/', colors.release);
+    label(10, rows.hotfix+4, 'hotfix/', colors.hotfix);
+
+    // Main line
+    line(70, rows.main, 870, rows.main, colors.main);
+    // Develop line
+    line(120, rows.develop, 760, rows.develop, colors.develop);
+    // Feature line
+    line(170, rows.feature, 500, rows.feature, colors.feature);
+    // Release line
+    line(420, rows.release, 660, rows.release, colors.release);
+    // Hotfix line
+    line(680, rows.hotfix, 820, rows.hotfix, colors.hotfix);
+
+    // Connections
+    curve(120, rows.main, 120, rows.develop, colors.develop); // main→develop
+    curve(170, rows.develop, 170, rows.feature, colors.feature); // develop→feature
+    curve(500, rows.feature, 420, rows.develop, colors.develop); // feature→develop
+    curve(420, rows.develop, 420, rows.release, colors.release); // develop→release
+    curve(660, rows.release, 660, rows.develop, colors.develop); // release→develop
+    curve(680, rows.release, 680, rows.main, colors.main); // release→main
+    curve(680, rows.main, 680, rows.hotfix, colors.hotfix); // main→hotfix
+    curve(820, rows.hotfix, 820, rows.main, colors.main); // hotfix→main
+
+    // Commit dots
+    [120,300,500,680,780].forEach(x => dot(x, rows.main, colors.main));
+    [120,200,420,500,680].forEach(x => dot(x, rows.develop, colors.develop));
+    [170,300,500].forEach(x => dot(x, rows.feature, colors.feature));
+    [420,540,660,680].forEach(x => dot(x, rows.release, colors.release));
+    [680,750,820].forEach(x => dot(x, rows.hotfix, colors.hotfix));
+
+    // Tags
+    ctx.fillStyle = colors.main + 'cc'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('v1.0', 680, rows.main - 14);
+    ctx.fillText('v1.0.1', 820, rows.main - 14);
+
+    document.getElementById('wf-legend').innerHTML = `
+      <span style="color:${colors.main}">● main</span>
+      <span style="color:${colors.develop}">● develop</span>
+      <span style="color:${colors.feature}">● feature/</span>
+      <span style="color:${colors.release}">● release/</span>
+      <span style="color:${colors.hotfix}">● hotfix/</span>`;
+  }
+
+  if (wf === 'github') {
+    const main_y = 80, feat1_y = 160, feat2_y = 220;
+    label(10, main_y+4, 'main', colors.main);
+    label(10, feat1_y+4, 'feature/login', colors.feature);
+    label(10, feat2_y+4, 'feature/search', colors.feature);
+
+    line(70, main_y, 870, main_y, colors.main);
+    line(150, feat1_y, 550, feat1_y, colors.feature);
+    line(300, feat2_y, 700, feat2_y, colors.feature);
+
+    curve(150, main_y, 150, feat1_y, colors.feature);
+    curve(550, feat1_y, 550, main_y, colors.main);
+    curve(300, main_y, 300, feat2_y, colors.feature);
+    curve(700, feat2_y, 700, main_y, colors.main);
+
+    [80,300,550,700,860].forEach(x => dot(x, main_y, colors.main));
+    [150,350,550].forEach(x => dot(x, feat1_y, colors.feature));
+    [300,500,700].forEach(x => dot(x, feat2_y, colors.feature));
+
+    // PR markers
+    ctx.fillStyle = colors.feature + 'cc'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('PR #1', 550, main_y - 14);
+    ctx.fillText('PR #2', 700, main_y - 14);
+
+    document.getElementById('wf-legend').innerHTML = `
+      <span style="color:${colors.main}">● main (toujours déployable)</span>
+      <span style="color:${colors.feature}">● feature branches</span>
+      <span style="color:${colors.feature}">→ PR avant merge</span>`;
+  }
+
+  if (wf === 'trunk') {
+    const trunk_y = 80, short1_y = 160, short2_y = 220;
+    label(10, trunk_y+4, 'main (trunk)', colors.trunk);
+    label(10, short1_y+4, 'short-lived/1', colors.feature);
+    label(10, short2_y+4, 'short-lived/2', colors.feature);
+
+    line(70, trunk_y, 870, trunk_y, colors.trunk);
+
+    // Many commits on trunk
+    [80,160,250,330,440,520,600,680,780,860].forEach(x => dot(x, trunk_y, colors.trunk));
+
+    // Short-lived branches (< 24h)
+    line(250, short1_y, 440, short1_y, colors.feature);
+    line(520, short2_y, 600, short2_y, colors.feature);
+
+    curve(250, trunk_y, 250, short1_y, colors.feature);
+    curve(440, short1_y, 440, trunk_y, colors.trunk);
+    curve(520, trunk_y, 520, short2_y, colors.feature);
+    curve(600, short2_y, 600, trunk_y, colors.trunk);
+
+    [250,330,440].forEach(x => dot(x, short1_y, colors.feature));
+    [520,560,600].forEach(x => dot(x, short2_y, colors.feature));
+
+    // Flag indicators
+    ctx.fillStyle = colors.yellow + 'aa'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    [160,330,520,680].forEach(x => ctx.fillText('🚀', x, trunk_y - 14));
+
+    document.getElementById('wf-legend').innerHTML = `
+      <span style="color:${colors.trunk}">● trunk/main — commits fréquents</span>
+      <span style="color:${colors.feature}">● branches courtes (&lt; 24h)</span>
+      <span style="color:${colors.yellow}">🚀 déploiement automatique</span>`;
+  }
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+updateReco();
+renderScenarios();
+</script>
+</body>
+</html>

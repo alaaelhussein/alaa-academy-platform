@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O07 — CI/CD Avancé | Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O07 — CI/CD Avancé</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">O07 — CI/CD Avancé</div>
+    <a href="#matrix" class="nav-link">1. Matrix builds</a>
+    <a href="#environments" class="nav-link">2. Environments</a>
+    <a href="#secrets" class="nav-link">3. Secrets management</a>
+    <a href="#deploiement" class="nav-link">4. Déploiement</a>
+    <a href="#cache" class="nav-link">5. Cache &amp; Artifacts</a>
+    <a href="#reutilisation" class="nav-link">6. Réutilisation</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- S1 — Matrix builds -->
+    <section id="matrix" class="section reveal">
+      <h2>1. Matrix builds</h2>
+      <p>
+        La <strong>stratégie matrix</strong> permet de tester votre code sur plusieurs
+        OS/versions <em>en parallèle</em> avec un seul workflow.
+        Chaque combinaison de valeurs crée un job distinct.
+      </p>
+
+      <h3>Matrix sur plusieurs versions Node.js</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">test</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">strategy</span><span class="yaml-str">:</span>
+      <span class="yaml-key">matrix</span><span class="yaml-str">:</span>
+        <span class="yaml-key">node-version</span><span class="yaml-str">: [18, 20, 22]</span>   <span class="yaml-comment"># 3 jobs en parallèle</span>
+      <span class="yaml-key">fail-fast</span><span class="yaml-str">: false</span>              <span class="yaml-comment"># Ne pas annuler si 1 fail</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/checkout@v4</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">node-version</span><span class="yaml-str">: ${{ matrix.node-version }}</span>
+          <span class="yaml-key">cache</span><span class="yaml-str">: 'npm'</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm ci &amp;&amp; npm test</span></code></pre>
+
+      <h3>Matrix multi-dimensionnelle (OS × version)</h3>
+      <pre><code><span class="yaml-key">strategy</span><span class="yaml-str">:</span>
+  <span class="yaml-key">matrix</span><span class="yaml-str">:</span>
+    <span class="yaml-key">os</span><span class="yaml-str">: [ubuntu-latest, windows-latest, macos-latest]</span>
+    <span class="yaml-key">node</span><span class="yaml-str">: [18, 20]</span>               <span class="yaml-comment"># 3 × 2 = 6 jobs</span>
+  <span class="yaml-key">exclude</span><span class="yaml-str">:</span>                         <span class="yaml-comment"># Exclure une combinaison</span>
+    <span class="yaml-anchor">- os</span><span class="yaml-str">: windows-latest</span>
+      <span class="yaml-key">node</span><span class="yaml-str">: 18</span>
+
+<span class="yaml-key">runs-on</span><span class="yaml-str">: ${{ matrix.os }}</span>
+<span class="yaml-key">steps</span><span class="yaml-str">:</span>
+  <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+    <span class="yaml-key">with</span><span class="yaml-str">:</span>
+      <span class="yaml-key">node-version</span><span class="yaml-str">: ${{ matrix.node }}</span></code></pre>
+
+      <div class="tip">
+        <strong>fail-fast: false</strong> est recommandé en matrix : si Node 18 échoue,
+        les tests sur Node 20 et 22 continuent — vous voyez <em>tous</em> les problèmes d'un coup.
+      </div>
+    </section>
+
+    <!-- S2 — Environments -->
+    <section id="environments" class="section reveal">
+      <h2>2. Environments</h2>
+      <p>
+        Les <strong>environments</strong> GitHub permettent de protéger les déploiements.
+        Un environment peut exiger des <em>approbations manuelles</em> avant qu'un job s'exécute.
+      </p>
+
+      <h3>Configurer un environment</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">deploy</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">environment</span><span class="yaml-str">:</span>
+      <span class="yaml-key">name</span><span class="yaml-str">: production</span>               <span class="yaml-comment"># Nom de l'environment</span>
+      <span class="yaml-key">url</span><span class="yaml-str">: ${{ steps.deploy.outputs.url }}</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Deploy</span>
+        <span class="yaml-key">id</span><span class="yaml-str">: deploy</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: echo "Deploying to production..."</span></code></pre>
+
+      <h3>Protection rules (Settings → Environments)</h3>
+      <ul>
+        <li><strong>Required reviewers</strong> : liste des personnes qui doivent approuver</li>
+        <li><strong>Wait timer</strong> : délai d'attente avant exécution (ex: 5 min)</li>
+        <li><strong>Deployment branches</strong> : restreindre aux branches protégées</li>
+        <li><strong>Environment secrets</strong> : secrets spécifiques à cet environment</li>
+      </ul>
+
+      <div class="info">
+        Les <em>environment secrets</em> écrasent les dépôt-secrets du même nom.
+        Utile pour avoir des tokens différents entre staging et production.
+      </div>
+    </section>
+
+    <!-- S3 — Secrets management -->
+    <section id="secrets" class="section reveal">
+      <h2>3. Secrets management</h2>
+      <p>
+        GitHub offre 3 niveaux de secrets, du plus spécifique au plus large :
+      </p>
+
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead><tr><th>Niveau</th><th>Portée</th><th>Où configurer</th></tr></thead>
+          <tbody>
+            <tr><td>Repository secret</td><td>Un seul dépôt</td><td>Settings → Secrets → Actions</td></tr>
+            <tr><td>Environment secret</td><td>Un seul environment</td><td>Settings → Environments</td></tr>
+            <tr><td>Organisation secret</td><td>Tous les dépôts de l'org</td><td>Org Settings → Secrets</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Utiliser un secret dans un workflow</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">deploy</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">environment</span><span class="yaml-str">: production</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- name</span><span class="yaml-str">: Deploy with token</span>
+        <span class="yaml-key">env</span><span class="yaml-str">:</span>
+          <span class="yaml-key">DEPLOY_TOKEN</span><span class="yaml-str">: ${{ secrets.DEPLOY_TOKEN }}</span>
+          <span class="yaml-key">SSH_KEY</span><span class="yaml-str">: ${{ secrets.SSH_PRIVATE_KEY }}</span>
+        <span class="yaml-key">run</span><span class="yaml-str">: |</span>
+          <span class="yaml-comment">echo "Token length: ${#DEPLOY_TOKEN}"  # Ne jamais afficher la valeur !</span>
+          <span class="yaml-str">./scripts/deploy.sh</span></code></pre>
+
+      <h3>Bonnes pratiques secrets</h3>
+      <ul>
+        <li>Ne jamais <code>echo $SECRET</code> dans un step (apparaît dans les logs)</li>
+        <li>Utiliser <code>GITHUB_TOKEN</code> quand possible (token automatique)</li>
+        <li>Faire tourner (rotate) les secrets régulièrement</li>
+        <li>Utiliser des tokens à portée minimale (<em>least privilege</em>)</li>
+      </ul>
+    </section>
+
+    <!-- S4 — Déploiement -->
+    <section id="deploiement" class="section reveal">
+      <h2>4. Déploiement</h2>
+      <p>
+        GitHub Actions supporte plusieurs stratégies de déploiement selon la cible.
+      </p>
+
+      <h3>GitHub Pages</h3>
+      <pre><code><span class="yaml-key">name</span><span class="yaml-str">: Deploy Pages</span>
+<span class="yaml-key">on</span><span class="yaml-str">:</span>
+  <span class="yaml-key">push</span><span class="yaml-str">:</span>
+    <span class="yaml-key">branches</span><span class="yaml-str">: [main]</span>
+
+<span class="yaml-key">permissions</span><span class="yaml-str">:</span>
+  <span class="yaml-key">contents</span><span class="yaml-str">: read</span>
+  <span class="yaml-key">pages</span><span class="yaml-str">: write</span>
+  <span class="yaml-key">id-token</span><span class="yaml-str">: write</span>
+
+<span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">build</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/checkout@v4</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm ci &amp;&amp; npm run build</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/upload-pages-artifact@v3</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">path</span><span class="yaml-str">: dist/</span>
+
+  <span class="yaml-key">deploy</span><span class="yaml-str">:</span>
+    <span class="yaml-key">needs</span><span class="yaml-str">: build</span>
+    <span class="yaml-key">environment</span><span class="yaml-str">:</span>
+      <span class="yaml-key">name</span><span class="yaml-str">: github-pages</span>
+      <span class="yaml-key">url</span><span class="yaml-str">: ${{ steps.dep.outputs.page_url }}</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- id</span><span class="yaml-str">: dep</span>
+        <span class="yaml-key">uses</span><span class="yaml-str">: actions/deploy-pages@v4</span></code></pre>
+
+      <h3>Déploiement conditionnel</h3>
+      <pre><code><span class="yaml-anchor">- name</span><span class="yaml-str">: Deploy to production</span>
+  <span class="yaml-key">if</span><span class="yaml-str">: github.ref == 'refs/heads/main' &amp;&amp; github.event_name == 'push'</span>
+  <span class="yaml-key">env</span><span class="yaml-str">:</span>
+    <span class="yaml-key">VERCEL_TOKEN</span><span class="yaml-str">: ${{ secrets.VERCEL_TOKEN }}</span>
+  <span class="yaml-key">run</span><span class="yaml-str">: npx vercel --prod --token $VERCEL_TOKEN</span></code></pre>
+    </section>
+
+    <!-- S5 — Cache & Artifacts -->
+    <section id="cache" class="section reveal">
+      <h2>5. Cache &amp; Artifacts</h2>
+      <p>
+        Le <strong>cache</strong> accélère les workflows en réutilisant des données entre runs.
+        Les <strong>artifacts</strong> partagent des fichiers entre jobs d'un même run.
+      </p>
+
+      <h3>actions/cache@v4 — Cache explicite</h3>
+      <pre><code><span class="yaml-anchor">- name</span><span class="yaml-str">: Cache node_modules</span>
+  <span class="yaml-key">uses</span><span class="yaml-str">: actions/cache@v4</span>
+  <span class="yaml-key">with</span><span class="yaml-str">:</span>
+    <span class="yaml-key">path</span><span class="yaml-str">: ~/.npm</span>
+    <span class="yaml-key">key</span><span class="yaml-str">: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}</span>
+    <span class="yaml-key">restore-keys</span><span class="yaml-str">: |</span>
+      <span class="yaml-str">${{ runner.os }}-node-</span>      <span class="yaml-comment"># Fallback si key exacte non trouvée</span></code></pre>
+
+      <h3>Upload + Download artifacts (entre jobs)</h3>
+      <pre><code><span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">build</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm run build</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/upload-artifact@v4</span>  <span class="yaml-comment"># Sauvegarder</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">name</span><span class="yaml-str">: dist-files</span>
+          <span class="yaml-key">path</span><span class="yaml-str">: dist/</span>
+
+  <span class="yaml-key">deploy</span><span class="yaml-str">:</span>
+    <span class="yaml-key">needs</span><span class="yaml-str">: build</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/download-artifact@v4</span>  <span class="yaml-comment"># Récupérer</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">name</span><span class="yaml-str">: dist-files</span>
+          <span class="yaml-key">path</span><span class="yaml-str">: ./dist</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: ./deploy.sh ./dist</span></code></pre>
+
+      <div class="tip">
+        <strong>Cache vs Artifact :</strong> Le cache persiste entre les <em>runs</em> (utile pour les dépendances).
+        Les artifacts existent pendant un <em>seul run</em> et sont partagés entre jobs.
+        Durée par défaut : 90 jours pour le cache, configurable pour les artifacts.
+      </div>
+    </section>
+
+    <!-- S6 — Réutilisation -->
+    <section id="reutilisation" class="section reveal">
+      <h2>6. Réutilisation</h2>
+      <p>
+        GitHub Actions permet de factoriser les workflows pour éviter la duplication (principe DRY).
+      </p>
+
+      <h3>Reusable Workflows</h3>
+      <p>Un workflow appelable depuis d'autres workflows via <code>on: workflow_call:</code>.</p>
+      <pre><code><span class="yaml-comment"># .github/workflows/reusable-test.yml</span>
+<span class="yaml-key">on</span><span class="yaml-str">:</span>
+  <span class="yaml-key">workflow_call</span><span class="yaml-str">:</span>                  <span class="yaml-comment"># Rend le workflow appelable</span>
+    <span class="yaml-key">inputs</span><span class="yaml-str">:</span>
+      <span class="yaml-key">node-version</span><span class="yaml-str">:</span>
+        <span class="yaml-key">required</span><span class="yaml-str">: true</span>
+        <span class="yaml-key">type</span><span class="yaml-str">: string</span>
+    <span class="yaml-key">secrets</span><span class="yaml-str">:</span>
+      <span class="yaml-key">SOME_SECRET</span><span class="yaml-str">:</span>
+        <span class="yaml-key">required</span><span class="yaml-str">: false</span>
+    <span class="yaml-key">outputs</span><span class="yaml-str">:</span>
+      <span class="yaml-key">result</span><span class="yaml-str">:</span>
+        <span class="yaml-key">description</span><span class="yaml-str">: 'Test result'</span>
+        <span class="yaml-key">value</span><span class="yaml-str">: ${{ jobs.test.outputs.result }}</span>
+
+<span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">test</span><span class="yaml-str">:</span>
+    <span class="yaml-key">runs-on</span><span class="yaml-str">: ubuntu-latest</span>
+    <span class="yaml-key">outputs</span><span class="yaml-str">:</span>
+      <span class="yaml-key">result</span><span class="yaml-str">: ${{ steps.run.outputs.result }}</span>
+    <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/checkout@v4</span>
+      <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+        <span class="yaml-key">with</span><span class="yaml-str">:</span>
+          <span class="yaml-key">node-version</span><span class="yaml-str">: ${{ inputs.node-version }}</span>
+      <span class="yaml-anchor">- run</span><span class="yaml-str">: npm ci &amp;&amp; npm test</span></code></pre>
+
+      <pre><code><span class="yaml-comment"># Appelant : .github/workflows/ci.yml</span>
+<span class="yaml-key">jobs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">call-test</span><span class="yaml-str">:</span>
+    <span class="yaml-key">uses</span><span class="yaml-str">: ./.github/workflows/reusable-test.yml</span>
+    <span class="yaml-key">with</span><span class="yaml-str">:</span>
+      <span class="yaml-key">node-version</span><span class="yaml-str">: '20'</span>
+    <span class="yaml-key">secrets</span><span class="yaml-str">: inherit</span>              <span class="yaml-comment"># Transmettre tous les secrets</span></code></pre>
+
+      <h3>Composite Actions</h3>
+      <p>Regrouper plusieurs steps dans une <strong>action composite</strong> réutilisable via <code>action.yml</code>.</p>
+      <pre><code><span class="yaml-comment"># .github/actions/setup-and-test/action.yml</span>
+<span class="yaml-key">name</span><span class="yaml-str">: 'Setup and Test'</span>
+<span class="yaml-key">description</span><span class="yaml-str">: 'Install deps and run tests'</span>
+<span class="yaml-key">inputs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">node-version</span><span class="yaml-str">:</span>
+    <span class="yaml-key">required</span><span class="yaml-str">: true</span>
+<span class="yaml-key">runs</span><span class="yaml-str">:</span>
+  <span class="yaml-key">using</span><span class="yaml-str">: 'composite'</span>
+  <span class="yaml-key">steps</span><span class="yaml-str">:</span>
+    <span class="yaml-anchor">- uses</span><span class="yaml-str">: actions/setup-node@v4</span>
+      <span class="yaml-key">with</span><span class="yaml-str">:</span>
+        <span class="yaml-key">node-version</span><span class="yaml-str">: ${{ inputs.node-version }}</span>
+    <span class="yaml-anchor">- run</span><span class="yaml-str">: npm ci</span>
+      <span class="yaml-key">shell</span><span class="yaml-str">: bash</span>
+    <span class="yaml-anchor">- run</span><span class="yaml-str">: npm test</span>
+      <span class="yaml-key">shell</span><span class="yaml-str">: bash</span></code></pre>
+
+      <div style="margin-top:2rem;text-align:center">
+        <a href="exercices.html" class="btn btn-git" style="font-size:0.95rem;padding:0.6rem 1.4rem;">
+          → Passer aux exercices O07
+        </a>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <p>Formation Git &amp; GitHub Avancé · Module O07 — CI/CD Avancé</p>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => io.observe(r));
+
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const ioNav = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => ioNav.observe(s));
+</script>
+</body>
+</html>

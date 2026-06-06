@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 — Agrégation & GROUP BY | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    .order-box { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem; font-family: 'Consolas', monospace; font-size: 0.83rem; line-height: 1.8; margin: 1rem 0; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 04 — Agrégation &amp; GROUP BY</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#fonctions">Fonctions agrégats</a>
+  <a class="nav-link" href="#groupby">GROUP BY</a>
+  <a class="nav-link" href="#having">HAVING</a>
+  <a class="nav-link" href="#ordre">Ordre des clauses</a>
+  <a class="nav-link" href="#dates">Fonctions de date</a>
+  <a class="nav-link" href="#chaines">Fonctions de chaîne</a>
+  <a class="nav-link" href="#group-concat">GROUP_CONCAT</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL04">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../03-jointures/cours.html">← 03 JOINs</a>
+  <a class="nav-link" href="../05-modifications/cours.html">05 INSERT/UPDATE →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="fonctions">
+    <h2>📊 Fonctions d'agrégation</h2>
+    <p>Les fonctions d'agrégation calculent une valeur à partir d'un <strong>ensemble de lignes</strong>. Elles s'utilisent dans le <code>SELECT</code> ou le <code>HAVING</code>.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fonction</th><th>Description</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>COUNT(*)</code></td><td>Nombre de lignes (inclut NULL)</td><td><code>COUNT(*)</code></td></tr>
+          <tr><td><code>COUNT(col)</code></td><td>Lignes non-NULL de la colonne</td><td><code>COUNT(email)</code></td></tr>
+          <tr><td><code>SUM(col)</code></td><td>Somme</td><td><code>SUM(total)</code></td></tr>
+          <tr><td><code>AVG(col)</code></td><td>Moyenne (ignore NULL)</td><td><code>AVG(prix)</code></td></tr>
+          <tr><td><code>MIN(col)</code></td><td>Valeur minimale</td><td><code>MIN(prix)</code></td></tr>
+          <tr><td><code>MAX(col)</code></td><td>Valeur maximale</td><td><code>MAX(date_commande)</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre><code class="language-sql">-- Sans GROUP BY : agrège toute la table
+SELECT
+  COUNT(*)                    AS nb_produits,
+  ROUND(AVG(prix), 2)         AS prix_moyen,
+  MIN(prix)                   AS prix_min,
+  MAX(prix)                   AS prix_max,
+  ROUND(SUM(prix * stock), 2) AS valeur_stock
+FROM produits;</code></pre>
+  </div>
+
+  <div class="section reveal" id="groupby">
+    <h2>📦 GROUP BY</h2>
+    <p><code>GROUP BY</code> regroupe les lignes ayant la même valeur dans une ou plusieurs colonnes. Les fonctions d'agrégation s'appliquent ensuite à chaque groupe.</p>
+
+    <pre><code class="language-sql">-- Nombre de produits par catégorie
+SELECT categorie_id, COUNT(*) AS nb_produits
+FROM produits
+GROUP BY categorie_id;
+
+-- Avec JOIN pour afficher le nom de la catégorie
+SELECT c.nom AS categorie, COUNT(p.id) AS nb, ROUND(AVG(p.prix), 2) AS prix_moyen
+FROM categories c
+LEFT JOIN produits p ON c.id = p.categorie_id
+GROUP BY c.id, c.nom
+ORDER BY nb DESC;
+
+-- Chiffre d'affaires par mois
+SELECT
+  YEAR(date_commande)  AS annee,
+  MONTH(date_commande) AS mois,
+  COUNT(*)             AS nb_commandes,
+  SUM(total)           AS ca
+FROM commandes
+WHERE statut != 'annulee'
+GROUP BY YEAR(date_commande), MONTH(date_commande)
+ORDER BY annee, mois;</code></pre>
+
+    <div class="warn">En mode <code>ONLY_FULL_GROUP_BY</code> (activé par défaut depuis MySQL 5.7), toutes les colonnes du SELECT doivent soit être dans le GROUP BY, soit être dans une fonction d'agrégation.</div>
+  </div>
+
+  <div class="section reveal" id="having">
+    <h2>🔽 HAVING — Filtrer les groupes</h2>
+    <p><code>HAVING</code> filtre les groupes <strong>après</strong> l'agrégation, comme <code>WHERE</code> filtre les lignes avant.</p>
+
+    <pre><code class="language-sql">-- Catégories avec plus de 2 produits
+SELECT categorie_id, COUNT(*) AS nb
+FROM produits
+GROUP BY categorie_id
+HAVING nb > 2;
+
+-- Clients avec un total d'achats > 500€
+SELECT cl.nom, SUM(co.total) AS total
+FROM clients cl
+JOIN commandes co ON cl.id = co.client_id
+GROUP BY cl.id, cl.nom
+HAVING total > 500
+ORDER BY total DESC;
+
+-- WHERE + HAVING combinés
+SELECT c.nom, COUNT(p.id) AS nb, AVG(p.prix) AS moy
+FROM categories c
+JOIN produits p ON c.id = p.categorie_id
+WHERE p.stock > 0            -- filtre AVANT le regroupement
+GROUP BY c.id, c.nom
+HAVING moy > 50              -- filtre APRÈS le regroupement
+ORDER BY moy DESC;</code></pre>
+  </div>
+
+  <div class="section reveal" id="ordre">
+    <h2>📋 Ordre des clauses SQL</h2>
+    <p>L'ordre des clauses est <strong>fixe</strong> et ne peut pas être changé :</p>
+
+    <div class="order-box">
+SELECT   colonnes, agrégats, alias
+FROM     table
+JOIN     autre_table ON condition
+WHERE    filtre_lignes_individuelles
+GROUP BY colonnes_de_regroupement
+HAVING   filtre_groupes
+ORDER BY colonne ASC|DESC
+LIMIT    n OFFSET m
+    </div>
+  </div>
+
+  <div class="section reveal" id="dates">
+    <h2>📅 Fonctions de date</h2>
+    <pre><code class="language-sql">-- Dates actuelles
+SELECT NOW(),         -- 2024-01-15 10:30:00
+       CURDATE(),     -- 2024-01-15
+       CURTIME();     -- 10:30:00
+
+-- Extraction
+SELECT YEAR(created_at), MONTH(created_at), DAY(created_at);
+SELECT DAYNAME(NOW()),    -- lundi / Monday selon la locale
+       MONTHNAME(NOW());
+
+-- Formatage pour l'affichage
+SELECT DATE_FORMAT(created_at, '%d/%m/%Y') AS date_fr FROM commandes;
+SELECT DATE_FORMAT(created_at, '%d %M %Y') AS date_longue FROM commandes;
+
+-- Calculs
+SELECT DATE_ADD(NOW(), INTERVAL 30 DAY);   -- dans 30 jours
+SELECT DATE_SUB(NOW(), INTERVAL 1 YEAR);   -- il y a 1 an
+SELECT DATEDIFF('2024-12-31', '2024-01-01'); -- 364 jours
+
+-- Requêtes fréquentes
+SELECT * FROM commandes WHERE date_commande >= NOW() - INTERVAL 7 DAY;
+SELECT * FROM commandes WHERE MONTH(date_commande) = MONTH(NOW())
+  AND YEAR(date_commande) = YEAR(NOW());</code></pre>
+  </div>
+
+  <div class="section reveal" id="chaines">
+    <h2>📝 Fonctions de chaîne utiles</h2>
+    <pre><code class="language-sql">SELECT CONCAT(nom, ' ', prenom)   AS nom_complet FROM employes;
+SELECT CONCAT_WS(', ', nom, ville) AS adresse     FROM clients;
+SELECT UPPER(nom), LOWER(email)   FROM clients;
+SELECT LENGTH('MySQL')            -- 5
+SELECT CHAR_LENGTH('été')         -- 3 (caractères, pas octets)
+SELECT LEFT(nom, 3)               -- 3 premiers caractères
+SELECT RIGHT(email, 10)           -- 10 derniers caractères
+SELECT TRIM('  espaces  ')        -- 'espaces'
+SELECT REPLACE(nom, 'é', 'e')     FROM clients;
+SELECT LPAD(id, 6, '0')           -- 000042 (padding gauche)</code></pre>
+  </div>
+
+  <div class="section reveal" id="group-concat">
+    <h2>🔗 GROUP_CONCAT</h2>
+    <p>Agrège les valeurs d'un groupe en une seule chaîne.</p>
+    <pre><code class="language-sql">-- Liste des produits par catégorie
+SELECT c.nom AS categorie,
+       GROUP_CONCAT(p.nom ORDER BY p.nom SEPARATOR ', ') AS produits
+FROM categories c
+JOIN produits p ON c.id = p.categorie_id
+GROUP BY c.id, c.nom;
+
+-- Avec DISTINCT pour éviter les doublons
+SELECT client_id,
+       GROUP_CONCAT(DISTINCT statut ORDER BY statut) AS statuts
+FROM commandes
+GROUP BY client_id;</code></pre>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 04 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

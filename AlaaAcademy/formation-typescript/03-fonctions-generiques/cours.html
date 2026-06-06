@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>T03 — Fonctions & Génériques · TypeScript</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔷 TypeScript</span>
+  <span class="header-sub">T03 — Fonctions &amp; Génériques</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="container">
+
+  <div class="cours-section reveal">
+    <h2>⚡ Typage des fonctions</h2>
+    <pre class="code-block"><span class="cm">// Annotations de paramètres et de retour</span>
+<span class="kw">function</span> <span class="fn">greet</span>(name: <span class="ts-type">string</span>, title?: <span class="ts-type">string</span>): <span class="ts-type">string</span> {
+  <span class="kw">return</span> title ? <span class="st">`${title} ${name}`</span> : name;
+}
+
+<span class="cm">// Paramètres par défaut</span>
+<span class="kw">function</span> <span class="fn">power</span>(base: <span class="ts-type">number</span>, exp: <span class="ts-type">number</span> = <span class="nm">2</span>): <span class="ts-type">number</span> {
+  <span class="kw">return</span> base ** exp;
+}
+
+<span class="cm">// Rest parameters</span>
+<span class="kw">function</span> <span class="fn">sum</span>(...nums: <span class="ts-type">number</span>[]): <span class="ts-type">number</span> {
+  <span class="kw">return</span> nums.<span class="fn">reduce</span>((a, b) => a + b, <span class="nm">0</span>);
+}
+
+<span class="cm">// Type d'une fonction</span>
+<span class="kw">type</span> <span class="ts-type">Transformer</span>&lt;T, U&gt; = (input: T) => U;
+<span class="kw">const</span> toStr: <span class="ts-type">Transformer</span>&lt;<span class="ts-type">number</span>, <span class="ts-type">string</span>&gt; = (n) => String(n);</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔁 Surcharge de fonctions</h2>
+    <pre class="code-block"><span class="cm">// Signatures de surcharge</span>
+<span class="kw">function</span> <span class="fn">format</span>(val: <span class="ts-type">number</span>): <span class="ts-type">string</span>;
+<span class="kw">function</span> <span class="fn">format</span>(val: <span class="ts-type">string</span>): <span class="ts-type">string</span>;
+<span class="kw">function</span> <span class="fn">format</span>(val: <span class="ts-type">Date</span>): <span class="ts-type">string</span>;
+<span class="cm">// Implémentation (non visible à l'extérieur)</span>
+<span class="kw">function</span> <span class="fn">format</span>(val: <span class="ts-type">number</span> | <span class="ts-type">string</span> | <span class="ts-type">Date</span>): <span class="ts-type">string</span> {
+  <span class="kw">if</span> (val <span class="kw">instanceof</span> <span class="ts-type">Date</span>) <span class="kw">return</span> val.toISOString();
+  <span class="kw">return</span> String(val);
+}</pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🧬 Génériques &lt;T&gt;</h2>
+    <p>Les <strong>génériques</strong> permettent d'écrire du code réutilisable qui fonctionne avec plusieurs types tout en conservant la sécurité des types.</p>
+    <pre class="code-block"><span class="cm">// Fonction générique</span>
+<span class="kw">function</span> <span class="fn">identity</span>&lt;T&gt;(value: T): T {
+  <span class="kw">return</span> value;
+}
+<span class="fn">identity</span>(<span class="st">"hello"</span>);  <span class="cm">// T inféré → string</span>
+<span class="fn">identity</span>(<span class="nm">42</span>);      <span class="cm">// T inféré → number</span>
+<span class="fn">identity</span>&lt;<span class="ts-type">boolean</span>&gt;(<span class="kw">true</span>); <span class="cm">// T explicite</span>
+
+<span class="cm">// Tableau générique — retourne le premier élément</span>
+<span class="kw">function</span> <span class="fn">first</span>&lt;T&gt;(arr: T[]): T | <span class="ts-type">undefined</span> {
+  <span class="kw">return</span> arr[<span class="nm">0</span>];
+}
+
+<span class="cm">// Plusieurs paramètres de type</span>
+<span class="kw">function</span> <span class="fn">pair</span>&lt;A, B&gt;(a: A, b: B): [A, B] {
+  <span class="kw">return</span> [a, b];
+}
+<span class="fn">pair</span>(<span class="st">"age"</span>, <span class="nm">30</span>); <span class="cm">// [string, number]</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🔒 Contraintes avec extends</h2>
+    <pre class="code-block"><span class="cm">// T doit avoir une propriété length</span>
+<span class="kw">function</span> <span class="fn">getLength</span>&lt;T <span class="kw">extends</span> { length: <span class="ts-type">number</span> }&gt;(val: T): <span class="ts-type">number</span> {
+  <span class="kw">return</span> val.length;
+}
+<span class="fn">getLength</span>(<span class="st">"hello"</span>);      <span class="cm">// OK — string a length</span>
+<span class="fn">getLength</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]);   <span class="cm">// OK — array a length</span>
+<span class="fn">getLength</span>(<span class="nm">42</span>);           <span class="cm">// ❌ number n'a pas length</span>
+
+<span class="cm">// keyof — accès à une propriété par clé</span>
+<span class="kw">function</span> <span class="fn">getProperty</span>&lt;T, K <span class="kw">extends</span> <span class="kw">keyof</span> T&gt;(obj: T, key: K): T[K] {
+  <span class="kw">return</span> obj[key];
+}
+<span class="kw">const</span> user = { name: <span class="st">"Alice"</span>, age: <span class="nm">30</span> };
+<span class="fn">getProperty</span>(user, <span class="st">"name"</span>);  <span class="cm">// OK → string</span>
+<span class="fn">getProperty</span>(user, <span class="st">"xyz"</span>);   <span class="cm">// ❌ "xyz" n'existe pas</span></pre>
+  </div>
+
+  <div class="cours-section reveal">
+    <h2>🛠️ Utility Types essentiels</h2>
+    <table class="ts-table">
+      <thead><tr><th>Utility Type</th><th>Description</th><th>Exemple</th></tr></thead>
+      <tbody>
+        <tr><td><code>Partial&lt;T&gt;</code></td><td>Toutes les props optionnelles</td><td><code>Partial&lt;User&gt;</code></td></tr>
+        <tr><td><code>Required&lt;T&gt;</code></td><td>Toutes les props obligatoires</td><td><code>Required&lt;Config&gt;</code></td></tr>
+        <tr><td><code>Readonly&lt;T&gt;</code></td><td>Toutes les props en lecture seule</td><td><code>Readonly&lt;User&gt;</code></td></tr>
+        <tr><td><code>Pick&lt;T, K&gt;</code></td><td>Sélectionner des props</td><td><code>Pick&lt;User, 'id'|'name'&gt;</code></td></tr>
+        <tr><td><code>Omit&lt;T, K&gt;</code></td><td>Exclure des props</td><td><code>Omit&lt;User, 'password'&gt;</code></td></tr>
+        <tr><td><code>Record&lt;K, V&gt;</code></td><td>Objet avec clés K et valeurs V</td><td><code>Record&lt;string, number&gt;</code></td></tr>
+        <tr><td><code>ReturnType&lt;F&gt;</code></td><td>Type de retour d'une fonction</td><td><code>ReturnType&lt;typeof fn&gt;</code></td></tr>
+        <tr><td><code>Parameters&lt;F&gt;</code></td><td>Paramètres d'une fonction</td><td><code>Parameters&lt;typeof fn&gt;</code></td></tr>
+      </tbody>
+    </table>
+    <pre class="code-block"><span class="cm">// Exemples pratiques</span>
+<span class="kw">interface</span> <span class="ts-type">User</span> { id: <span class="ts-type">number</span>; name: <span class="ts-type">string</span>; password: <span class="ts-type">string</span>; }
+
+<span class="kw">type</span> <span class="ts-type">UserUpdate</span>  = <span class="ts-type">Partial</span>&lt;<span class="ts-type">User</span>&gt;;              <span class="cm">// tous optionnels</span>
+<span class="kw">type</span> <span class="ts-type">PublicUser</span>  = <span class="ts-type">Omit</span>&lt;<span class="ts-type">User</span>, <span class="st">"password"</span>&gt;;    <span class="cm">// sans password</span>
+<span class="kw">type</span> <span class="ts-type">UserPreview</span> = <span class="ts-type">Pick</span>&lt;<span class="ts-type">User</span>, <span class="st">"id"</span> | <span class="st">"name"</span>&gt;; <span class="cm">// id + name</span></pre>
+  </div>
+
+  <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:2rem;">
+    <a href="exercices.html" class="btn btn-primary">📝 Exercices T03</a>
+    <a href="../quiz/quiz.html?module=T03" class="btn btn-sec">🎯 QCM T03</a>
+    <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet</a>
+    <a href="../04-classes-poo/cours.html" class="btn btn-ts">T04 — Classes →</a>
+  </div>
+</div>
+
+<footer class="site-footer">T03 — Fonctions &amp; Génériques · Formation TypeScript</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

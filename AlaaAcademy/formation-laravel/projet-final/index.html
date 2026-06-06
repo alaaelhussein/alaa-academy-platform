@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projet Final — Blog CMS Laravel | Formation Laravel</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔴 Formation Laravel Backend</span>
+  <span class="header-sub">Projet Final — Blog CMS complet</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav>
+    <span class="nav-section">Projet Final</span>
+    <a class="nav-link active" href="#objectif">Objectif</a>
+    <a class="nav-link" href="#stack">Stack technique</a>
+    <a class="nav-link" href="#architecture">Architecture</a>
+    <a class="nav-link" href="#features">Fonctionnalités</a>
+    <a class="nav-link" href="#schema">Schéma BDD</a>
+    <a class="nav-link" href="#api">API Endpoints</a>
+    <a class="nav-link" href="#solution">Solution</a>
+    <div class="nav-divider"></div>
+    <a class="nav-link" href="../quiz/quiz.html?module=LAFINAL">🧠 QCM Final</a>
+  </nav>
+
+  <main class="content">
+
+    <div class="section" id="objectif">
+      <h2>Objectif</h2>
+      <p>Construire un <strong>Blog CMS complet</strong> en Laravel 11 qui intègre tous les concepts de la formation : Eloquent ORM avec relations complexes, API REST sécurisée avec Sanctum, RBAC multi-rôles, Blade + Livewire, queues et notifications, tests PHPUnit/Pest, et déploiement Docker.</p>
+
+      <div class="tip">
+        <strong>Durée estimée :</strong> 8 à 12 heures. Ce projet est pensé pour être réalisé en autonomie après avoir suivi les 8 modules. Tous les concepts nécessaires ont été vus en cours.
+      </div>
+
+      <table>
+        <thead><tr><th>Module utilisé</th><th>Dans le projet</th></tr></thead>
+        <tbody>
+          <tr><td>01 — PHP 8.x</td><td>Enums pour status/priority, readonly models, match() dans les scopes</td></tr>
+          <tr><td>02 — Fondamentaux</td><td>Routes versionnées, controllers resourceful, commands Artisan</td></tr>
+          <tr><td>03 — Blade</td><td>Layout + composants réutilisables, Livewire pour la recherche</td></tr>
+          <tr><td>04 — Eloquent</td><td>5 models liés, factories, seeders, observers, scopes</td></tr>
+          <tr><td>05 — Auth</td><td>RBAC 4 rôles, Policies, Sanctum API tokens</td></tr>
+          <tr><td>06 — API REST</td><td>v1 complète, Resources, Form Requests, pagination cursor</td></tr>
+          <tr><td>07 — Tests</td><td>Suite complète PHPUnit + Pest, couverture ≥ 80 %</td></tr>
+          <tr><td>08 — Deploy</td><td>Docker multi-stage, queue workers, GitHub Actions CI/CD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="stack">
+      <h2>Stack technique</h2>
+      <table>
+        <thead><tr><th>Composant</th><th>Technologie</th><th>Version</th></tr></thead>
+        <tbody>
+          <tr><td>Backend</td><td>Laravel</td><td>11.x</td></tr>
+          <tr><td>Langage</td><td>PHP</td><td>8.3+</td></tr>
+          <tr><td>Base de données</td><td>MySQL</td><td>8.0</td></tr>
+          <tr><td>Cache / Queue</td><td>Redis</td><td>7.x</td></tr>
+          <tr><td>Authentification</td><td>Laravel Sanctum</td><td>3.x</td></tr>
+          <tr><td>Frontend</td><td>Blade + Livewire</td><td>3.x</td></tr>
+          <tr><td>Tests</td><td>PHPUnit + Pest</td><td>11 / 2.x</td></tr>
+          <tr><td>Conteneurisation</td><td>Docker + nginx</td><td>alpine</td></tr>
+          <tr><td>CI/CD</td><td>GitHub Actions</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <pre><code class="language-bash"># Setup rapide
+composer create-project laravel/laravel blog-cms
+cd blog-cms
+
+# Packages requis
+composer require laravel/sanctum spatie/laravel-permission livewire/livewire
+composer require dedoc/scramble  # documentation API auto
+
+# Packages dev
+composer require --dev pestphp/pest pestphp/pest-plugin-laravel barryvdh/laravel-debugbar
+
+# Installation
+php artisan vendor:publish --provider="Laravel\Sanctum\SanctumServiceProvider"
+php artisan livewire:publish --config
+
+# BDD
+php artisan migrate:fresh --seed
+php artisan serve</code></pre>
+    </div>
+
+    <div class="section" id="architecture">
+      <h2>Architecture du projet</h2>
+      <pre><code class="language-bash">app/
+├── Console/Commands/
+│   ├── PublishScheduledArticlesCommand.php
+│   └── CleanupDraftArticlesCommand.php
+├── Events/
+│   └── ArticlePublished.php
+├── Http/
+│   ├── Controllers/
+│   │   ├── ArticleController.php      # Web (Blade)
+│   │   └── Api/V1/
+│   │       ├── AuthController.php
+│   │       ├── ArticleController.php  # API JSON
+│   │       └── CommentController.php
+│   ├── Middleware/
+│   │   └── CheckRole.php
+│   └── Resources/
+│       ├── ArticleResource.php
+│       └── CommentResource.php
+├── Jobs/
+│   └── SendNewsletterJob.php
+├── Listeners/
+│   └── NotifySubscribersOnPublish.php
+├── Livewire/
+│   └── SearchArticles.php
+├── Models/
+│   ├── User.php
+│   ├── Article.php
+│   ├── Category.php
+│   ├── Tag.php
+│   └── Comment.php
+├── Notifications/
+│   └── ArticlePublishedNotification.php
+├── Observers/
+│   └── ArticleObserver.php
+└── Policies/
+    ├── ArticlePolicy.php
+    └── CommentPolicy.php
+
+routes/
+├── web.php
+├── api.php → api_v1.php
+console.php
+
+resources/views/
+├── layouts/app.blade.php
+├── components/
+│   ├── article-card.blade.php
+│   ├── badge.blade.php
+│   └── alert.blade.php
+├── articles/
+│   ├── index.blade.php
+│   ├── show.blade.php
+│   ├── create.blade.php
+│   └── edit.blade.php
+└── livewire/
+    └── search-articles.blade.php
+
+tests/
+├── Unit/Models/ArticleTest.php
+├── Feature/Api/ArticleApiTest.php
+└── Feature/ArticleWebTest.php</code></pre>
+    </div>
+
+    <div class="section" id="features">
+      <h2>Fonctionnalités à implémenter</h2>
+
+      <h3 style="color:var(--laravel);margin:1.5rem 0 0.5rem">Frontend Blade</h3>
+      <ul>
+        <li>Page d'accueil avec les 5 derniers articles publiés (mis en cache 1h)</li>
+        <li>Liste paginée des articles avec filtres (catégorie, tag, auteur)</li>
+        <li>Composant Livewire de recherche en temps réel</li>
+        <li>Formulaire de création/édition d'article (WYSIWYG simulé avec textarea)</li>
+        <li>Gestion des commentaires avec approbation admin</li>
+      </ul>
+
+      <h3 style="color:var(--laravel);margin:1.5rem 0 0.5rem">API REST v1</h3>
+      <ul>
+        <li>Auth : register / login / logout / me</li>
+        <li>Articles : CRUD complet avec filtres et cursor pagination</li>
+        <li>Comments : création + modération</li>
+        <li>Documentation auto via Scramble sur <code>/docs/api</code></li>
+      </ul>
+
+      <h3 style="color:var(--laravel);margin:1.5rem 0 0.5rem">Backend</h3>
+      <ul>
+        <li>RBAC 4 rôles : user, author, editor, admin</li>
+        <li>ArticleObserver : slug auto, cascade delete</li>
+        <li>Planification : publication différée des articles (scheduled_at)</li>
+        <li>Queue : envoi newsletter aux abonnés à la publication</li>
+        <li>Notification : email aux subscribers via Laravel Notifications</li>
+        <li>Cache : liste homepage invalidée à chaque publication</li>
+      </ul>
+
+      <h3 style="color:var(--laravel);margin:1.5rem 0 0.5rem">Tests & Déploiement</h3>
+      <ul>
+        <li>Suite PHPUnit : 30+ tests, couverture ≥ 80 %</li>
+        <li>GitHub Actions : tests + couverture sur chaque PR</li>
+        <li>Docker Compose : app + nginx + mysql + redis + queue</li>
+      </ul>
+    </div>
+
+    <div class="section" id="schema">
+      <h2>Schéma de base de données</h2>
+      <pre><code class="language-text">users                     articles
+─────────────────         ─────────────────────────
+id                        id
+name                      title
+email (unique)            slug (unique)
+password                  excerpt
+role (enum)               body
+subscribed (bool)         status (enum: draft|published|scheduled|archived)
+email_verified_at         is_featured (bool)
+                          published_at (nullable)
+                          scheduled_at (nullable)
+                          author_id → users
+                          category_id → categories (nullOnDelete)
+                          views_count (int, default 0)
+                          created_at, updated_at, deleted_at
+
+categories                tags                    comments
+─────────────────         ─────────────────       ─────────────────────
+id                        id                      id
+name                      name                    body
+slug (unique)             color                   article_id → articles
+description               created_at              user_id → users
+parent_id (self join)                             approved (bool, default false)
+created_at                article_tag (pivot)     created_at, updated_at, deleted_at
+                          ────────────────
+                          article_id
+                          tag_id
+                          position</code></pre>
+    </div>
+
+    <div class="section" id="api">
+      <h2>API Endpoints v1</h2>
+      <table>
+        <thead><tr><th>Méthode</th><th>Route</th><th>Auth</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>POST</td><td><code>/api/v1/auth/register</code></td><td>—</td><td>Inscription</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>—</td><td>Connexion → token</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/auth/logout</code></td><td>Bearer</td><td>Révocation token</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/auth/me</code></td><td>Bearer</td><td>Profil utilisateur</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/articles</code></td><td>—</td><td>Liste paginée (cursor)</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/articles</code></td><td>Bearer + write</td><td>Créer</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/articles/{slug}</code></td><td>—</td><td>Détail + incr. views</td></tr>
+          <tr><td>PUT</td><td><code>/api/v1/articles/{id}</code></td><td>Bearer + write</td><td>Modifier</td></tr>
+          <tr><td>DELETE</td><td><code>/api/v1/articles/{id}</code></td><td>Bearer</td><td>Supprimer (soft)</td></tr>
+          <tr><td>GET</td><td><code>/api/v1/articles/{id}/comments</code></td><td>—</td><td>Commentaires approuvés</td></tr>
+          <tr><td>POST</td><td><code>/api/v1/articles/{id}/comments</code></td><td>Bearer</td><td>Ajouter commentaire</td></tr>
+          <tr><td>DELETE</td><td><code>/api/v1/comments/{id}</code></td><td>Bearer</td><td>Supprimer commentaire</td></tr>
+          <tr><td>PATCH</td><td><code>/api/v1/comments/{id}/approve</code></td><td>Bearer + editor</td><td>Approuver</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section" id="solution">
+      <h2>Solution — Fichiers clés</h2>
+
+      <pre><code class="language-php">// app/Models/Article.php — version complète
+namespace App\Models;
+
+use App\Enums\ArticleStatus;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+
+class Article extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'title', 'slug', 'excerpt', 'body', 'status', 'is_featured',
+        'published_at', 'scheduled_at', 'author_id', 'category_id', 'views_count',
+    ];
+
+    protected $casts = [
+        'status'       => ArticleStatus::class,
+        'is_featured'  => 'boolean',
+        'published_at' => 'datetime',
+        'scheduled_at' => 'datetime',
+    ];
+
+    // ── Accesseurs ────────────────────────────────────────
+    public function readingTime(): Attribute {
+        return Attribute::get(
+            fn() => max(1, ceil(str_word_count(strip_tags($this->body)) / 200)) . ' min'
+        );
+    }
+
+    // ── Relations ─────────────────────────────────────────
+    public function author()   { return $this->belongsTo(User::class, 'author_id'); }
+    public function category() { return $this->belongsTo(Category::class); }
+    public function tags()     { return $this->belongsToMany(Tag::class)->withPivot('position')->withTimestamps(); }
+    public function comments() { return $this->hasMany(Comment::class); }
+    public function approvedComments() {
+        return $this->hasMany(Comment::class)->where('approved', true);
+    }
+
+    // ── Scopes ────────────────────────────────────────────
+    public function scopePublished(Builder $q): void {
+        $q->where('status', ArticleStatus::Published)->whereNotNull('published_at');
+    }
+    public function scopeFeatured(Builder $q): void { $q->where('is_featured', true); }
+    public function scopeScheduled(Builder $q): void {
+        $q->where('status', ArticleStatus::Scheduled)->where('scheduled_at', '<=', now());
+    }
+
+    public function isPublished(): bool {
+        return $this->status === ArticleStatus::Published;
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// app/Enums/ArticleStatus.php
+namespace App\Enums;
+
+enum ArticleStatus: string
+{
+    case Draft     = 'draft';
+    case Published = 'published';
+    case Scheduled = 'scheduled';
+    case Archived  = 'archived';
+
+    public function label(): string {
+        return match($this) {
+            self::Draft     => 'Brouillon',
+            self::Published => 'Publié',
+            self::Scheduled => 'Planifié',
+            self::Archived  => 'Archivé',
+        };
+    }
+
+    public function color(): string {
+        return match($this) {
+            self::Draft     => 'gray',
+            self::Published => 'green',
+            self::Scheduled => 'blue',
+            self::Archived  => 'yellow',
+        };
+    }
+
+    public function canTransitionTo(self $new): bool {
+        return match($this) {
+            self::Draft     => in_array($new, [self::Published, self::Scheduled]),
+            self::Scheduled => in_array($new, [self::Published, self::Draft]),
+            self::Published => $new === self::Archived,
+            self::Archived  => $new === self::Draft,
+        };
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// app/Http/Controllers/Api/V1/ArticleController.php
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreArticleRequest;
+use App\Http\Resources\ArticleResource;
+use App\Models\Article;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+class ArticleController extends Controller
+{
+    public function index(Request $request) {
+        $articles = Article::with(['author', 'category', 'tags'])
+            ->published()
+            ->when($request->category, fn($q) => $q->whereHas('category', fn($c) => $c->where('slug', $request->category)))
+            ->when($request->tag,      fn($q) => $q->whereHas('tags', fn($t) => $t->where('name', $request->tag)))
+            ->when($request->search,   fn($q) => $q->where('title', 'like', "%{$request->search}%"))
+            ->latest('published_at')
+            ->cursorPaginate(15);
+
+        return ArticleResource::collection($articles);
+    }
+
+    public function store(StoreArticleRequest $request) {
+        $article = Article::create([
+            ...$request->validated(),
+            'author_id' => $request->user()->id,
+        ]);
+
+        if ($request->tags) {
+            $article->tags()->sync($request->tags);
+        }
+
+        Cache::tags(['articles'])->flush();
+
+        return (new ArticleResource($article))->response()->setStatusCode(201);
+    }
+
+    public function show(string $slug) {
+        $article = Article::with(['author', 'category', 'tags', 'approvedComments.user'])
+            ->where('slug', $slug)
+            ->published()
+            ->firstOrFail();
+
+        // Incrémenter le compteur de vues de façon atomique
+        $article->increment('views_count');
+
+        return new ArticleResource($article);
+    }
+
+    public function update(StoreArticleRequest $request, Article $article) {
+        $this->authorize('update', $article);
+        $article->update($request->validated());
+
+        if ($request->has('tags')) {
+            $article->tags()->sync($request->tags);
+        }
+
+        Cache::tags(['articles'])->flush();
+
+        return new ArticleResource($article);
+    }
+
+    public function destroy(Article $article) {
+        $this->authorize('delete', $article);
+        $article->delete();
+        Cache::tags(['articles'])->flush();
+        return response()->noContent();
+    }
+}</code></pre>
+
+      <pre><code class="language-php">// app/Console/Commands/PublishScheduledArticlesCommand.php
+namespace App\Console\Commands;
+
+use App\Enums\ArticleStatus;
+use App\Events\ArticlePublished;
+use App\Models\Article;
+use Illuminate\Console\Command;
+
+class PublishScheduledArticlesCommand extends Command
+{
+    protected $signature   = 'articles:publish-scheduled';
+    protected $description = 'Publie les articles dont la date de planification est passée';
+
+    public function handle(): int {
+        $count = 0;
+
+        Article::scheduled()->each(function (Article $article) use (&$count) {
+            $article->update([
+                'status'       => ArticleStatus::Published,
+                'published_at' => $article->scheduled_at,
+                'scheduled_at' => null,
+            ]);
+
+            ArticlePublished::dispatch($article);
+            $count++;
+        });
+
+        $this->info("{$count} articles publiés.");
+        return self::SUCCESS;
+    }
+}
+
+// routes/console.php
+Schedule::command('articles:publish-scheduled')->everyMinute()->withoutOverlapping();</code></pre>
+
+      <pre><code class="language-php">// tests/Feature/Api/ArticleApiTest.php
+namespace Tests\Feature\Api;
+
+use App\Enums\ArticleStatus;
+use App\Models\Article;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+class ArticleApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_list_returns_only_published_articles(): void {
+        Article::factory()->count(3)->published()->create();
+        Article::factory()->count(2)->create(['status' => ArticleStatus::Draft]);
+
+        $this->getJson('/api/v1/articles')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
+
+    public function test_show_increments_views_count(): void {
+        $article = Article::factory()->published()->create(['views_count' => 5]);
+
+        $this->getJson("/api/v1/articles/{$article->slug}")->assertOk();
+
+        $this->assertDatabaseHas('articles', [
+            'id'          => $article->id,
+            'views_count' => 6,
+        ]);
+    }
+
+    public function test_author_can_create_article(): void {
+        $author = User::factory()->create(['role' => 'author']);
+
+        $this->actingAs($author, 'sanctum')
+            ->postJson('/api/v1/articles', [
+                'title'  => 'Mon article de test',
+                'body'   => str_repeat('word ', 500),
+                'status' => 'draft',
+            ])->assertCreated();
+    }
+
+    public function test_cache_is_invalidated_on_publish(): void {
+        Cache::tags(['articles'])->put('test_key', 'value', 3600);
+        $author  = User::factory()->create(['role' => 'author']);
+        $article = Article::factory()->create(['author_id' => $author->id, 'status' => 'draft']);
+
+        $this->actingAs($author, 'sanctum')
+            ->putJson("/api/v1/articles/{$article->id}", ['status' => 'published']);
+
+        $this->assertFalse(Cache::tags(['articles'])->has('test_key'));
+    }
+}</code></pre>
+
+      <div style="display:flex;justify-content:space-between;padding-top:2rem;border-top:1px solid var(--border);margin-top:2rem;flex-wrap:wrap;gap:0.5rem;">
+        <a href="../08-queues-deploiement/cours.html" class="btn">← Module 08</a>
+        <a href="../quiz/quiz.html?module=LAFINAL" class="btn btn-laravel">🧠 QCM Final</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

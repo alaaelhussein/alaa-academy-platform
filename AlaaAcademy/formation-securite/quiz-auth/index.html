@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>QCM — Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh;padding:2rem 1rem;}
+    .container{max-width:920px;margin:0 auto;}
+    .page-header{margin-bottom:2.5rem;}
+    .page-header h1{font-size:clamp(1.4rem,4vw,2rem);font-weight:700;color:#f97316;margin-bottom:0.3rem;}
+    .page-header p{color:#8b949e;font-size:0.88rem;}
+    .stats-global{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem;}
+    .stat-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;text-align:center;}
+    .stat-card .val{font-size:1.8rem;font-weight:700;color:#f97316;display:block;}
+    .stat-card .lbl{font-size:0.75rem;color:#8b949e;}
+    .prog-globale{margin-bottom:2.5rem;}
+    .prog-label{font-size:0.8rem;color:#8b949e;margin-bottom:0.4rem;display:flex;justify-content:space-between;}
+    .prog-bar{height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;}
+    .prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#c2410c,#f97316);transition:width 0.6s ease;}
+    .section-title{font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#8b949e;margin:2rem 0 1rem;}
+    .quiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem;}
+    .quiz-card{background:rgba(22,27,34,0.70);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;display:flex;flex-direction:column;gap:0.7rem;transition:transform 0.2s,border-color 0.2s;text-decoration:none;color:inherit;}
+    .quiz-card:hover{transform:translateY(-3px);border-color:rgba(249,115,22,0.35);}
+    .quiz-card-top{display:flex;align-items:center;gap:0.7rem;}
+    .quiz-emoji{font-size:1.6rem;line-height:1;}
+    .quiz-titre{font-weight:600;font-size:0.92rem;}
+    .quiz-module-num{font-size:0.72rem;color:#8b949e;}
+    .score-badge{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.72rem;padding:0.2rem 0.6rem;border-radius:20px;font-weight:700;width:fit-content;}
+    .score-badge.passe{background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid rgba(63,185,80,0.3);}
+    .score-badge.echec{background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);}
+    .score-badge.vierge{background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.08);}
+    .btn-start{display:block;text-align:center;padding:0.55rem;border-radius:8px;border:none;font-weight:700;font-size:0.82rem;cursor:pointer;text-decoration:none;transition:opacity 0.2s;margin-top:auto;}
+    .btn-start:hover{opacity:0.85;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}
+    .back-link:hover{color:#f97316;}
+    @media(max-width:600px){.stats-global{grid-template-columns:1fr 1fr;}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="page-header">
+    <a href="../auth/index.html" class="back-link">← Formation Authentification</a>
+    <h1>🔐 QCM — Authentification sécurisée</h1>
+    <p>6 modules × 10 questions + Final × 10 — validés à 80% · A01–A06</p>
+  </header>
+
+  <div class="stats-global">
+    <div class="stat-card"><span class="val" id="stat-valides">0</span><span class="lbl">Quiz validés (≥ 80%)</span></div>
+    <div class="stat-card"><span class="val" id="stat-tentes">0</span><span class="lbl">Quiz tentés</span></div>
+    <div class="stat-card"><span class="val" id="stat-score">—</span><span class="lbl">Meilleur score</span></div>
+  </div>
+
+  <div class="prog-globale">
+    <div class="prog-label">
+      <span>Progression globale</span>
+      <span id="prog-texte">0 / 7 validés</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-title">Modules A01 — A06</div>
+  <div class="quiz-grid" id="grid-modules"></div>
+
+  <div class="section-title">Quiz Final — Toutes compétences</div>
+  <div class="quiz-grid" id="grid-final"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="../shared.js" defer></script>
+<script>
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+  const MODULES = ['A01','A02','A03','A04','A05','A06'];
+  const FINAL   = ['AFINAL'];
+  const MODULE_EMOJIS = {A01:'🔑',A02:'🍪',A03:'🎟️',A04:'🔄',A05:'⏱️',A06:'🏢',AFINAL:'🏆'};
+
+  function lireResultat(id){
+    try{const r=localStorage.getItem('sec-auth-quiz-'+id);return r?JSON.parse(r):null;}catch{return null;}
+  }
+
+  function rendreCarte(id){
+    const data=QUIZ_DATA_AUTH[id];
+    const res=lireResultat(id);
+    const total=data.questions.length;
+    let badgeHtml='';
+    if(res){
+      const pct=Math.round(res.score/res.total*100);
+      badgeHtml=res.passe
+        ?`<span class="score-badge passe">✓ ${res.score}/${res.total} — ${pct}%</span>`
+        :`<span class="score-badge echec">✗ ${res.score}/${res.total} — ${pct}%</span>`;
+    }else{
+      badgeHtml='<span class="score-badge vierge">Non tenté</span>';
+    }
+    const emoji=MODULE_EMOJIS[id]||'🔐';
+    return `
+      <div class="quiz-card">
+        <div class="quiz-card-top">
+          <span class="quiz-emoji">${emoji}</span>
+          <div>
+            <div class="quiz-titre">${esc(data.title)}</div>
+            <div class="quiz-module-num">Module ${esc(id)} — ${total} questions</div>
+          </div>
+        </div>
+        ${badgeHtml}
+        <a href="quiz.html?module=${esc(id)}" class="btn-start" style="background:rgba(249,115,22,0.12);color:#f97316;border:1px solid rgba(249,115,22,0.35);">
+          ${res?'🔁 Retenter':'▶ Commencer'}
+        </a>
+      </div>`;
+  }
+
+  function calculerStats(){
+    const allIds=[...MODULES,...FINAL];
+    let valides=0,tentes=0,best=-1;
+    allIds.forEach(id=>{
+      const r=lireResultat(id);
+      if(r){tentes++;if(r.passe)valides++;const pct=Math.round(r.score/r.total*100);if(pct>best)best=pct;}
+    });
+    document.getElementById('stat-valides').textContent=valides;
+    document.getElementById('stat-tentes').textContent=tentes;
+    document.getElementById('stat-score').textContent=best>=0?best+'%':'—';
+    document.getElementById('prog-fill').style.width=Math.round(valides/7*100)+'%';
+    document.getElementById('prog-texte').textContent=valides+' / 7 validés';
+  }
+
+  function render(){
+    document.getElementById('grid-modules').innerHTML=MODULES.map(rendreCarte).join('');
+    document.getElementById('grid-final').innerHTML=FINAL.map(rendreCarte).join('');
+    calculerStats();
+  }
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,707 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation JavaScript complète — 11 modules pratiques, du zéro au niveau framework-ready. Mini-projets inclus.">
+  <meta name="robots" content="index, follow">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+
+  <title>Formation JavaScript — Du zéro au Framework-Ready</title>
+  <link rel="stylesheet" href="shared.css">
+
+  <style>
+    /* ── Fond dégradé ambiant ── */
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(240,196,25,0.07) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(121,192,255,0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* ── HERO ────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: clamp(3.5rem, 9vh, 5.5rem) 1.5rem clamp(2rem, 5vh, 3rem);
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 6.5vw, 3.8rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.08;
+      background: linear-gradient(135deg, #f0c419 0%, #f78166 45%, #d2a8ff 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+      color: var(--muted);
+      max-width: 500px;
+      margin: 0 auto 2.8rem;
+      line-height: 1.6;
+    }
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: clamp(1.8rem, 5vw, 3.5rem);
+      flex-wrap: wrap;
+    }
+    .hero-stats div { text-align: center; }
+    .stat-num {
+      display: block;
+      font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+      font-weight: 800;
+      color: var(--yellow);
+      line-height: 1;
+    }
+    .stat-label {
+      display: block;
+      font-size: 0.70rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 0.35rem;
+    }
+
+    /* ── PROGRESS ────────────────────────────────── */
+    .progress-wrap {
+      max-width: 680px;
+      margin: 0 auto 3.5rem;
+      padding: 0 1.5rem;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.81rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    /* ── SECTION LABEL ───────────────────────────── */
+    .section-header {
+      max-width: 1100px;
+      margin: 0 auto 0.9rem;
+      padding: 0 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .section-header h2 {
+      font-size: 0.68rem;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .section-header::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── GRILLE MODULES ──────────────────────────── */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      max-width: 1100px;
+      margin: 0 auto 2.8rem;
+      padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .modules-grid.duo {
+      grid-template-columns: 1fr;
+      max-width: 760px;
+    }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── CARD INTÉRIEUR ──────────────────────────── */
+    .card-top {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      flex: 1;
+      margin-bottom: 0.8rem;
+    }
+    .card-top:hover h2           { color: var(--yellow); }
+    .card-top:hover .module-num  { background: rgba(240,196,25,0.18); }
+
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p, .card > p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 0.8rem;
+    }
+    .tags        { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.8rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    /* ── VARIANTS CARTE ──────────────────────────── */
+    /* Avancé */
+    .card.advanced { border-color: rgba(210,168,255,0.14); }
+    .card.advanced:hover {
+      border-color: rgba(210,168,255,0.45);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-p);
+    }
+    .card.advanced .module-num {
+      color: var(--purple);
+      border-color: rgba(210,168,255,0.24);
+      background: rgba(210,168,255,0.07);
+    }
+    .card.advanced .card-top:hover h2 { color: var(--purple); }
+    .card.advanced .card-top:hover .module-num { background: rgba(210,168,255,0.18); }
+
+    /* Ressources */
+    .card.ressources { border-color: rgba(121,192,255,0.18); }
+    .card.ressources:hover {
+      border-color: var(--blue);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-b);
+    }
+    .card.ressources .module-num {
+      color: var(--blue);
+      border-color: rgba(121,192,255,0.24);
+      background: rgba(121,192,255,0.07);
+    }
+    .card.ressources h2 { color: var(--blue); }
+
+    /* Projet final */
+    .card.final { border-color: rgba(247,129,102,0.18); }
+    .card.final:hover {
+      border-color: var(--orange);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.42), 0 0 24px rgba(247,129,102,0.15);
+    }
+    .card.final .module-num {
+      color: var(--orange);
+      border-color: rgba(247,129,102,0.24);
+      background: rgba(247,129,102,0.07);
+    }
+    .card.final h2 { color: var(--orange); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation JavaScript Complète — AlaaAcademy">
+  <meta property="og:description" content="Apprenez JavaScript ES2023 de zéro — DOM, async/await, classes, modules. 11 modules pratiques avec mini-projets inclus.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-js/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation JavaScript Complète — AlaaAcademy">
+  <meta name="twitter:description" content="Apprenez JavaScript ES2023 de zéro — DOM, async/await, classes, modules. 11 modules pratiques avec mini-projets inclus.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation javascript, apprendre javascript, cours js, javascript débutant">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-js/">
+</head>
+<body>
+
+<!-- ═══ Header ═══════════════════════════════════════ -->
+<header class="site-header">
+  <span class="header-title">⚡ Formation JavaScript</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../formation-web/index.html">← Formation Web</a>
+</header>
+
+<main>
+
+  <!-- ═══ Hero ══════════════════════════════════════ -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus complet · Auto-formation</span>
+    <h1 class="reveal">Formation<br>JavaScript</h1>
+    <p class="hero-sub reveal">Du zéro au niveau framework-ready — pratique, concret, progressif</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">11</span><span class="stat-label">Modules</span></div>
+      <div><span class="stat-num">9</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">1</span><span class="stat-label">Projet final</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ Progression ════════════════════════════════ -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 12 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Modules Fondamentaux ══════════════════════ -->
+  <div class="section-header reveal"><h2>Fondamentaux</h2></div>
+  <div class="modules-grid">
+
+    <div class="card reveal" data-module="01">
+      <a href="01-bases/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">01</span>
+          <h2>Les Bases</h2>
+        </div>
+        <p>Variables, types, opérateurs, conditions et boucles. Le socle de tout programme JS.</p>
+        <div class="tags">
+          <span class="tag">let/const</span><span class="tag">if/else</span>
+          <span class="tag">for</span><span class="tag">while</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="01-bases/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-bases/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="02">
+      <a href="02-fonctions/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">02</span>
+          <h2>Fonctions Avancées</h2>
+        </div>
+        <p>Arrow functions, scope, closures, callbacks et fonctions d'ordre supérieur.</p>
+        <div class="tags">
+          <span class="tag">arrow fn</span><span class="tag">closure</span>
+          <span class="tag">callback</span><span class="tag">scope</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="02-fonctions/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-fonctions/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="03">
+      <a href="03-tableaux-objets/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">03</span>
+          <h2>Tableaux &amp; Objets</h2>
+        </div>
+        <p>map, filter, reduce, find, destructuring, spread/rest. La puissance des données.</p>
+        <div class="tags">
+          <span class="tag">map()</span><span class="tag">filter()</span>
+          <span class="tag">reduce()</span><span class="tag">destructuring</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="03-tableaux-objets/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-tableaux-objets/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="04">
+      <a href="04-dom/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">04</span>
+          <h2>DOM &amp; Browser</h2>
+        </div>
+        <p>Manipuler la page, écouter les événements, localStorage. Le JS qui se voit.</p>
+        <div class="tags">
+          <span class="tag">querySelector</span><span class="tag">addEventListener</span>
+          <span class="tag">classList</span><span class="tag">localStorage</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="04-dom/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-dom/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="05">
+      <a href="05-async/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">05</span>
+          <h2>Asynchrone</h2>
+        </div>
+        <p>Promises, async/await, fetch API. Communiquer avec le monde extérieur.</p>
+        <div class="tags">
+          <span class="tag">Promise</span><span class="tag">async/await</span>
+          <span class="tag">fetch()</span><span class="tag">try/catch</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="05-cours"> Cours</label>
+          <label><input type="checkbox" data-key="05-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="05-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="05-async/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="05-async/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="06">
+      <a href="06-modules-classes/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">06</span>
+          <h2>Modules &amp; Classes</h2>
+        </div>
+        <p>POO avec class, import/export ES6, JSON, gestion d'erreurs avancée.</p>
+        <div class="tags">
+          <span class="tag">class</span><span class="tag">extends</span>
+          <span class="tag">import/export</span><span class="tag">JSON</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="06-cours"> Cours</label>
+          <label><input type="checkbox" data-key="06-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="06-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="06-modules-classes/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="06-modules-classes/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" data-module="07">
+      <a href="07-outils/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">07</span>
+          <h2>Outils &amp; Environnement</h2>
+        </div>
+        <p>Console avancée, npm, Node.js basics, Git. Travailler comme un pro.</p>
+        <div class="tags">
+          <span class="tag">console</span><span class="tag">npm</span>
+          <span class="tag">Node.js</span><span class="tag">Git</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="07-cours"> Cours</label>
+          <label><input type="checkbox" data-key="07-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="07-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="07-outils/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="07-outils/mini-projet/rapport.js">▶ Script</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /fondamentaux -->
+
+  <!-- ═══ Modules Avancés ════════════════════════════ -->
+  <div class="section-header reveal"><h2>Avancé</h2></div>
+  <div class="modules-grid">
+
+    <div class="card advanced reveal" data-module="08">
+      <a href="08-event-loop/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">08</span>
+          <h2>Event Loop &amp; JS Approfondi</h2>
+        </div>
+        <p>Microtasks, macrotasks, generators, Proxy, WeakMap. Comprendre le moteur JS.</p>
+        <div class="tags">
+          <span class="tag">Event Loop</span><span class="tag">generator*</span>
+          <span class="tag">Proxy</span><span class="tag">WeakMap</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="08-cours"> Cours</label>
+          <label><input type="checkbox" data-key="08-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="08-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="08-event-loop/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="08-event-loop/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="09">
+      <a href="09-patterns/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">09</span>
+          <h2>Patterns &amp; Architecture</h2>
+        </div>
+        <p>Observer, Factory, Singleton, State Machine, Immutabilité. Ce que font les frameworks.</p>
+        <div class="tags">
+          <span class="tag">Observer</span><span class="tag">Factory</span>
+          <span class="tag">Singleton</span><span class="tag">Immutabilité</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="09-cours"> Cours</label>
+          <label><input type="checkbox" data-key="09-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="09-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="09-patterns/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="09-patterns/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="10">
+      <a href="10-tests/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">10</span>
+          <h2>Tests Unitaires</h2>
+        </div>
+        <p>Vitest, describe/it/expect, mocks, coverage. Tester comme en production.</p>
+        <div class="tags">
+          <span class="tag">Vitest</span><span class="tag">describe/it</span>
+          <span class="tag">expect</span><span class="tag">mock</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="10-cours"> Cours</label>
+          <label><input type="checkbox" data-key="10-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="10-projet"> Mini-projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="10-tests/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="10-tests/mini-projet/utils.test.js">▶ Tests</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card advanced reveal" data-module="11">
+      <a href="11-tooling/cours.html" class="card-top">
+        <div class="card-header">
+          <span class="module-num">11</span>
+          <h2>Tooling Moderne</h2>
+        </div>
+        <p>Vite, ESLint, Prettier, variables d'env, deploy GitHub Pages. Setup pro complet.</p>
+        <div class="tags">
+          <span class="tag">Vite</span><span class="tag">ESLint</span>
+          <span class="tag">Prettier</span><span class="tag">gh-pages</span>
+        </div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="11-cours"> Cours</label>
+          <label><input type="checkbox" data-key="11-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="11-projet"> Setup</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="11-tooling/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="11-tooling/mini-projet/setup.md">▶ Guide</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /avancé -->
+
+  <!-- ═══ Ressources + Projet Final ══════════════════ -->
+  <div class="section-header reveal"><h2>Ressources &amp; Projet</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card ressources reveal" data-module="ressources">
+      <div class="card-header">
+        <span class="module-num">REF</span>
+        <h2>Ressources &amp; Références</h2>
+      </div>
+      <p>Cheat sheets, mapping JS→React/Vue, erreurs courantes, roadmap et liens essentiels.</p>
+      <div class="tags">
+        <span class="tag">cheat sheet</span><span class="tag">JS→React</span>
+        <span class="tag">JS→Vue 3</span><span class="tag">roadmap</span>
+      </div>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="ressources-lu"> Consulté</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-blue" href="ressources/index.html">▶ Ouvrir</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header">
+        <span class="module-num">FINAL</span>
+        <h2>Dashboard de Veille Marché</h2>
+      </div>
+      <p>Projet complet : prix en temps réel (Bitcoin, Or, S&amp;P500), favoris en localStorage, interface propre.</p>
+      <div class="tags">
+        <span class="tag">fetch</span><span class="tag">classes</span>
+        <span class="tag">DOM</span><span class="tag">localStorage</span>
+        <span class="tag">async/await</span>
+      </div>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="final-fait"> Terminé</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /duo -->
+
+  <!-- ═══ Section QCM ══════════════════════════════════ -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances</h2></div>
+
+  <div class="card reveal" style="border-color:rgba(210,168,255,0.25);background:rgba(210,168,255,0.04);">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:#d2a8ff;font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          11 quiz thématiques (10 questions chacun) + 1 QCM final (20 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(210,168,255,0.12);color:#d2a8ff;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(210,168,255,0.25);">130 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Validé à 80%</span>
+          <span style="font-size:0.72rem;background:rgba(121,192,255,0.12);color:#79c0ff;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(121,192,255,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn" href="quiz/index.html" style="background:rgba(210,168,255,0.15);color:#d2a8ff;border:1px solid rgba(210,168,255,0.35);font-weight:700;padding:0.65rem 1.4rem;border-radius:8px;text-decoration:none;white-space:nowrap;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation JS &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp; © 2026 Alaa El Hussein
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+  const STORAGE_KEY = 'formation-js-progress';
+
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveProgress(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  function updateGlobalProgress() {
+    const progress = loadProgress();
+    const modules = ['01','02','03','04','05','06','07','08','09','10','11'];
+    let completed = 0;
+
+    modules.forEach(m => {
+      const card = document.querySelector(`[data-module="${m}"]`);
+      if (progress[`${m}-cours`] && progress[`${m}-exercices`] && progress[`${m}-projet`]) {
+        completed++;
+        card?.classList.add('completed');
+      } else {
+        card?.classList.remove('completed');
+      }
+    });
+
+    if (progress['final-fait']) {
+      completed++;
+      document.querySelector('[data-module="final"]')?.classList.add('completed');
+    }
+    if (progress['ressources-lu']) {
+      document.querySelector('[data-module="ressources"]')?.classList.add('completed');
+    }
+
+    const pct = Math.round((completed / 12) * 100);
+    /* Animer après rendu initial */
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('progress-text').textContent =
+          `${completed} / 12 modules complétés`;
+      });
+    });
+  }
+
+  const progress = loadProgress();
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = !!progress[cb.dataset.key];
+    cb.addEventListener('change', () => {
+      progress[cb.dataset.key] = cb.checked;
+      saveProgress(progress);
+      updateGlobalProgress();
+    });
+  });
+
+  updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation JavaScript Complète",
+  "description": "Apprenez JavaScript ES2023 de zéro — DOM, async/await, classes, modules. 11 modules pratiques avec mini-projets inclus.",
+  "url": "https://academy.alaaelhussein.fr/formation-js/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 11
+}
+</script>
+</body>
+</html>

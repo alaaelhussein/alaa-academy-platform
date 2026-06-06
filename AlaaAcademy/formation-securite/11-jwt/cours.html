@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A03 — JWT & Tokens | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;} .kw{color:#f0c419;} .str{color:#a5d6ff;} .cm{color:#484f58;} .ok{color:#3fb950;} .danger{color:#f85149;} .val{color:#d2a8ff;} .fn{color:#f97316;} .jwt-h{color:#f85149;} .jwt-p{color:#d2a8ff;} .jwt-s{color:#79c0ff;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A03 — JWT & Tokens</span>
+  <a class="back-link" href="../auth/index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A03 — JWT</div>
+    <a href="#s1" class="nav-link">1. Structure JWT</a>
+    <a href="#s2" class="nav-link">2. Algorithmes de signature</a>
+    <a href="#s3" class="nav-link">3. Claims standards</a>
+    <a href="#s4" class="nav-link">4. Access + Refresh tokens</a>
+    <a href="#s5" class="nav-link">5. Stockage — XSS vs CSRF</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ JWT Decoder</a>
+    <a href="../quiz-auth/quiz.html?module=A03" class="nav-link" style="color:var(--purple)">→ QCM A03</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A03</div>
+      <h1>JWT — JSON Web Tokens</h1>
+      <p>Un JWT est un jeton auto-porteur encodé en Base64URL. Il permet d'authentifier des requêtes sans session serveur (stateless). Sa validité est vérifiable par signature cryptographique.</p>
+
+      <h2>1. Structure d'un JWT</h2>
+      <pre><code><span class="cm">// Format : header.payload.signature (séparés par des points)</span>
+<span class="jwt-h">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span>.<span class="jwt-p">eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3MTYwMDAwMDAsImV4cCI6MTcxNjAwMzYwMH0</span>.<span class="jwt-s">SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</span>
+
+<span class="cm">// Header (rouge) — décodé :</span>
+{ "alg": "HS256", "typ": "JWT" }
+
+<span class="cm">// Payload (violet) — décodé :</span>
+{
+  "sub":  "1234567890",   <span class="cm">// Subject (ID utilisateur)</span>
+  "name": "Alice",
+  "role": "user",
+  "iat":  1716000000,     <span class="cm">// Issued At</span>
+  "exp":  1716003600      <span class="cm">// Expiration (+1h)</span>
+}
+
+<span class="cm">// Signature (bleu) — HMAC-SHA256(base64(header) + "." + base64(payload), secret)</span>
+<span class="cm">// ⚠️ Le payload est lisible par TOUS — ne jamais y mettre de données sensibles !</span></code></pre>
+
+      <pre><code><span class="cm">// Décodage manuel en JavaScript (sans librairie)</span>
+<span class="kw">function</span> <span class="fn">decodeJWT</span>(token) {
+  <span class="kw">const</span> [header, payload, signature] = token.split(<span class="str">'.'</span>);
+  <span class="kw">const</span> decode = (str) => JSON.parse(atob(str.replace(/-/g, <span class="str">'+'</span>).replace(/_/g, <span class="str">'/'</span>)));
+  <span class="kw">return</span> { header: decode(header), payload: decode(payload), signature };
+}
+<span class="cm">// Base64URL ≠ Base64 : remplace +/= par -_</span></code></pre>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Algorithmes de signature — HS256 vs RS256</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Algorithme</th><th>Type</th><th>Clé signature</th><th>Clé vérification</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td><code>HS256</code></td><td>Symétrique</td><td>Secret partagé</td><td>Même secret</td><td>Microservices confiance totale</td></tr>
+            <tr><td><code>RS256</code></td><td>Asymétrique</td><td>Clé privée</td><td>Clé publique</td><td>✅ Multi-services, OAuth2</td></tr>
+            <tr><td><code>ES256</code></td><td>Asymétrique (ECDSA)</td><td>Clé privée</td><td>Clé publique</td><td>✅ Tokens courts (performance)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Vulnérabilité critique — <code>alg:none</code></h3>
+      <pre><code><span class="cm">// ❌ Faille : certaines implémentations acceptent alg:"none"</span>
+<span class="cm">// L'attaquant modifie le header pour désactiver la vérification de signature</span>
+
+Header modifié : <span class="danger">{ "alg": "none", "typ": "JWT" }</span>
+Payload modifié : { "sub": "1", "role": <span class="danger">"admin"</span>, "exp": 9999999999 }
+Signature : <span class="danger">(vide)</span>
+
+<span class="cm">// ✅ Prévention — toujours spécifier les algorithmes autorisés</span>
+jwt.<span class="fn">verify</span>(token, secret, {
+  <span class="ok">algorithms: ['HS256']</span>  <span class="cm">// whitelist explicite — rejette alg:none</span>
+});
+
+<span class="cm">// ✅ En RS256 — ne jamais accepter HS256 avec la clé publique comme secret</span></code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Claims standards (RFC 7519)</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Claim</th><th>Nom</th><th>Type</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>iss</code></td><td>Issuer</td><td>string</td><td>Émetteur du token (ex: "api.myapp.com")</td></tr>
+            <tr><td><code>sub</code></td><td>Subject</td><td>string</td><td>Identifiant unique du sujet (userId)</td></tr>
+            <tr><td><code>aud</code></td><td>Audience</td><td>string[]</td><td>Destinataire(s) prévus (ex: "mobile-app")</td></tr>
+            <tr><td><code>exp</code></td><td>Expiration</td><td>number</td><td>Timestamp Unix d'expiration — TOUJOURS présent</td></tr>
+            <tr><td><code>iat</code></td><td>Issued At</td><td>number</td><td>Timestamp de création</td></tr>
+            <tr><td><code>jti</code></td><td>JWT ID</td><td>string</td><td>Identifiant unique du token — pour blacklist</td></tr>
+            <tr><td><code>nbf</code></td><td>Not Before</td><td>number</td><td>Pas valide avant ce timestamp</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// ✅ Génération JWT sécurisée (Node.js)</span>
+<span class="kw">const</span> jwt = require(<span class="str">'jsonwebtoken'</span>);
+
+<span class="kw">const</span> accessToken = jwt.<span class="fn">sign</span>(
+  { sub: user.id, role: user.role },   <span class="cm">// payload — PAS de mot de passe !</span>
+  process.env.JWT_SECRET,
+  {
+    <span class="ok">expiresIn: '15m'</span>,               <span class="cm">// courte durée pour access token</span>
+    <span class="ok">issuer: 'api.myapp.com'</span>,
+    <span class="ok">audience: 'myapp-client'</span>,
+    <span class="ok">jwtid: crypto.randomUUID()</span>,      <span class="cm">// pour blacklist</span>
+    <span class="ok">algorithm: 'HS256'</span>,
+  }
+);
+
+<span class="cm">// Vérification stricte</span>
+jwt.<span class="fn">verify</span>(token, secret, {
+  algorithms: [<span class="str">'HS256'</span>],
+  issuer: <span class="str">'api.myapp.com'</span>,
+  audience: <span class="str">'myapp-client'</span>,
+});</code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. Stratégie Access Token + Refresh Token</h2>
+
+      <pre><code><span class="cm">// Access Token — courte durée (5-15 min), envoyé à chaque requête API</span>
+<span class="cm">// Refresh Token — longue durée (7-30 jours), utilisé UNE FOIS pour renouveler</span>
+
+<span class="cm">// Flow :</span>
+POST /login → { accessToken: "...", refreshToken: "..." }
+
+<span class="cm">// Requête API normale</span>
+GET /api/data
+Authorization: Bearer <span class="ok">&lt;accessToken&gt;</span>
+
+<span class="cm">// Access token expiré → utiliser le refresh token</span>
+POST /auth/refresh
+Body: { refreshToken: <span class="ok">"..."</span> }
+→ { accessToken: "nouveau...", refreshToken: "rotation..." }
+
+<span class="cm">// ✅ Rotation du refresh token : chaque refresh génère un NOUVEAU refresh token</span>
+<span class="cm">// L'ancien est invalide → détection de vol (replay attack)</span>
+
+<span class="cm">// Logout : blacklister le jti du refresh token dans Redis</span>
+<span class="kw">await</span> redis.<span class="fn">setex</span>(`blacklist:${jti}`, ttlSeconds, <span class="str">'1'</span>);</code></pre>
+
+      <div class="info">
+        <strong>💡 Durées recommandées :</strong> Access token : 5-15 minutes. Refresh token : 7-30 jours avec rotation obligatoire. Le refresh token ne doit être utilisable qu'une seule fois.
+      </div>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Stockage — localStorage vs httpOnly Cookie</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Stockage</th><th>Accessible JS</th><th>Envoi auto</th><th>Risque XSS</th><th>Risque CSRF</th></tr></thead>
+          <tbody>
+            <tr><td><code>localStorage</code></td><td>✅ Oui</td><td>❌ Manuel</td><td style="color:#f85149">Critique — vol direct</td><td style="color:#3fb950">Faible</td></tr>
+            <tr><td><code>sessionStorage</code></td><td>✅ Oui</td><td>❌ Manuel</td><td style="color:#f85149">Critique</td><td style="color:#3fb950">Faible</td></tr>
+            <tr><td><code>Cookie HttpOnly</code></td><td>❌ Non</td><td>✅ Auto</td><td style="color:#3fb950">Résistant</td><td style="color:#f0c419">Moyen (sans SameSite)</td></tr>
+            <tr><td><code>Cookie HttpOnly + SameSite=Strict</code></td><td>❌ Non</td><td>✅ Limité</td><td style="color:#3fb950">Résistant</td><td style="color:#3fb950">Résistant</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// ✅ Stockage recommandé — cookie HttpOnly</span>
+res.<span class="fn">cookie</span>(<span class="str">'access_token'</span>, accessToken, {
+  httpOnly: <span class="val">true</span>,
+  secure:   <span class="val">true</span>,
+  sameSite: <span class="str">'strict'</span>,
+  maxAge:   15 * 60 * 1000,  <span class="cm">// 15 minutes</span>
+});
+
+<span class="cm">// ❌ Stockage dangereux — localStorage</span>
+<span class="danger">localStorage.setItem('jwt', accessToken);  // lisible par tout JS = vol via XSS</span></code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🔓 JWT Decoder</a>
+        <a href="../quiz-auth/quiz.html?module=A03" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A03</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A03 — JWT & Tokens</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

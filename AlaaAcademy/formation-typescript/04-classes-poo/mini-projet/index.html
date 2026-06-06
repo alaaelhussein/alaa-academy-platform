@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T04 — Class Designer</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --red: #f87171; --purple: #c084fc;
+      --orange: #fb923c; --yellow: #facc15; --cyan: #22d3ee;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      margin: 0; min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 28px; background: var(--bg2);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    nav a { color: var(--text2); text-decoration: none; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; transition: background 0.2s, color 0.2s; }
+    nav a:hover { background: var(--bg3); color: var(--text); }
+    nav .sep { color: var(--border); user-select: none; }
+    nav .current { color: var(--ts-lite); font-weight: 600; font-size: 0.85rem; }
+
+    /* HERO */
+    header {
+      text-align: center; padding: 48px 24px 32px;
+      background: linear-gradient(180deg, rgba(49,120,198,0.12) 0%, transparent 100%);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(49,120,198,0.2); border: 1px solid rgba(49,120,198,0.4);
+      color: var(--ts-lite); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 4px 14px; border-radius: 20px; margin-bottom: 16px;
+    }
+    header h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, var(--ts-lite) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    header p { color: var(--text2); font-size: 1rem; margin: 0 auto; max-width: 540px; }
+
+    /* LAYOUT */
+    main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+      gap: 24px; align-items: start;
+    }
+    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+
+    /* CARD */
+    .card {
+      background: rgba(22,27,39,0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius); backdrop-filter: blur(12px);
+      padding: 22px;
+    }
+    .card + .card { margin-top: 16px; }
+    .card-title {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--ts-lite); margin: 0 0 16px;
+    }
+
+    /* FORM */
+    label, .field-label {
+      display: block; font-size: 0.72rem; color: var(--text2);
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+    input[type="text"], select {
+      width: 100%; background: var(--bg3); border: 1.5px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: 0.88rem;
+      padding: 8px 11px; border-radius: 7px; outline: none;
+      transition: border-color 0.2s; appearance: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--ts); }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2394a3b8' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; gap: 10px; }
+    .form-row-2 { grid-template-columns: 1fr 1fr; }
+    .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    /* TOGGLE ROW */
+    .toggle-row {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .toggle-item {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 0.82rem; color: var(--text2); cursor: pointer; user-select: none;
+    }
+    input[type="checkbox"] { accent-color: var(--ts); width: 14px; height: 14px; cursor: pointer; }
+
+    /* SECTION HEADER */
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-hdr-label {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text2);
+    }
+    .btn-add {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(49,120,198,0.15); border: 1px solid rgba(49,120,198,0.3);
+      color: var(--ts-lite); font-size: 0.78rem; font-weight: 700;
+      padding: 5px 12px; border-radius: 6px; cursor: pointer;
+      transition: all 0.18s; white-space: nowrap;
+    }
+    .btn-add:hover { background: rgba(49,120,198,0.28); }
+
+    /* MEMBER ROWS */
+    .member-row {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; margin-bottom: 8px;
+      transition: border-color 0.2s;
+    }
+    .member-row:hover { border-color: rgba(49,120,198,0.25); }
+    .member-fields {
+      display: grid; gap: 8px; align-items: center;
+    }
+    .member-fields-prop { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
+    .member-fields-method { grid-template-columns: 1.5fr 1fr 1fr 1fr auto; }
+    @media (max-width: 600px) {
+      .member-fields-prop,
+      .member-fields-method { grid-template-columns: 1fr 1fr auto; }
+    }
+    .member-row input[type="text"],
+    .member-row select { font-size: 0.8rem; padding: 6px 9px; }
+    .member-row input[type="text"] { font-family: 'Cascadia Code','Fira Code','Courier New',monospace; }
+
+    .btn-del {
+      background: transparent; border: 1px solid rgba(248,113,113,0.3);
+      color: var(--red); font-size: 1.1rem; width: 28px; height: 28px;
+      border-radius: 6px; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s;
+    }
+    .btn-del:hover { background: rgba(248,113,113,0.12); }
+
+    .empty-list {
+      text-align: center; padding: 18px; color: var(--text2);
+      font-size: 0.82rem; border: 1px dashed rgba(255,255,255,0.08);
+      border-radius: 8px;
+    }
+
+    /* MODIFIER BADGES */
+    .mod-badge {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      font-size: 0.7rem; font-weight: 700; font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+    }
+    .mod-public    { background: rgba(74,222,128,0.15);  color: var(--green); }
+    .mod-private   { background: rgba(248,113,113,0.15); color: var(--red);   }
+    .mod-protected { background: rgba(251,146,60,0.15);  color: var(--orange);}
+    .mod-readonly  { background: rgba(192,132,252,0.15); color: var(--purple);}
+    .mod-static    { background: rgba(34,211,238,0.15);  color: var(--cyan);  }
+    .mod-abstract  { background: rgba(250,204,21,0.15);  color: var(--yellow);}
+
+    /* CODE PANEL */
+    .code-panel { position: sticky; top: 20px; }
+    .code-block-wrap {
+      background: #0d1117; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    .code-hdr span { font-size: 0.72rem; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .btn-copy {
+      background: rgba(49,120,198,0.2); border: 1px solid rgba(49,120,198,0.3);
+      color: var(--ts-lite); font-size: 0.75rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 5px; cursor: pointer; transition: all 0.18s;
+    }
+    .btn-copy:hover { background: rgba(49,120,198,0.35); }
+    .btn-copy.copied { background: rgba(74,222,128,0.2); border-color: rgba(74,222,128,0.3); color: var(--green); }
+    .code-body {
+      padding: 20px;
+      font-family: 'Cascadia Code','Fira Code','Courier New',monospace;
+      font-size: 0.83rem; line-height: 1.75; color: var(--text);
+      overflow-x: auto; white-space: pre;
+      max-height: 75vh; overflow-y: auto;
+    }
+    /* syntax */
+    .kw  { color: #c792ea; }
+    .ty  { color: #82aaff; }
+    .str { color: #c3e88d; }
+    .num { color: #f78c6c; }
+    .boo { color: #ff9cac; }
+    .cmt { color: #546e7a; font-style: italic; }
+    .pn  { color: #eeffff; }
+    .op  { color: #89ddff; }
+    .lit { color: #ffcb6b; }
+    .ro-kw { color: #c792ea; }
+
+    /* STATS */
+    .stats-bar {
+      display: flex; gap: 14px; flex-wrap: wrap;
+      padding: 10px 14px; background: var(--bg3);
+      border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px;
+    }
+    .stat { font-size: 0.78rem; color: var(--text2); }
+    .stat strong { color: var(--ts-lite); }
+
+    footer {
+      text-align: center; padding: 24px;
+      color: var(--text2); font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">›</span>
+  <a href="../../index.html">TypeScript</a>
+  <span class="sep">›</span>
+  <a href="../cours.html">← Cours T04</a>
+  <span class="sep">›</span>
+  <span class="current">Mini-projet</span>
+  <span class="sep" style="margin-left:auto"></span>
+  <a href="../exercices.html">Exercices →</a>
+</nav>
+
+<header>
+  <div class="badge">T04 · Classes &amp; POO</div>
+  <h1>Class Designer</h1>
+  <p>Concevez visuellement vos classes TypeScript et obtenez le code généré en temps réel.</p>
+</header>
+
+<main>
+  <div class="split">
+
+    <!-- LEFT: Form -->
+    <div>
+
+      <!-- Class meta -->
+      <div class="card">
+        <div class="card-title">Configuration de la classe</div>
+
+        <div class="toggle-row">
+          <label class="toggle-item">
+            <input type="checkbox" id="isAbstract" onchange="updateCode()" /> abstract class
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="isExport" checked onchange="updateCode()" /> export
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="paramProps" onchange="updateCode()" />
+            parameter properties
+          </label>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group" style="grid-column: span 3">
+            <label for="className">Nom de la classe</label>
+            <input type="text" id="className" value="Animal" oninput="updateCode()" placeholder="ex: User, Service, Repository…" />
+          </div>
+          <div class="form-group">
+            <label for="extendsClass">extends (optionnel)</label>
+            <input type="text" id="extendsClass" placeholder="ex: BaseModel" oninput="updateCode()" />
+          </div>
+          <div class="form-group" style="grid-column: span 2">
+            <label for="implementsIface">implements (optionnel)</label>
+            <input type="text" id="implementsIface" placeholder="ex: Serializable, ILogger" oninput="updateCode()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Properties -->
+      <div class="card">
+        <div class="section-hdr">
+          <span class="section-hdr-label">Propriétés</span>
+          <button class="btn-add" onclick="addProperty()">+ Propriété</button>
+        </div>
+        <div id="propsList"></div>
+        <div id="emptyProps" class="empty-list" style="display:none">Aucune propriété</div>
+      </div>
+
+      <!-- Methods -->
+      <div class="card">
+        <div class="section-hdr">
+          <span class="section-hdr-label">Méthodes</span>
+          <button class="btn-add" onclick="addMethod()">+ Méthode</button>
+        </div>
+        <div id="methodsList"></div>
+        <div id="emptyMethods" class="empty-list" style="display:none">Aucune méthode</div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Code preview -->
+    <div class="code-panel">
+      <div class="stats-bar" id="statsBar">
+        <span class="stat">Props: <strong id="statProps">0</strong></span>
+        <span class="stat">Méthodes: <strong id="statMethods">0</strong></span>
+        <span class="stat">Privées: <strong id="statPrivate">0</strong></span>
+      </div>
+      <div class="code-block-wrap">
+        <div class="code-hdr">
+          <span>TypeScript — Classe</span>
+          <button class="btn-copy" id="btnCopy" onclick="copyCode()">Copier</button>
+        </div>
+        <div class="code-body" id="codeOutput"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>Mini-projet T04 · Formation TypeScript</footer>
+
+<script>
+  let propCounter = 0;
+  let methodCounter = 0;
+
+  const PROP_TYPES = ['string','number','boolean','string[]','number[]','Date','object','any','unknown'];
+  const RET_TYPES  = ['void','string','number','boolean','string[]','number[]','Date','object','any','Promise<void>','Promise<string>'];
+  const PROP_MODS  = ['public','private','protected','readonly'];
+  const METH_MODS  = ['public','private','protected','static','abstract'];
+
+  // ── Default samples ──
+  function init() {
+    addProperty('name',  'string',  'private',   '');
+    addProperty('age',   'number',  'protected', '0');
+    addMethod(  'speak', '',        'void',      'public');
+    addMethod(  'getAge','',        'number',    'protected');
+    updateCode();
+  }
+
+  // ── Add property ──
+  function addProperty(name='', type='string', mod='public', defVal='') {
+    const id = ++propCounter;
+    const typeOpts = PROP_TYPES.map(t => `<option value="${t}" ${t===type?'selected':''}>${t}</option>`).join('');
+    const modOpts  = PROP_MODS.map(m =>  `<option value="${m}" ${m===mod?'selected':''}>${m}</option>`).join('');
+
+    const row = document.createElement('div');
+    row.className = 'member-row';
+    row.dataset.id = id;
+    row.innerHTML = `
+      <div class="member-fields member-fields-prop">
+        <input type="text" placeholder="nomPropriété" value="${escAttr(name)}" oninput="updateCode()" />
+        <select onchange="updateCode()">${typeOpts}</select>
+        <select onchange="updateCode()">${modOpts}</select>
+        <input type="text" placeholder="= valeur" value="${escAttr(defVal)}" oninput="updateCode()" style="font-size:0.78rem" />
+        <button class="btn-del" onclick="deleteMember('prop',${id})" title="Supprimer">×</button>
+      </div>
+    `;
+    document.getElementById('propsList').appendChild(row);
+    updateCode();
+  }
+
+  // ── Add method ──
+  function addMethod(name='', params='', retType='void', mod='public') {
+    const id = ++methodCounter;
+    const retOpts = RET_TYPES.map(t => `<option value="${t}" ${t===retType?'selected':''}>${t}</option>`).join('');
+    const modOpts = METH_MODS.map(m => `<option value="${m}" ${m===mod?'selected':''}>${m}</option>`).join('');
+
+    const row = document.createElement('div');
+    row.className = 'member-row';
+    row.dataset.id = id;
+    row.dataset.kind = 'method';
+    row.innerHTML = `
+      <div class="member-fields member-fields-method">
+        <input type="text" placeholder="nomMéthode()" value="${escAttr(name)}" oninput="updateCode()" />
+        <input type="text" placeholder="params: type" value="${escAttr(params)}" oninput="updateCode()" style="font-size:0.78rem" />
+        <select onchange="updateCode()">${retOpts}</select>
+        <select onchange="updateCode()">${modOpts}</select>
+        <button class="btn-del" onclick="deleteMember('method',${id})" title="Supprimer">×</button>
+      </div>
+    `;
+    document.getElementById('methodsList').appendChild(row);
+    updateCode();
+  }
+
+  function deleteMember(kind, id) {
+    const list = kind === 'prop' ? 'propsList' : 'methodsList';
+    const row = document.querySelector(`#${list} .member-row[data-id="${id}"]`);
+    if (row) { row.remove(); updateCode(); }
+  }
+
+  // ── Read state ──
+  function getProps() {
+    return [...document.querySelectorAll('#propsList .member-row')].map(row => {
+      const inputs = row.querySelectorAll('input[type="text"]');
+      const selects = row.querySelectorAll('select');
+      return {
+        name:   inputs[0].value.trim() || 'prop',
+        type:   selects[0].value,
+        mod:    selects[1].value,
+        defVal: inputs[1].value.trim()
+      };
+    });
+  }
+
+  function getMethods() {
+    return [...document.querySelectorAll('#methodsList .member-row')].map(row => {
+      const inputs = row.querySelectorAll('input[type="text"]');
+      const selects = row.querySelectorAll('select');
+      return {
+        name:    inputs[0].value.trim() || 'method',
+        params:  inputs[1].value.trim(),
+        retType: selects[0].value,
+        mod:     selects[1].value
+      };
+    });
+  }
+
+  // ── Update code ──
+  function updateCode() {
+    const className     = document.getElementById('className').value.trim()      || 'MyClass';
+    const extendsClass  = document.getElementById('extendsClass').value.trim();
+    const implementsStr = document.getElementById('implementsIface').value.trim();
+    const isAbstract    = document.getElementById('isAbstract').checked;
+    const isExport      = document.getElementById('isExport').checked;
+    const paramProps    = document.getElementById('paramProps').checked;
+
+    const props   = getProps();
+    const methods = getMethods();
+
+    // Stats
+    document.getElementById('emptyProps').style.display   = props.length === 0   ? 'block' : 'none';
+    document.getElementById('emptyMethods').style.display = methods.length === 0 ? 'block' : 'none';
+    document.getElementById('statProps').textContent   = props.length;
+    document.getElementById('statMethods').textContent = methods.length;
+    document.getElementById('statPrivate').textContent = [...props,...methods].filter(m => m.mod === 'private').length;
+
+    // Build code
+    const code = buildClassCode({ className, extendsClass, implementsStr, isAbstract, isExport, paramProps, props, methods });
+    document.getElementById('codeOutput').innerHTML = code;
+  }
+
+  function buildClassCode({ className, extendsClass, implementsStr, isAbstract, isExport, paramProps, props, methods }) {
+    const lines = [];
+
+    // Class declaration
+    let decl = '';
+    if (isExport) decl += `<span class="kw">export </span>`;
+    if (isAbstract) decl += `<span class="kw">abstract </span>`;
+    decl += `<span class="kw">class </span><span class="ty">${esc(className)}</span>`;
+    if (extendsClass)   decl += ` <span class="kw">extends </span><span class="ty">${esc(extendsClass)}</span>`;
+    if (implementsStr) {
+      const ifaces = implementsStr.split(',').map(s => `<span class="ty">${esc(s.trim())}</span>`).join('<span class="op">, </span>');
+      decl += ` <span class="kw">implements </span>${ifaces}`;
+    }
+    decl += ` <span class="op">{</span>`;
+    lines.push(decl);
+
+    // Property declarations (not if paramProps mode)
+    if (!paramProps && props.length > 0) {
+      lines.push('');
+      props.forEach(p => {
+        const modKw = modKeyword(p.mod);
+        const tyHl  = typeHl(p.type);
+        let line = `  ${modKw}<span class="pn">${esc(p.name)}</span><span class="op">:</span> ${tyHl}`;
+        if (p.defVal) {
+          line += ` <span class="op">= </span>${valHl(p.defVal, p.type)}`;
+        }
+        line += `<span class="op">;</span>`;
+        lines.push(line);
+      });
+    }
+
+    // Constructor
+    const hasConstructorBody = props.length > 0;
+    if (hasConstructorBody) {
+      lines.push('');
+      if (paramProps) {
+        // Parameter properties: list all props as constructor params
+        const params = props.map(p => {
+          const modKw = modKeyword(p.mod);
+          const tyHl  = typeHl(p.type);
+          return `    ${modKw}<span class="pn">${esc(p.name)}</span><span class="op">:</span> ${tyHl}`;
+        });
+        if (params.length > 0) {
+          lines.push(`  <span class="kw">constructor</span><span class="op">(</span>`);
+          params.forEach((p, i) => {
+            lines.push(p + (i < params.length - 1 ? '<span class="op">,</span>' : ''));
+          });
+          lines.push(`  <span class="op">) {}</span>`);
+        }
+      } else {
+        // Normal constructor with assignments
+        const ctorParams = props.filter(p => p.mod !== 'readonly' || !p.defVal)
+                                .map(p => `<span class="pn">${esc(p.name)}</span><span class="op">:</span> ${typeHl(p.type)}`);
+        if (ctorParams.length > 0) {
+          if (ctorParams.length <= 2) {
+            lines.push(`  <span class="kw">constructor</span><span class="op">(</span>${ctorParams.join('<span class="op">, </span>')}<span class="op">) {</span>`);
+          } else {
+            lines.push(`  <span class="kw">constructor</span><span class="op">(</span>`);
+            ctorParams.forEach((p, i) => lines.push(`    ${p}${i < ctorParams.length - 1 ? '<span class="op">,</span>' : ''}`));
+            lines.push(`  <span class="op">) {</span>`);
+          }
+          props.filter(p => p.mod !== 'readonly' || !p.defVal).forEach(p => {
+            lines.push(`    <span class="kw">this</span><span class="op">.</span><span class="pn">${esc(p.name)}</span> <span class="op">=</span> <span class="pn">${esc(p.name)}</span><span class="op">;</span>`);
+          });
+          lines.push(`  <span class="op">}</span>`);
+        }
+      }
+    }
+
+    // Methods
+    if (methods.length > 0) {
+      methods.forEach(m => {
+        lines.push('');
+        const modKw   = modKeyword(m.mod);
+        const retHl   = typeHl(m.retType);
+        const params  = m.params ? `<span class="pn">${esc(m.params)}</span>` : '';
+        const isAbsMeth = m.mod === 'abstract';
+        const signature = `  ${modKw}<span class="pn">${esc(m.name)}</span><span class="op">(</span>${params}<span class="op">):</span> ${retHl}`;
+        if (isAbsMeth) {
+          lines.push(signature + `<span class="op">;</span>`);
+        } else {
+          lines.push(signature + ` <span class="op">{</span>`);
+          if (m.retType === 'void') {
+            lines.push(`    <span class="cmt">// implémentation</span>`);
+          } else if (m.retType.startsWith('Promise')) {
+            lines.push(`    <span class="cmt">// implémentation async</span>`);
+            lines.push(`    <span class="kw">return</span> <span class="ty">Promise</span><span class="op">.</span><span class="pn">resolve</span><span class="op">();</span>`);
+          } else {
+            const dv = defaultRetVal(m.retType);
+            lines.push(`    <span class="kw">return</span> ${dv}<span class="op">;</span>`);
+          }
+          lines.push(`  <span class="op">}</span>`);
+        }
+      });
+    }
+
+    lines.push('');
+    lines.push(`<span class="op">}</span>`);
+    return lines.join('\n');
+  }
+
+  // ── Helpers ──
+  function modKeyword(mod) {
+    const colors = {
+      'public':    'kw',
+      'private':   'kw',
+      'protected': 'kw',
+      'readonly':  'ro-kw',
+      'static':    'kw',
+      'abstract':  'kw'
+    };
+    const cls = colors[mod] || 'kw';
+    return `<span class="${cls}">${esc(mod)} </span>`;
+  }
+
+  function typeHl(t) {
+    if (t === 'void' || t === 'any' || t === 'unknown' || t === 'never') return `<span class="kw">${esc(t)}</span>`;
+    if (t.startsWith('Promise')) return `<span class="ty">Promise</span><span class="op">&lt;</span><span class="kw">void</span><span class="op">&gt;</span>`;
+    return `<span class="ty">${esc(t)}</span>`;
+  }
+
+  function valHl(val, type) {
+    if (val.startsWith('"') || val.startsWith("'")) return `<span class="str">${esc(val)}</span>`;
+    if (val === 'true' || val === 'false') return `<span class="boo">${val}</span>`;
+    if (/^-?\d/.test(val)) return `<span class="num">${val}</span>`;
+    if (val === 'null' || val === 'undefined') return `<span class="kw">${val}</span>`;
+    if (val === 'new Date()') return `<span class="kw">new </span><span class="ty">Date</span><span class="op">()</span>`;
+    if (val.startsWith('[')) return `<span class="op">${esc(val)}</span>`;
+    if (val.startsWith('{')) return `<span class="op">${esc(val)}</span>`;
+    return `<span class="str">"${esc(val)}"</span>`;
+  }
+
+  function defaultRetVal(t) {
+    if (t === 'string') return `<span class="str">""</span>`;
+    if (t === 'number') return `<span class="num">0</span>`;
+    if (t === 'boolean') return `<span class="boo">false</span>`;
+    if (t === 'string[]' || t === 'number[]') return `<span class="op">[]</span>`;
+    if (t === 'Date') return `<span class="kw">new </span><span class="ty">Date</span><span class="op">()</span>`;
+    if (t === 'object') return `<span class="op">{}</span>`;
+    return `<span class="kw">undefined</span>`;
+  }
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function escAttr(s) { return String(s).replace(/"/g,'&quot;'); }
+
+  async function copyCode() {
+    const el = document.getElementById('codeOutput');
+    const text = el.innerText || el.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const btn = document.getElementById('btnCopy');
+    btn.textContent = '✓ Copié'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 2000);
+  }
+
+  // ── Wire class meta inputs ──
+  ['className','extendsClass','implementsIface'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateCode);
+  });
+
+  init();
+</script>
+</body>
+</html>

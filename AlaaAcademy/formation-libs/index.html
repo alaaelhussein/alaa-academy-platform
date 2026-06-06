@@ -1,0 +1,372 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Formation Librairies JS Essentielles — Axios, Lodash, Day.js, Zod — 4 modules pratiques.">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Formation Librairies Essentielles — Axios · Lodash · Day.js · Zod</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      padding: 0;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% -8%, rgba(245,158,11,0.07) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 86% 92%, rgba(180,83,9,0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: clamp(3.5rem,9vh,5.5rem) 1.5rem clamp(2rem,5vh,3rem); }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.73rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 3px; margin-bottom: 1.4rem;
+      padding: 0.32rem 0.9rem; border: 1px solid var(--border); border-radius: 20px;
+      background: rgba(255,255,255,0.03);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem,6.5vw,3.8rem); font-weight: 800;
+      letter-spacing: -2px; line-height: 1.08;
+      background: linear-gradient(135deg, #f59e0b 0%, #b45309 50%, #f0c419 90%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.3rem;
+    }
+    .hero-sub {
+      font-size: clamp(0.95rem,2.4vw,1.1rem); color: var(--muted);
+      max-width: 520px; margin: 0 auto 2.8rem; line-height: 1.6;
+    }
+    .hero-stats { display: flex; justify-content: center; gap: clamp(1.8rem,5vw,3.5rem); flex-wrap: wrap; }
+    .hero-stats div { text-align: center; }
+    .stat-num { display: block; font-size: clamp(1.7rem,4.5vw,2.4rem); font-weight: 800; color: var(--lib); line-height: 1; }
+    .stat-label { display: block; font-size: 0.70rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0.35rem; }
+
+    /* ── LIBS BADGES ── */
+    .libs-strip {
+      display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap;
+      margin: 0 auto 3rem; max-width: 600px; padding: 0 1.5rem;
+    }
+    .lib-pill {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(245,158,11,0.07);
+      border: 1px solid rgba(245,158,11,0.18);
+      border-radius: 20px; padding: 0.4rem 0.9rem;
+      font-size: 0.81rem; font-weight: 600; color: var(--lib);
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap { max-width: 680px; margin: 0 auto 3.5rem; padding: 0 1.5rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--muted); margin-bottom: 0.6rem; }
+
+    /* ── SECTION LABEL ── */
+    .section-header {
+      max-width: 1100px; margin: 0 auto 0.9rem; padding: 0 1.2rem;
+      display: flex; align-items: center; gap: 0.9rem;
+    }
+    .section-header h2 { font-size: 0.68rem; color: var(--faint); text-transform: uppercase; letter-spacing: 2.5px; font-weight: 600; white-space: nowrap; }
+    .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── GRILLE MODULES ── */
+    .modules-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1rem;
+      max-width: 1100px; margin: 0 auto 2.8rem; padding: 0 1.2rem;
+    }
+    @media (min-width: 560px)  { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1000px) { .modules-grid { grid-template-columns: repeat(2, 1fr); } }
+    .modules-grid.duo { grid-template-columns: 1fr; max-width: 760px; }
+    @media (min-width: 560px) { .modules-grid.duo { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── CARD INTÉRIEUR ── */
+    .card-top {
+      display: block; text-decoration: none; color: inherit; flex: 1; margin-bottom: 0.8rem;
+    }
+    .card-top:hover h2 { color: var(--lib); }
+    .card-top:hover .module-num { background: rgba(245,158,11,0.18); }
+    .card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.85rem; }
+    .card h2 { font-size: 0.98rem; font-weight: 600; transition: color 0.2s; }
+    .card > .card-top > p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin-bottom: 0.8rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border);
+      gap: 0.5rem; flex-wrap: wrap;
+    }
+    .checkbox-group { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+    .btn-group { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    /* ── VARIANTES librairies ── */
+    .card.axios   { border-color: rgba(121,192,255,0.14); }
+    .card.axios:hover { border-color: rgba(121,192,255,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-b); }
+    .card.axios .module-num { color: var(--blue); border-color: rgba(121,192,255,0.24); background: rgba(121,192,255,0.07); }
+    .card.axios .card-top:hover h2 { color: var(--blue); }
+
+    .card.lodash  { border-color: rgba(210,168,255,0.14); }
+    .card.lodash:hover { border-color: rgba(210,168,255,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-p); }
+    .card.lodash .module-num { color: var(--purple); border-color: rgba(210,168,255,0.24); background: rgba(210,168,255,0.07); }
+    .card.lodash .card-top:hover h2 { color: var(--purple); }
+
+    .card.dayjs   { border-color: rgba(240,196,25,0.14); }
+    .card.dayjs:hover { border-color: rgba(240,196,25,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-y); }
+    .card.dayjs .module-num { color: var(--yellow); border-color: rgba(240,196,25,0.24); background: rgba(240,196,25,0.07); }
+    .card.dayjs .card-top:hover h2 { color: var(--yellow); }
+
+    .card.zod     { border-color: rgba(63,185,80,0.14); }
+    .card.zod:hover { border-color: rgba(63,185,80,0.45); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-g); }
+    .card.zod .module-num { color: var(--green); border-color: rgba(63,185,80,0.24); background: rgba(63,185,80,0.07); }
+    .card.zod .card-top:hover h2 { color: var(--green); }
+
+    .card.ressources { border-color: rgba(245,158,11,0.18); }
+    .card.ressources:hover { border-color: var(--lib); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-l); }
+    .card.ressources h2 { color: var(--lib); }
+
+    .card.final { border-color: rgba(240,196,25,0.18); }
+    .card.final:hover { border-color: var(--yellow); box-shadow: 0 16px 44px rgba(0,0,0,0.42), var(--glow-y); }
+    .card.final h2 { color: var(--yellow); }
+  </style>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="AlaaAcademy">
+  <meta property="og:title" content="Formation Librairies JS — Axios, Lodash — AlaaAcademy">
+  <meta property="og:description" content="Les outils incontournables — Axios, Lodash, Day.js, Zod. 4 modules pratiques pour vos projets JavaScript.">
+  <meta property="og:url" content="https://academy.alaaelhussein.fr/formation-libs/">
+  <meta property="og:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Formation Librairies JS — Axios, Lodash — AlaaAcademy">
+  <meta name="twitter:description" content="Les outils incontournables — Axios, Lodash, Day.js, Zod. 4 modules pratiques pour vos projets JavaScript.">
+  <meta name="twitter:image" content="https://academy.alaaelhussein.fr/img/og-cover.png">
+  <meta name="keywords" content="formation axios, lodash tutoriel, day.js, zod validation javascript">
+  <link rel="canonical" href="https://academy.alaaelhussein.fr/formation-libs/">
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">📦 Formation Librairies</span>
+  <span class="header-sub">Full Stack 2026</span>
+  <a class="back-link" href="../formation-node/index.html">← Formation Node.js</a>
+</header>
+
+<main>
+
+  <!-- ═══ Hero ══════════════════════════════════════ -->
+  <section class="hero">
+    <span class="hero-eyebrow reveal">Cursus pratique · 4 modules · Écosystème JS</span>
+    <h1 class="reveal">Librairies<br>Essentielles JS</h1>
+    <p class="hero-sub reveal">Axios, Lodash, Day.js, Zod — les outils incontournables de tout développeur JavaScript moderne</p>
+    <div class="hero-stats reveal">
+      <div><span class="stat-num">4</span><span class="stat-label">Librairies</span></div>
+      <div><span class="stat-num">4</span><span class="stat-label">Mini-projets</span></div>
+      <div><span class="stat-num">40+</span><span class="stat-label">Exercices</span></div>
+      <div><span class="stat-num">1</span><span class="stat-label">Hub de données</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ Libs Strip ════════════════════════════════ -->
+  <div class="libs-strip reveal">
+    <span class="lib-pill">📡 Axios</span>
+    <span class="lib-pill">🔧 Lodash</span>
+    <span class="lib-pill">📅 Day.js</span>
+    <span class="lib-pill">🛡️ Zod</span>
+  </div>
+
+  <!-- ═══ Progression ════════════════════════════════ -->
+  <div class="progress-wrap reveal">
+    <div class="progress-meta">
+      <span>Progression globale</span>
+      <span id="progress-text">0 / 6 modules complétés</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Les 4 Librairies ══════════════════════════ -->
+  <div class="section-header reveal"><h2>📦 Les 4 Librairies Essentielles</h2></div>
+  <div class="modules-grid">
+
+    <div class="card axios reveal" data-module="01">
+      <a href="01-axios/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">L01</span><h2>📡 Axios</h2></div>
+        <p>Client HTTP élégant — GET/POST/PUT/DELETE, intercepteurs, instances, annulation. L'alternative ultime à fetch.</p>
+        <div class="tags"><span class="tag">axios.get</span><span class="tag">interceptors</span><span class="tag">Promise.all</span><span class="tag">instances</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="01-cours"> Cours</label>
+          <label><input type="checkbox" data-key="01-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="01-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-lib" href="01-axios/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="01-axios/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card lodash reveal" data-module="02">
+      <a href="02-lodash/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">L02</span><h2>🔧 Lodash</h2></div>
+        <p>La boîte à outils JS — _.map, _.filter, _.groupBy, _.cloneDeep, _.debounce, _.chain. Puissance et lisibilité.</p>
+        <div class="tags"><span class="tag">_.groupBy</span><span class="tag">_.cloneDeep</span><span class="tag">_.debounce</span><span class="tag">_.chain</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="02-cours"> Cours</label>
+          <label><input type="checkbox" data-key="02-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="02-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-lib" href="02-lodash/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="02-lodash/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card dayjs reveal" data-module="03">
+      <a href="03-dayjs/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">L03</span><h2>📅 Day.js</h2></div>
+        <p>Manipulation de dates légère (2KB) — format, add/subtract, diff, relativeTime, plugins, locale française.</p>
+        <div class="tags"><span class="tag">.format()</span><span class="tag">.add()</span><span class="tag">fromNow()</span><span class="tag">locale fr</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="03-cours"> Cours</label>
+          <label><input type="checkbox" data-key="03-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="03-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-lib" href="03-dayjs/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="03-dayjs/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card zod reveal" data-module="04">
+      <a href="04-zod/cours.html" class="card-top">
+        <div class="card-header"><span class="module-num">L04</span><h2>🛡️ Zod</h2></div>
+        <p>Validation de schémas TypeScript-first — z.object, safeParse, refine, transform. Sécurisez vos données.</p>
+        <div class="tags"><span class="tag">z.object</span><span class="tag">safeParse</span><span class="tag">.refine()</span><span class="tag">.transform()</span></div>
+      </a>
+      <div class="card-footer">
+        <div class="checkbox-group">
+          <label><input type="checkbox" data-key="04-cours"> Cours</label>
+          <label><input type="checkbox" data-key="04-exercices"> Exercices</label>
+          <label><input type="checkbox" data-key="04-projet"> Projet</label>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-lib" href="04-zod/cours.html">📖 Cours</a>
+          <a class="btn btn-yellow" href="04-zod/mini-projet/index.html">▶ Projet</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ Ressources + Projet Final ═════════════════ -->
+  <div class="section-header reveal"><h2>📚 Ressources &amp; Projet Final</h2></div>
+  <div class="modules-grid duo">
+
+    <div class="card ressources reveal" data-module="ressources">
+      <div class="card-header"><span class="module-num" style="background:rgba(245,158,11,0.09);color:var(--lib);border-color:rgba(245,158,11,0.22);">REF</span><h2>Ressources &amp; Cheatsheet</h2></div>
+      <p>Référence rapide Axios, Lodash, Day.js et Zod — méthodes clés, patterns, exemples concis.</p>
+      <div class="tags"><span class="tag">cheatsheet</span><span class="tag">4 libs</span><span class="tag">quick ref</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="ressources-lu"> Consulté</label></div>
+        <div class="btn-group"><a class="btn btn-lib" href="ressources/index.html">▶ Ouvrir</a></div>
+      </div>
+    </div>
+
+    <div class="card final reveal" data-module="final">
+      <div class="card-header"><span class="module-num" style="background:rgba(240,196,25,0.09);color:var(--yellow);border-color:rgba(240,196,25,0.22);">FINAL</span><h2>Hub de Données — Projet Final</h2></div>
+      <p>Application complète combinant les 4 libs : Axios (fetch) + Zod (validation) + Lodash (traitement) + Day.js (dates).</p>
+      <div class="tags"><span class="tag">Axios</span><span class="tag">Zod</span><span class="tag">Lodash</span><span class="tag">Day.js</span></div>
+      <div class="card-footer">
+        <div class="checkbox-group"><label><input type="checkbox" data-key="final-fait"> Terminé</label></div>
+        <div class="btn-group"><a class="btn btn-yellow" href="projet-final/index.html">▶ Lancer</a></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ QCM ════════════════════════════════════════ -->
+  <div class="section-header reveal" style="margin-top:2.5rem"><h2>🧠 QCM — Teste tes connaissances</h2></div>
+  <div class="card reveal" style="border-color:rgba(245,158,11,0.25);background:rgba(245,158,11,0.03);max-width:1100px;margin:0 auto 2.8rem;padding:1.5rem 1.4rem;">
+    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
+      <div style="font-size:2.5rem;line-height:1;">🧠</div>
+      <div style="flex:1;min-width:200px;">
+        <h2 style="color:var(--lib);font-size:1.1rem;margin-bottom:0.3rem;">Quiz interactifs Librairies JS</h2>
+        <p style="color:#8b949e;font-size:0.83rem;line-height:1.5;">
+          4 quiz thématiques (10 questions chacun) + 1 QCM final (10 questions).<br>
+          Feedback immédiat, explications détaillées, score sauvegardé.
+        </p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.7rem;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;background:rgba(245,158,11,0.10);color:var(--lib);padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(245,158,11,0.25);">50 questions</span>
+          <span style="font-size:0.72rem;background:rgba(63,185,80,0.12);color:#3fb950;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid rgba(63,185,80,0.25);">Score sauvegardé</span>
+        </div>
+      </div>
+      <a class="btn btn-lib" href="quiz/index.html" style="font-weight:700;padding:0.65rem 1.4rem;font-size:0.88rem;">▶ Accéder aux QCM</a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Formation Librairies Essentielles &nbsp;·&nbsp; Full Stack 2026 &nbsp;·&nbsp;
+  <a href="../formation-node/index.html">← Formation Node.js</a>
+</footer>
+
+<script src="shared.js" defer></script>
+<script>
+const STORAGE_KEY = 'formation-libs-progress';
+function loadProgress() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+function saveProgress(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {} }
+
+function updateGlobalProgress() {
+  const progress = loadProgress();
+  const modules = ['01','02','03','04'];
+  let completed = 0;
+  modules.forEach(m => {
+    const card = document.querySelector(`[data-module="${m}"]`);
+    if (progress[`${m}-cours`] && progress[`${m}-exercices`] && progress[`${m}-projet`]) {
+      completed++; card?.classList.add('completed');
+    } else { card?.classList.remove('completed'); }
+  });
+  if (progress['final-fait']) { completed++; document.querySelector('[data-module="final"]')?.classList.add('completed'); }
+  if (progress['ressources-lu']) { completed++; document.querySelector('[data-module="ressources"]')?.classList.add('completed'); }
+  const pct = Math.round((completed / 6) * 100);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${completed} / 6 modules complétés`;
+  }));
+}
+
+const progress = loadProgress();
+document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+  cb.checked = !!progress[cb.dataset.key];
+  cb.addEventListener('change', () => {
+    progress[cb.dataset.key] = cb.checked;
+    saveProgress(progress);
+    updateGlobalProgress();
+  });
+});
+updateGlobalProgress();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Formation Librairies JS — Axios, Lodash",
+  "description": "Les outils incontournables — Axios, Lodash, Day.js, Zod. 4 modules pratiques pour vos projets JavaScript.",
+  "url": "https://academy.alaaelhussein.fr/formation-libs/",
+  "provider": { "@type": "Person", "name": "Alaa El Hussein" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "numberOfCredits": 4
+}
+</script>
+</body>
+</html>

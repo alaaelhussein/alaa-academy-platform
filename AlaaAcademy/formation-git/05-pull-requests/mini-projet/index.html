@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet O05 — Générateur de Templates GitHub | Formation Git</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    .app { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); color: var(--muted); cursor: pointer;
+      font-size: 0.83rem; font-weight: 600; transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.07); }
+    .tab-btn.active { background: rgba(240,80,51,0.10); color: var(--git); border-color: rgba(240,80,51,0.35); }
+
+    .editor-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    @media (max-width: 700px) { .editor-pane { grid-template-columns: 1fr; } }
+
+    .pane-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--faint); margin-bottom: 0.5rem; }
+
+    .form-section { margin-bottom: 1.2rem; }
+    .form-section label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 0.3rem; }
+    .form-section input, .form-section textarea {
+      width: 100%; background: rgba(7,11,20,0.8); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); padding: 0.55rem 0.85rem;
+      font-size: 0.83rem; outline: none; font-family: inherit; resize: vertical;
+      transition: border-color 0.2s;
+    }
+    .form-section input:focus, .form-section textarea:focus { border-color: rgba(240,80,51,0.4); }
+
+    .preview-box {
+      background: rgba(7,11,20,0.7); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.2rem; min-height: 200px;
+      font-family: inherit; font-size: 0.85rem; line-height: 1.7;
+      color: var(--text); overflow-y: auto; max-height: 500px;
+    }
+    .preview-box h1 { font-size: 1.2rem; color: var(--text); margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    .preview-box h2 { font-size: 1rem; color: var(--text); margin: 1rem 0 0.4rem; }
+    .preview-box h3 { font-size: 0.9rem; color: var(--muted); margin: 0.7rem 0 0.3rem; }
+    .preview-box code { background: rgba(255,255,255,0.08); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.8rem; color: var(--git); }
+    .preview-box ul, .preview-box ol { padding-left: 1.5rem; }
+    .preview-box li { margin-bottom: 0.2rem; color: var(--muted); }
+    .preview-box .checkbox { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--border); border-radius: 2px; margin-right: 0.4rem; vertical-align: middle; }
+
+    .action-bar { display: flex; gap: 0.6rem; margin-top: 1.2rem; flex-wrap: wrap; }
+
+    .raw-output {
+      background: rgba(7,11,20,0.9); border: 1px solid var(--border);
+      border-radius: 8px; padding: 1rem; font-family: 'Consolas', monospace;
+      font-size: 0.78rem; color: #e6edf3; white-space: pre-wrap;
+      max-height: 300px; overflow-y: auto; display: none; margin-top: 1rem;
+    }
+    .raw-output.visible { display: block; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔀 Formation Git</span>
+  <span class="header-sub">O05 — Générateur de Templates GitHub</span>
+  <a class="back-link" href="../exercices.html">← Exercices</a>
+</header>
+
+<div class="app">
+  <div style="margin-bottom:1.5rem">
+    <h1 style="font-size:1.5rem;color:var(--git);margin-bottom:0.3rem">📄 Générateur de Templates GitHub</h1>
+    <p style="color:var(--muted);font-size:0.88rem">Générez des templates PR, Issues et CODEOWNERS prêts à l'emploi.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('pr')">🔀 PR Template</button>
+    <button class="tab-btn" onclick="switchTab('bug')">🐛 Bug Report</button>
+    <button class="tab-btn" onclick="switchTab('feature')">✨ Feature Request</button>
+    <button class="tab-btn" onclick="switchTab('codeowners')">👥 CODEOWNERS</button>
+  </div>
+
+  <!-- ── PR Template ── -->
+  <div id="tab-pr">
+    <div class="editor-pane">
+      <div>
+        <div class="pane-label">Paramètres</div>
+        <div class="form-section">
+          <label>Titre/description courte du projet</label>
+          <input type="text" id="pr-project" placeholder="Mon Super Projet" oninput="renderPR()">
+        </div>
+        <div class="form-section">
+          <label>Sections à inclure</label>
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.3rem">
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-what" checked onchange="renderPR()"> ## What (quoi)</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-why" checked onchange="renderPR()"> ## Why (pourquoi)</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-how" onchange="renderPR()"> ## How (comment)</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-test" checked onchange="renderPR()"> ## Test plan</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-screen" onchange="renderPR()"> ## Screenshots</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-issues" checked onchange="renderPR()"> ## Issues liées</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="pr-checklist" checked onchange="renderPR()"> Checklist finale</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="pane-label">Prévisualisation Markdown</div>
+        <div class="preview-box" id="preview-pr"></div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-git" onclick="copyOutput('pr')">⎘ Copier le Markdown</button>
+      <button class="btn btn-ghost" onclick="downloadOutput('pr', 'PULL_REQUEST_TEMPLATE.md')">⬇ Télécharger .md</button>
+      <button class="btn btn-ghost" onclick="toggleRaw('pr')">{ } Voir raw</button>
+    </div>
+    <div class="raw-output" id="raw-pr"></div>
+  </div>
+
+  <!-- ── Bug Report ── -->
+  <div id="tab-bug" style="display:none">
+    <div class="editor-pane">
+      <div>
+        <div class="pane-label">Informations</div>
+        <div class="form-section">
+          <label>Nom du projet / contexte</label>
+          <input type="text" id="bug-project" placeholder="Mon Projet v2.0" oninput="renderBug()">
+        </div>
+        <div class="form-section">
+          <label>Labels suggérés (séparés par virgules)</label>
+          <input type="text" id="bug-labels" placeholder="bug, regression, priority:high" oninput="renderBug()">
+        </div>
+        <div class="form-section">
+          <label>Sections supplémentaires</label>
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.3rem">
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="bug-env" checked onchange="renderBug()"> Environnement (OS, Browser, Version)</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="bug-logs" checked onchange="renderBug()"> Logs / Stack trace</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="bug-video" onchange="renderBug()"> Vidéo de reproduction</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="pane-label">Prévisualisation</div>
+        <div class="preview-box" id="preview-bug"></div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-git" onclick="copyOutput('bug')">⎘ Copier</button>
+      <button class="btn btn-ghost" onclick="downloadOutput('bug', 'bug_report.md')">⬇ Télécharger .md</button>
+      <button class="btn btn-ghost" onclick="toggleRaw('bug')">{ } Voir raw</button>
+    </div>
+    <div class="raw-output" id="raw-bug"></div>
+  </div>
+
+  <!-- ── Feature Request ── -->
+  <div id="tab-feature" style="display:none">
+    <div class="editor-pane">
+      <div>
+        <div class="pane-label">Configuration</div>
+        <div class="form-section">
+          <label>Nom du projet</label>
+          <input type="text" id="feat-project" placeholder="Mon Projet" oninput="renderFeat()">
+        </div>
+        <div class="form-section">
+          <label>Sections à inclure</label>
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.3rem">
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="feat-problem" checked onchange="renderFeat()"> Problème à résoudre</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="feat-solution" checked onchange="renderFeat()"> Solution proposée</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="feat-alternatives" checked onchange="renderFeat()"> Alternatives considérées</label>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text)"><input type="checkbox" id="feat-priority" onchange="renderFeat()"> Priorité / Impact</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="pane-label">Prévisualisation</div>
+        <div class="preview-box" id="preview-feat"></div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-git" onclick="copyOutput('feat')">⎘ Copier</button>
+      <button class="btn btn-ghost" onclick="downloadOutput('feat', 'feature_request.md')">⬇ Télécharger .md</button>
+      <button class="btn btn-ghost" onclick="toggleRaw('feat')">{ } Voir raw</button>
+    </div>
+    <div class="raw-output" id="raw-feat"></div>
+  </div>
+
+  <!-- ── CODEOWNERS ── -->
+  <div id="tab-codeowners" style="display:none">
+    <div class="editor-pane">
+      <div>
+        <div class="pane-label">Configurer les équipes</div>
+        <div class="form-section">
+          <label>Propriétaires par défaut (tout le repo)</label>
+          <input type="text" id="co-default" placeholder="@equipe-dev" oninput="renderCO()">
+        </div>
+        <div class="form-section">
+          <label>Frontend (fichiers *.tsx, *.css, src/components/)</label>
+          <input type="text" id="co-frontend" placeholder="@equipe-frontend" oninput="renderCO()">
+        </div>
+        <div class="form-section">
+          <label>Backend (src/api/, src/models/)</label>
+          <input type="text" id="co-backend" placeholder="@equipe-backend" oninput="renderCO()">
+        </div>
+        <div class="form-section">
+          <label>DevOps (.github/, *.yml, Dockerfile)</label>
+          <input type="text" id="co-devops" placeholder="@equipe-devops" oninput="renderCO()">
+        </div>
+        <div class="form-section">
+          <label>Docs (*.md, docs/)</label>
+          <input type="text" id="co-docs" placeholder="@equipe-docs" oninput="renderCO()">
+        </div>
+      </div>
+      <div>
+        <div class="pane-label">Prévisualisation CODEOWNERS</div>
+        <div class="preview-box" id="preview-codeowners" style="font-family:'Consolas',monospace;font-size:0.8rem"></div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-git" onclick="copyOutput('codeowners')">⎘ Copier</button>
+      <button class="btn btn-ghost" onclick="downloadOutput('codeowners', 'CODEOWNERS')">⬇ Télécharger CODEOWNERS</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="../../shared.js" defer></script>
+<script>
+const outputs = { pr: '', bug: '', feat: '', codeowners: '' };
+
+function switchTab(tab) {
+  ['pr','bug','feature','codeowners'].forEach(t => {
+    document.getElementById('tab-' + t)?.style && (document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none');
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['pr','bug','feature','codeowners'][i] === tab);
+  });
+}
+
+/* ── PR Template ── */
+function renderPR() {
+  const project = document.getElementById('pr-project').value || 'Mon Projet';
+  let md = '';
+  if (document.getElementById('pr-what').checked) md += `## What\n<!-- Décrivez ce que fait cette PR -->\n\n`;
+  if (document.getElementById('pr-why').checked) md += `## Why\n<!-- Expliquez pourquoi ce changement est nécessaire -->\n\n`;
+  if (document.getElementById('pr-how').checked) md += `## How\n<!-- Décrivez l'approche technique utilisée -->\n\n`;
+  if (document.getElementById('pr-test').checked) md += `## Test plan\n- [ ] Tests unitaires passent (\`npm test\`)\n- [ ] Tests manuels effectués\n- [ ] Pas de régression observée\n\n`;
+  if (document.getElementById('pr-screen').checked) md += `## Screenshots\n<!-- Ajoutez des captures si applicable -->\n| Avant | Après |\n|-------|-------|\n| | |\n\n`;
+  if (document.getElementById('pr-issues').checked) md += `## Issues liées\nFixes # <!-- numéro de l'issue -->\n\n`;
+  if (document.getElementById('pr-checklist').checked) md += `## Checklist\n- [ ] Le code suit les conventions du projet\n- [ ] La documentation est à jour\n- [ ] Les tests couvrent les nouveaux cas\n- [ ] Pas de TODO laissé dans le code\n`;
+  outputs.pr = md;
+  renderMarkdown(md, 'preview-pr');
+}
+
+/* ── Bug Report ── */
+function renderBug() {
+  const project = document.getElementById('bug-project').value || 'Mon Projet';
+  const labels = document.getElementById('bug-labels').value;
+  let md = `---\n`;
+  if (labels) md += `labels: ${labels}\n`;
+  md += `---\n\n# 🐛 Rapport de bug\n\n`;
+  md += `## Description\n<!-- Décrivez clairement le bug -->\n\n`;
+  md += `## Étapes de reproduction\n1. Aller sur '...'\n2. Cliquer sur '...'\n3. Observer l'erreur\n\n`;
+  md += `## Comportement attendu\n<!-- Ce qui devrait se passer -->\n\n`;
+  md += `## Comportement actuel\n<!-- Ce qui se passe réellement -->\n\n`;
+  if (document.getElementById('bug-env').checked) {
+    md += `## Environnement\n- OS : Windows / macOS / Linux\n- Navigateur : Chrome / Firefox / Safari\n- Version : \`npm --version\` → \`9.x.x\`\n\n`;
+  }
+  if (document.getElementById('bug-logs').checked) {
+    md += `## Logs / Stack trace\n\`\`\`\nCopiez ici la stack trace ou les logs d'erreur\n\`\`\`\n\n`;
+  }
+  if (document.getElementById('bug-video').checked) {
+    md += `## Vidéo de reproduction\n<!-- Enregistrement Loom ou GIF -->\n\n`;
+  }
+  outputs.bug = md;
+  renderMarkdown(md, 'preview-bug');
+}
+
+/* ── Feature Request ── */
+function renderFeat() {
+  const project = document.getElementById('feat-project').value || 'Mon Projet';
+  let md = `# ✨ Feature Request\n\n`;
+  if (document.getElementById('feat-problem').checked) {
+    md += `## Problème à résoudre\n<!-- Décrivez le problème que cette fonctionnalité résoudrait -->\n<!-- Ex : Je suis frustré quand... -->\n\n`;
+  }
+  if (document.getElementById('feat-solution').checked) {
+    md += `## Solution proposée\n<!-- Décrivez la fonctionnalité souhaitée -->\n\n`;
+  }
+  if (document.getElementById('feat-alternatives').checked) {
+    md += `## Alternatives considérées\n<!-- Avez-vous envisagé d'autres approches ? -->\n\n`;
+  }
+  if (document.getElementById('feat-priority').checked) {
+    md += `## Priorité / Impact\n- **Priorité** : Low / Medium / High / Critical\n- **Utilisateurs affectés** : \n- **Impact estimé** : \n\n`;
+  }
+  md += `## Contexte additionnel\n<!-- Toute information supplémentaire utile -->\n`;
+  outputs.feat = md;
+  renderMarkdown(md, 'preview-feat');
+}
+
+/* ── CODEOWNERS ── */
+function renderCO() {
+  const def = document.getElementById('co-default').value || '@equipe-dev';
+  const fe = document.getElementById('co-frontend').value || '@equipe-frontend';
+  const be = document.getElementById('co-backend').value || '@equipe-backend';
+  const ops = document.getElementById('co-devops').value || '@equipe-devops';
+  const docs = document.getElementById('co-docs').value || '@equipe-docs';
+  const md = `# CODEOWNERS — Propriétaires automatiques du code
+# Format : pattern @owner (ou @org/team)
+
+# Par défaut : tous les fichiers
+* ${def}
+
+# Frontend
+*.css ${fe}
+*.tsx ${fe}
+*.jsx ${fe}
+src/components/ ${fe}
+src/pages/ ${fe}
+public/ ${fe}
+
+# Backend
+src/api/ ${be}
+src/models/ ${be}
+src/services/ ${be}
+src/middleware/ ${be}
+
+# CI/CD et configuration
+.github/ ${ops}
+*.yml ${ops}
+*.yaml ${ops}
+Dockerfile ${ops}
+docker-compose*.yml ${ops}
+
+# Documentation
+*.md ${docs}
+docs/ ${docs}
+`;
+  outputs.codeowners = md;
+  document.getElementById('preview-codeowners').textContent = md;
+}
+
+/* ── Rendu Markdown basique ── */
+function renderMarkdown(md, targetId) {
+  let html = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^## (.+)$/gm, '<h2>$2</h2>'.replace('$2','$1'))
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^- \[ \] (.+)$/gm, '<li><span class="checkbox"></span>$1</li>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/^(\d+)\. (.+)$/gm, '<li>$1. $2</li>')
+    .replace(/\n{2,}/g, '<br><br>')
+    .replace(/^<!--(.+?)-->$/gm, '<span style="color:var(--faint);font-style:italic">&lt;!-- $1 --&gt;</span>');
+  document.getElementById(targetId).innerHTML = html;
+}
+
+function copyOutput(key) {
+  const text = outputs[key];
+  if (!text) return;
+  navigator.clipboard?.writeText(text).then(() => {
+    const btn = event.target;
+    const prev = btn.textContent;
+    btn.textContent = '✓ Copié !';
+    setTimeout(() => btn.textContent = prev, 1500);
+  });
+}
+
+function downloadOutput(key, filename) {
+  const text = outputs[key];
+  if (!text) return;
+  const blob = new Blob([text], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function toggleRaw(key) {
+  const el = document.getElementById('raw-' + key);
+  if (!el) return;
+  if (el.classList.contains('visible')) {
+    el.classList.remove('visible');
+  } else {
+    el.textContent = outputs[key];
+    el.classList.add('visible');
+  }
+}
+
+// Init
+renderPR();
+renderBug();
+renderFeat();
+renderCO();
+</script>
+</body>
+</html>

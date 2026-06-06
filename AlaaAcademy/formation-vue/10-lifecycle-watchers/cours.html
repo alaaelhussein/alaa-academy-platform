@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>V10 — Lifecycle &amp; Watchers | Formation Vue 3</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">💚 Formation Vue 3</span>
+  <span class="header-sub">V10 — Lifecycle &amp; Watchers</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">V10 — Lifecycle &amp; Watchers</div>
+    <a href="#s1" class="nav-link">1. Hooks de cycle de vie</a>
+    <a href="#s2" class="nav-link">2. watch</a>
+    <a href="#s3" class="nav-link">3. watchEffect</a>
+    <a href="#s4" class="nav-link">4. nextTick</a>
+    <a href="#s5" class="nav-link">5. KeepAlive</a>
+    <a href="#s6" class="nav-link">6. Teleport</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--vue)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=V10" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- ═══ SECTION 1 ═══ -->
+    <section id="s1" class="section reveal">
+      <h2>1. Hooks de cycle de vie</h2>
+      <p>
+        Chaque composant Vue passe par une série d'étapes : création, montage dans le DOM, mises à jour, et destruction.
+        La Composition API expose ces étapes sous forme de fonctions <code>onXxx()</code> appelées dans <code>setup()</code>.
+      </p>
+
+      <h3>Ordre d'exécution</h3>
+      <div class="info" style="margin-bottom:1rem">
+        <strong>Ordre complet :</strong> setup() → onBeforeMount → onMounted → (réactivité) → onBeforeUpdate → onUpdated → onBeforeUnmount → onUnmounted
+      </div>
+
+      <table style="margin-bottom:1.2rem">
+        <thead>
+          <tr><th>Hook</th><th>Moment</th><th>Usage typique</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>onBeforeMount</code></td><td>Avant insertion dans le DOM</td><td>Préparer des données</td></tr>
+          <tr><td><code>onMounted</code></td><td>Après insertion dans le DOM</td><td>Fetch, refs DOM, setInterval</td></tr>
+          <tr><td><code>onBeforeUpdate</code></td><td>Avant le re-rendu réactif</td><td>Sauvegarder état du DOM</td></tr>
+          <tr><td><code>onUpdated</code></td><td>Après le re-rendu</td><td>Accéder au DOM mis à jour</td></tr>
+          <tr><td><code>onBeforeUnmount</code></td><td>Avant destruction</td><td>Nettoyages préparatoires</td></tr>
+          <tr><td><code>onUnmounted</code></td><td>Après destruction</td><td>clearInterval, removeEventListener</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Exemple complet</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import {
+  ref,
+  onBeforeMount, onMounted,
+  onBeforeUpdate, onUpdated,
+  onBeforeUnmount, onUnmounted
+} from 'vue'
+
+const count = ref(0)
+
+onBeforeMount(() => {
+  console.log('onBeforeMount — DOM pas encore là')
+})
+
+onMounted(() => {
+  console.log('onMounted — DOM disponible !')
+  // Bon moment pour : fetch, setInterval, refs DOM
+})
+
+onBeforeUpdate(() => {
+  console.log('onBeforeUpdate — count va changer')
+})
+
+onUpdated(() => {
+  console.log('onUpdated — count vient de changer :', count.value)
+})
+
+onBeforeUnmount(() => {
+  console.log('onBeforeUnmount — nettoyage en cours')
+})
+
+onUnmounted(() => {
+  console.log('onUnmounted — composant détruit')
+})
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button @click="count++"&gt;Count: {{ count }}&lt;/button&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Pattern : setInterval avec cleanup</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref, onMounted, onUnmounted } from 'vue'
+
+const seconds = ref(0)
+let timer = null
+
+onMounted(() => {
+  timer = setInterval(() => { seconds.value++ }, 1000)
+})
+
+onUnmounted(() => {
+  clearInterval(timer) // INDISPENSABLE — évite les fuites mémoire
+})
+&lt;/script&gt;</code></pre>
+
+      <div class="warn">
+        <strong>Attention :</strong> Ne jamais oublier <code>onUnmounted</code> pour nettoyer les timers et event listeners — sinon ils continuent à tourner même après destruction du composant (fuite mémoire).
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 2 ═══ -->
+    <section id="s2" class="section reveal">
+      <h2>2. watch</h2>
+      <p>
+        <code>watch(source, callback, options?)</code> observe une source réactive spécifique et appelle un callback lorsqu'elle change. Contrairement à <code>watchEffect</code>, le tracking est explicite.
+      </p>
+
+      <h3>Syntaxe de base</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref, watch } from 'vue'
+
+const query = ref('')
+
+watch(query, (newVal, oldVal) => {
+  console.log(`query: "${oldVal}" → "${newVal}"`)
+})
+&lt;/script&gt;</code></pre>
+
+      <h3>Option immediate — exécuter au montage</h3>
+      <pre><code class="language-javascript">watch(query, (val) => {
+  fetchResults(val)
+}, { immediate: true }) // s'exécute dès le montage avec la valeur initiale</code></pre>
+
+      <h3>Option deep — surveiller un objet imbriqué</h3>
+      <pre><code class="language-javascript">const user = reactive({ name: 'Alice', address: { city: 'Paris' } })
+
+watch(user, (newUser) => {
+  console.log('user a changé :', newUser)
+}, { deep: true }) // sans deep, les changements de user.address.city ne déclenchent rien</code></pre>
+
+      <div class="tip">
+        Quand on surveille un <code>reactive()</code>, Vue auto-applique <code>deep: true</code>. Avec un <code>ref</code> d'objet, il faut l'activer manuellement.
+      </div>
+
+      <h3>Plusieurs sources — tableau</h3>
+      <pre><code class="language-javascript">const firstName = ref('Alice')
+const lastName  = ref('Martin')
+
+watch([firstName, lastName], ([newFirst, newLast], [oldFirst, oldLast]) => {
+  console.log(`${oldFirst} ${oldLast} → ${newFirst} ${newLast}`)
+})</code></pre>
+
+      <h3>Watcher getter — surveiller une propriété dérivée</h3>
+      <pre><code class="language-javascript">const state = reactive({ count: 0 })
+
+watch(() => state.count, (newCount) => {
+  console.log('count est maintenant', newCount)
+})</code></pre>
+
+      <h3>Stopper un watcher manuellement</h3>
+      <pre><code class="language-javascript">const stop = watch(query, (val) => { /* ... */ })
+
+// plus tard :
+stop() // le watcher ne se déclenchera plus</code></pre>
+    </section>
+
+    <!-- ═══ SECTION 3 ═══ -->
+    <section id="s3" class="section reveal">
+      <h2>3. watchEffect</h2>
+      <p>
+        <code>watchEffect(fn)</code> exécute <em>immédiatement</em> la fonction et la ré-exécute automatiquement chaque fois qu'une dépendance réactive utilisée à l'intérieur change.
+        Pas besoin de déclarer les sources : Vue les détecte automatiquement.
+      </p>
+
+      <h3>Comparaison watch vs watchEffect</h3>
+      <table style="margin-bottom:1.2rem">
+        <thead>
+          <tr><th></th><th>watch</th><th>watchEffect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Sources</td><td>Explicites</td><td>Auto-détectées</td></tr>
+          <tr><td>Exécution initiale</td><td>Non (sauf <code>immediate</code>)</td><td>Oui, toujours</td></tr>
+          <tr><td>Accès old/new value</td><td>Oui</td><td>Non</td></tr>
+          <tr><td>Usage idéal</td><td>Réagir à un changement précis</td><td>Effets de bord généraux</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Exemple watchEffect</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref, watchEffect } from 'vue'
+
+const userId = ref(1)
+const userData = ref(null)
+
+watchEffect(async () => {
+  // userId.value est lu → Vue track cette dépendance
+  const res = await fetch(`/api/users/${userId.value}`)
+  userData.value = await res.json()
+  // Si userId change, watchEffect relance automatiquement
+})
+&lt;/script&gt;</code></pre>
+
+      <h3>Stopper watchEffect</h3>
+      <pre><code class="language-javascript">const stop = watchEffect(() => {
+  console.log('count:', count.value)
+})
+
+// Stopper après 5 secondes
+setTimeout(() => stop(), 5000)</code></pre>
+
+      <h3>Nettoyage avec onCleanup</h3>
+      <pre><code class="language-javascript">watchEffect((onCleanup) => {
+  const controller = new AbortController()
+
+  fetch(`/api/search?q=${query.value}`, {
+    signal: controller.signal
+  }).then(/* ... */)
+
+  onCleanup(() => {
+    controller.abort() // annule la requête précédente si query change
+  })
+})</code></pre>
+
+      <div class="tip">
+        <code>watchEffect</code> est idéal pour synchroniser des effets de bord avec plusieurs réactifs. Utilisez <code>watch</code> quand vous avez besoin des valeurs old/new ou d'un contrôle précis sur les sources.
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 4 ═══ -->
+    <section id="s4" class="section reveal">
+      <h2>4. nextTick</h2>
+      <p>
+        Vue met à jour le DOM de façon <em>asynchrone</em> : quand on modifie une ref, le DOM n'est pas mis à jour immédiatement.
+        <code>nextTick()</code> retourne une Promise qui se résout après que Vue a terminé de mettre à jour le DOM.
+      </p>
+
+      <h3>Pourquoi en avons-nous besoin ?</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref } from 'vue'
+
+const show = ref(false)
+const inputRef = ref(null)
+
+async function showAndFocus() {
+  show.value = true
+  // ERREUR : inputRef.value est null ici, le DOM n'est pas encore mis à jour !
+  // inputRef.value.focus()
+}
+&lt;/script&gt;</code></pre>
+
+      <h3>Solution avec nextTick</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref, nextTick } from 'vue'
+
+const show = ref(false)
+const inputRef = ref(null)
+
+async function showAndFocus() {
+  show.value = true
+  await nextTick() // attend que Vue mette à jour le DOM
+  inputRef.value?.focus() // maintenant l'input est dans le DOM
+}
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;input v-if="show" ref="inputRef" placeholder="focus auto" /&gt;
+  &lt;button @click="showAndFocus"&gt;Afficher &amp; focus&lt;/button&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Version callback (ancienne syntaxe)</h3>
+      <pre><code class="language-javascript">import { nextTick } from 'vue'
+
+nextTick(() => {
+  // DOM mis à jour
+  console.log(document.querySelector('#result').textContent)
+})</code></pre>
+
+      <div class="info">
+        <code>nextTick</code> est particulièrement utile dans les tests unitaires, et pour interagir avec des bibliothèques DOM tierces après une mise à jour réactive.
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 5 ═══ -->
+    <section id="s5" class="section reveal">
+      <h2>5. &lt;KeepAlive&gt;</h2>
+      <p>
+        Par défaut, quand on bascule entre composants avec <code>v-if</code> ou des vues dynamiques, Vue détruit et recrée les composants à chaque fois.
+        <code>&lt;KeepAlive&gt;</code> met en cache le composant pour conserver son état.
+      </p>
+
+      <h3>Sans KeepAlive — état perdu</h3>
+      <pre><code class="language-html">&lt;template&gt;
+  &lt;button @click="tab = 'A'"&gt;Onglet A&lt;/button&gt;
+  &lt;button @click="tab = 'B'"&gt;Onglet B&lt;/button&gt;
+
+  &lt;!-- Sans KeepAlive : chaque switch détruit/recrée le composant --&gt;
+  &lt;ComponentA v-if="tab === 'A'" /&gt;
+  &lt;ComponentB v-if="tab === 'B'" /&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Avec KeepAlive — état conservé</h3>
+      <pre><code class="language-html">&lt;template&gt;
+  &lt;KeepAlive&gt;
+    &lt;component :is="tab === 'A' ? ComponentA : ComponentB" /&gt;
+  &lt;/KeepAlive&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>include / exclude — filtrer les composants mis en cache</h3>
+      <pre><code class="language-html">&lt;!-- Par nom de composant --&gt;
+&lt;KeepAlive include="ComponentA,ComponentB"&gt;
+  &lt;component :is="currentTab" /&gt;
+&lt;/KeepAlive&gt;
+
+&lt;!-- Regex --&gt;
+&lt;KeepAlive :include="/^(Tab|Panel)/"&gt;
+  &lt;component :is="currentTab" /&gt;
+&lt;/KeepAlive&gt;
+
+&lt;!-- Exclure certains --&gt;
+&lt;KeepAlive exclude="HeavyChart"&gt;
+  &lt;component :is="currentTab" /&gt;
+&lt;/KeepAlive&gt;</code></pre>
+
+      <h3>max — limiter le nombre de composants en cache</h3>
+      <pre><code class="language-html">&lt;KeepAlive :max="5"&gt;
+  &lt;component :is="currentTab" /&gt;
+&lt;/KeepAlive&gt;</code></pre>
+
+      <h3>Hooks spéciaux : onActivated / onDeactivated</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { onActivated, onDeactivated } from 'vue'
+
+onActivated(() => {
+  console.log('Composant activé (sorti du cache)')
+  // Bon moment pour rafraîchir des données
+})
+
+onDeactivated(() => {
+  console.log('Composant mis en cache (pas détruit)')
+})
+&lt;/script&gt;</code></pre>
+
+      <div class="tip">
+        <code>KeepAlive</code> est parfait pour les onglets, les formulaires multi-étapes ou les listes avec scroll position, où l'utilisateur s'attend à retrouver son état.
+      </div>
+    </section>
+
+    <!-- ═══ SECTION 6 ═══ -->
+    <section id="s6" class="section reveal">
+      <h2>6. &lt;Teleport&gt;</h2>
+      <p>
+        <code>&lt;Teleport&gt;</code> permet de rendre le contenu d'un composant dans un autre élément du DOM, en dehors de la hiérarchie normale de l'arbre de composants.
+        C'est la solution idéale pour les modals, tooltips et notifications qui doivent s'afficher par-dessus tout.
+      </p>
+
+      <h3>Problème sans Teleport</h3>
+      <pre><code class="language-html">&lt;!-- Composant profondément imbriqué --&gt;
+&lt;div class="card" style="overflow:hidden; position:relative; z-index:1"&gt;
+  &lt;!-- Le modal est piégé dans ce conteneur ! --&gt;
+  &lt;div class="modal" style="position:fixed; top:0; left:0"&gt;
+    Je suis censé couvrir toute la page...
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+      <h3>Solution avec Teleport</h3>
+      <pre><code class="language-html">&lt;script setup&gt;
+import { ref } from 'vue'
+const showModal = ref(false)
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button @click="showModal = true"&gt;Ouvrir Modal&lt;/button&gt;
+
+  &lt;!-- Ce contenu sera inséré dans document.body, pas ici --&gt;
+  &lt;Teleport to="body"&gt;
+    &lt;div v-if="showModal" class="modal-overlay" @click.self="showModal = false"&gt;
+      &lt;div class="modal-box"&gt;
+        &lt;h2&gt;Modal Teleporté&lt;/h2&gt;
+        &lt;p&gt;Je suis rendu dans &lt;body&gt; même si je suis déclaré ici.&lt;/p&gt;
+        &lt;button @click="showModal = false"&gt;Fermer&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/Teleport&gt;
+&lt;/template&gt;</code></pre>
+
+      <h3>Cibles possibles</h3>
+      <pre><code class="language-html">&lt;!-- Dans body --&gt;
+&lt;Teleport to="body"&gt;...&lt;/Teleport&gt;
+
+&lt;!-- Dans un élément avec un id --&gt;
+&lt;Teleport to="#app-notifications"&gt;...&lt;/Teleport&gt;
+
+&lt;!-- Désactiver conditionnellement --&gt;
+&lt;Teleport to="body" :disabled="isMobile"&gt;...&lt;/Teleport&gt;</code></pre>
+
+      <h3>Plusieurs Teleport vers la même cible</h3>
+      <pre><code class="language-html">&lt;!-- Ils s'ajoutent dans l'ordre --&gt;
+&lt;Teleport to="#notifications"&gt;&lt;Toast msg="Succès" /&gt;&lt;/Teleport&gt;
+&lt;Teleport to="#notifications"&gt;&lt;Toast msg="Erreur" /&gt;&lt;/Teleport&gt;</code></pre>
+
+      <div class="info">
+        Malgré le déplacement dans le DOM, <code>Teleport</code> reste pleinement dans l'arbre de composants Vue : les props, events et provide/inject fonctionnent normalement.
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Vue 3 — V10 Lifecycle &amp; Watchers</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

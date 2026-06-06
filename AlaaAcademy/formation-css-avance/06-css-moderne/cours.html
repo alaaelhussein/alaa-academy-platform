@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>CA06 — CSS Moderne | CSS Avancé</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 57px; height: calc(100vh - 57px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0.8rem; background: rgba(10,14,26,0.60); display: flex; flex-direction: column; gap: 0.2rem; }
+    .nav-section { font-size: 0.68rem; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0.6rem 0.55rem 0.25rem; margin-top: 0.4rem; }
+    .nav-link { display: block; padding: 0.44rem 0.72rem; border-radius: var(--radius-sm); font-size: 0.83rem; color: var(--muted); text-decoration: none; transition: var(--transition); }
+    .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-link.active { background: rgba(168,85,247,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; max-width: 860px; padding: 2.5rem 2rem; }
+    .section { margin-bottom: 3.2rem; scroll-margin-top: 80px; }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; margin-bottom: 2rem; font-size: 0.85rem; color: var(--yellow); }
+
+    .compat-tag { display: inline-block; font-size: 0.68rem; padding: 0.12rem 0.45rem; border-radius: 4px; font-weight: 700; margin-left: 0.5rem; }
+    .compat-good { background: rgba(63,185,80,0.12); color: var(--green); }
+    .compat-partial { background: rgba(251,191,36,0.12); color: var(--yellow); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-title">Formation CSS Avancé</div>
+    <div class="header-sub">CA06 — CSS Moderne 2024+</div>
+  </div>
+  <a href="../index.html" class="back-link">← Sommaire</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <span class="nav-section">CA06 · CSS Moderne</span>
+  <a class="nav-link" href="#has">:has() — Parent Selector</a>
+  <a class="nav-link" href="#is-where">:is() et :where()</a>
+  <a class="nav-link" href="#container">Container Queries</a>
+  <a class="nav-link" href="#nesting">CSS Nesting</a>
+  <a class="nav-link" href="#starting-style">@starting-style</a>
+  <a class="nav-link" href="#scroll">Scroll Animations</a>
+  <a class="nav-link" href="#color-scheme">color-scheme</a>
+  <a class="nav-link" href="#resume">Résumé</a>
+
+  <span class="nav-section" style="margin-top:1.2rem">Navigation</span>
+  <a class="nav-link" href="../05-architecture/cours.html">← CA05</a>
+  <a class="nav-link" href="mini-projet/index.html">🛠 Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=CA06">🎯 QCM CA06</a>
+  <a class="nav-link" href="../07-performances/cours.html">CA07 →</a>
+</nav>
+
+<main class="content">
+  <div class="premium-banner">⭐ <span><strong>Module Premium</strong> — Ce contenu est réservé aux abonnés AlaaAcademy.</span></div>
+
+  <div class="section" id="has">
+    <h2 class="section-title"><span class="module-num">CA06</span> :has() — Le sélecteur parent <span class="compat-tag compat-good">Chrome 105+ · Safari 15.4+</span></h2>
+    <p style="margin-bottom:1rem"><code>:has()</code> permet de sélectionner un élément selon son <strong>contenu ou ses descendants</strong> — ce que les développeurs appellent le "parent selector", longtemps impossible en CSS.</p>
+    <pre><code><span class="cm">/* Sélectionner un form qui contient un input invalide */</span>
+<span class="sel">form:has(input:invalid)</span> {
+  <span class="prop">border-color</span>: <span class="val">var(--red)</span>;
+}
+
+<span class="cm">/* Article avec image : layout différent */</span>
+<span class="sel">.article:has(img)</span> {
+  <span class="prop">display</span>: <span class="val">grid</span>;
+  <span class="prop">grid-template-columns</span>: <span class="val">1fr 2fr</span>;
+}
+
+<span class="cm">/* Nav avec menu ouvert : pousser le body */</span>
+<span class="sel">body:has(.nav.open)</span> {
+  <span class="prop">overflow</span>: <span class="val">hidden</span>;
+}
+
+<span class="cm">/* Card hover : surbrillance des frères */</span>
+<span class="sel">.grid:has(.card:hover) .card:not(:hover)</span> {
+  <span class="prop">opacity</span>: <span class="val">0.5</span>;
+}
+
+<span class="cm">/* Input focusé : style du label parent */</span>
+<span class="sel">.field:has(input:focus) label</span> {
+  <span class="prop">color</span>: <span class="val">var(--css)</span>;
+}</code></pre>
+    <div class="tip"><code>:has()</code> est l'une des fonctionnalités CSS les plus attendues. Elle élimine de nombreux hacks JavaScript pour la logique de style conditionnelle.</div>
+  </div>
+
+  <div class="section" id="is-where">
+    <h2 class="section-title">:is() et :where() — Groupement</h2>
+    <pre><code><span class="cm">/* Sans :is() — répétitif */</span>
+<span class="sel">header h1, header h2, header h3,
+main h1, main h2, main h3</span> { <span class="prop">color</span>: <span class="val">var(--text)</span>; }
+
+<span class="cm">/* Avec :is() — concis */</span>
+<span class="sel">:is(header, main) :is(h1, h2, h3)</span> { <span class="prop">color</span>: <span class="val">var(--text)</span>; }
+
+<span class="cm">/* Différence de spécificité */</span>
+<span class="cm">/* :is(section, .article) → spécificité = max des arguments = 0,1,0 */</span>
+<span class="cm">/* :where(section, .article) → spécificité toujours = 0,0,0 */</span>
+
+<span class="cm">/* Utile pour les resets sans spécificité */</span>
+<span class="sel">:where(h1, h2, h3, h4, h5, h6)</span> {
+  <span class="prop">font-weight</span>: <span class="val">inherit</span>;
+  <span class="prop">font-size</span>: <span class="val">inherit</span>;
+}
+<span class="cm">/* Facilement surchargeable car spécificité = 0 */</span></code></pre>
+    <table>
+      <thead><tr><th>Pseudo-classe</th><th>Spécificité</th><th>Usage</th></tr></thead>
+      <tbody>
+        <tr><td><code>:is()</code></td><td>Max des arguments</td><td>Groupement avec spécificité</td></tr>
+        <tr><td><code>:where()</code></td><td>Toujours 0</td><td>Resets, styles de base</td></tr>
+        <tr><td><code>:not()</code></td><td>Max des arguments</td><td>Exclusion</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section" id="container">
+    <h2 class="section-title">@container Queries <span class="compat-tag compat-good">Chrome 105+</span></h2>
+    <p style="margin-bottom:1rem">Les container queries permettent de styler un composant <strong>selon la taille de son conteneur</strong>, pas du viewport. Un vrai responsive au niveau composant.</p>
+    <pre><code><span class="cm">/* 1. Déclarer le conteneur */</span>
+<span class="sel">.card-wrapper</span> {
+  <span class="prop">container-type</span>: <span class="val">inline-size</span>;
+  <span class="prop">container-name</span>: <span class="val">card</span>; <span class="cm">/* optionnel */</span>
+}
+
+<span class="cm">/* 2. Appliquer selon la taille du conteneur */</span>
+<span class="at">@container</span> (<span class="val">min-width: 400px</span>) {
+  <span class="sel">.card</span> { <span class="prop">display</span>: <span class="val">flex</span>; <span class="prop">gap</span>: <span class="val">1rem</span>; }
+}
+
+<span class="cm">/* Avec nom de conteneur */</span>
+<span class="at">@container</span> <span class="val">card</span> (<span class="val">min-width: 300px</span>) {
+  <span class="sel">.card__title</span> { <span class="prop">font-size</span>: <span class="val">1.2rem</span>; }
+}
+
+<span class="cm">/* Unité cqi = % de la taille du conteneur (inline) */</span>
+<span class="sel">.card__icon</span> { <span class="prop">font-size</span>: <span class="fn">clamp</span>(<span class="val">1rem, 5cqi, 2rem</span>); }</code></pre>
+    <div class="info">Différence clé : <code>@media</code> réagit à la fenêtre, <code>@container</code> réagit à l'espace disponible pour le composant — même si le composant est en sidebar ou en full-width.</div>
+  </div>
+
+  <div class="section" id="nesting">
+    <h2 class="section-title">CSS Nesting natif <span class="compat-tag compat-good">Chrome 120+</span></h2>
+    <p style="margin-bottom:1rem">Le nesting CSS natif (sans Sass) permet d'imbriquer des sélecteurs avec <code>&</code> — similaire à Sass mais intégré au navigateur.</p>
+    <pre><code><span class="cm">/* CSS Nesting natif */</span>
+<span class="sel">.card</span> {
+  <span class="prop">background</span>: <span class="val">var(--glass)</span>;
+  <span class="prop">padding</span>: <span class="val">1.5rem</span>;
+
+  <span class="cm">/* & = .card */</span>
+  <span class="sel">&:hover</span> {
+    <span class="prop">transform</span>: <span class="val">translateY(-3px)</span>;
+  }
+
+  <span class="cm">/* Élément enfant */</span>
+  <span class="sel">& .card__title</span> {
+    <span class="prop">font-size</span>: <span class="val">1.1rem</span>;
+  }
+
+  <span class="cm">/* Media query imbriquée */</span>
+  <span class="at">@media</span> (<span class="val">max-width: 768px</span>) {
+    <span class="prop">padding</span>: <span class="val">1rem</span>;
+  }
+
+  <span class="cm">/* Modifier BEM */</span>
+  <span class="sel">&--featured</span> {
+    <span class="prop">border-color</span>: <span class="val">var(--css)</span>;
+  }
+}</code></pre>
+    <div class="warn">Le nesting sans <code>&</code> s'applique à un sélecteur <em>descendant</em> direct (comme <code>& selector</code>). Attention à ne pas omettre <code>&</code> pour les modificateurs.</div>
+  </div>
+
+  <div class="section" id="starting-style">
+    <h2 class="section-title">@starting-style — Animations depuis display:none <span class="compat-tag compat-partial">Chrome 117+</span></h2>
+    <pre><code><span class="cm">/* Animer l'apparition depuis display:none */</span>
+<span class="sel">.dialog</span> {
+  <span class="prop">opacity</span>: <span class="val">1</span>;
+  <span class="prop">transform</span>: <span class="val">translateY(0)</span>;
+  <span class="prop">transition</span>: <span class="val">opacity 0.3s, transform 0.3s, display 0.3s allow-discrete</span>;
+}
+
+<span class="cm">/* Style de départ (depuis "pas d'affichage") */</span>
+<span class="at">@starting-style</span> {
+  <span class="sel">.dialog</span> {
+    <span class="prop">opacity</span>: <span class="val">0</span>;
+    <span class="prop">transform</span>: <span class="val">translateY(20px)</span>;
+  }
+}
+
+<span class="cm">/* Cacher = animer vers l'état hidden */</span>
+<span class="sel">.dialog.hidden</span> {
+  <span class="prop">display</span>: <span class="val">none</span>;
+  <span class="prop">opacity</span>: <span class="val">0</span>;
+}
+
+<span class="cm">/* transition-behavior pour display */</span>
+<span class="prop">transition-behavior</span>: <span class="val">allow-discrete</span>;</code></pre>
+    <div class="tip">Avant <code>@starting-style</code>, animer depuis <code>display: none</code> était impossible sans JS. Cette fonctionnalité révolutionne les modales, menus et dropdowns.</div>
+  </div>
+
+  <div class="section" id="scroll">
+    <h2 class="section-title">Scroll-driven Animations <span class="compat-tag compat-partial">Chrome 115+</span></h2>
+    <pre><code><span class="cm">/* Animation pilotée par le scroll — zéro JS */</span>
+<span class="at">@keyframes</span> <span class="val">reveal</span> {
+  <span class="kw">from</span> { <span class="prop">opacity</span>: <span class="val">0</span>; <span class="prop">transform</span>: <span class="val">translateY(30px)</span>; }
+  <span class="kw">to</span>   { <span class="prop">opacity</span>: <span class="val">1</span>; <span class="prop">transform</span>: <span class="val">none</span>; }
+}
+
+<span class="sel">.section</span> {
+  <span class="prop">animation</span>: <span class="val">reveal linear both</span>;
+  <span class="cm">/* Lier à la position de scroll dans le viewport */</span>
+  <span class="prop">animation-timeline</span>: <span class="val">view()</span>;
+  <span class="prop">animation-range</span>: <span class="val">entry 0% entry 30%</span>;
+}
+
+<span class="cm">/* Barre de progression de lecture */</span>
+<span class="at">@keyframes</span> <span class="val">progress</span> { <span class="kw">to</span> { <span class="prop">width</span>: <span class="val">100%</span>; } }
+<span class="sel">.reading-bar</span> {
+  <span class="prop">animation</span>: <span class="val">progress linear</span>;
+  <span class="prop">animation-timeline</span>: <span class="val">scroll(root)</span>;
+}</code></pre>
+  </div>
+
+  <div class="section" id="color-scheme">
+    <h2 class="section-title">color-scheme et light-dark()</h2>
+    <pre><code><span class="cm">/* Indiquer les thèmes supportés */</span>
+<span class="sel">:root</span> { <span class="prop">color-scheme</span>: <span class="val">light dark</span>; }
+
+<span class="cm">/* light-dark() : valeur selon le thème actif */</span>
+<span class="sel">body</span> {
+  <span class="prop">background</span>: <span class="fn">light-dark</span>(<span class="val">#ffffff, #0a0e1a</span>);
+  <span class="prop">color</span>:       <span class="fn">light-dark</span>(<span class="val">#1a1a2e, #e6edf3</span>);
+}
+
+<span class="cm">/* Combiner avec les variables */</span>
+<span class="sel">:root</span> {
+  <span class="prop">--bg</span>:   <span class="fn">light-dark</span>(<span class="val">#fff, #0a0e1a</span>);
+  <span class="prop">--text</span>: <span class="fn">light-dark</span>(<span class="val">#111, #e6edf3</span>);
+}
+
+<span class="cm">/* Forcer le thème sombre sur un élément */</span>
+<span class="sel">.code-block</span> { <span class="prop">color-scheme</span>: <span class="val">dark</span>; }</code></pre>
+  </div>
+
+  <div class="section" id="resume">
+    <h2 class="section-title">Résumé CA06</h2>
+    <table>
+      <thead><tr><th>Fonctionnalité</th><th>Ce que ça fait</th><th>Support</th></tr></thead>
+      <tbody>
+        <tr><td><code>:has()</code></td><td>Parent selector basé sur le contenu</td><td>Chrome 105, Safari 15.4</td></tr>
+        <tr><td><code>:is()</code> / <code>:where()</code></td><td>Groupement de sélecteurs</td><td>Tous navigateurs modernes</td></tr>
+        <tr><td><code>@container</code></td><td>Responsive par composant</td><td>Chrome 105+</td></tr>
+        <tr><td>CSS Nesting</td><td>Imbrication native (sans Sass)</td><td>Chrome 120+</td></tr>
+        <tr><td><code>@starting-style</code></td><td>Animer depuis display:none</td><td>Chrome 117+</td></tr>
+        <tr><td>Scroll animations</td><td>Animations pilotées par scroll</td><td>Chrome 115+</td></tr>
+        <tr><td><code>light-dark()</code></td><td>Valeur selon thème système</td><td>Chrome 123+</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1.6rem">
+      <a href="mini-projet/index.html" class="btn btn-css">🛠 Mini-projet CA06</a>
+      <a href="../quiz/quiz.html?module=CA06" class="btn btn-css">🎯 QCM CA06</a>
+      <a href="../07-performances/cours.html" class="btn">CA07 — Performances →</a>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation CSS Avancé · <a href="../index.html">Sommaire</a></p>
+</footer>
+<script src="../shared.js"></script>
+</body>
+</html>

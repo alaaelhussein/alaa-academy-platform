@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Formation Bootstrap | AlaaAcademy</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .hero {
+      background: linear-gradient(135deg, rgba(121,82,179,0.10) 0%, rgba(102,16,242,0.05) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 1.5rem 3rem; text-align: center;
+    }
+    .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(121,82,179,0.10); color: var(--css); border: 1px solid rgba(121,82,179,0.25); border-radius: 20px; padding: 0.35rem 0.9rem; font-size: 0.75rem; font-weight: 700; margin-bottom: 1.2rem; }
+    .hero h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 900; margin-bottom: 0.7rem; }
+    .hero h1 span { color: var(--css); }
+    .hero p { color: var(--muted); font-size: 1.02rem; max-width: 520px; margin: 0 auto 1.8rem; }
+    .hero-stats { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+    .hero-stats div { text-align: center; }
+    .hero-stats strong { display: block; font-size: 1.5rem; font-weight: 900; color: var(--css); }
+    .hero-stats span { font-size: 0.75rem; color: var(--muted); }
+
+    .modules-section { max-width: 1080px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+    .modules-section h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.4rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-size: 0.78rem; }
+
+    .modules-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.1rem; }
+
+    .module-card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.4rem;
+      display: flex; flex-direction: column; gap: 0.85rem;
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+      text-decoration: none; color: inherit; position: relative; overflow: hidden;
+      animation: fadeInUp 0.5s ease both;
+    }
+    .module-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at top left, rgba(121,82,179,0.06), transparent 65%); pointer-events: none; }
+    .module-card:hover { border-color: rgba(121,82,179,0.42); transform: translateY(-3px); box-shadow: 0 16px 44px rgba(0,0,0,0.40), var(--glow-c); }
+    .module-card.locked { opacity: 0.5; pointer-events: none; }
+    .module-card.completed { border-color: rgba(63,185,80,0.35); }
+    .module-card.completed:hover { border-color: var(--green); box-shadow: 0 16px 44px rgba(0,0,0,0.40), 0 0 24px rgba(63,185,80,0.15); }
+
+    .card-head { display: flex; align-items: center; gap: 0.7rem; }
+    .card-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .card-meta { display: flex; flex-direction: column; flex: 1; }
+    .card-num { font-size: 0.70rem; font-weight: 700; font-family: 'Consolas', monospace; color: var(--css); opacity: 0.8; }
+    .card-title { font-size: 0.97rem; font-weight: 700; line-height: 1.3; }
+    .card-lock { font-size: 1rem; flex-shrink: 0; }
+
+    .card-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.55; flex: 1; }
+
+    .card-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .card-tag { font-size: 0.67rem; background: rgba(121,82,179,0.08); color: var(--css); border: 1px solid rgba(121,82,179,0.20); border-radius: 20px; padding: 0.12rem 0.45rem; font-family: 'Consolas', monospace; }
+
+    .card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+    .card-info { font-size: 0.73rem; color: var(--faint); }
+    .card-progress { display: flex; align-items: center; gap: 0.5rem; font-size: 0.73rem; }
+    .quiz-badge { font-size: 0.70rem; padding: 0.15rem 0.48rem; border-radius: 20px; font-weight: 700; }
+    .quiz-pass { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.25); }
+    .quiz-fail { background: rgba(248,81,73,0.10); color: var(--red); border: 1px solid rgba(248,81,73,0.22); }
+    .quiz-none { background: rgba(255,255,255,0.04); color: var(--faint); border: 1px solid var(--border); }
+
+    .premium-banner { background: linear-gradient(135deg, rgba(121,82,179,0.15), rgba(102,16,242,0.08)); border: 1px solid rgba(121,82,179,0.30); border-radius: var(--radius); padding: 1.2rem 1.5rem; margin-bottom: 1.4rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .premium-banner .p-icon { font-size: 1.6rem; }
+    .premium-banner .p-text { flex: 1; }
+    .premium-banner .p-text strong { display: block; font-size: 0.95rem; color: var(--css); margin-bottom: 0.2rem; }
+    .premium-banner .p-text span { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="../index.html" class="site-home-btn" title="Accueil">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+  </a>
+  <div>
+    <div class="header-title">Formation Bootstrap</div>
+    <div class="header-sub">Du framework CSS le plus populaire</div>
+  </div>
+  <a href="quiz/index.html" class="back-link">🎯 QCM</a>
+</header>
+
+<div class="hero">
+  <div class="hero-badge reveal">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    Formation Bootstrap
+  </div>
+  <h1 class="reveal">Maîtriser <span>Bootstrap 5</span></h1>
+  <p class="reveal">Du système de grille aux composants avancés — construisez des interfaces professionnelles rapidement avec le framework CSS le plus utilisé au monde.</p>
+  <div class="hero-stats reveal">
+    <div><strong>6</strong><span>Modules</span></div>
+    <div><strong>60+</strong><span>Questions QCM</span></div>
+    <div><strong>6</strong><span>Mini-projets</span></div>
+    <div><strong>1</strong><span>Projet final</span></div>
+  </div>
+  <div class="reveal">
+    <a href="quiz/index.html" class="btn btn-css">🎯 Passer les QCM</a>
+  </div>
+</div>
+
+<div class="modules-section">
+  <h2>Programme de la formation</h2>
+  <div class="modules-grid" id="modulesGrid"></div>
+</div>
+
+<footer class="site-footer">
+  <p>AlaaAcademy · Formation Bootstrap · <a href="../index.html">Retour à l'accueil</a></p>
+</footer>
+
+<script>
+  const API = 'https://api.alaaelhussein.fr';
+  const COURSE = 'formation-bootstrap';
+  const QUIZ_PFX = 'bootstrap-quiz-';
+
+  const MODULES = [
+    {
+      id: 'B01', icon: '📐', title: 'Système de Grille', dir: '01-grille',
+      desc: 'Containers, rows, cols, breakpoints, offset, order. La base de tout layout Bootstrap.',
+      tags: ['.container', '.row', '.col-*', 'breakpoints'],
+      lessons: 8, free: true
+    },
+    {
+      id: 'B02', icon: '🧩', title: 'Composants UI', dir: '02-composants',
+      desc: 'Boutons, cartes, navbars, badges, alertes, modals — les blocs de construction essentiels.',
+      tags: ['.btn', '.card', '.navbar', '.modal'],
+      lessons: 10, free: true
+    },
+    {
+      id: 'B03', icon: '🎨', title: 'Utilitaires Bootstrap', dir: '03-utilitaires',
+      desc: 'Spacing, display, flexbox, couleurs, typographie, positionnement en classes utilitaires.',
+      tags: ['m-*', 'p-*', 'd-flex', 'text-*'],
+      lessons: 8, free: true
+    },
+    {
+      id: 'B04', icon: '⚙️', title: 'Plugins JavaScript', dir: '04-plugins-js',
+      desc: 'Dropdown, Collapse, Carousel, Offcanvas, Toast, Popovers — interactions sans jQuery.',
+      tags: ['data-bs-*', 'Modal JS', 'Carousel', 'Toast'],
+      lessons: 8, free: false
+    },
+    {
+      id: 'B05', icon: '🔧', title: 'Personnalisation Sass', dir: '05-sass',
+      desc: 'Variables Sass, override, maps de couleurs, compilation personnalisée du framework.',
+      tags: ['$primary', '$spacer', 'sass maps', '@import'],
+      lessons: 8, free: false
+    },
+    {
+      id: 'B06', icon: '🌈', title: 'Thèmes & Accessibilité', dir: '06-themes',
+      desc: 'Dark mode, custom themes, aria-*, focus-visible, accessibilité avec Bootstrap 5.3.',
+      tags: ['data-bs-theme', 'aria-*', 'dark mode', 'a11y'],
+      lessons: 6, free: false
+    }
+  ];
+
+  // Vérifie le statut premium via l'API (cookie httpOnly — jamais localStorage)
+  async function fetchPremiumStatus() {
+    try {
+      const res = await fetch(API + '/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data.user?.is_premium === true || data.user?.role === 'ADMIN';
+    } catch { return false; }
+  }
+
+  function lireQuiz(id) {
+    try {
+      const raw = localStorage.getItem(QUIZ_PFX + id);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  async function renderModules() {
+    const grid = document.getElementById('modulesGrid');
+    const premium = await fetchPremiumStatus();
+
+    MODULES.forEach((mod, idx) => {
+      const quizResult = lireQuiz(mod.id);
+      const premiumLocked = !mod.free && !premium;
+      const passed = quizResult?.passe === true;
+      const quizPct = quizResult ? Math.round((quizResult.score / (quizResult.total || 10)) * 100) : null;
+
+      const card = document.createElement('a');
+      card.href = premiumLocked ? '../premium.html' : `./${mod.dir}/cours.html`;
+      card.className = ['module-card', premiumLocked ? 'locked' : '', passed ? 'completed' : ''].filter(Boolean).join(' ');
+      card.style.animationDelay = `${idx * 0.07}s`;
+
+      let lockIcon = '';
+      if (premiumLocked) lockIcon = '⭐';
+      else if (passed) lockIcon = '✅';
+      else lockIcon = '📖';
+
+      let quizBadgeHtml = '';
+      if (quizPct !== null) {
+        const cls = quizPct >= 80 ? 'quiz-pass' : 'quiz-fail';
+        quizBadgeHtml = `<span class="quiz-badge ${cls}">${quizPct}%</span>`;
+      } else {
+        quizBadgeHtml = `<span class="quiz-badge quiz-none">Non fait</span>`;
+      }
+
+      card.innerHTML = `
+        <div class="card-head">
+          <span class="card-icon">${mod.icon}</span>
+          <div class="card-meta">
+            <span class="card-num">${mod.id}</span>
+            <span class="card-title">${mod.title}</span>
+          </div>
+          <span class="card-lock">${lockIcon}</span>
+        </div>
+        <p class="card-desc">${mod.desc}</p>
+        <div class="card-tags">${mod.tags.map(t => `<span class="card-tag">${t}</span>`).join('')}</div>
+        <div class="card-footer">
+          <span class="card-info">${mod.lessons} leçons · ~30 min</span>
+          <div class="card-progress">${quizBadgeHtml}</div>
+        </div>`;
+
+      grid.appendChild(card);
+    });
+
+    const finalCard = document.createElement('a');
+    const finalQuiz = lireQuiz('BFINAL');
+    const allPassed = MODULES.every(m => lireQuiz(m.id)?.passe === true);
+    finalCard.href = allPassed ? './quiz/quiz.html?module=BFINAL' : '#';
+    finalCard.className = ['module-card reveal', allPassed ? '' : 'locked'].filter(Boolean).join(' ');
+    finalCard.style.cssText = 'background: linear-gradient(135deg, rgba(121,82,179,0.12), rgba(102,16,242,0.06)); border-color: rgba(121,82,179,0.28); grid-column: 1 / -1;';
+    finalCard.innerHTML = `
+      <div class="card-head">
+        <span class="card-icon">🏆</span>
+        <div class="card-meta">
+          <span class="card-num">BFINAL</span>
+          <span class="card-title">Projet Final — Dashboard Bootstrap</span>
+        </div>
+        <span class="card-lock">${allPassed ? '🎯' : '🔒'}</span>
+      </div>
+      <p class="card-desc">Construisez un dashboard d'administration complet avec Bootstrap 5 : sidebar responsive, datatables, cartes de statistiques, thème sombre.</p>
+      <div class="card-footer">
+        <span class="card-info">Projet complet · ~90 min</span>
+        <span class="quiz-badge ${finalQuiz?.passe ? 'quiz-pass' : 'quiz-none'}">${finalQuiz?.passe ? 'Validé' : allPassed ? 'Disponible' : 'Verrouillé'}</span>
+      </div>`;
+    grid.appendChild(finalCard);
+  }
+
+  (async () => {
+    try {
+      const r = await fetch(`${API}/api/courses/hidden`);
+      if (r.ok) {
+        const data = await r.json();
+        const hidden = data.hiddenCourses || data.hidden || [];
+        if (hidden.includes(COURSE)) {
+          document.querySelector('.hero').innerHTML = '<div style="padding:3rem 0;color:var(--muted)">Cette formation est temporairement indisponible.</div>';
+          document.querySelector('.modules-section').style.display = 'none';
+          return;
+        }
+      }
+    } catch {}
+    await renderModules();
+  })();
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.06 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

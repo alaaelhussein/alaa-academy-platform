@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>N08 — REST API CRUD | Formation Node.js</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" integrity="sha512-rO+olRTkcf304DQBxSWxln8JXCzTHlKnIdnMUwYvQa9/Jd4cQaNkItIUj6Z4nvW1dqK0SKXLbn9h4KwZTNtAyw==" crossorigin="anonymous">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🟢 Formation Node.js</span>
+  <span class="header-sub">N08 — REST API CRUD</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">N08 — REST API CRUD</div>
+    <a href="#s1" class="nav-link">1. Principes REST</a>
+    <a href="#s2" class="nav-link">2. Status Codes</a>
+    <a href="#s3" class="nav-link">3. Réponses standardisées</a>
+    <a href="#s4" class="nav-link">4. Validation des entrées</a>
+    <a href="#s5" class="nav-link">5. Pagination &amp; Filtrage</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--node)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Mini-projet</a>
+    <a href="../quiz/quiz.html?module=N08" class="nav-link" style="color:var(--purple)">→ QCM</a>
+  </nav>
+  <main class="content">
+
+    <!-- S1 -->
+    <section id="s1" class="section reveal">
+      <h2>1. Principes REST</h2>
+      <p>
+        <strong>REST</strong> (Representational State Transfer) est un style d'architecture pour les APIs web,
+        défini par Roy Fielding en 2000. Une API qui respecte les contraintes REST est dite <em>RESTful</em>.
+      </p>
+
+      <h3>Les 5 contraintes clés de REST</h3>
+      <ul>
+        <li><strong>Sans état (Stateless)</strong> — chaque requête contient toutes les infos nécessaires</li>
+        <li><strong>Interface uniforme</strong> — ressources identifiées par des URLs, méthodes HTTP sémantiques</li>
+        <li><strong>Ressources nommées</strong> — noms (pluriels), pas de verbes dans les URLs</li>
+        <li><strong>Représentation</strong> — les ressources sont représentées en JSON (ou XML)</li>
+        <li><strong>Cacheable</strong> — les réponses indiquent si elles peuvent être mises en cache</li>
+      </ul>
+
+      <h3>Méthodes HTTP sémantiques</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Méthode</th><th>Action</th><th>URL exemple</th><th>Status réussite</th><th>Idempotent ?</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code style="color:var(--green)">GET</code></td>
+              <td>Lire</td>
+              <td><code>GET /books</code> / <code>GET /books/1</code></td>
+              <td>200 OK</td>
+              <td>Oui</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--yellow)">POST</code></td>
+              <td>Créer</td>
+              <td><code>POST /books</code></td>
+              <td>201 Created</td>
+              <td>Non</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--blue)">PUT</code></td>
+              <td>Remplacer (complet)</td>
+              <td><code>PUT /books/1</code></td>
+              <td>200 OK</td>
+              <td>Oui</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--purple)">PATCH</code></td>
+              <td>Modifier (partiel)</td>
+              <td><code>PATCH /books/1</code></td>
+              <td>200 OK</td>
+              <td>Non nécessairement</td>
+            </tr>
+            <tr>
+              <td><code style="color:var(--red)">DELETE</code></td>
+              <td>Supprimer</td>
+              <td><code>DELETE /books/1</code></td>
+              <td>204 No Content</td>
+              <td>Oui</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>URLs REST : bonnes pratiques</h3>
+      <pre><code class="language-javascript">// ✅ Bonnes URLs REST — noms pluriels, pas de verbes
+GET    /api/books           // liste
+GET    /api/books/42        // un livre
+POST   /api/books           // créer
+PUT    /api/books/42        // modifier complet
+PATCH  /api/books/42        // modifier partiel
+DELETE /api/books/42        // supprimer
+
+// Ressources imbriquées (relations)
+GET    /api/users/5/books   // livres de l'utilisateur 5
+POST   /api/users/5/books   // créer un livre pour user 5
+
+// ❌ Mauvaises URLs — verbes dans l'URL
+GET    /api/getBooks        // ❌ verbe
+POST   /api/createBook      // ❌ verbe
+DELETE /api/deleteBook/42   // ❌ verbe</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        Une API RESTful bien conçue est <em>intuitive</em> : un développeur qui la découvre peut deviner les endpoints. La cohérence dans le nommage et les status codes est la clé.
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" class="section reveal">
+      <h2>2. Status Codes HTTP corrects</h2>
+      <p>
+        Les status codes HTTP communiquent le résultat d'une requête de manière standardisée.
+        Utiliser le bon code permet aux clients (frontend, outils, autres APIs) de comprendre
+        ce qui s'est passé sans lire le corps de la réponse.
+      </p>
+
+      <h3>Status codes par catégorie</h3>
+      <div style="overflow-x:auto;margin:1rem 0">
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Nom</th><th>Quand l'utiliser</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code style="color:var(--green)">200</code></td><td>OK</td><td>GET / PUT / PATCH réussi</td></tr>
+            <tr><td><code style="color:var(--green)">201</code></td><td>Created</td><td>POST réussi — ressource créée</td></tr>
+            <tr><td><code style="color:var(--green)">204</code></td><td>No Content</td><td>DELETE réussi — pas de corps de réponse</td></tr>
+            <tr><td><code style="color:var(--yellow)">400</code></td><td>Bad Request</td><td>Données invalides, champs manquants</td></tr>
+            <tr><td><code style="color:var(--yellow)">401</code></td><td>Unauthorized</td><td>Non authentifié — token manquant/expiré</td></tr>
+            <tr><td><code style="color:var(--yellow)">403</code></td><td>Forbidden</td><td>Authentifié mais non autorisé</td></tr>
+            <tr><td><code style="color:var(--yellow)">404</code></td><td>Not Found</td><td>Ressource introuvable</td></tr>
+            <tr><td><code style="color:var(--yellow)">409</code></td><td>Conflict</td><td>Doublon — email déjà utilisé</td></tr>
+            <tr><td><code style="color:var(--yellow)">422</code></td><td>Unprocessable Entity</td><td>Syntaxe OK mais données sémantiquement invalides</td></tr>
+            <tr><td><code style="color:var(--red)">500</code></td><td>Internal Server Error</td><td>Erreur serveur inattendue</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Utiliser le bon status code à chaque cas</h3>
+      <pre><code class="language-javascript">// Exemple complet : router POST /books avec tous les status codes
+router.post('/', (req, res) => {
+  const { title, author, price, isbn } = req.body;
+
+  // 400 — Champs requis manquants
+  if (!title || !author)
+    return res.status(400).json({
+      success: false,
+      error: 'Les champs title et author sont requis'
+    });
+
+  // 422 — Données invalides sémantiquement
+  if (price !== undefined && (isNaN(price) || price < 0))
+    return res.status(422).json({
+      success: false,
+      error: 'Le prix doit être un nombre positif'
+    });
+
+  // 409 — Conflit / doublon
+  if (isbn && books.find(b => b.isbn === isbn))
+    return res.status(409).json({
+      success: false,
+      error: 'Un livre avec cet ISBN existe déjà'
+    });
+
+  // 201 — Création réussie
+  const book = { id: nextId++, title, author, price: price ?? 0, isbn };
+  books.push(book);
+  return res.status(201).json({ success: true, data: book });
+});
+
+// 204 — Suppression (pas de body)
+router.delete('/:id', (req, res) => {
+  const idx = books.findIndex(b => b.id === +req.params.id);
+  if (idx === -1)
+    return res.status(404).json({ success: false, error: 'Livre non trouvé' });
+  books.splice(idx, 1);
+  res.status(204).send(); // Pas de .json() ici !
+});</code></pre>
+
+      <div class="warn" style="margin-top:1rem">
+        <strong>Erreur fréquente :</strong> utiliser 200 pour tous les succès. Les clients qui lisent les headers HTTP (Axios, fetch avec vérification) traiteront incorrectement une création si vous retournez 200 au lieu de 201.
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" class="section reveal">
+      <h2>3. Réponses JSON standardisées</h2>
+      <p>
+        Une API professionnelle retourne un format de réponse <strong>cohérent et prévisible</strong>.
+        Cela simplifie le code client et le débogage. Adoptez un format dès le début et tenez-vous y.
+      </p>
+
+      <h3>Format recommandé</h3>
+      <pre><code class="language-javascript">// Succès : liste avec pagination
+{
+  "success": true,
+  "data": [ ... ],
+  "meta": {
+    "total": 47,
+    "page": 2,
+    "limit": 10,
+    "totalPages": 5
+  }
+}
+
+// Succès : ressource unique
+{
+  "success": true,
+  "data": { "id": 1, "title": "Node.js", ... }
+}
+
+// Erreur
+{
+  "success": false,
+  "error": "Message lisible par un humain",
+  "details": [                // optionnel — erreurs par champ
+    { "field": "email", "message": "Format email invalide" },
+    { "field": "price", "message": "Doit être positif" }
+  ]
+}</code></pre>
+
+      <h3>Helper de réponse réutilisable</h3>
+      <pre><code class="language-javascript">// helpers/respond.js — Centralise le format de réponse
+
+function respond(res, status, data, meta = null) {
+  const body = { success: status < 400 };
+  if (status < 400) {
+    body.data = data;
+    if (meta) body.meta = meta;
+  } else {
+    body.error   = data;          // data = message d'erreur
+    if (meta) body.details = meta; // meta = tableau des erreurs par champ
+  }
+  return res.status(status).json(body);
+}
+
+module.exports = respond;
+
+// ─────────────────────────────────────────────
+// Utilisation dans les routes :
+const respond = require('./helpers/respond');
+
+// Succès
+respond(res, 200, books);                    // liste
+respond(res, 200, book);                     // ressource
+respond(res, 201, newBook);                  // création
+// Avec meta pagination
+respond(res, 200, page, { total, page, limit, totalPages });
+
+// Erreurs
+respond(res, 404, 'Livre non trouvé');
+respond(res, 400, 'Données invalides', [
+  { field: 'title',  message: 'Champ requis' },
+  { field: 'price',  message: 'Doit être un nombre positif' }
+]);
+respond(res, 500, 'Erreur interne du serveur');</code></pre>
+
+      <div class="info" style="margin-top:1rem">
+        En internalisant le format dans un helper, un seul endroit à modifier si vous voulez changer la structure. Ex: ajouter un champ <code>timestamp</code> ou <code>requestId</code> à toutes les réponses.
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" class="section reveal">
+      <h2>4. Validation des entrées</h2>
+      <p>
+        Ne faites jamais confiance aux données reçues. Validez <strong>toujours</strong> <code>req.body</code>
+        avant de traiter les données. Une validation robuste protège votre base de données et retourne
+        des messages d'erreur utiles à l'utilisateur.
+      </p>
+
+      <h3>Validation inline — champs requis</h3>
+      <pre><code class="language-javascript">router.post('/books', (req, res) => {
+  const { title, author, genre, price } = req.body;
+  const errors = [];
+
+  // Champs requis
+  if (!title  || title.trim().length === 0)
+    errors.push({ field: 'title',  message: 'Le titre est requis' });
+  if (!author || author.trim().length === 0)
+    errors.push({ field: 'author', message: "L'auteur est requis" });
+  if (!genre)
+    errors.push({ field: 'genre',  message: 'Le genre est requis' });
+
+  // Validation email (si applicable)
+  // const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // if (!emailRe.test(email)) errors.push({ field: 'email', message: 'Email invalide' });
+
+  // Validation numérique
+  if (price !== undefined) {
+    if (isNaN(+price))
+      errors.push({ field: 'price', message: 'Doit être un nombre' });
+    else if (+price < 0)
+      errors.push({ field: 'price', message: 'Doit être positif ou nul' });
+  }
+
+  // Validation longueur
+  if (title && title.length > 200)
+    errors.push({ field: 'title', message: 'Maximum 200 caractères' });
+
+  if (errors.length > 0)
+    return res.status(400).json({ success: false, error: 'Données invalides', details: errors });
+
+  const book = { id: nextId++, title: title.trim(), author: author.trim(), genre, price: +price || 0 };
+  books.push(book);
+  res.status(201).json({ success: true, data: book });
+});</code></pre>
+
+      <h3>Middleware de validation réutilisable — pattern validate(schema)</h3>
+      <pre><code class="language-javascript">// middleware/validate.js — Middleware générique de validation
+
+function validate(schema) {
+  // Retourne un middleware Express
+  return (req, res, next) => {
+    const errors = [];
+    const body   = req.body || {};
+
+    for (const [field, rules] of Object.entries(schema)) {
+      const value = body[field];
+
+      if (rules.required && (value === undefined || value === null || value === ''))
+        errors.push({ field, message: `${field} est requis` });
+
+      if (value !== undefined) {
+        if (rules.type === 'number' && isNaN(+value))
+          errors.push({ field, message: `${field} doit être un nombre` });
+
+        if (rules.min !== undefined && +value < rules.min)
+          errors.push({ field, message: `${field} doit être >= ${rules.min}` });
+
+        if (rules.maxLength && String(value).length > rules.maxLength)
+          errors.push({ field, message: `${field} : maximum ${rules.maxLength} caractères` });
+
+        if (rules.regex && !rules.regex.test(value))
+          errors.push({ field, message: rules.regexMsg || `${field} invalide` });
+      }
+    }
+
+    if (errors.length > 0)
+      return res.status(400).json({ success: false, error: 'Validation échouée', details: errors });
+
+    next(); // Validation OK — passer au handler
+  };
+}
+
+module.exports = validate;
+
+// ─────────────────────────────────────────────
+// Utilisation dans les routes :
+const validate = require('./middleware/validate');
+
+const bookSchema = {
+  title:  { required: true, maxLength: 200 },
+  author: { required: true },
+  genre:  { required: true },
+  price:  { type: 'number', min: 0 }
+};
+
+// Le middleware validate(bookSchema) s'exécute AVANT le handler
+router.post('/', validate(bookSchema), (req, res) => {
+  // Si on arrive ici, req.body est valide
+  const book = { id: nextId++, ...req.body };
+  books.push(book);
+  res.status(201).json({ success: true, data: book });
+});</code></pre>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" class="section reveal">
+      <h2>5. Pagination et Filtrage</h2>
+      <p>
+        Une API qui retourne potentiellement des milliers d'enregistrements <strong>doit</strong> implémenter
+        la pagination. Les paramètres de query (<code>?page=1&amp;limit=10</code>) contrôlent le découpage.
+      </p>
+
+      <h3>Pagination avec query params</h3>
+      <pre><code class="language-javascript">// Fonction utilitaire de pagination
+function paginate(data, page, limit) {
+  const p     = Math.max(1, parseInt(page)  || 1);
+  const l     = Math.min(100, Math.max(1, parseInt(limit) || 10));
+  const total = data.length;
+  const skip  = (p - 1) * l;
+  const items = data.slice(skip, skip + l);
+
+  return {
+    data: items,
+    meta: {
+      total,
+      page:       p,
+      limit:      l,
+      totalPages: Math.ceil(total / l),
+      hasNext:    p < Math.ceil(total / l),
+      hasPrev:    p > 1
+    }
+  };
+}
+
+// Utiliser dans une route GET
+router.get('/', (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+  const result = paginate(books, page, limit);
+  res.json({ success: true, ...result });
+});
+// GET /books?page=2&limit=5</code></pre>
+
+      <h3>Tri et filtres multiples</h3>
+      <pre><code class="language-javascript">router.get('/books', (req, res) => {
+  const { page = 1, limit = 10, sort = 'title', order = 'asc',
+          genre, minPrice, maxPrice, year } = req.query;
+
+  let data = [...books];
+
+  // Filtrage
+  if (genre)    data = data.filter(b => b.genre === genre);
+  if (minPrice) data = data.filter(b => b.price >= +minPrice);
+  if (maxPrice) data = data.filter(b => b.price <= +maxPrice);
+  if (year)     data = data.filter(b => b.year  === +year);
+
+  // Tri
+  const validSorts = ['title', 'author', 'price', 'year', 'rating'];
+  if (validSorts.includes(sort)) {
+    data.sort((a, b) => {
+      const av = a[sort], bv = b[sort];
+      if (typeof av === 'string') return order === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      return order === 'asc' ? av - bv : bv - av;
+    });
+  }
+
+  // Pagination
+  const result = paginate(data, page, limit);
+
+  // Headers optionnels (standard RFC)
+  res.setHeader('X-Total-Count', result.meta.total);
+  res.setHeader('X-Page',        result.meta.page);
+  res.setHeader('X-Limit',       result.meta.limit);
+
+  res.json({ success: true, ...result });
+});
+// GET /books?genre=tech&minPrice=10&sort=price&order=asc&page=1&limit=5</code></pre>
+
+      <div class="tip" style="margin-top:1rem">
+        Limitez toujours la valeur maximale de <code>limit</code> (ex: 100) pour éviter qu'un client malveillant ne demande des milliers d'entrées en une seule requête.
+      </div>
+
+      <!-- Navigation bas -->
+      <div style="display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <a href="../index.html" class="btn btn-ghost">← Accueil</a>
+        <a href="exercices.html" class="btn btn-node">Exercices →</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

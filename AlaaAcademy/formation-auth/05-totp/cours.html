@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A05 — TOTP & 2FA | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;} .kw{color:#f0c419;} .str{color:#a5d6ff;} .cm{color:#484f58;} .ok{color:#3fb950;} .danger{color:#f85149;} .val{color:#d2a8ff;} .fn{color:#f97316;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A05 — TOTP & Authentification à deux facteurs</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A05 — TOTP & 2FA</div>
+    <a href="#s1" class="nav-link">1. Facteurs d'auth</a>
+    <a href="#s2" class="nav-link">2. TOTP — RFC 6238</a>
+    <a href="#s3" class="nav-link">3. Implémentation</a>
+    <a href="#s4" class="nav-link">4. Méthodes 2FA comparées</a>
+    <a href="#s5" class="nav-link">5. Attaques & protections</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ TOTP Simulator</a>
+    <a href="../quiz/quiz.html?module=A05" class="nav-link" style="color:var(--purple)">→ QCM A05</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A05</div>
+      <h1>TOTP & Authentification à deux facteurs</h1>
+      <p>L'authentification multi-facteurs (MFA) combine plusieurs facteurs indépendants. Un attaquant qui vole le mot de passe ne peut pas se connecter sans le second facteur.</p>
+
+      <h2>1. Les 3 facteurs d'authentification</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Facteur</th><th>Type</th><th>Exemples</th><th>Vulnérabilité</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Connaissance</strong></td><td>Ce que je sais</td><td>Mot de passe, PIN, question secrète</td><td>Phishing, brute force, leak</td></tr>
+            <tr><td><strong>Possession</strong></td><td>Ce que j'ai</td><td>TOTP app, SMS, clé hardware</td><td>Vol du device, SIM swap</td></tr>
+            <tr><td><strong>Inhérence</strong></td><td>Ce que je suis</td><td>Empreinte, Face ID, voix</td><td>Biometric spoofing</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info">
+        <strong>💡 2FA efficace :</strong> les deux facteurs doivent être de catégories différentes. Mot de passe + question secrète = deux facteurs <em>connaissance</em> — ce n'est pas du vrai 2FA. Mot de passe + TOTP = connaissance + possession ✅
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. TOTP — Time-based One-Time Password (RFC 6238)</h2>
+      <p>TOTP génère un code de 6 chiffres valable 30 secondes, calculé à partir d'un secret partagé et du timestamp courant. Aucun réseau requis.</p>
+
+      <pre><code><span class="cm">// Algorithme TOTP — RFC 6238</span>
+
+<span class="cm">// 1. Shared secret (stocké lors de l'enrollment)</span>
+secret = <span class="str">"JBSWY3DPEHPK3PXP"</span>  <span class="cm">// Base32, ~20 bytes</span>
+
+<span class="cm">// 2. Timestep courant (30 secondes)</span>
+T = Math.floor(Date.now() / 1000 / 30)  <span class="cm">// ex: 57193333</span>
+
+<span class="cm">// 3. HMAC-SHA1(secret, T encodé en 8 bytes big-endian)</span>
+hmac = HMAC_SHA1(base32decode(secret), toBigEndian64(T))
+<span class="cm">// → 20 bytes</span>
+
+<span class="cm">// 4. Dynamic Truncation</span>
+offset = hmac[19] & 0x0F              <span class="cm">// dernier nibble</span>
+code4  = ((hmac[offset]   & 0x7F) << 24)  <span class="cm">// 4 bytes à partir de offset</span>
+       | ((hmac[offset+1] & 0xFF) << 16)
+       | ((hmac[offset+2] & 0xFF) << 8)
+       |  (hmac[offset+3] & 0xFF)
+
+<span class="cm">// 5. Code 6 chiffres</span>
+totp = code4 % 1_000_000  <span class="cm">// ex: 472391</span>
+totp = String(totp).padStart(6, '0')   <span class="cm">// "472391"</span></code></pre>
+
+      <pre><code><span class="cm">// OTPAuth URI — format standard QR code</span>
+otpauth://totp/<span class="str">MonApp:alice@example.com</span>
+  ?secret=<span class="val">JBSWY3DPEHPK3PXP</span>
+  &issuer=<span class="str">MonApp</span>
+  &algorithm=<span class="ok">SHA1</span>
+  &digits=<span class="ok">6</span>
+  &period=<span class="ok">30</span>
+
+<span class="cm">// Ce format est lu par Google Authenticator, Authy, etc.</span></code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Implémentation côté serveur (Node.js)</h2>
+
+      <pre><code><span class="cm">// ✅ Enrollment — générer le secret TOTP</span>
+<span class="kw">const</span> { authenticator } = require(<span class="str">'otplib'</span>);
+
+<span class="cm">// 1. Générer un secret pour l'utilisateur</span>
+<span class="kw">const</span> secret = authenticator.generateSecret();  <span class="cm">// "JBSWY3DPEHPK3PXP"</span>
+
+<span class="cm">// 2. Générer l'URI pour le QR code</span>
+<span class="kw">const</span> uri = authenticator.keyuri(user.email, <span class="str">'MonApp'</span>, secret);
+<span class="cm">// → "otpauth://totp/MonApp:alice@example.com?secret=JBSWY3..."</span>
+
+<span class="cm">// 3. Afficher le QR code (côté client)</span>
+<span class="cm">// await QRCode.toDataURL(uri) → image PNG</span>
+
+<span class="cm">// 4. Vérifier que l'utilisateur a bien scanné (confirm step)</span>
+<span class="kw">const</span> userCode = req.body.code;  <span class="cm">// "472391"</span>
+<span class="kw">if</span> (!authenticator.verify({ token: userCode, secret })) {
+  <span class="kw">throw</span> <span class="str">'Code invalide — réessaye'</span>;
+}
+
+<span class="cm">// 5. Stocker le secret chiffré dans la base</span>
+<span class="kw">await</span> db.user.update({
+  totpSecret: encrypt(secret, process.env.ENCRYPTION_KEY),
+  totpEnabled: <span class="val">true</span>
+});</code></pre>
+
+      <pre><code><span class="cm">// ✅ Vérification lors du login</span>
+<span class="kw">async function</span> <span class="fn">verifyTOTP</span>(userId, code) {
+  <span class="kw">const</span> user = <span class="kw">await</span> db.user.findById(userId);
+  <span class="kw">const</span> secret = decrypt(user.totpSecret, process.env.ENCRYPTION_KEY);
+
+  <span class="cm">// Autoriser fenêtre ±1 period (anti-skew horloge)</span>
+  <span class="kw">const</span> isValid = authenticator.verify({
+    token: code,
+    secret,
+    <span class="ok">window: 1</span>  <span class="cm">// accepter T-1, T, T+1</span>
+  });
+
+  <span class="kw">if</span> (!isValid) <span class="kw">throw</span> <span class="str">'Code TOTP invalide ou expiré'</span>;
+
+  <span class="cm">// Anti-replay : blacklister ce code pour les 90 prochaines secondes</span>
+  <span class="kw">await</span> redis.setex(<span class="str">`totp-used:${userId}:${code}`</span>, 90, <span class="str">'1'</span>);
+}</code></pre>
+
+      <pre><code><span class="cm">// ✅ Codes de récupération (backup codes)</span>
+<span class="cm">// Générer 8-10 codes aléatoires à usage unique</span>
+<span class="kw">const</span> backupCodes = Array.from({length: 10}, () =>
+  crypto.randomBytes(4).toString('hex')  <span class="cm">// ex: "a3f2b1c9"</span>
+);
+
+<span class="cm">// Stocker les hashes (bcrypt), pas les codes en clair</span>
+<span class="kw">const</span> hashes = <span class="kw">await</span> Promise.all(
+  backupCodes.map(c => bcrypt.hash(c, 12))
+);
+<span class="kw">await</span> db.user.update({ backupCodes: hashes });
+<span class="cm">// Afficher une seule fois à l'utilisateur — il doit les noter</span></code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. Méthodes 2FA comparées</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Méthode</th><th>Sécurité</th><th>UX</th><th>Résistant phishing</th><th>Recommandation</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Clé hardware (FIDO2/WebAuthn)</strong></td><td style="color:#3fb950">Maximale</td><td>Très bonne</td><td style="color:#3fb950">✅ Oui</td><td>✅ Best in class</td></tr>
+            <tr><td><strong>TOTP App (Google Auth, Authy)</strong></td><td style="color:#3fb950">Élevée</td><td>Bonne</td><td style="color:#f0c419">Partiel</td><td>✅ Recommandé</td></tr>
+            <tr><td><strong>Push notification</strong></td><td style="color:#f97316">Bonne</td><td>Excellente</td><td style="color:#f0c419">Partiel</td><td>✅ Acceptable</td></tr>
+            <tr><td><strong>SMS / appel vocal</strong></td><td style="color:#f0c419">Faible</td><td>Bonne</td><td style="color:#f85149">❌ Non</td><td>⚠️ Dernier recours</td></tr>
+            <tr><td><strong>Email OTP</strong></td><td style="color:#f0c419">Faible</td><td>Bonne</td><td style="color:#f85149">❌ Non</td><td>⚠️ Déconseillé</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <strong>⚠️ SMS 2FA :</strong> vulnérable au SIM swapping (l'attaquant convainc l'opérateur de transférer ton numéro sur sa carte SIM) et aux attaques SS7 (interception réseau téléphonique). Meilleur que rien, mais à remplacer par TOTP ou FIDO2 si possible.
+      </div>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Attaques et protections</h2>
+
+      <pre><code><span class="cm">// ❌ Attaque 1 — Phishing en temps réel (Real-time phishing)</span>
+<span class="cm">// Attaquant redirige l'utilisateur vers evil-monapp.com</span>
+<span class="cm">// L'utilisateur entre son mot de passe ET son code TOTP</span>
+<span class="cm">// evil-monapp.com rejoue les credentials immédiatement sur le vrai site</span>
+<span class="cm">// → TOTP est valide 30s — l'attaquant a le temps d'agir</span>
+
+<span class="cm">// ✅ Solution — FIDO2/WebAuthn lie la clé au domaine exact</span>
+<span class="cm">// → credential.id est lié à "monapp.com" — ne fonctionne pas sur evil-monapp.com</span>
+
+<span class="cm">// ❌ Attaque 2 — Replay (sans blacklist)</span>
+<span class="cm">// Un code TOTP valide peut être réutilisé dans la même fenêtre de 30s</span>
+<span class="cm">// ✅ Fix : blacklister le code utilisé dans Redis pour 90s</span>
+<span class="kw">await</span> redis.setex(<span class="str">`totp-used:${userId}:${code}`</span>, 90, <span class="str">'1'</span>);
+<span class="kw">if</span> (<span class="kw">await</span> redis.exists(<span class="str">`totp-used:${userId}:${code}`</span>)) {
+  <span class="kw">throw</span> <span class="str">'Code déjà utilisé'</span>;
+}
+
+<span class="cm">// ❌ Attaque 3 — Brute force du code 6 chiffres (1 million de possibilités)</span>
+<span class="cm">// ✅ Fix : rate limiting strict sur l'endpoint de vérification TOTP</span>
+<span class="cm">// Max 5 tentatives, puis lockout 15 minutes</span>
+<span class="kw">const</span> attempts = <span class="kw">await</span> redis.incr(<span class="str">`totp-attempts:${userId}`</span>);
+<span class="kw">await</span> redis.expire(<span class="str">`totp-attempts:${userId}`</span>, 900);  <span class="cm">// 15 min</span>
+<span class="kw">if</span> (attempts > 5) <span class="kw">throw</span> <span class="str">'Trop de tentatives — compte verrouillé 15 min'</span>;
+
+<span class="cm">// ❌ Attaque 4 — Vol du secret TOTP en base</span>
+<span class="cm">// ✅ Fix : stocker le secret chiffré (AES-256-GCM) avec une clé dans les env vars</span>
+<span class="cm">// Le secret en clair ne doit jamais être loggé ni retourné dans l'API</span></code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">⏱ TOTP Simulator</a>
+        <a href="../quiz/quiz.html?module=A05" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A05</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A05 — TOTP & 2FA</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

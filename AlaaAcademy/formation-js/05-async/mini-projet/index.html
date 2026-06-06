@@ -1,0 +1,305 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Dashboard Météo — Module 05</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; color: #79c0ff; margin-bottom: 0.3rem; }
+    .subtitle { color: #8b949e; font-size: 0.85rem; margin-bottom: 2rem; }
+
+    .search-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+      width: 100%;
+      max-width: 480px;
+    }
+    .search-row input {
+      flex: 1;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      color: #e6edf3;
+      padding: 0.7rem 1rem;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-row input:focus { border-color: #79c0ff; }
+    .search-row button {
+      background: #79c0ff;
+      color: #0d1117;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .search-row button:hover { opacity: 0.85; }
+
+    .villes-rapides {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .ville-btn {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #8b949e;
+      border-radius: 20px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .ville-btn:hover { border-color: #79c0ff; color: #79c0ff; }
+
+    #carte-meteo {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .carte {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .ville-nom { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .ville-coords { font-size: 0.78rem; color: #484f58; margin-bottom: 1.5rem; }
+
+    .temp-principale {
+      font-size: 4rem;
+      font-weight: 200;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+    .temp-ressenti { font-size: 0.85rem; color: #8b949e; margin-bottom: 1.5rem; }
+
+    .meteo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+    .meteo-item {
+      background: #21262d;
+      border-radius: 10px;
+      padding: 0.8rem;
+    }
+    .meteo-item-label { font-size: 0.72rem; color: #8b949e; margin-bottom: 0.3rem; }
+    .meteo-item-val { font-size: 1.1rem; font-weight: 600; }
+
+    .previsions {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.3rem;
+    }
+    .prev-item {
+      background: #21262d;
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      text-align: center;
+      flex-shrink: 0;
+      min-width: 60px;
+    }
+    .prev-heure { font-size: 0.7rem; color: #8b949e; margin-bottom: 0.4rem; }
+    .prev-temp  { font-size: 0.95rem; font-weight: 700; }
+
+    .loading {
+      padding: 3rem;
+      text-align: center;
+      color: #8b949e;
+    }
+    .erreur {
+      padding: 2rem;
+      text-align: center;
+      color: #f85149;
+      background: #1a0f0f;
+      border-radius: 12px;
+      border: 1px solid #30363d;
+    }
+
+    .maj { font-size: 0.72rem; color: #484f58; margin-top: 1rem; }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<h1>🌤 Dashboard Météo</h1>
+<p class="subtitle">Module 05 — fetch, async/await, API Open-Meteo (sans clé)</p>
+
+<div class="search-row">
+  <input type="text" id="search-input" placeholder="Rechercher une ville..." value="Paris">
+  <button onclick="rechercherVille()">Chercher</button>
+</div>
+
+<div class="villes-rapides">
+  <button class="ville-btn" onclick="chargerVilleRapide('Paris', 48.8566, 2.3522)">Paris</button>
+  <button class="ville-btn" onclick="chargerVilleRapide('Limoges', 45.8336, 1.2611)">Limoges</button>
+  <button class="ville-btn" onclick="chargerVilleRapide('Lyon', 45.7640, 4.8357)">Lyon</button>
+  <button class="ville-btn" onclick="chargerVilleRapide('Marseille', 43.2965, 5.3698)">Marseille</button>
+  <button class="ville-btn" onclick="chargerVilleRapide('Tokyo', 35.6762, 139.6503)">Tokyo</button>
+</div>
+
+<div id="carte-meteo">
+  <div class="loading">🌍 Entre une ville ou clique sur un raccourci</div>
+</div>
+
+<script>
+  // ÉTAPE 1 : geocoding — trouver les coordonnées d'une ville
+  async function geocoder(ville) {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ville)}&count=1&language=fr`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Erreur geocoding");
+    const data = await response.json();
+    if (!data.results || data.results.length === 0) throw new Error("Ville non trouvée");
+    return data.results[0]; // { name, latitude, longitude, country }
+  }
+
+  // ÉTAPE 2 : météo — fetch Open-Meteo (gratuit, sans clé)
+  async function fetchMeteo(lat, lon) {
+    const params = new URLSearchParams({
+      latitude: lat,
+      longitude: lon,
+      current: [
+        'temperature_2m', 'apparent_temperature', 'precipitation',
+        'wind_speed_10m', 'relative_humidity_2m', 'weather_code'
+      ].join(','),
+      hourly: 'temperature_2m',
+      forecast_days: 1,
+      timezone: 'auto',
+    });
+
+    const url = `https://api.open-meteo.com/v1/forecast?${params}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Erreur météo");
+    return response.json();
+  }
+
+  // ÉTAPE 3 : code météo → emoji + description
+  function interpreterCode(code) {
+    if (code === 0)            return { emoji: "☀️", desc: "Ciel dégagé" };
+    if (code <= 3)             return { emoji: "⛅", desc: "Partiellement nuageux" };
+    if (code <= 48)            return { emoji: "☁️", desc: "Nuageux / Brouillard" };
+    if (code <= 67)            return { emoji: "🌧️", desc: "Pluie" };
+    if (code <= 77)            return { emoji: "❄️", desc: "Neige" };
+    if (code <= 82)            return { emoji: "🌦️", desc: "Averses" };
+    return                            { emoji: "⛈️", desc: "Orage" };
+  }
+
+  // ÉTAPE 4 : afficher les données (DOM + async/await)
+  async function afficherMeteo(nomVille, lat, lon, pays = '') {
+    const carte = document.getElementById('carte-meteo');
+    carte.innerHTML = '<div class="loading">⏳ Chargement de la météo...</div>';
+
+    try {
+      const meteo = await fetchMeteo(lat, lon);
+      const c = meteo.current;
+      const { emoji, desc } = interpreterCode(c.weather_code);
+
+      // Prévisions des 12 prochaines heures
+      const now = new Date();
+      const heureActuelle = now.getHours();
+      const previsions = meteo.hourly.time
+        .map((t, i) => ({ heure: new Date(t).getHours(), temp: meteo.hourly.temperature_2m[i] }))
+        .filter(p => p.heure >= heureActuelle)
+        .slice(0, 12);
+
+      carte.innerHTML = `
+        <div class="carte">
+          <div class="ville-nom">${emoji} ${nomVille}</div>
+          <div class="ville-coords">${pays} · ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E</div>
+
+          <div class="temp-principale">${Math.round(c.temperature_2m)}°C</div>
+          <div class="temp-ressenti">Ressenti ${Math.round(c.apparent_temperature)}°C — ${desc}</div>
+
+          <div class="meteo-grid">
+            <div class="meteo-item">
+              <div class="meteo-item-label">💧 Humidité</div>
+              <div class="meteo-item-val">${c.relative_humidity_2m}%</div>
+            </div>
+            <div class="meteo-item">
+              <div class="meteo-item-label">💨 Vent</div>
+              <div class="meteo-item-val">${Math.round(c.wind_speed_10m)} km/h</div>
+            </div>
+            <div class="meteo-item">
+              <div class="meteo-item-label">🌧 Précip.</div>
+              <div class="meteo-item-val">${c.precipitation} mm</div>
+            </div>
+            <div class="meteo-item">
+              <div class="meteo-item-label">📍 Coordonnées</div>
+              <div class="meteo-item-val" style="font-size:0.75rem;">${lat.toFixed(4)}, ${lon.toFixed(4)}</div>
+            </div>
+          </div>
+
+          <div class="previsions">
+            ${previsions.map(p => `
+              <div class="prev-item">
+                <div class="prev-heure">${String(p.heure).padStart(2,'0')}h</div>
+                <div class="prev-temp">${Math.round(p.temp)}°</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="maj">Dernière mise à jour : ${new Date().toLocaleTimeString('fr-FR')}</div>
+        </div>
+      `;
+    } catch (err) {
+      carte.innerHTML = `<div class="erreur">❌ ${htmlEscape(err.message)}</div>`;
+    }
+  }
+
+  // ÉTAPE 5 : rechercher une ville par nom
+  async function rechercherVille() {
+    const input = document.getElementById('search-input');
+    const nomRecherche = input.value.trim();
+    if (!nomRecherche) return;
+
+    const carte = document.getElementById('carte-meteo');
+    carte.innerHTML = '<div class="loading">🔍 Recherche de la ville...</div>';
+
+    try {
+      // Promise.all : geocoding + préparation en parallèle si besoin
+      const lieu = await geocoder(nomRecherche);
+      await afficherMeteo(lieu.name, lieu.latitude, lieu.longitude, lieu.country);
+    } catch (err) {
+      carte.innerHTML = `<div class="erreur">❌ ${htmlEscape(err.message)}</div>`;
+    }
+  }
+
+  // ÉTAPE 6 : raccourcis villes
+  function chargerVilleRapide(nom, lat, lon) {
+    document.getElementById('search-input').value = nom;
+    afficherMeteo(nom, lat, lon);
+  }
+
+  // Touche Entrée pour rechercher
+  document.getElementById('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') rechercherVille();
+  });
+
+  // Charger Paris au démarrage
+  chargerVilleRapide('Paris', 48.8566, 2.3522);
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

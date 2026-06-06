@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 03 — Jointures | Formation MySQL</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    nav.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px);
+      overflow-y: auto; border-right: 1px solid var(--border); padding: 1.2rem 0; background: var(--bg-2); }
+    nav.sidebar .nav-section { font-size: 0.65rem; color: var(--faint); text-transform: uppercase;
+      letter-spacing: 2px; padding: 0.9rem 1rem 0.3rem; font-weight: 700; }
+    nav.sidebar .nav-link { display: block; padding: 0.42rem 1rem; font-size: 0.80rem; color: var(--muted);
+      text-decoration: none; border-left: 2px solid transparent; transition: all 0.18s; }
+    nav.sidebar .nav-link:hover { color: var(--text); background: var(--glass-lite); }
+    nav.sidebar .nav-link.active { color: var(--mysql); border-left-color: var(--mysql); background: rgba(0,117,143,0.07); }
+    main.content { flex: 1; padding: 2rem 2.4rem; max-width: 860px; }
+    .section { margin-bottom: 3rem; padding-top: 0.5rem; }
+    .section h2 { font-size: 1.25rem; font-weight: 700; color: var(--mysql); margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+    .section h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.7rem; }
+    p { margin-bottom: 0.9rem; font-size: 0.92rem; line-height: 1.7; }
+    ul, ol { margin: 0.5rem 0 1rem 1.2rem; }
+    li { font-size: 0.90rem; line-height: 1.65; margin-bottom: 0.3rem; }
+    .join-diagram { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1rem; margin: 1rem 0; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.6; }
+    @media (max-width: 767px) { nav.sidebar { display: none; } main.content { padding: 1.4rem 1rem; } }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🐬 Formation MySQL</span>
+  <span class="header-sub">Module 03 — Jointures (JOINs)</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Ce module</div>
+  <a class="nav-link" href="#concept">Concept</a>
+  <a class="nav-link" href="#inner">INNER JOIN</a>
+  <a class="nav-link" href="#left">LEFT JOIN</a>
+  <a class="nav-link" href="#multiples">Jointures multiples</a>
+  <a class="nav-link" href="#self">Self JOIN</a>
+  <a class="nav-link" href="#union">UNION</a>
+  <a class="nav-link" href="#patterns">Patterns avancés</a>
+  <div class="nav-section">Ressources</div>
+  <a class="nav-link" href="mini-projet/index.html">▶ Mini-projet</a>
+  <a class="nav-link" href="../quiz/quiz.html?module=SQL03">🧠 QCM</a>
+  <div class="nav-section">Navigation</div>
+  <a class="nav-link" href="../02-select/cours.html">← 02 SELECT</a>
+  <a class="nav-link" href="../04-agregation/cours.html">04 Agrégation →</a>
+</nav>
+
+<main class="content">
+
+  <div class="section reveal" id="concept">
+    <h2>🔗 Concept des jointures</h2>
+    <p>Les jointures permettent de <strong>combiner des données de plusieurs tables</strong> en une seule requête. La condition <code>ON</code> définit la relation entre les tables.</p>
+
+    <div class="join-diagram">
+Table clients :  id | nom       | ville
+                  1 | Alice     | Paris
+                  2 | Bob       | Lyon
+
+Table commandes : id | client_id | total
+                   1 |     1     | 150€
+                   2 |     1     | 50€
+                   3 |     2     | 200€
+
+JOIN sur clients.id = commandes.client_id :
+ nom   | commande.id | total
+ Alice |      1      | 150€
+ Alice |      2      |  50€
+ Bob   |      3      | 200€
+    </div>
+  </div>
+
+  <div class="section reveal" id="inner">
+    <h2>⚓ INNER JOIN</h2>
+    <p>Retourne uniquement les lignes qui ont <strong>une correspondance dans les deux tables</strong>.</p>
+
+    <pre><code class="language-sql">-- Syntaxe de base
+SELECT p.nom, p.prix, c.nom AS categorie
+FROM produits p
+INNER JOIN categories c ON p.categorie_id = c.id;
+
+-- INNER est optionnel (JOIN seul = INNER JOIN)
+SELECT p.nom, c.nom AS categorie
+FROM produits p
+JOIN categories c ON p.categorie_id = c.id;
+
+-- Avec WHERE en plus
+SELECT p.nom, p.prix, c.nom AS categorie
+FROM produits p
+JOIN categories c ON p.categorie_id = c.id
+WHERE p.prix > 100
+ORDER BY p.prix DESC;</code></pre>
+
+    <div class="info">Les produits sans catégorie (<code>categorie_id IS NULL</code>) sont <strong>exclus</strong> du résultat avec INNER JOIN.</div>
+  </div>
+
+  <div class="section reveal" id="left">
+    <h2>⬅️ LEFT JOIN (et RIGHT JOIN)</h2>
+    <p><code>LEFT JOIN</code> retourne <strong>toutes les lignes de la table gauche</strong>, avec les colonnes de droite à <code>NULL</code> quand il n'y a pas de correspondance.</p>
+
+    <pre><code class="language-sql">-- Tous les produits, avec ou sans catégorie
+SELECT p.nom, p.prix, c.nom AS categorie
+FROM produits p
+LEFT JOIN categories c ON p.categorie_id = c.id;
+
+-- Anti-join : produits SANS catégorie
+SELECT p.id, p.nom
+FROM produits p
+LEFT JOIN categories c ON p.categorie_id = c.id
+WHERE c.id IS NULL;
+
+-- Clients avec le nombre de commandes (0 si aucune)
+SELECT cl.nom, COUNT(co.id) AS nb_commandes
+FROM clients cl
+LEFT JOIN commandes co ON cl.id = co.client_id
+GROUP BY cl.id, cl.nom;
+
+-- Clients sans aucune commande (anti-join)
+SELECT cl.nom
+FROM clients cl
+LEFT JOIN commandes co ON cl.id = co.client_id
+WHERE co.id IS NULL;</code></pre>
+
+    <div class="tip">Préférez <code>LEFT JOIN</code> à <code>RIGHT JOIN</code> pour la lisibilité : mettez toujours la table "principale" à gauche et la table "optionnelle" à droite.</div>
+  </div>
+
+  <div class="section reveal" id="multiples">
+    <h2>🔀 Jointures multiples</h2>
+    <p>On peut chaîner autant de jointures que nécessaire. MySQL supporte jusqu'à 61 tables par requête.</p>
+
+    <pre><code class="language-sql">-- 4 tables : commandes ← clients, commande_produits → produits → categories
+SELECT
+  cl.nom                AS client,
+  co.date_commande,
+  co.statut,
+  p.nom                 AS produit,
+  cat.nom               AS categorie,
+  cp.quantite,
+  cp.prix_unitaire
+FROM commandes co
+JOIN clients             cl  ON co.client_id    = cl.id
+JOIN commande_produits   cp  ON co.id           = cp.commande_id
+JOIN produits            p   ON cp.produit_id   = p.id
+LEFT JOIN categories     cat ON p.categorie_id  = cat.id
+ORDER BY co.date_commande DESC, cl.nom;</code></pre>
+  </div>
+
+  <div class="section reveal" id="self">
+    <h2>🪞 Self JOIN (auto-jointure)</h2>
+    <p>Une table se joint avec elle-même. Nécessite impérativement des alias.</p>
+
+    <pre><code class="language-sql">-- Exemple : table employes avec manager_id auto-référencé
+-- employes : id, nom, poste, manager_id (FK vers employes.id)
+
+SELECT
+  e.nom  AS employe,
+  e.poste,
+  m.nom  AS manager
+FROM employes e
+LEFT JOIN employes m ON e.manager_id = m.id
+ORDER BY m.nom, e.nom;</code></pre>
+  </div>
+
+  <div class="section reveal" id="union">
+    <h2>🔄 UNION</h2>
+    <p><code>UNION</code> combine les résultats de deux SELECT en une seule liste. Les colonnes doivent correspondre en nombre et en type.</p>
+
+    <pre><code class="language-sql">-- UNION : élimine les doublons
+SELECT nom, 'client' AS type FROM clients
+UNION
+SELECT nom, 'categorie' AS type FROM categories
+ORDER BY nom;
+
+-- UNION ALL : conserve les doublons (plus rapide car pas de déduplication)
+SELECT ville FROM clients WHERE ville IS NOT NULL
+UNION ALL
+SELECT 'Inconnue' AS ville
+LIMIT 10;</code></pre>
+  </div>
+
+  <div class="section reveal" id="patterns">
+    <h2>💡 Patterns avancés</h2>
+
+    <h3>Compter avec jointure</h3>
+    <pre><code class="language-sql">-- COUNT(co.id) et non COUNT(*) : évite de compter les NULL du LEFT JOIN
+SELECT cl.nom, COUNT(co.id) AS nb, COALESCE(SUM(co.total), 0) AS ca
+FROM clients cl
+LEFT JOIN commandes co ON cl.id = co.client_id
+GROUP BY cl.id, cl.nom
+HAVING nb > 0
+ORDER BY ca DESC;</code></pre>
+
+    <h3>CROSS JOIN</h3>
+    <pre><code class="language-sql">-- Toutes les combinaisons clients × statuts possible
+SELECT cl.nom, s.statut
+FROM clients cl
+CROSS JOIN (
+  SELECT 'attente' AS statut UNION ALL SELECT 'livree'
+) s;</code></pre>
+  </div>
+
+</main>
+</div>
+
+<footer class="site-footer">Formation MySQL · Module 03 · <a href="../index.html">Accueil</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script src="../shared.js" defer></script>
+</body>
+</html>

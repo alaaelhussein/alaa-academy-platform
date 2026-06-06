@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>W02 Mini-projet — Générateur Workflow GitHub Actions</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;}
+    .container{max-width:960px;margin:0 auto;padding:2rem 1.4rem 4rem;display:grid;grid-template-columns:300px 1fr;gap:1.5rem;}
+    @media(max-width:700px){.container{grid-template-columns:1fr;}}
+    h1{font-size:1.4rem;font-weight:800;margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.86rem;margin-bottom:1.5rem;}
+    .panel{background:rgba(22,27,34,0.7);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.3rem;}
+    .panel-title{font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8b5cf6;margin-bottom:1rem;}
+    .form-group{margin-bottom:1rem;}
+    .form-group label{display:block;font-size:0.79rem;color:#8b949e;margin-bottom:0.35rem;font-weight:600;}
+    .form-group select,.form-group input[type=text]{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.5rem 0.8rem;color:#e6edf3;font-size:0.85rem;outline:none;}
+    .form-group select:focus,.form-group input[type=text]:focus{border-color:rgba(139,92,246,0.4);}
+    .form-group .toggle-row{display:flex;align-items:center;gap:0.7rem;font-size:0.84rem;color:#c9d1d9;}
+    .form-group input[type=checkbox]{accent-color:#8b5cf6;width:15px;height:15px;cursor:pointer;}
+    .btn-gen{width:100%;background:linear-gradient(90deg,#6d28d9,#8b5cf6);color:#fff;border:none;border-radius:9px;padding:0.6rem;font-size:0.88rem;font-weight:700;cursor:pointer;margin-top:0.5rem;transition:all 0.2s;}
+    .btn-gen:hover{opacity:0.9;transform:translateY(-1px);}
+    .output-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;flex-wrap:wrap;gap:0.5rem;}
+    .btn-copy{background:rgba(139,92,246,0.12);color:#8b5cf6;border:1px solid rgba(139,92,246,0.35);border-radius:7px;padding:0.38rem 0.8rem;font-size:0.8rem;cursor:pointer;}
+    .btn-dl{background:rgba(255,255,255,0.05);color:#8b949e;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.38rem 0.8rem;font-size:0.8rem;cursor:pointer;}
+    .code-output{background:#0d1117;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1rem 1.2rem;font-family:'Consolas',monospace;font-size:0.82rem;line-height:1.7;white-space:pre;overflow-x:auto;min-height:350px;color:#e6edf3;}
+    .yaml-key{color:#79c0ff;}.yaml-str{color:#a5d6ff;}.yaml-val{color:#3fb950;}.yaml-comment{color:#8b949e;font-style:italic;}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🚀 Formation Déploiement</span>
+  <span class="header-sub">W02 Mini-projet — Générateur Workflow</span>
+  <a class="back-link" href="../cours.html">← Retour au cours W02</a>
+</header>
+<div style="max-width:960px;margin:1.5rem auto 0;padding:0 1.4rem;">
+  <h1>🔧 Générateur de Workflow GitHub Actions</h1>
+  <p class="subtitle">Configurez vos options et générez le fichier <code>deploy.yml</code> complet.</p>
+</div>
+<div class="container">
+  <div class="panel">
+    <div class="panel-title">⚙️ Configuration</div>
+
+    <div class="form-group">
+      <label>Framework</label>
+      <select id="framework">
+        <option value="vite">Vite + React</option>
+        <option value="nextjs">Next.js</option>
+        <option value="vue">Vue 3</option>
+        <option value="astro">Astro</option>
+        <option value="html">HTML statique</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Version de Node.js</label>
+      <select id="node">
+        <option value="20">Node.js 20 (LTS)</option>
+        <option value="22">Node.js 22</option>
+        <option value="18">Node.js 18</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Dossier de build</label>
+      <input type="text" id="build-dir" value="dist">
+    </div>
+
+    <div class="form-group">
+      <label>Déploiement</label>
+      <select id="deploy-type">
+        <option value="pages-api">GitHub Pages API (moderne)</option>
+        <option value="gh-pages">Branche gh-pages (npm)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Options</label>
+      <div class="toggle-row"><input type="checkbox" id="opt-test"> Lancer npm test avant deploy</div>
+      <div class="toggle-row" style="margin-top:0.5rem;"><input type="checkbox" id="opt-cache" checked> Cache des dépendances npm</div>
+    </div>
+
+    <button class="btn-gen" onclick="generer()">⚡ Générer le workflow</button>
+  </div>
+
+  <div>
+    <div class="output-header">
+      <span style="font-size:0.85rem;color:#8b949e;">📄 .github/workflows/deploy.yml</span>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn-copy" onclick="copier()">⎘ Copier</button>
+        <button class="btn-dl" onclick="telecharger()">↓ Télécharger</button>
+      </div>
+    </div>
+    <div class="code-output" id="code-output"><!-- généré --></div>
+  </div>
+</div>
+
+<script>
+function generer() {
+  const fw = document.getElementById('framework').value;
+  const node = document.getElementById('node').value;
+  const dir = document.getElementById('build-dir').value || 'dist';
+  const deployType = document.getElementById('deploy-type').value;
+  const withTest = document.getElementById('opt-test').checked;
+  const withCache = document.getElementById('opt-cache').checked;
+
+  const buildCmds = { vite:'npm run build', nextjs:'npm run build', vue:'npm run build', astro:'npm run build', html:'echo "No build needed"' };
+
+  let yml = '';
+  if (deployType === 'pages-api') {
+    yml = `name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${node}${withCache ? '\n          cache: npm' : ''}
+      - run: npm ci
+${withTest ? '      - run: npm test\n' : ''}      - run: ${buildCmds[fw]}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${dir}/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment`;
+  } else {
+    yml = `name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${node}${withCache ? '\n          cache: npm' : ''}
+      - run: npm ci
+${withTest ? '      - run: npm test\n' : ''}      - run: ${buildCmds[fw]}
+      - run: npx gh-pages -d ${dir}
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}`;
+  }
+
+  const out = document.getElementById('code-output');
+  out.innerHTML = yml
+    .replace(/^(name|on|permissions|jobs|  build|  deploy|    runs-on|    needs|    environment|    steps|    strategy|    if):/gm, '<span class="yaml-key">$1</span>:')
+    .replace(/#.+/g, '<span class="yaml-comment">$&</span>');
+}
+
+function copier() {
+  const text = document.getElementById('code-output').innerText;
+  navigator.clipboard?.writeText(text).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    btn.textContent = '✓ Copié !';
+    setTimeout(() => btn.textContent = '⎘ Copier', 1500);
+  });
+}
+
+function telecharger() {
+  const text = document.getElementById('code-output').innerText;
+  const blob = new Blob([text], {type:'text/yaml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'deploy.yml';
+  a.click();
+}
+
+generer();
+</script>
+</body>
+</html>

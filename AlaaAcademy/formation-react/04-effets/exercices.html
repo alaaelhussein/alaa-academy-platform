@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>R04 — Exercices useEffect | Formation React</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">⚛️ Formation React</span>
+  <span class="header-sub">R04 — Exercices useEffect</span>
+  <a class="back-link" href="../index.html">← Accueil</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">R04 — Exercices</div>
+    <a href="#ex1" class="nav-link">EX1 — document.title</a>
+    <a href="#ex2" class="nav-link">EX2 — Montage ([])</a>
+    <a href="#ex3" class="nav-link">EX3 — Dépendances</a>
+    <a href="#ex4" class="nav-link">EX4 — Cleanup timer</a>
+    <a href="#ex5" class="nav-link">EX5 — Fetch données</a>
+    <a href="#ex6" class="nav-link">EX6 — setInterval</a>
+    <a href="#ex7" class="nav-link">EX7 — EventListener</a>
+    <a href="#ex8" class="nav-link">EX8 — Loading/erreur</a>
+    <a href="#ex9" class="nav-link">EX9 — AbortController</a>
+    <a href="#ex10" class="nav-link">EX10 — Multi-effets</a>
+    <div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:1rem">
+      <a href="cours.html" class="nav-link">← Cours R04</a>
+      <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">▶ Mini-projet</a>
+      <a href="../quiz/quiz.html?module=R04" class="nav-link" style="color:var(--purple)">🧠 QCM R04</a>
+    </div>
+  </nav>
+
+  <main class="content">
+    <div class="section reveal">
+      <div style="font-size:0.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--react);margin-bottom:0.5rem">MODULE R04 — EXERCICES</div>
+      <h1 style="font-size:clamp(1.4rem,4vw,2.2rem);font-weight:700;margin-bottom:0.5rem">Exercices useEffect</h1>
+      <p style="color:var(--muted)">10 exercices pour maîtriser les effets de bord : fetch, timers, écouteurs d'événements et cleanup.</p>
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1rem">
+        <span style="font-size:0.78rem;background:rgba(97,218,251,0.1);color:var(--react);border:1px solid rgba(97,218,251,0.25);padding:0.25rem 0.6rem;border-radius:20px">10 exercices</span>
+        <span style="font-size:0.78rem;background:rgba(97,218,251,0.1);color:var(--react);border:1px solid rgba(97,218,251,0.25);padding:0.25rem 0.6rem;border-radius:20px">Validation automatique</span>
+        <span style="font-size:0.78rem;background:rgba(97,218,251,0.1);color:var(--react);border:1px solid rgba(97,218,251,0.25);padding:0.25rem 0.6rem;border-radius:20px">Solutions téléchargeables (.jsx)</span>
+      </div>
+    </div>
+
+    <div class="exo-card" id="ex1">
+      <div class="exo-header"><span class="exo-num">EX 1</span><h3>Modifier document.title</h3></div>
+      <p><strong>Tâche :</strong> Utilisez <code>useEffect</code> pour synchroniser <code>document.title</code> avec la valeur d'un compteur — sans tableau de dépendances (s'exécute à chaque rendu).</p>
+      <textarea class="editor-area" id="ed1" rows="10" spellcheck="false">import { useState, useEffect } from 'react';
+
+function Compteur() {
+  const [count, setCount] = useState(0);
+  // Ajoutez useEffect pour mettre à jour document.title
+  return (
+    <div>
+      <p>{count}</p>
+      <button onClick={() => setCount(c => c + 1)}>+1</button>
+    </div>
+  );
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(1)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(1)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(1)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out1"></div>
+    </div>
+
+    <div class="exo-card" id="ex2">
+      <div class="exo-header"><span class="exo-num">EX 2</span><h3>Effet au montage uniquement</h3></div>
+      <p><strong>Tâche :</strong> Créez un composant qui enregistre l'heure d'arrivée une seule fois — utilisez <code>useEffect(() =&gt; { ... }, [])</code> avec le tableau vide.</p>
+      <textarea class="editor-area" id="ed2" rows="10" spellcheck="false">import { useState, useEffect } from 'react';
+
+function BienvenuePage() {
+  const [heure, setHeure] = useState('');
+  // Ajoutez useEffect avec [] pour exécuter une seule fois
+  return <p>Arrivé à : {heure}</p>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(2)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(2)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(2)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out2"></div>
+    </div>
+
+    <div class="exo-card" id="ex3">
+      <div class="exo-header"><span class="exo-num">EX 3</span><h3>useEffect avec dépendances</h3></div>
+      <p><strong>Tâche :</strong> Créez une barre de recherche qui filtre des résultats à chaque fois que la <code>query</code> change — <code>useEffect(() =&gt; { ... }, [query])</code>.</p>
+      <textarea class="editor-area" id="ed3" rows="14" spellcheck="false">import { useState, useEffect } from 'react';
+
+function Recherche() {
+  const [query, setQuery] = useState('');
+  const [resultats, setResultats] = useState([]);
+
+  // Ajoutez useEffect avec [query] comme dépendance
+  // Filtrez ['React', 'ReactDOM', 'React Router'] selon query
+
+  return (
+    <div>
+      <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher..." />
+      <ul>{resultats.map(r => <li key={r}>{r}</li>)}</ul>
+    </div>
+  );
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(3)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(3)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(3)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out3"></div>
+    </div>
+
+    <div class="exo-card" id="ex4">
+      <div class="exo-header"><span class="exo-num">EX 4</span><h3>Cleanup — clearInterval</h3></div>
+      <p><strong>Tâche :</strong> Créez un chronomètre avec <code>setInterval</code> dans useEffect. La fonction de cleanup doit appeler <code>clearInterval</code> pour éviter les fuites mémoire.</p>
+      <textarea class="editor-area" id="ed4" rows="14" spellcheck="false">import { useState, useEffect } from 'react';
+
+function Chronometre() {
+  const [secondes, setSecondes] = useState(0);
+  const [actif, setActif] = useState(false);
+
+  useEffect(() => {
+    if (!actif) return;
+    // Créez un setInterval
+    // Retournez clearInterval dans la cleanup
+  }, [actif]);
+
+  return <div><p>{secondes}s</p></div>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(4)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(4)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(4)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out4"></div>
+    </div>
+
+    <div class="exo-card" id="ex5">
+      <div class="exo-header"><span class="exo-num">EX 5</span><h3>Fetch de données</h3></div>
+      <p><strong>Tâche :</strong> Chargez une liste de postes depuis <code>jsonplaceholder.typicode.com/posts?_limit=5</code> dans <code>useEffect</code> avec <code>[]</code>. Gérez le loading et les erreurs.</p>
+      <textarea class="editor-area" id="ed5" rows="16" spellcheck="false">import { useState, useEffect } from 'react';
+
+function ListePostes() {
+  const [postes, setPostes] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Fetchez les données avec async/await
+    // Gérez les erreurs et le loading
+  }, []);
+
+  if (loading) return <p>Chargement...</p>;
+  return <ul>{postes.map(p => <li key={p.id}>{p.title}</li>)}</ul>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(5)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(5)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(5)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out5"></div>
+    </div>
+
+    <div class="exo-card" id="ex6">
+      <div class="exo-header"><span class="exo-num">EX 6</span><h3>Horloge temps réel</h3></div>
+      <p><strong>Tâche :</strong> Créez une horloge qui se met à jour chaque seconde avec <code>setInterval</code> + cleanup <code>clearInterval</code>.</p>
+      <textarea class="editor-area" id="ed6" rows="12" spellcheck="false">import { useState, useEffect } from 'react';
+
+function HorlogeTempsReel() {
+  const [heure, setHeure] = useState(new Date());
+
+  useEffect(() => {
+    // setInterval toutes les secondes
+    // cleanup : clearInterval
+  }, []);
+
+  return <p style={{ fontSize: '3rem' }}>{heure.toLocaleTimeString()}</p>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(6)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(6)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(6)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out6"></div>
+    </div>
+
+    <div class="exo-card" id="ex7">
+      <div class="exo-header"><span class="exo-num">EX 7</span><h3>EventListener sur window</h3></div>
+      <p><strong>Tâche :</strong> Détectez la taille de la fenêtre avec <code>window.addEventListener('resize', ...)</code> dans useEffect. La cleanup doit appeler <code>removeEventListener</code>.</p>
+      <textarea class="editor-area" id="ed7" rows="14" spellcheck="false">import { useState, useEffect } from 'react';
+
+function TailleEcran() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    function handleResize() {
+      setWidth(window.innerWidth);
+    }
+    // Ajoutez l'écouteur
+    // Retournez une cleanup qui le retire
+  }, []);
+
+  return <p>Largeur : {width}px</p>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(7)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(7)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(7)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out7"></div>
+    </div>
+
+    <div class="exo-card" id="ex8">
+      <div class="exo-header"><span class="exo-num">EX 8</span><h3>Loading / erreur complets</h3></div>
+      <p><strong>Tâche :</strong> Créez un composant <code>Utilisateur</code> qui reçoit <code>userId</code>, le fetche, et affiche un état de chargement, d'erreur ou les données selon le cas.</p>
+      <textarea class="editor-area" id="ed8" rows="16" spellcheck="false">import { useState, useEffect } from 'react';
+
+function Utilisateur({ userId }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    // Fetchez l'utilisateur selon userId
+    // Gérez loading, error, et les données
+  }, [userId]);
+
+  if (loading) return <p>Chargement...</p>;
+  if (error) return <p>{error}</p>;
+  return user ? <p>{user.name}</p> : null;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(8)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(8)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(8)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out8"></div>
+    </div>
+
+    <div class="exo-card" id="ex9">
+      <div class="exo-header"><span class="exo-num">EX 9</span><h3>AbortController</h3></div>
+      <p><strong>Tâche :</strong> Utilisez <code>AbortController</code> pour annuler un fetch en cours si le composant se démonte — retournez <code>() =&gt; controller.abort()</code> dans la cleanup.</p>
+      <textarea class="editor-area" id="ed9" rows="16" spellcheck="false">import { useState, useEffect } from 'react';
+
+function ArticleDetail({ articleId }) {
+  const [article, setArticle] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Fetchez avec { signal: controller.signal }
+    // Ignorez les AbortError
+    // Cleanup : controller.abort()
+    return () => {};
+  }, [articleId]);
+
+  return article ? <h2>{article.title}</h2> : <p>Chargement...</p>;
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(9)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(9)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(9)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out9"></div>
+    </div>
+
+    <div class="exo-card" id="ex10">
+      <div class="exo-header"><span class="exo-num">EX 10</span><h3>Plusieurs useEffect indépendants</h3></div>
+      <p><strong>Tâche finale :</strong> Créez un Dashboard avec au moins 2 <code>useEffect</code> distincts : un pour le titre de la page, un pour un timer ou un écouteur d'événement réseau.</p>
+      <textarea class="editor-area" id="ed10" rows="20" spellcheck="false">import { useState, useEffect } from 'react';
+
+function Dashboard() {
+  const [count, setCount] = useState(0);
+  const [online, setOnline] = useState(navigator.onLine);
+
+  // useEffect 1 : synchroniser document.title avec count
+  useEffect(() => {}, [count]);
+
+  // useEffect 2 : écouter les événements 'online'/'offline'
+  useEffect(() => {}, []);
+
+  return (
+    <div>
+      <p>{online ? '🟢 En ligne' : '🔴 Hors ligne'}</p>
+      <p>Notifications : {count}</p>
+    </div>
+  );
+}</textarea>
+      <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button class="btn btn-react btn-sm" onclick="valider(10)">✓ Valider</button>
+        <button class="btn btn-ghost btn-sm" onclick="solution(10)">💡 Solution</button>
+        <button class="btn btn-ghost btn-sm" onclick="telecharger(10)">⬇ Télécharger</button>
+      </div>
+      <div class="output-area" id="out10"></div>
+    </div>
+
+    <div class="info" style="margin-top:2rem">
+      🧠 <strong>Prêt pour le QCM ?</strong> — 10 questions sur useEffect.
+      <br><a href="../quiz/quiz.html?module=R04" class="btn btn-react btn-sm" style="margin-top:0.75rem;display:inline-block">Passer le QCM R04</a>
+    </div>
+
+    <div style="display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap">
+      <a href="cours.html" class="btn btn-ghost">← Cours R04</a>
+      <a href="mini-projet/index.html" class="btn btn-yellow">▶ Mini-projet : Weather Widget</a>
+      <a href="../05-evenements/cours.html" class="btn btn-react">Suivant : Événements →</a>
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">Formation React — Exercices R04 useEffect</footer>
+<script src="../shared.js" defer></script>
+<script src="exercices.js"></script>
+</body>
+</html>

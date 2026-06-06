@@ -1,0 +1,277 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini Redux — Module 09</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0d1117; color:#e6edf3; font-family:'Segoe UI',sans-serif; min-height:100vh; padding:2rem 1rem; display:flex; flex-direction:column; align-items:center; }
+    h1 { color:#d2a8ff; font-size:1.3rem; margin-bottom:.3rem; }
+    .subtitle { color:#8b949e; font-size:.82rem; margin-bottom:2rem; }
+    .app { width:100%; max-width:760px; display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    @media(max-width:600px){ .app { grid-template-columns:1fr; } }
+
+    .panel { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:1.2rem; }
+    .panel h2 { font-size:.88rem; font-weight:700; margin-bottom:1rem; color:#8b949e; letter-spacing:1px; text-transform:uppercase; }
+
+    /* Store visualizer */
+    .state-view { background:#0d1117; border-radius:8px; padding:.8rem; font-family:monospace; font-size:.82rem; line-height:1.7; margin-bottom:1rem; }
+    .state-key { color:#79c0ff; }
+    .state-val { color:#3fb950; }
+
+    /* Actions */
+    .actions-list { display:flex; flex-direction:column; gap:.5rem; }
+    .action-btn { background:#21262d; border:1px solid #30363d; color:#e6edf3; border-radius:7px; padding:.6rem 1rem; font-size:.85rem; cursor:pointer; text-align:left; transition:border-color .15s; }
+    .action-btn:hover { border-color:#d2a8ff; }
+    .action-btn .action-type { font-family:monospace; font-size:.75rem; color:#d2a8ff; display:block; }
+    .action-btn .action-desc { font-size:.8rem; color:#8b949e; }
+
+    /* Log */
+    .log { background:#0d1117; border-radius:8px; padding:.8rem; max-height:200px; overflow-y:auto; font-family:monospace; font-size:.78rem; }
+    .log-entry { padding:.2rem 0; border-bottom:1px solid #21262d; display:flex; gap:.5rem; }
+    .log-entry:last-child { border:none; }
+    .log-time { color:#484f58; flex-shrink:0; }
+    .log-action { color:#d2a8ff; }
+    .log-arrow { color:#484f58; }
+    .log-result { color:#3fb950; }
+
+    /* Counter UI */
+    .counter-display { font-size:4rem; font-weight:200; text-align:center; padding:1rem 0; color:#f0c419; }
+    .counter-btns { display:flex; gap:.5rem; justify-content:center; }
+    .counter-btn { padding:.6rem 1.4rem; border:none; border-radius:7px; font-size:1.2rem; cursor:pointer; font-weight:700; }
+    .btn-moins { background:#3d1f1f; color:#f85149; }
+    .btn-plus  { background:#1f3d2b; color:#3fb950; }
+    .btn-reset { background:#21262d; color:#8b949e; font-size:.85rem; }
+
+    /* User panel */
+    .user-card { background:#21262d; border-radius:8px; padding:.8rem; margin-bottom:.8rem; }
+    .user-nom { font-weight:700; }
+    .user-role { font-size:.75rem; color:#8b949e; }
+    .input-row { display:flex; gap:.5rem; }
+    .input-row input, .input-row select { flex:1; background:#0d1117; border:1px solid #30363d; border-radius:6px; color:#e6edf3; padding:.5rem .7rem; font-size:.82rem; outline:none; }
+    .input-row input:focus { border-color:#d2a8ff; }
+    .btn-sm { background:#d2a8ff20; color:#d2a8ff; border:1px solid #d2a8ff40; border-radius:6px; padding:.5rem .8rem; font-size:.8rem; cursor:pointer; }
+    .btn-sm:hover { background:#d2a8ff30; }
+
+    .span2 { grid-column: span 2; }
+    @media(max-width:600px){ .span2 { grid-column:1; } }
+  <link rel="stylesheet" href="../../shared.css">
+  </style>
+</head>
+<body>
+
+<h1>🏗 Mini Redux — Patterns JS</h1>
+<p class="subtitle">Module 09 — Observer + Singleton + Immutabilité</p>
+
+<div class="app">
+  <!-- State visualizer -->
+  <div class="panel">
+    <h2>🗃 État du Store</h2>
+    <div class="state-view" id="state-view">Chargement...</div>
+    <h2 style="margin-top:1rem;">📋 Log des actions</h2>
+    <div class="log" id="action-log"></div>
+  </div>
+
+  <!-- Actions -->
+  <div class="panel">
+    <h2>⚡ Actions disponibles</h2>
+    <div class="actions-list">
+      <button class="action-btn" onclick="store.dispatch({ type:'INCREMENT' })">
+        <span class="action-type">INCREMENT</span>
+        <span class="action-desc">Augmenter le compteur de 1</span>
+      </button>
+      <button class="action-btn" onclick="store.dispatch({ type:'DECREMENT' })">
+        <span class="action-type">DECREMENT</span>
+        <span class="action-desc">Diminuer le compteur de 1</span>
+      </button>
+      <button class="action-btn" onclick="store.dispatch({ type:'RESET_COUNT' })">
+        <span class="action-type">RESET_COUNT</span>
+        <span class="action-desc">Remettre le compteur à 0</span>
+      </button>
+      <button class="action-btn" onclick="dispatchSetUser()">
+        <span class="action-type">SET_USER</span>
+        <span class="action-desc">Changer l'utilisateur connecté</span>
+      </button>
+      <button class="action-btn" onclick="store.dispatch({ type:'LOGOUT' })">
+        <span class="action-type">LOGOUT</span>
+        <span class="action-desc">Déconnecter l'utilisateur</span>
+      </button>
+      <button class="action-btn" onclick="store.dispatch({ type:'TOGGLE_THEME' })">
+        <span class="action-type">TOGGLE_THEME</span>
+        <span class="action-desc">Basculer dark/light mode</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Counter UI -->
+  <div class="panel">
+    <h2>🔢 Compteur (abonné au store)</h2>
+    <div class="counter-display" id="counter-display">0</div>
+    <div class="counter-btns">
+      <button class="counter-btn btn-moins" onclick="store.dispatch({type:'DECREMENT'})">−</button>
+      <button class="counter-btn btn-reset" onclick="store.dispatch({type:'RESET_COUNT'})">Reset</button>
+      <button class="counter-btn btn-plus" onclick="store.dispatch({type:'INCREMENT'})">+</button>
+    </div>
+  </div>
+
+  <!-- User UI -->
+  <div class="panel">
+    <h2>👤 Utilisateur (abonné au store)</h2>
+    <div class="user-card" id="user-card">
+      <div class="user-nom" id="user-nom">Non connecté</div>
+      <div class="user-role" id="user-role">—</div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="input-nom" placeholder="Nom d'utilisateur">
+      <select id="input-role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+        <option value="moderateur">Modérateur</option>
+      </select>
+      <button class="btn-sm" onclick="dispatchSetUser()">Connecter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// PATTERN : Singleton Store (Observer + Immutabilité)
+// ============================================================
+class Store {
+  static #instance = null; // Singleton
+  #state;
+  #initial;
+  #listeners = new Set(); // Set pour éviter les doublons
+
+  constructor(etatInitial) {
+    this.#state   = structuredClone(etatInitial);
+    this.#initial = structuredClone(etatInitial);
+  }
+
+  static getInstance(etatInitial) {
+    if (!Store.#instance) Store.#instance = new Store(etatInitial);
+    return Store.#instance;
+  }
+
+  getState() { return structuredClone(this.#state); } // copie profonde
+
+  subscribe(fn) {
+    this.#listeners.add(fn);
+    return () => this.#listeners.delete(fn); // retourne un "unsubscribe"
+  }
+
+  dispatch(action) {
+    const ancienEtat = this.#state;
+    this.#state = this.#reducer(this.#state, action);
+    if (this.#state !== ancienEtat) { // seulement si l'état a changé
+      this.#listeners.forEach(fn => fn(this.getState(), action));
+    }
+  }
+
+  #reducer(etat, action) {
+    // Immutabilité : toujours retourner un NOUVEL objet
+    switch (action.type) {
+      case 'INCREMENT':
+        return { ...etat, count: etat.count + 1 };
+      case 'DECREMENT':
+        return { ...etat, count: etat.count - 1 };
+      case 'RESET_COUNT':
+        return { ...etat, count: 0 };
+      case 'SET_USER':
+        return { ...etat, user: action.payload };
+      case 'LOGOUT':
+        return { ...etat, user: null };
+      case 'TOGGLE_THEME':
+        return { ...etat, theme: etat.theme === 'dark' ? 'light' : 'dark' };
+      default:
+        return etat; // même référence = pas de re-render
+    }
+  }
+}
+
+// ============================================================
+// INITIALISATION (Singleton)
+// ============================================================
+const store = Store.getInstance({
+  count: 0,
+  user:  null,
+  theme: 'dark',
+});
+
+// ============================================================
+// ABONNÉS (Observer pattern)
+// ============================================================
+
+// Abonné 1 : visualiseur d'état JSON
+store.subscribe((state) => {
+  document.getElementById('state-view').innerHTML = Object.entries(state)
+    .map(([k, v]) => `<span class="state-key">${k}</span>: <span class="state-val">${JSON.stringify(v)}</span>`)
+    .join('\n');
+});
+
+// Abonné 2 : compteur UI
+store.subscribe((state) => {
+  document.getElementById('counter-display').textContent = state.count;
+});
+
+// Abonné 3 : user UI
+store.subscribe((state) => {
+  const nomEl  = document.getElementById('user-nom');
+  const roleEl = document.getElementById('user-role');
+  if (state.user) {
+    nomEl.textContent  = state.user.nom;
+    roleEl.textContent = `Rôle : ${state.user.role}`;
+  } else {
+    nomEl.textContent  = 'Non connecté';
+    roleEl.textContent = '—';
+  }
+});
+
+// Abonné 4 : logger
+store.subscribe((state, action) => {
+  const log = document.getElementById('action-log');
+  const heure = new Date().toLocaleTimeString('fr-FR');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `
+    <span class="log-time">${heure}</span>
+    <span class="log-action">${action.type}</span>
+    ${action.payload ? `<span class="log-arrow">→</span><span class="log-result">${JSON.stringify(action.payload)}</span>` : ''}
+  `;
+  log.insertBefore(entry, log.firstChild);
+  if (log.children.length > 20) log.removeChild(log.lastChild);
+});
+
+// Abonné 5 : thème body
+store.subscribe((state) => {
+  document.body.style.background = state.theme === 'light' ? '#f6f8fa' : '#0d1117';
+  document.body.style.color = state.theme === 'light' ? '#1f2328' : '#e6edf3';
+});
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function dispatchSetUser() {
+  const nom  = document.getElementById('input-nom').value.trim();
+  const role = document.getElementById('input-role').value;
+  if (!nom) return;
+  store.dispatch({ type: 'SET_USER', payload: { nom, role } });
+  document.getElementById('input-nom').value = '';
+}
+
+// Déclenchement initial pour afficher l'état
+store.dispatch({ type: 'NOP' }); // action inconnue = pas de changement mais déclenche les abonnés
+// ... en fait on doit déclencher manuellement le premier render
+const initialState = store.getState();
+document.getElementById('state-view').innerHTML = Object.entries(initialState)
+  .map(([k, v]) => `<span class="state-key">${k}</span>: <span class="state-val">${JSON.stringify(v)}</span>`)
+  .join('\n');
+document.getElementById('counter-display').textContent = initialState.count;
+</script>
+  <script src="../../shared.js" defer></script>
+</body>
+</html>

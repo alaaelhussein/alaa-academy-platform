@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>A02 — Sessions & Cookies | Authentification sécurisée</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>:root{--auth:#f97316;--auth-dark:#c2410c;} .kw{color:#f0c419;} .str{color:#a5d6ff;} .cm{color:#484f58;} .ok{color:#3fb950;} .danger{color:#f85149;} .val{color:#d2a8ff;} .fn{color:#f97316;}</style>
+</head>
+<body>
+<header class="site-header">
+  <span class="header-title">🔐 Auth sécurisée</span>
+  <span class="header-sub">A02 — Sessions & Cookies</span>
+  <a class="back-link" href="../index.html">← Modules</a>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">A02 — Sessions</div>
+    <a href="#s1" class="nav-link">1. Architecture sessions HTTP</a>
+    <a href="#s2" class="nav-link">2. Attributs des cookies</a>
+    <a href="#s3" class="nav-link">3. Session fixation & hijacking</a>
+    <a href="#s4" class="nav-link">4. Rotation d'ID de session</a>
+    <a href="#s5" class="nav-link">5. Redis vs mémoire</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--auth)">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow)">→ Cookie Inspector</a>
+    <a href="../quiz/quiz.html?module=A02" class="nav-link" style="color:var(--purple)">→ QCM A02</a>
+  </nav>
+  <main class="content">
+
+    <section id="s1" class="section reveal">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--auth);margin-bottom:0.5rem">MODULE A02</div>
+      <h1>Sessions & Cookies sécurisés</h1>
+      <p>HTTP est un protocole stateless. Les sessions permettent de maintenir un état entre les requêtes. La sécurité des cookies qui transportent les identifiants de session est critique.</p>
+
+      <h2>1. Architecture des sessions HTTP</h2>
+      <pre><code><span class="cm">// Flow complet session stateful (serveur)</span>
+
+<span class="cm">1. Login réussi</span>
+   Client → POST /login { email, password }
+   Serveur → vérifie credentials → <span class="ok">crée session</span>
+   Serveur → stocke { sessionId: "abc123", userId: 42, createdAt: ... }
+   Serveur → Set-Cookie: <span class="ok">sessionId=abc123; HttpOnly; Secure; SameSite=Strict</span>
+
+<span class="cm">2. Requêtes suivantes</span>
+   Client → GET /dashboard { Cookie: sessionId=abc123 }
+   Serveur → cherche "abc123" en mémoire/Redis
+   Serveur → retrouve userId=42 → autorisé ✅
+
+<span class="cm">3. Logout</span>
+   Serveur → <span class="ok">détruit la session côté serveur</span>
+   Serveur → Set-Cookie: sessionId=; Max-Age=0  <span class="cm">// efface le cookie</span>
+
+<span class="cm">// Session JWT (stateless) — voir module A03</span>
+<span class="cm">// Différence : JWT ne nécessite pas de stockage serveur</span></code></pre>
+
+      <div class="info">
+        <strong>💡 Stateful vs Stateless :</strong> Sessions classiques = état stocké côté serveur (mémoire ou Redis). JWT = état dans le token lui-même. Avantage sessions : révocation immédiate possible. Inconvénient : nécessite un stockage centralisé.
+      </div>
+    </section>
+
+    <section id="s2" class="section reveal">
+      <h2>2. Attributs de sécurité des cookies</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Attribut</th><th>Valeur</th><th>Effet</th><th>Importance</th></tr></thead>
+          <tbody>
+            <tr><td><code>HttpOnly</code></td><td>Flag (pas de valeur)</td><td>Inaccessible à JavaScript (document.cookie)</td><td style="color:#f85149">Critique</td></tr>
+            <tr><td><code>Secure</code></td><td>Flag</td><td>Transmis uniquement sur HTTPS</td><td style="color:#f85149">Critique</td></tr>
+            <tr><td><code>SameSite</code></td><td>Strict / Lax / None</td><td>Contrôle l'envoi en cross-site (CSRF)</td><td style="color:#f85149">Critique</td></tr>
+            <tr><td><code>Path</code></td><td>/api, /, etc.</td><td>Limite le scope du cookie à un chemin</td><td style="color:#f0c419">Élevé</td></tr>
+            <tr><td><code>Domain</code></td><td>example.com</td><td>Sous-domaines inclus si préfixé par .</td><td style="color:#f0c419">Élevé</td></tr>
+            <tr><td><code>Max-Age</code></td><td>Secondes</td><td>Expiration relative (préférable à Expires)</td><td style="color:#79c0ff">Moyen</td></tr>
+            <tr><td><code>__Host-</code></td><td>Préfixe de nom</td><td>Force Secure + Path=/ + no Domain</td><td style="color:#3fb950">Renforcé</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>SameSite — les trois modes</h3>
+      <pre><code><span class="cm">// SameSite=Strict</span>
+<span class="ok">Set-Cookie: sessionId=abc; SameSite=Strict</span>
+<span class="cm">// Cookie JAMAIS envoyé en cross-site — même depuis un lien email</span>
+<span class="cm">// Protection CSRF maximale mais peut gêner l'UX (lien externe → pas connecté)</span>
+
+<span class="cm">// SameSite=Lax (défaut moderne des navigateurs)</span>
+<span class="ok">Set-Cookie: sessionId=abc; SameSite=Lax</span>
+<span class="cm">// Cookie envoyé pour navigation top-level GET (clic lien) mais pas pour POST cross-site</span>
+<span class="cm">// Bon compromis UX/sécurité — protège contre CSRF POST</span>
+
+<span class="cm">// SameSite=None (à éviter sauf cas spécifiques)</span>
+<span class="danger">Set-Cookie: sessionId=abc; SameSite=None; Secure</span>
+<span class="cm">// Cookie envoyé dans toutes les requêtes cross-site</span>
+<span class="cm">// Nécessite Secure — utilisé pour les cookies tiers (iframes, OAuth)</span></code></pre>
+
+      <h3>Configuration express-session sécurisée</h3>
+      <pre><code><span class="kw">const</span> session = require(<span class="str">'express-session'</span>);
+<span class="kw">const</span> RedisStore = require(<span class="str">'connect-redis'</span>).default;
+
+app.use(session({
+  secret: process.env.SESSION_SECRET,  <span class="cm">// 64+ chars aléatoires</span>
+  name:   <span class="str">'__Host-sid'</span>,              <span class="cm">// préfixe __Host- force Secure+Path=/</span>
+  resave: <span class="val">false</span>,
+  saveUninitialized: <span class="val">false</span>,           <span class="cm">// ne pas créer de session pour anonymes</span>
+  store: <span class="kw">new</span> RedisStore({ client: redisClient }),
+  cookie: {
+    <span class="ok">httpOnly: true</span>,                   <span class="cm">// inaccessible à JS</span>
+    <span class="ok">secure: process.env.NODE_ENV === 'production'</span>,
+    <span class="ok">sameSite: 'strict'</span>,              <span class="cm">// protection CSRF</span>
+    maxAge:   1000 * 60 * 60 * 24 * 7, <span class="cm">// 7 jours</span>
+    path:     <span class="str">'/'</span>,
+  }
+}));</code></pre>
+    </section>
+
+    <section id="s3" class="section reveal">
+      <h2>3. Session fixation & Session hijacking</h2>
+
+      <h3>Session Fixation — l'attaque</h3>
+      <pre><code><span class="cm">// L'attaquant force sa propre session ID sur la victime</span>
+
+<span class="cm">// 1. Attaquant obtient un sessionId valide (anonyme)</span>
+GET /login → Set-Cookie: sessionId=<span class="danger">attacker_known_id</span>
+
+<span class="cm">// 2. Attaquant envoie le lien piégé à la victime</span>
+https://site.com/login?sessionId=<span class="danger">attacker_known_id</span>
+
+<span class="cm">// 3. Victime se connecte — session ID reste le même</span>
+POST /login { email, password } + Cookie: sessionId=<span class="danger">attacker_known_id</span>
+
+<span class="cm">// 4. Attaquant utilise l'ID connu → accès au compte victime !</span>
+GET /dashboard + Cookie: sessionId=<span class="danger">attacker_known_id</span>  ✅ authentifié</code></pre>
+
+      <h3>Session Hijacking — vol du cookie</h3>
+      <pre><code><span class="cm">// Via XSS si HttpOnly absent :</span>
+<span class="danger">document.cookie  // "sessionId=abc123" → envoyé à l'attaquant</span>
+
+<span class="cm">// Via sniffing réseau si Secure absent (HTTP)</span>
+<span class="cm">// Via Man-in-the-Middle</span>
+
+<span class="cm">// Protection : HttpOnly + Secure + régénération après login</span></code></pre>
+    </section>
+
+    <section id="s4" class="section reveal">
+      <h2>4. Rotation d'ID de session après login</h2>
+      <p>La contre-mesure principale contre la session fixation : <strong>régénérer l'ID de session après chaque authentification réussie</strong>.</p>
+
+      <pre><code><span class="cm">// ✅ Rotation obligatoire après login</span>
+app.post(<span class="str">'/login'</span>, async (req, res) => {
+  <span class="kw">const</span> user = await <span class="fn">verifyCredentials</span>(req.body);
+  <span class="kw">if</span> (!user) <span class="kw">return</span> res.status(401).json({ error: <span class="str">'Invalid credentials'</span> });
+
+  <span class="cm">// Sauvegarder les données à conserver</span>
+  <span class="kw">const</span> cartItems = req.session.cart;
+
+  <span class="cm">// ✅ Régénérer l'ID de session — détruit l'ancienne, crée une nouvelle</span>
+  req.session.<span class="fn">regenerate</span>((err) => {
+    <span class="kw">if</span> (err) <span class="kw">return</span> res.status(500).end();
+
+    <span class="cm">// Reconstituer les données utiles</span>
+    req.session.userId = user.id;
+    req.session.role   = user.role;
+    req.session.cart   = cartItems;
+    req.session.<span class="fn">save</span>(() => res.json({ ok: <span class="val">true</span> }));
+  });
+});
+
+<span class="cm">// ✅ Logout — détruire complètement la session</span>
+app.post(<span class="str">'/logout'</span>, (req, res) => {
+  req.session.<span class="fn">destroy</span>(() => {
+    res.<span class="fn">clearCookie</span>(<span class="str">'__Host-sid'</span>);
+    res.<span class="fn">redirect</span>(<span class="str">'/'</span>);
+  });
+});</code></pre>
+    </section>
+
+    <section id="s5" class="section reveal">
+      <h2>5. Redis vs mémoire pour les sessions</h2>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Stockage</th><th>Avantages</th><th>Inconvénients</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mémoire</strong><br><code>MemoryStore</code></td><td>Zéro config, rapide</td><td>Perdu au redémarrage, ne scale pas, fuite mémoire</td><td>Dev uniquement</td></tr>
+            <tr><td><strong>Redis</strong><br><code>connect-redis</code></td><td>Persistant, TTL natif, scalable, rapide</td><td>Dépendance externe à gérer</td><td>✅ Production</td></tr>
+            <tr><td><strong>Base SQL</strong><br><code>connect-pg-simple</code></td><td>Pas de dépendance extra si déjà SQL</td><td>Plus lent, monitoring complexe</td><td>Acceptable</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code><span class="cm">// Configuration Redis avec TTL automatique</span>
+<span class="kw">const</span> { createClient } = require(<span class="str">'redis'</span>);
+<span class="kw">const</span> redisClient = <span class="fn">createClient</span>({ url: process.env.REDIS_URL });
+<span class="kw">await</span> redisClient.<span class="fn">connect</span>();
+
+<span class="kw">const</span> store = <span class="kw">new</span> RedisStore({
+  client: redisClient,
+  ttl:    60 * 60 * 24 * 7,  <span class="cm">// 7 jours en secondes</span>
+  prefix: <span class="str">'sess:'</span>,           <span class="cm">// préfixe des clés Redis</span>
+  disableTouch: <span class="val">false</span>,      <span class="cm">// renouvelle TTL à chaque requête</span>
+});
+
+<span class="cm">// Vérifier une session directement dans Redis (debug)</span>
+<span class="cm">// redis-cli KEYS "sess:*"</span>
+<span class="cm">// redis-cli GET "sess:abc123"</span></code></pre>
+
+      <div style="display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1.5rem">
+        <a href="exercices.html" class="btn btn-sec" style="background:var(--auth);border-color:var(--auth-dark)">→ Exercices</a>
+        <a href="mini-projet/index.html" class="btn btn-primary">🍪 Cookie Inspector</a>
+        <a href="../quiz/quiz.html?module=A02" class="btn" style="background:rgba(210,168,255,0.12);color:var(--purple);border:1px solid rgba(210,168,255,0.3)">📝 QCM A02</a>
+      </div>
+    </section>
+
+  </main>
+</div>
+<footer class="site-footer">Formation Sécurité Web · A02 — Sessions & Cookies</footer>
+<script src="../shared.js" defer></script>
+</body>
+</html>

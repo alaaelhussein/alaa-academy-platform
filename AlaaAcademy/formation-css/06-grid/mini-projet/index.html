@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet C06 — Galerie CSS Grid</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(38,77,228,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours C06</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Galerie CSS Grid</div>
+    <div class="header-sub">Module C06 · CSS Grid</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs</h3>
+    <ol>
+      <li>La <code>.gallery</code> utilise <code>repeat(auto-fill, minmax(180px, 1fr))</code></li>
+      <li>L'élément <code>.featured</code> doit occuper <code>2 colonnes et 2 rangées</code> avec <code>grid-column: span 2; grid-row: span 2</code></li>
+      <li>Le layout <code>.page-layout</code> utilise les areas nommées : header / sidebar + main / footer</li>
+      <li>Utilisez <code>grid-auto-flow: dense</code> sur la galerie pour éviter les trous</li>
+      <li>Ajoutez <code>gap: 0.8rem</code> entre les cellules</li>
+      <li>Centrez le contenu des cellules avec <code>place-items: center</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS — Éditeur</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* CSS Grid — à compléter */
+
+/* 1. Galerie auto-fill */
+.gallery {
+  display: grid;
+  grid-template-columns:
+  gap:
+  grid-auto-flow:
+  grid-auto-rows: 120px;
+}
+
+/* 2. Élément en vedette */
+.featured {
+  grid-column:
+  grid-row:
+}
+
+/* 3. Layout page avec areas */
+.page-layout {
+  display: grid;
+  grid-template-areas:
+  grid-template-columns:
+  grid-template-rows:
+  gap: 1rem;
+  min-height: 200px;
+}
+
+.page-header  { grid-area: }
+.page-sidebar { grid-area: }
+.page-main    { grid-area: }
+.page-footer  { grid-area: }
+
+/* 4-5. Centrage */
+.cell { place-items: }
+</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f8fafc; padding: 1.5rem; }
+h2 { font-size: 0.85rem; font-weight: 700; color: #6b7280; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.gallery { margin-bottom: 1.5rem; }
+.cell {
+  background: linear-gradient(135deg, #264de4, #a855f7);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.cell.featured { background: linear-gradient(135deg, #f85149, #fbbf24); font-size: 2.5rem; }
+.cell.small { font-size: 1rem; }
+.page-layout { background: #f0f2f5; border-radius: 12px; padding: 1rem; }
+.page-header  { background: #264de4; color: white; border-radius: 8px; padding: 0.8rem 1rem; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; }
+.page-sidebar { background: #a855f7; color: white; border-radius: 8px; padding: 0.8rem; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.page-main    { background: white; border-radius: 8px; padding: 1rem; font-size: 0.82rem; color: #6b7280; }
+.page-footer  { background: #1a1a2e; color: white; border-radius: 8px; padding: 0.6rem 1rem; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; }
+</style></head><body>
+<h2>🖼️ Galerie Grid</h2>
+<div class="gallery">
+  <div class="cell featured">⭐</div>
+  <div class="cell">🎨</div>
+  <div class="cell">🚀</div>
+  <div class="cell small">A</div>
+  <div class="cell small">B</div>
+  <div class="cell">💎</div>
+  <div class="cell small">C</div>
+  <div class="cell">🌈</div>
+  <div class="cell small">D</div>
+  <div class="cell">🔥</div>
+</div>
+<h2>📐 Layout avec Areas</h2>
+<div class="page-layout">
+  <div class="page-header">Header</div>
+  <div class="page-sidebar">Sidebar</div>
+  <div class="page-main">Contenu principal — la zone centrale du layout</div>
+  <div class="page-footer">Footer</div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.8rem;
+  grid-auto-flow: dense;
+  grid-auto-rows: 100px;
+}
+.featured { grid-column: span 2; grid-row: span 2; }
+.page-layout {
+  display: grid;
+  grid-template-areas:
+    "header header"
+    "sidebar main"
+    "footer footer";
+  grid-template-columns: 140px 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.7rem;
+}
+.page-header  { grid-area: header; }
+.page-sidebar { grid-area: sidebar; }
+.page-main    { grid-area: main; }
+.page-footer  { grid-area: footer; }`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

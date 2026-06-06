@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.alaaelhussein.fr http://localhost:4000; object-src 'none'; base-uri 'self';">
+  <title>C06 — CSS Grid · Formation CSS</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body { padding: 0; }
+    .layout { display: flex; min-height: calc(100vh - 62px); }
+    .sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto; border-right: 1px solid var(--border); padding: 1.4rem 1rem; background: rgba(10,14,26,0.6); }
+    .sidebar-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: var(--faint); margin-bottom: 1rem; font-weight: 600; }
+    .nav-link { display: block; padding: 0.48rem 0.75rem; border-radius: 7px; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: var(--transition); margin-bottom: 2px; }
+    .nav-link:hover { background: var(--glass-hover); color: var(--text); }
+    .nav-link.active { background: rgba(38,77,228,0.12); color: var(--css); font-weight: 600; }
+    .content { flex: 1; padding: 2.5rem 2rem; max-width: 860px; }
+    .module-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .module-badge { background: rgba(38,77,228,0.10); color: var(--css); font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 8px; border: 1px solid rgba(38,77,228,0.25); display: inline-block; margin-bottom: 0.8rem; }
+    .module-header h1 { font-size: 1.9rem; font-weight: 800; color: var(--css); margin-bottom: 0.4rem; }
+    .module-header p { color: var(--muted); font-size: 0.92rem; }
+    .section { background: var(--bg-3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; margin-bottom: 1.4rem; }
+    .section h2 { font-size: 1.05rem; font-weight: 700; color: var(--css); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section h2 .num { background: rgba(38,77,228,0.12); color: var(--css); font-family: monospace; font-size: 0.8rem; padding: 0.1rem 0.45rem; border-radius: 5px; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 1.2rem 0 0.6rem; }
+    p { color: #c9d1d9; line-height: 1.65; font-size: 0.93rem; margin-bottom: 0.8rem; }
+    .gen-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.8rem 0; }
+    .gen-table th { background: rgba(38,77,228,0.08); border: 1px solid var(--border); padding: 0.55rem 0.8rem; text-align: left; color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .gen-table td { border: 1px solid var(--border); padding: 0.55rem 0.8rem; }
+    .gen-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .gen-table code { background: rgba(38,77,228,0.10); color: var(--css); padding: 0.1rem 0.35rem; border-radius: 4px; font-family: monospace; font-size: 0.82rem; }
+    /* Grid demos */
+    .grid-demo { background: rgba(38,77,228,0.05); border: 1px solid rgba(38,77,228,0.2); border-radius: var(--radius-sm); padding: 0.8rem; margin: 0.8rem 0; }
+    .grid-item { background: rgba(38,77,228,0.20); border: 1px solid rgba(38,77,228,0.35); border-radius: 6px; padding: 0.6rem; font-size: 0.75rem; font-weight: 700; color: var(--css); display: flex; align-items: center; justify-content: center; }
+    .demo-label { font-size: 0.68rem; color: var(--faint); margin-bottom: 0.5rem; }
+    .mini-projet-banner { background: rgba(63,185,80,0.07); border: 1px solid rgba(63,185,80,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .mini-projet-banner h3 { color: var(--green); margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mini-projet-banner p { margin: 0; font-size: 0.85rem; }
+    .next-module { background: rgba(38,77,228,0.07); border: 1px solid rgba(38,77,228,0.22); border-radius: var(--radius); padding: 1.2rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+    .next-module p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .next-module strong { color: var(--css); }
+    .prev-link { font-size: 0.82rem; color: var(--muted); text-decoration: none; }
+    .prev-link:hover { color: var(--text); }
+    .premium-banner { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: var(--radius); padding: 0.8rem 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">🎨 CSS — Module C06</span>
+  <span class="header-sub">CSS Grid ⭐</span>
+  <a class="back-link" href="../index.html">← Formation CSS</a>
+</header>
+
+<div class="layout">
+  <nav class="sidebar hide-mobile">
+    <div class="sidebar-title">Dans ce module</div>
+    <a href="#intro" class="nav-link active">1. Intro CSS Grid</a>
+    <a href="#template" class="nav-link">2. grid-template</a>
+    <a href="#fr-repeat" class="nav-link">3. fr &amp; repeat()</a>
+    <a href="#placement" class="nav-link">4. Placement</a>
+    <a href="#areas" class="nav-link">5. Areas nommées</a>
+    <a href="#gap" class="nav-link">6. gap &amp; alignement</a>
+    <a href="#auto" class="nav-link">7. Grid implicite</a>
+    <a href="#resume" class="nav-link">8. Résumé</a>
+  </nav>
+
+  <div class="content">
+    <div class="module-header">
+      <span class="module-badge">C06</span>
+      <h1>CSS Grid</h1>
+      <p>Layout 2D avec CSS Grid : grid-template, unité fr, repeat()/minmax(), placement précis, areas nommées et grid implicite.</p>
+    </div>
+
+    <div class="premium-banner">⭐ Module Premium — Débloqué après le QCM C05 avec 80%+</div>
+
+    <div class="mini-projet-banner">
+      <div>
+        <h3>🛠️ Mini-projet : Galerie CSS Grid</h3>
+        <p>Créez une galerie photo responsive avec placement automatique et zones nommées.</p>
+      </div>
+      <a href="mini-projet/index.html" class="btn btn-green">Ouvrir →</a>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section" id="intro">
+      <h2><span class="num">01</span> Introduction à CSS Grid</h2>
+      <p>CSS Grid est un système de layout <strong>2D</strong> : il gère simultanément lignes et colonnes. Il est idéal pour les mises en page complexes comme des dashboards, galeries ou pages complètes.</p>
+
+      <pre><code><span class="cm">/* Activer Grid */</span>
+<span class="sel">.container</span> {
+  <span class="prop">display</span>: <span class="val">grid</span>;
+}
+
+<span class="cm">/* Vocabulaire Grid */</span>
+<span class="cm">/* grid-template-columns — définit les colonnes */</span>
+<span class="cm">/* grid-template-rows    — définit les lignes */</span>
+<span class="cm">/* grid-column           — item : span sur colonnes */</span>
+<span class="cm">/* grid-row              — item : span sur lignes */</span>
+<span class="cm">/* grid-area             — item : placement par nom */</span>
+<span class="cm">/* gap                   — espace entre cellules */</span></code></pre>
+
+      <div class="grid-demo" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <div class="demo-label" style="grid-column:1/-1">grid-template-columns: repeat(3, 1fr)</div>
+        <div class="grid-item">1</div><div class="grid-item">2</div><div class="grid-item">3</div>
+        <div class="grid-item">4</div><div class="grid-item">5</div><div class="grid-item">6</div>
+      </div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="section" id="template">
+      <h2><span class="num">02</span> grid-template-columns/rows</h2>
+
+      <pre><code><span class="sel">.grid</span> {
+  <span class="prop">display</span>: <span class="val">grid</span>;
+
+  <span class="cm">/* Valeurs fixes */</span>
+  <span class="prop">grid-template-columns</span>: <span class="val">200px 1fr 300px</span>;
+
+  <span class="cm">/* Fractions (fr) */</span>
+  <span class="prop">grid-template-columns</span>: <span class="val">1fr 2fr 1fr</span>;
+
+  <span class="cm">/* Repeat */</span>
+  <span class="prop">grid-template-columns</span>: <span class="val">repeat(4, 1fr)</span>;
+
+  <span class="cm">/* Mixte */</span>
+  <span class="prop">grid-template-columns</span>: <span class="val">240px 1fr</span>;  <span class="cm">/* sidebar + content */</span>
+
+  <span class="cm">/* Lignes */</span>
+  <span class="prop">grid-template-rows</span>: <span class="val">60px 1fr auto</span>;  <span class="cm">/* header content footer */</span>
+}
+
+<span class="cm">/* Shorthand grid-template */</span>
+<span class="sel">.grid</span> {
+  <span class="prop">grid-template</span>: <span class="val">"header" 60px
+                  "main"   1fr
+                  "footer" auto / 1fr</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section" id="fr-repeat">
+      <h2><span class="num">03</span> Unité fr, repeat() et minmax()</h2>
+      <p>L'unité <code>fr</code> (fraction) distribue l'espace <strong>disponible</strong> après les colonnes fixes. <code>minmax()</code> définit une fourchette de taille.</p>
+
+      <pre><code><span class="cm">/* fr — unité fractionnaire */</span>
+<span class="sel">.grid</span> { <span class="prop">grid-template-columns</span>: <span class="val">1fr 2fr 1fr</span>; }
+<span class="cm">/* 25% | 50% | 25% de l'espace disponible */</span>
+
+<span class="cm">/* repeat(count, size) */</span>
+<span class="sel">.grid</span> { <span class="prop">grid-template-columns</span>: <span class="val">repeat(3, 1fr)</span>; }
+<span class="sel">.grid</span> { <span class="prop">grid-template-columns</span>: <span class="val">repeat(12, 1fr)</span>; }  <span class="cm">/* grille Bootstrap-like */</span>
+
+<span class="cm">/* minmax(min, max) */</span>
+<span class="sel">.grid</span> { <span class="prop">grid-template-columns</span>: <span class="val">minmax(200px, 1fr) 2fr</span>; }
+
+<span class="cm">/* auto-fill / auto-fit — responsive sans media query ! */</span>
+<span class="sel">.cards</span> {
+  <span class="prop">display</span>: <span class="val">grid</span>;
+  <span class="prop">grid-template-columns</span>: <span class="val">repeat(auto-fill, minmax(280px, 1fr))</span>;
+  <span class="prop">gap</span>: <span class="val">1.2rem</span>;
+}
+<span class="cm">/* auto-fill : garde les colonnes vides
+   auto-fit  : étend les colonnes pour remplir */</span></code></pre>
+
+      <div class="grid-demo" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px">
+        <div class="demo-label" style="grid-column:1/-1">auto-fill, minmax(80px, 1fr)</div>
+        <div class="grid-item">A</div><div class="grid-item">B</div><div class="grid-item">C</div><div class="grid-item">D</div><div class="grid-item">E</div>
+      </div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="section" id="placement">
+      <h2><span class="num">04</span> Placement précis des items</h2>
+      <p>Placez les items sur des lignes de grille précises avec <code>grid-column</code> et <code>grid-row</code>.</p>
+
+      <pre><code><span class="cm">/* Lignes de grille numérotées à partir de 1 */</span>
+<span class="sel">.header</span> {
+  <span class="prop">grid-column</span>: <span class="val">1 / 4</span>;   <span class="cm">/* de la ligne 1 à la ligne 4 */</span>
+  <span class="prop">grid-column</span>: <span class="val">1 / -1</span>;  <span class="cm">/* de la 1ère à la dernière ligne */</span>
+  <span class="prop">grid-row</span>: <span class="val">1</span>;           <span class="cm">/* occupe 1 rangée */</span>
+}
+
+<span class="cm">/* span — nombre de cellules à occuper */</span>
+<span class="sel">.featured</span> {
+  <span class="prop">grid-column</span>: <span class="val">span 2</span>;  <span class="cm">/* occupe 2 colonnes */</span>
+  <span class="prop">grid-row</span>: <span class="val">span 2</span>;     <span class="cm">/* occupe 2 rangées */</span>
+}
+
+<span class="cm">/* Shorthand grid-area: row-start / col-start / row-end / col-end */</span>
+<span class="sel">.item</span> { <span class="prop">grid-area</span>: <span class="val">1 / 2 / 3 / 4</span>; }</code></pre>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section" id="areas">
+      <h2><span class="num">05</span> Areas nommées</h2>
+      <p>Les areas nommées permettent de <strong>visualiser la mise en page</strong> directement dans le CSS.</p>
+
+      <pre><code><span class="sel">.page</span> {
+  <span class="prop">display</span>: <span class="val">grid</span>;
+  <span class="prop">grid-template-areas</span>:
+    <span class="val">"header header header"</span>
+    <span class="val">"sidebar main    main"</span>
+    <span class="val">"footer footer  footer"</span>;
+  <span class="prop">grid-template-columns</span>: <span class="val">240px 1fr 1fr</span>;
+  <span class="prop">grid-template-rows</span>: <span class="val">60px 1fr 80px</span>;
+  <span class="prop">min-height</span>: <span class="val">100vh</span>;
+  <span class="prop">gap</span>: <span class="val">1rem</span>;
+}
+
+<span class="sel">.page header</span>  { <span class="prop">grid-area</span>: <span class="val">header</span>; }
+<span class="sel">.page aside</span>   { <span class="prop">grid-area</span>: <span class="val">sidebar</span>; }
+<span class="sel">.page main</span>    { <span class="prop">grid-area</span>: <span class="val">main</span>; }
+<span class="sel">.page footer</span>  { <span class="prop">grid-area</span>: <span class="val">footer</span>; }
+
+<span class="cm">/* Responsive avec media query */</span>
+<span class="at">@media</span> (<span class="prop">max-width</span>: <span class="val">768px</span>) {
+  <span class="sel">.page</span> {
+    <span class="prop">grid-template-areas</span>:
+      <span class="val">"header"</span>
+      <span class="val">"main"</span>
+      <span class="val">"sidebar"</span>
+      <span class="val">"footer"</span>;
+    <span class="prop">grid-template-columns</span>: <span class="val">1fr</span>;
+  }
+}</code></pre>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section" id="gap">
+      <h2><span class="num">06</span> gap &amp; alignement dans Grid</h2>
+
+      <pre><code><span class="sel">.grid</span> {
+  <span class="prop">gap</span>: <span class="val">1.5rem</span>;           <span class="cm">/* row-gap et column-gap égaux */</span>
+  <span class="prop">row-gap</span>: <span class="val">2rem</span>;
+  <span class="prop">column-gap</span>: <span class="val">1rem</span>;
+
+  <span class="cm">/* Alignement des items dans leur cellule */</span>
+  <span class="prop">justify-items</span>: <span class="val">start</span>;   <span class="cm">/* horizontal */</span>
+  <span class="prop">align-items</span>: <span class="val">center</span>;    <span class="cm">/* vertical */</span>
+  <span class="prop">place-items</span>: <span class="val">center</span>;    <span class="cm">/* shorthand align/justify */</span>
+
+  <span class="cm">/* Alignement de la grille dans le conteneur */</span>
+  <span class="prop">justify-content</span>: <span class="val">center</span>;
+  <span class="prop">align-content</span>: <span class="val">start</span>;
+}
+
+<span class="cm">/* Sur un item spécifique */</span>
+<span class="sel">.item</span> {
+  <span class="prop">justify-self</span>: <span class="val">end</span>;
+  <span class="prop">align-self</span>: <span class="val">stretch</span>;
+  <span class="prop">place-self</span>: <span class="val">center end</span>;
+}</code></pre>
+    </div>
+
+    <!-- Section 7 -->
+    <div class="section" id="auto">
+      <h2><span class="num">07</span> Grid implicite &amp; auto</h2>
+
+      <pre><code><span class="sel">.grid</span> {
+  <span class="prop">grid-template-columns</span>: <span class="val">repeat(3, 1fr)</span>;
+
+  <span class="cm">/* Lignes créées automatiquement (implicites) */</span>
+  <span class="prop">grid-auto-rows</span>: <span class="val">minmax(120px, auto)</span>;
+
+  <span class="cm">/* Colonnes auto si items débordent */</span>
+  <span class="prop">grid-auto-columns</span>: <span class="val">200px</span>;
+
+  <span class="cm">/* Direction du flux automatique */</span>
+  <span class="prop">grid-auto-flow</span>: <span class="val">row</span>;     <span class="cm">/* défaut */</span>
+  <span class="prop">grid-auto-flow</span>: <span class="val">column</span>;
+  <span class="prop">grid-auto-flow</span>: <span class="val">dense</span>;   <span class="cm">/* remplit les trous */</span>
+}</code></pre>
+
+      <div class="tip"><code>grid-auto-flow: dense</code> réorganise les items pour remplir les espaces vides — idéal pour les galeries masonry-like.</div>
+    </div>
+
+    <!-- Résumé -->
+    <div class="section" id="resume">
+      <h2><span class="num">08</span> Résumé</h2>
+      <table class="gen-table">
+        <thead><tr><th>Propriété</th><th>Valeurs clés</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>display: grid</code></td><td>—</td><td>Active Grid sur le conteneur</td></tr>
+          <tr><td><code>grid-template-columns</code></td><td>px, fr, repeat(), minmax()</td><td>Définit les colonnes</td></tr>
+          <tr><td><code>repeat(auto-fill, minmax())</code></td><td>—</td><td>Responsive sans media query</td></tr>
+          <tr><td><code>grid-column</code></td><td>start / end, span N</td><td>Placement horizontal item</td></tr>
+          <tr><td><code>grid-template-areas</code></td><td>chaînes de noms</td><td>Mise en page visuelle</td></tr>
+          <tr><td><code>place-items</code></td><td>center, start, stretch</td><td>Alignement dans cellule</td></tr>
+          <tr><td><code>grid-auto-flow: dense</code></td><td>—</td><td>Galeries sans trous</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2rem;flex-wrap:wrap;gap:1rem;">
+      <a href="../05-flexbox/cours.html" class="prev-link">← C05 Flexbox</a>
+      <div class="next-module" style="margin:0;flex:1;max-width:360px">
+        <div>
+          <p>Module suivant <span class="badge badge-css" style="margin-left:.4rem">⭐ Premium</span></p>
+          <strong>C07 — Responsive Design →</strong>
+        </div>
+        <a href="../07-responsive/cours.html" class="btn btn-css">Continuer →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared.js"></script>
+</body>
+</html>

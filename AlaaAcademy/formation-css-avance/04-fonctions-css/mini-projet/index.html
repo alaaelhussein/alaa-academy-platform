@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-projet CA04 — Layout fluide sans media queries</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body { padding: 0; }
+    .header { background: rgba(10,14,26,0.95); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+    .header-title { font-size: 0.9rem; font-weight: 700; color: var(--css); }
+    .header-sub { font-size: 0.75rem; color: var(--muted); }
+    .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+    .panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .panel-header { padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border); }
+    .panel-title { font-size: 0.83rem; font-weight: 700; }
+    textarea.code-editor { width: 100%; min-height: 420px; background: #070b14; color: #e6edf3; border: none; padding: 1.2rem; font-family: 'Consolas', monospace; font-size: 0.82rem; line-height: 1.65; resize: vertical; outline: none; }
+    .preview-frame { width: 100%; height: 420px; border: none; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.2rem; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+    .challenge { background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; grid-column: 1 / -1; }
+    .challenge h3 { font-size: 0.95rem; font-weight: 700; color: var(--css); margin-bottom: 0.8rem; }
+    .challenge ol { padding-left: 1.4rem; }
+    .challenge li { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .challenge li code { background: rgba(168,85,247,0.1); color: var(--css); padding: 0.1rem 0.3rem; border-radius: 3px; font-family: monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../cours.html" class="back-link" style="margin-left:0">← Cours CA04</a>
+  <div>
+    <div class="header-title">🛠️ Mini-projet — Layout fluide sans media queries</div>
+    <div class="header-sub">Module CA04 · Fonctions CSS Avancées</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="challenge">
+    <h3>🎯 Objectifs — Zéro media query !</h3>
+    <ol>
+      <li>Le titre <code>h1</code> doit utiliser <code>clamp(1.5rem, 5vw, 3rem)</code> pour être fluide</li>
+      <li>Le <code>.container</code> doit avoir <code>width: clamp(320px, 90%, 900px)</code> et être centré</li>
+      <li>Le padding du <code>.hero</code> utilise <code>clamp(2rem, 8vw, 5rem)</code></li>
+      <li>La grille <code>.cards</code> utilise <code>repeat(auto-fill, minmax(min(200px, 100%), 1fr))</code></li>
+      <li>Le bouton <code>.cta</code> utilise <code>color-mix(in srgb, #a855f7 70%, #3b82f6)</code> pour sa couleur</li>
+      <li>BONUS : un tooltip avec <code>content: attr(data-tip)</code></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">✏️ CSS</span></div>
+    <textarea class="code-editor" id="cssEditor" oninput="updatePreview()">/* Layout fluide — CA04 Fonctions CSS */
+
+.container {
+  /* clamp */
+  margin: 0 auto;
+}
+
+.hero {
+  background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(59,130,246,0.08));
+  border-radius: 16px;
+  padding: /* clamp */
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+h1 {
+  font-size: /* clamp */
+  font-weight: 900;
+  background: linear-gradient(135deg, #a855f7, #e879f9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.8rem;
+}
+
+.subtitle {
+  font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+  color: #8b949e;
+  margin-bottom: 1.5rem;
+}
+
+.cta {
+  background: /* color-mix */
+  color: white;
+  border: none;
+  padding: calc(0.6rem + 0.3vw) calc(1.2rem + 0.6vw);
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: clamp(0.85rem, 2vw, 1rem);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: /* repeat auto-fill minmax */
+  gap: clamp(0.6rem, 2vw, 1.2rem);
+}
+
+.card {
+  background: rgba(168,85,247,0.08);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+}
+
+/* BONUS : tooltip */
+[data-tip] {
+  position: relative;
+  cursor: help;
+}
+[data-tip]:hover::after {
+  content: /* attr */
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e1040;
+  border: 1px solid rgba(168,85,247,0.3);
+  color: #e6edf3;
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}</textarea>
+    <div class="btn-row">
+      <button class="btn btn-css" onclick="updatePreview()">▶ Appliquer</button>
+      <button class="btn btn-green" onclick="showSolution()">💡 Solution</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">👁️ Aperçu</span></div>
+    <iframe id="previewFrame" class="preview-frame"></iframe>
+  </div>
+</div>
+
+<script>
+const HTML = `<!DOCTYPE html><html><head><style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+body { background: #0a0e1a; color: #e6edf3; padding: 1.5rem; min-height: 100vh; }
+.card h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; }
+.card p { font-size: 0.78rem; color: #8b949e; }
+</style></head><body>
+<div class="container">
+  <div class="hero">
+    <h1>CSS Fonctions Modernes</h1>
+    <p class="subtitle">Un layout entièrement fluide sans media query.</p>
+    <button class="cta" data-tip="Commencer la formation">Commencer →</button>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>calc()</h3><p>Arithmétique avec unités mixtes</p></div>
+    <div class="card"><h3>clamp()</h3><p>Valeur fluide contrainte</p></div>
+    <div class="card"><h3>color-mix()</h3><p>Mélanger deux couleurs</p></div>
+    <div class="card"><h3>oklch()</h3><p>Espace perceptuel uniforme</p></div>
+    <div class="card"><h3>attr()</h3><p>Lire les attributs HTML</p></div>
+    <div class="card"><h3>min() max()</h3><p>Contraindre les valeurs</p></div>
+  </div>
+</div>
+</body></html>`;
+
+function updatePreview() {
+  const css = document.getElementById('cssEditor').value;
+  document.getElementById('previewFrame').srcdoc = HTML.replace('</style>', css + '</style>');
+}
+
+function showSolution() {
+  document.getElementById('cssEditor').value = `.container { width: clamp(320px, 90%, 900px); margin: 0 auto; }
+.hero {
+  background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(59,130,246,0.08));
+  border-radius: 16px;
+  padding: clamp(2rem, 8vw, 5rem) clamp(1.5rem, 6vw, 4rem);
+  margin-bottom: 2rem; text-align: center;
+}
+h1 {
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #a855f7, #e879f9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.8rem;
+}
+.subtitle { font-size: clamp(0.9rem, 2.5vw, 1.1rem); color: #8b949e; margin-bottom: 1.5rem; }
+.cta {
+  background: color-mix(in srgb, #a855f7 70%, #3b82f6);
+  color: white; border: none;
+  padding: calc(0.6rem + 0.3vw) calc(1.2rem + 0.6vw);
+  border-radius: 8px; font-weight: 700; cursor: pointer;
+  font-size: clamp(0.85rem, 2vw, 1rem);
+  transition: filter 0.2s;
+}
+.cta:hover { filter: brightness(1.15); }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: clamp(0.6rem, 2vw, 1.2rem);
+}
+.card {
+  background: rgba(168,85,247,0.08);
+  border: 1px solid rgba(168,85,247,0.22);
+  border-radius: 12px;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+}
+[data-tip] { position: relative; cursor: help; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 6px); left: 50%;
+  transform: translateX(-50%);
+  background: #1e1040; border: 1px solid rgba(168,85,247,0.3);
+  color: #e6edf3; padding: 0.3rem 0.65rem; border-radius: 6px;
+  font-size: 0.75rem; white-space: nowrap; z-index: 10;
+}`;
+  updatePreview();
+}
+
+updatePreview();
+</script>
+<script src="../../shared.js"></script>
+</body>
+</html>

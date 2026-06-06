@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>O03 — Rebase &amp; Historique propre · Formation Git</title>
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    body {
+      background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(240,80,51,0.07) 0%, transparent 65%);
+      background-attachment: fixed;
+    }
+    .ascii-diagram {
+      background: rgba(7,11,20,0.90);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.4rem;
+      font-family: 'Consolas','Monaco',monospace;
+      font-size: 0.80rem;
+      line-height: 1.7;
+      overflow-x: auto;
+      color: var(--text);
+    }
+    .ascii-diagram .node-main { color: var(--git); font-weight: 700; }
+    .ascii-diagram .node-feat { color: var(--blue); }
+    .ascii-diagram .node-ok   { color: var(--green); }
+    .ascii-diagram .arrow     { color: var(--muted); }
+    .two-col {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;
+    }
+    @media(max-width:600px){ .two-col { grid-template-columns:1fr; } }
+    .diagram-label {
+      font-size: 0.75rem; color: var(--muted); text-align: center;
+      margin-top: 0.4rem; font-style: italic;
+    }
+    .cmd-table { margin: 1rem 0; }
+    .cmd-table th:first-child { width: 150px; }
+    .mode-soft  { color: var(--green); font-weight: 600; }
+    .mode-mixed { color: var(--yellow); font-weight: 600; }
+    .mode-hard  { color: var(--red); font-weight: 600; }
+    .golden-rule {
+      background: linear-gradient(135deg, rgba(240,80,51,0.10), rgba(189,43,12,0.06));
+      border: 1px solid rgba(240,80,51,0.30);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      margin: 1.2rem 0;
+    }
+    .golden-rule h4 { color: var(--git); font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .golden-rule p  { color: var(--muted); font-size: 0.87rem; margin: 0; }
+    .rebase-cmd-list { list-style: none; padding: 0; margin: 0.8rem 0; }
+    .rebase-cmd-list li {
+      display: flex; align-items: flex-start; gap: 0.7rem;
+      padding: 0.55rem 0.8rem; border-radius: 6px;
+      margin-bottom: 0.3rem; font-size: 0.87rem;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+    }
+    .rebase-cmd-list li code { flex-shrink: 0; width: 58px; }
+    .rebase-cmd-list li span { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="header-title">Formation Git &amp; GitHub</span>
+  <span class="header-sub">O03 — Rebase &amp; Historique propre</span>
+  <a href="../index.html" class="back-link">← Accueil</a>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav class="sidebar">
+    <p class="sidebar-title">Sections</p>
+    <a href="#s1" class="nav-link active">1 · git rebase</a>
+    <a href="#s2" class="nav-link">2 · Rebase interactif</a>
+    <a href="#s3" class="nav-link">3 · cherry-pick</a>
+    <a href="#s4" class="nav-link">4 · git reset</a>
+    <a href="#s5" class="nav-link">5 · git reflog</a>
+    <a href="#s6" class="nav-link">6 · Réécriture</a>
+    <a href="exercices.html" class="nav-link" style="margin-top:1rem;color:var(--git);">→ Exercices</a>
+    <a href="mini-projet/index.html" class="nav-link" style="color:var(--yellow);">→ Mini-projet</a>
+  </nav>
+
+  <!-- ── Content ── -->
+  <main class="content">
+
+    <div class="section-title reveal">
+      <span class="module-num">O03</span>
+      Rebase &amp; Historique propre
+    </div>
+    <p class="section" style="padding-top:0;margin-bottom:2rem;" id="intro">
+      Un historique Git propre est un atout professionnel majeur. Ce module couvre les outils de réécriture d'historique : <code>rebase</code>, <code>cherry-pick</code>, <code>reset</code> et le filet de sécurité <code>reflog</code>.
+    </p>
+
+    <!-- ──────────────────── S1 : git rebase ──────────────────── -->
+    <section class="section reveal" id="s1">
+      <h2>1 · git rebase</h2>
+
+      <p>
+        <code>git rebase</code> déplace les commits d'une branche en les "rejouant" sur un nouveau commit de base.
+        Contrairement au <code>merge</code>, il produit un historique <strong>linéaire</strong> sans commit de fusion parasite.
+      </p>
+
+      <h3>Merge vs Rebase</h3>
+      <div class="two-col">
+        <div>
+          <div class="ascii-diagram">
+<span class="node-main">main:</span>    A─B─C
+                    <span class="arrow">\</span>
+<span class="node-feat">feature:</span>       D─E─F
+<span class="node-main">         (merge commit)</span>
+<span class="node-main">main:</span>  A─B─C────M
+                    <span class="arrow">\──────/</span></div>
+          <p class="diagram-label">Avec merge — historique non linéaire</p>
+        </div>
+        <div>
+          <div class="ascii-diagram">
+<span class="node-main">main:</span>    A─B─C
+                    <span class="arrow">\</span>
+<span class="node-feat">feature:</span>       D─E─F
+<span class="node-ok">         (après rebase)</span>
+<span class="node-main">main:</span>  A─B─C─D'─E'─F'</div>
+          <p class="diagram-label">Avec rebase — historique linéaire</p>
+        </div>
+      </div>
+
+      <h3>Commande de base</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Se placer sur la branche feature</span>
+<span class="git-cmd">git switch</span> <span class="git-arg">feature/login</span>
+
+<span class="git-comment"># Rejouer les commits de feature sur main</span>
+<span class="git-cmd">git rebase</span> <span class="git-arg">main</span>
+
+<span class="git-comment"># Ensuite fast-forward merge sur main</span>
+<span class="git-cmd">git switch</span> <span class="git-arg">main</span>
+<span class="git-cmd">git merge</span> <span class="git-flag">--ff-only</span> <span class="git-arg">feature/login</span></code></pre>
+
+      <h3>Résoudre les conflits pendant un rebase</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Git s'arrête sur chaque commit conflictuel</span>
+<span class="git-comment"># 1. Résoudre manuellement les fichiers</span>
+<span class="git-cmd">git add</span> <span class="git-arg">fichier-resolu.txt</span>
+
+<span class="git-comment"># 2. Continuer le rebase</span>
+<span class="git-cmd">git rebase</span> <span class="git-flag">--continue</span>
+
+<span class="git-comment"># Ou annuler et revenir à l'état initial</span>
+<span class="git-cmd">git rebase</span> <span class="git-flag">--abort</span></code></pre>
+
+      <div class="tip">
+        <strong>Bonne pratique :</strong> Ne jamais rebaser une branche déjà poussée sur origin et partagée avec d'autres. Rebase est pour les branches locales non encore partagées.
+      </div>
+    </section>
+
+    <!-- ──────────────────── S2 : Rebase interactif ──────────────────── -->
+    <section class="section reveal" id="s2">
+      <h2>2 · Rebase interactif</h2>
+
+      <p>
+        Le rebase interactif (<code>-i</code>) ouvre un éditeur listant les commits à rejouer.
+        On peut réordonner, fusionner, modifier, ou supprimer des commits.
+      </p>
+
+      <h3>Lancer un rebase interactif</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Modifier les 3 derniers commits</span>
+<span class="git-cmd">git rebase</span> <span class="git-flag">-i</span> <span class="git-arg">HEAD~3</span>
+
+<span class="git-comment"># Modifier depuis un commit précis</span>
+<span class="git-cmd">git rebase</span> <span class="git-flag">-i</span> <span class="git-arg">abc1234^</span></code></pre>
+
+      <h3>Liste des commandes disponibles</h3>
+      <ul class="rebase-cmd-list">
+        <li><code>pick</code>   <span><strong>p</strong> — Garder le commit tel quel (action par défaut)</span></li>
+        <li><code>reword</code> <span><strong>r</strong> — Garder le commit mais modifier son message</span></li>
+        <li><code>edit</code>   <span><strong>e</strong> — Arrêter pour modifier le contenu du commit</span></li>
+        <li><code>squash</code> <span><strong>s</strong> — Fusionner avec le commit précédent, concaténer les messages</span></li>
+        <li><code>fixup</code>  <span><strong>f</strong> — Fusionner avec le précédent, ignorer ce message</span></li>
+        <li><code>drop</code>   <span><strong>d</strong> — Supprimer le commit entièrement</span></li>
+      </ul>
+
+      <h3>Exemple : squasher 3 commits en 1</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Fichier ouvert par git rebase -i HEAD~3</span>
+pick a1b2c3 feat: ajout formulaire login
+s   d4e5f6 fix: correction validation email
+s   g7h8i9 style: mise en forme bouton submit
+
+<span class="git-comment"># → Git ouvrira un second éditeur pour le message final combiné</span>
+<span class="git-comment"># Résultat : 1 seul commit "feat: ajout formulaire login complet"</span></code></pre>
+
+      <h3>Exemple : reword pour corriger un message</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Fichier de rebase interactif</span>
+pick a1b2c3 feat: add login form
+r    d4e5f6 fix typo  <span class="git-comment">← "r" au lieu de "pick"</span>
+pick g7h8i9 docs: mise à jour README
+
+<span class="git-comment"># Git va s'arrêter sur d4e5f6 pour vous laisser changer le message</span></code></pre>
+
+      <div class="warn">
+        <strong>⚠ Attention :</strong> Un rebase interactif réécrit les SHA des commits. Si vous avez déjà poussé ces commits, un <code>force-push</code> sera nécessaire — ce qui impacte les collaborateurs.
+      </div>
+    </section>
+
+    <!-- ──────────────────── S3 : cherry-pick ──────────────────── -->
+    <section class="section reveal" id="s3">
+      <h2>3 · git cherry-pick</h2>
+
+      <p>
+        <code>git cherry-pick</code> applique un commit spécifique (identifié par son hash) sur la branche courante,
+        sans fusionner toute la branche source. Idéal pour backporter un correctif.
+      </p>
+
+      <h3>Appliquer un commit précis</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Récupérer le hash du commit à appliquer</span>
+<span class="git-cmd">git log</span> <span class="git-flag">--oneline</span> <span class="git-arg">feature/login</span>
+<span class="git-comment"># → abc1234 fix: correction faille XSS dans le formulaire</span>
+
+<span class="git-comment"># Appliquer ce seul commit sur main</span>
+<span class="git-cmd">git switch</span> <span class="git-arg">main</span>
+<span class="git-cmd">git cherry-pick</span> <span class="git-arg">abc1234</span></code></pre>
+
+      <h3>Cherry-pick d'une plage de commits</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Appliquer les commits de abc1234 jusqu'à def5678 (inclus)</span>
+<span class="git-cmd">git cherry-pick</span> <span class="git-arg">abc1234</span><span class="git-flag">^</span><span class="git-arg">..</span><span class="git-arg">def5678</span>
+
+<span class="git-comment"># Options utiles</span>
+<span class="git-cmd">git cherry-pick</span> <span class="git-flag">-n</span> <span class="git-arg">abc1234</span>   <span class="git-comment"># --no-commit : stager sans committer</span>
+<span class="git-cmd">git cherry-pick</span> <span class="git-flag">-x</span> <span class="git-arg">abc1234</span>   <span class="git-comment"># Ajouter la référence source dans le message</span></code></pre>
+
+      <h3>Cas d'usage typique : hotfix backport</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Un correctif urgent a été fait sur develop</span>
+<span class="git-comment"># On doit l'appliquer sur la branche release/v2.0 sans merger develop entier</span>
+
+<span class="git-cmd">git switch</span> <span class="git-arg">release/v2.0</span>
+<span class="git-cmd">git cherry-pick</span> <span class="git-arg">f1a2b3c</span>    <span class="git-comment"># le hash du correctif</span>
+<span class="git-cmd">git push</span> <span class="git-arg">origin release/v2.0</span></code></pre>
+
+      <div class="tip">
+        <strong>Astuce :</strong> Utilisez <code>git log --all --oneline --graph</code> pour visualiser les commits de toutes les branches et retrouver le hash exact à cherry-picker.
+      </div>
+    </section>
+
+    <!-- ──────────────────── S4 : git reset ──────────────────── -->
+    <section class="section reveal" id="s4">
+      <h2>4 · git reset</h2>
+
+      <p>
+        <code>git reset</code> déplace le pointeur HEAD (et la branche courante) vers un commit antérieur.
+        Le comportement sur les fichiers dépend du mode utilisé.
+      </p>
+
+      <h3>Les 3 modes de reset</h3>
+      <table class="cmd-table">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Commande</th>
+            <th>Index (staging)</th>
+            <th>Working directory</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="mode-soft">--soft</span></td>
+            <td><code>git reset --soft HEAD~1</code></td>
+            <td>Inchangé (fichiers stagés)</td>
+            <td>Inchangé</td>
+          </tr>
+          <tr>
+            <td><span class="mode-mixed">--mixed</span></td>
+            <td><code>git reset HEAD~1</code> (défaut)</td>
+            <td>Vidé (unstaged)</td>
+            <td>Inchangé</td>
+          </tr>
+          <tr>
+            <td><span class="mode-hard">--hard</span></td>
+            <td><code>git reset --hard HEAD~1</code></td>
+            <td>Vidé</td>
+            <td><strong>Effacé ⚠</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Exemples pratiques</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># --soft : défaire le dernier commit mais garder les changements stagés</span>
+<span class="git-cmd">git reset</span> <span class="git-flag">--soft</span> <span class="git-arg">HEAD~1</span>
+<span class="git-comment"># → Les fichiers restent dans "Changes to be committed"</span>
+
+<span class="git-comment"># --mixed : défaire le commit ET le staging (défaut)</span>
+<span class="git-cmd">git reset</span> <span class="git-arg">HEAD~1</span>
+<span class="git-comment"># → Les fichiers restent modifiés mais non stagés</span>
+
+<span class="git-comment"># --hard : TOUT effacer, revenir exactement à HEAD~1</span>
+<span class="git-cmd">git reset</span> <span class="git-flag">--hard</span> <span class="git-arg">HEAD~1</span>
+<span class="git-comment"># ⚠ Danger : les modifications non commitées sont PERDUES</span></code></pre>
+
+      <h3>Reset vers un commit précis</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Revenir à un commit spécifique</span>
+<span class="git-cmd">git reset</span> <span class="git-flag">--hard</span> <span class="git-arg">abc1234</span>
+
+<span class="git-comment"># Défaire le staging d'un seul fichier</span>
+<span class="git-cmd">git reset</span> <span class="git-arg">HEAD</span> <span class="git-arg">fichier.txt</span>
+<span class="git-comment"># équivalent moderne :</span>
+<span class="git-cmd">git restore</span> <span class="git-flag">--staged</span> <span class="git-arg">fichier.txt</span></code></pre>
+
+      <div class="warn">
+        <strong>⚠ --hard est destructif :</strong> Les fichiers modifiés non commités sont perdus définitivement (sauf via reflog dans un délai limité). Préférez <code>--soft</code> ou <code>--mixed</code> dans le doute.
+      </div>
+    </section>
+
+    <!-- ──────────────────── S5 : git reflog ──────────────────── -->
+    <section class="section reveal" id="s5">
+      <h2>5 · git reflog</h2>
+
+      <p>
+        <code>git reflog</code> est le filet de sécurité ultime de Git. Il enregistre <strong>tous les déplacements de HEAD</strong>,
+        même ceux qui "effacent" des commits. Un commit "perdu" peut être retrouvé via le reflog pendant ~90 jours.
+      </p>
+
+      <h3>Lire le reflog</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-cmd">git reflog</span>
+
+<span class="git-comment"># Sortie typique :</span>
+<span class="git-arg">a1b2c3d</span> HEAD@{0}: reset: moving to HEAD~1
+<span class="git-arg">f4e5d6c</span> HEAD@{1}: commit: feat: ajout page contact
+<span class="git-arg">b7c8d9e</span> HEAD@{2}: commit: fix: correction bug #42
+<span class="git-arg">0a1b2c3</span> HEAD@{3}: checkout: moving from main to feature/contact</code></pre>
+
+      <h3>Récupérer des commits après un reset --hard</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Scénario : git reset --hard HEAD~3 effectué par erreur</span>
+<span class="git-cmd">git reflog</span>
+<span class="git-comment"># → f4e5d6c HEAD@{1}: commit: feat: fonctionnalité importante</span>
+
+<span class="git-comment"># Méthode 1 : revenir directement via le reflog</span>
+<span class="git-cmd">git reset</span> <span class="git-flag">--hard</span> <span class="git-arg">HEAD@{1}</span>
+
+<span class="git-comment"># Méthode 2 : créer une nouvelle branche depuis l'état récupéré</span>
+<span class="git-cmd">git checkout</span> <span class="git-flag">-b</span> <span class="git-arg">recuperation</span> <span class="git-arg">HEAD@{1}</span>
+
+<span class="git-comment"># Méthode 3 : via le hash direct</span>
+<span class="git-cmd">git checkout</span> <span class="git-arg">f4e5d6c</span></code></pre>
+
+      <h3>Reflog d'une branche spécifique</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Voir l'historique complet d'une branche</span>
+<span class="git-cmd">git reflog</span> <span class="git-arg">refs/heads/main</span>
+<span class="git-cmd">git reflog</span> <span class="git-arg">origin/main</span>
+
+<span class="git-comment"># Afficher avec dates</span>
+<span class="git-cmd">git reflog</span> <span class="git-flag">--date=iso</span></code></pre>
+
+      <div class="tip">
+        <strong>Durée de rétention :</strong> Par défaut Git conserve le reflog 90 jours (<code>gc.reflogExpire</code>). Passé ce délai, les commits orphelins sont nettoyés par <code>git gc</code>.
+      </div>
+    </section>
+
+    <!-- ──────────────────── S6 : Réécriture historique ──────────────────── -->
+    <section class="section reveal" id="s6">
+      <h2>6 · Réécriture d'historique</h2>
+
+      <p>
+        Git offre plusieurs façons de réécrire l'historique. Ces opérations sont puissantes mais
+        doivent être utilisées avec précaution, surtout sur des branches partagées.
+      </p>
+
+      <h3>git commit --amend</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># Modifier le message du dernier commit</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">--amend</span> <span class="git-flag">-m</span> <span class="git-arg">"feat: nouveau message corrigé"</span>
+
+<span class="git-comment"># Ajouter des fichiers oubliés sans changer le message</span>
+<span class="git-cmd">git add</span> <span class="git-arg">fichier-oublié.js</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">--amend</span> <span class="git-flag">--no-edit</span>
+
+<span class="git-comment"># Modifier auteur</span>
+<span class="git-cmd">git commit</span> <span class="git-flag">--amend</span> <span class="git-flag">--author</span>=<span class="git-arg">"Alaa EL HUSSEIN &lt;alaa@example.com&gt;"</span></code></pre>
+
+      <h3>Force-push après réécriture</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copier</button><code><span class="git-comment"># ⚠ Danger : écrase l'historique distant</span>
+<span class="git-cmd">git push</span> <span class="git-flag">--force</span> <span class="git-arg">origin feature/login</span>
+
+<span class="git-comment"># ✅ Mieux : --force-with-lease vérifie qu'on n'écrase pas le travail d'un autre</span>
+<span class="git-cmd">git push</span> <span class="git-flag">--force-with-lease</span> <span class="git-arg">origin feature/login</span></code></pre>
+
+      <div class="golden-rule">
+        <h4>La Règle d'Or de Git</h4>
+        <p>
+          <strong>Ne jamais réécrire l'historique de commits déjà poussés et partagés avec d'autres.</strong>
+          Un rebase, amend ou reset sur des commits publics crée des divergences pour tous les collaborateurs
+          qui ont basé leur travail dessus. Réservez ces opérations aux branches locales ou aux branches
+          de feature personnelles pas encore mergées.
+        </p>
+      </div>
+
+      <h3>Tableau récapitulatif : quel outil utiliser ?</h3>
+      <table>
+        <thead>
+          <tr><th>Besoin</th><th>Outil recommandé</th><th>Risque</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Corriger le dernier message</td><td><code>git commit --amend</code></td><td>Faible (si pas encore pushé)</td></tr>
+          <tr><td>Fusionner plusieurs commits</td><td><code>git rebase -i</code> squash</td><td>Moyen</td></tr>
+          <tr><td>Linéariser l'historique</td><td><code>git rebase main</code></td><td>Moyen</td></tr>
+          <tr><td>Défaire un commit (garder code)</td><td><code>git reset --soft</code></td><td>Faible</td></tr>
+          <tr><td>Tout effacer</td><td><code>git reset --hard</code></td><td>Élevé ⚠</td></tr>
+          <tr><td>Récupérer après erreur</td><td><code>git reflog</code></td><td>Nul (lecture seule)</td></tr>
+        </tbody>
+      </table>
+
+    </section>
+
+    <!-- Navigation suivant/précédent -->
+    <div style="display:flex;gap:1rem;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <a href="../02-branches-merge/cours.html" class="btn btn-ghost">← O02 : Branches &amp; Merge</a>
+      <div style="display:flex;gap:0.6rem;">
+        <a href="exercices.html" class="btn btn-git">Exercices O03 →</a>
+        <a href="../04-github-remote/cours.html" class="btn btn-ghost">O04 : GitHub Remote →</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  Formation Git &amp; GitHub — Module O03 · Rebase &amp; Historique propre
+</footer>
+
+<script>
+// ── Sidebar active link on scroll ──
+const sections = document.querySelectorAll('.section[id]');
+const navLinks  = document.querySelectorAll('.nav-link');
+const observer  = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const a = document.querySelector('.nav-link[href="#' + e.target.id + '"]');
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.35 });
+sections.forEach(s => observer.observe(s));
+
+// ── Reveal on scroll ──
+const reveals = document.querySelectorAll('.reveal');
+const revObs  = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revObs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+reveals.forEach(r => revObs.observe(r));
+
+// ── Copy code ──
+function copyCode(btn) {
+  const pre  = btn.closest('pre');
+  const text = pre.querySelector('code').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copié !'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+</script>
+</body>
+</html>

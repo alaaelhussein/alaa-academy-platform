@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>Mini-projet T06 — tsconfig Analyzer</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535;
+      --ts: #3178c6; --ts-dark: #235a9f; --ts-lite: #60a5fa;
+      --text: #e2e8f0; --text2: #94a3b8; --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+      --green: #4ade80; --orange: #fb923c; --purple: #c084fc; --red: #f87171; --yellow: #fde047;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+      background: var(--bg2); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    nav a { color: var(--ts-lite); text-decoration: none; font-size: 0.85rem; padding: 5px 12px; border-radius: 6px; background: rgba(49,120,198,0.12); border: 1px solid rgba(49,120,198,0.25); transition: all 0.2s; }
+    nav a:hover { background: rgba(49,120,198,0.25); }
+    nav .sep { color: var(--text2); font-size: 0.8rem; }
+    nav .title { margin-left: auto; font-weight: 700; color: var(--ts-lite); font-size: 0.9rem; }
+
+    .page-header { text-align: center; padding: 40px 24px 20px; }
+    .page-header h1 { font-size: 1.9rem; margin: 0 0 8px; }
+    .page-header h1 span { color: var(--ts-lite); }
+    .page-header p { color: var(--text2); margin: 0; font-size: 0.95rem; }
+    .badge { display: inline-block; background: rgba(49,120,198,0.15); border: 1px solid rgba(49,120,198,0.4); color: var(--ts-lite); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; }
+
+    /* PRESETS */
+    .presets-bar {
+      display: flex; gap: 10px; justify-content: center; padding: 0 24px 20px; flex-wrap: wrap;
+    }
+    .preset-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--bg2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 8px 18px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .preset-btn:hover { border-color: var(--ts); color: var(--ts-lite); background: rgba(49,120,198,0.08); }
+    .preset-btn .icon { font-size: 1rem; }
+
+    /* MAIN LAYOUT */
+    .main-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 1200px; margin: 0 auto; padding: 0 24px 20px;
+    }
+    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    }
+    .panel-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 18px; background: var(--bg3); border-bottom: 1px solid var(--border);
+    }
+    .panel-header h2 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+    .panel-header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ts); }
+    .panel-body { padding: 16px 18px; overflow-y: auto; max-height: 72vh; }
+
+    /* OPTIONS GROUPS */
+    .opt-group { margin-bottom: 20px; }
+    .opt-group-title {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--ts-lite); margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .opt-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 7px; margin-bottom: 4px;
+      cursor: pointer; transition: background 0.15s; position: relative;
+    }
+    .opt-row:hover { background: var(--bg3); }
+    .opt-row.focused { background: rgba(49,120,198,0.1); outline: 1px solid rgba(49,120,198,0.3); }
+    .opt-label { flex: 1; font-size: 0.85rem; font-weight: 600; }
+    .opt-label code { font-family: monospace; font-size: 0.8rem; color: var(--ts-lite); }
+    .opt-sub { font-size: 0.75rem; color: var(--text2); margin-top: 1px; }
+
+    /* TOGGLE SWITCH */
+    .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--bg); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px; cursor: pointer; transition: 0.2s;
+    }
+    .toggle-slider::before {
+      position: absolute; content: ''; height: 14px; width: 14px; left: 2px; bottom: 2px;
+      background: var(--text2); border-radius: 50%; transition: 0.2s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--ts); border-color: var(--ts); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: #fff; }
+
+    /* SELECT / INPUT in options */
+    .opt-select, .opt-input {
+      background: var(--bg); border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text); border-radius: 6px; padding: 5px 8px;
+      font-size: 0.8rem; font-family: monospace; outline: none; transition: border-color 0.2s;
+    }
+    .opt-select { width: 140px; }
+    .opt-input { width: 130px; }
+    .opt-select:focus, .opt-input:focus { border-color: var(--ts); }
+
+    /* DEPENDENT OPTION (auto-set by strict) */
+    .opt-row.auto-enabled { opacity: 0.65; pointer-events: none; }
+    .auto-tag {
+      font-size: 0.65rem; background: rgba(49,120,198,0.2); color: var(--ts-lite);
+      border: 1px solid rgba(49,120,198,0.3); border-radius: 4px; padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    /* JSON OUTPUT */
+    .json-output {
+      background: #08090f; border-radius: 8px; padding: 16px;
+      font-family: 'Consolas', 'Courier New', monospace; font-size: 0.8rem;
+      line-height: 1.75; overflow-x: auto; white-space: pre; min-height: 300px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .json-key { color: var(--ts-lite); }
+    .json-str { color: var(--green); }
+    .json-bool-true { color: var(--orange); }
+    .json-bool-false { color: var(--red); }
+    .json-punc { color: var(--text2); }
+    .json-comment { color: #3d5a7a; font-style: italic; }
+
+    /* EXPLANATION PANEL */
+    .explain-panel {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px 40px;
+    }
+    .explain-card {
+      background: var(--bg2); border: 1px solid rgba(49,120,198,0.3); border-radius: var(--radius);
+      padding: 16px 20px; min-height: 80px; transition: all 0.25s;
+    }
+    .explain-card .ek { font-family: monospace; font-size: 0.9rem; color: var(--ts-lite); font-weight: 700; margin-bottom: 6px; }
+    .explain-card .et { color: var(--text); font-size: 0.88rem; line-height: 1.6; }
+    .explain-card .ev { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .ev-chip { font-size: 0.75rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 5px; padding: 2px 8px; font-family: monospace; color: var(--text2); }
+    .ev-chip.rec { border-color: var(--green); color: var(--green); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .anim { animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../../../index.html">← Accueil</a>
+  <span class="sep">/</span>
+  <a href="../cours.html">← Cours T06</a>
+  <span class="sep">/</span>
+  <a href="../exercices.html">Exercices →</a>
+  <span class="title">T06 · tsconfig Analyzer</span>
+</nav>
+
+<div class="page-header">
+  <div class="badge">Module T06</div>
+  <h1><span>tsconfig</span> Analyzer</h1>
+  <p>Configurez, analysez et générez votre tsconfig.json interactivement</p>
+</div>
+
+<div class="presets-bar">
+  <button class="preset-btn" onclick="applyPreset('node')"><span class="icon">🟩</span> Node.js Basique</button>
+  <button class="preset-btn" onclick="applyPreset('react')"><span class="icon">⚛</span> React / Vite</button>
+  <button class="preset-btn" onclick="applyPreset('lib')"><span class="icon">📦</span> Librairie NPM</button>
+  <button class="preset-btn" onclick="applyPreset('reset')"><span class="icon">↺</span> Réinitialiser</button>
+</div>
+
+<div class="main-grid">
+  <!-- LEFT: OPTIONS -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="dot"></div>
+      <h2>Options tsconfig</h2>
+    </div>
+    <div class="panel-body">
+
+      <!-- COMPILER BASICS -->
+      <div class="opt-group">
+        <div class="opt-group-title">Cible de compilation</div>
+
+        <div class="opt-row" id="row-target" onmouseenter="showExplain('target')" onfocus="showExplain('target')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>target</code></div>
+            <div class="opt-sub">Version JS générée</div>
+          </div>
+          <select class="opt-select" id="opt-target" onchange="renderJSON()">
+            <option>ES5</option>
+            <option>ES2015</option>
+            <option>ES2017</option>
+            <option selected>ES2020</option>
+            <option>ES2022</option>
+            <option>ESNext</option>
+          </select>
+        </div>
+
+        <div class="opt-row" id="row-module" onmouseenter="showExplain('module')" onfocus="showExplain('module')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>module</code></div>
+            <div class="opt-sub">Système de modules</div>
+          </div>
+          <select class="opt-select" id="opt-module" onchange="renderJSON()">
+            <option>CommonJS</option>
+            <option>ES2020</option>
+            <option>ESNext</option>
+            <option>Node16</option>
+          </select>
+        </div>
+
+        <div class="opt-row" id="row-lib" onmouseenter="showExplain('lib')" onfocus="showExplain('lib')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>lib</code></div>
+            <div class="opt-sub">Bibliothèques de types incluses</div>
+          </div>
+          <select class="opt-select" id="opt-lib" onchange="renderJSON()">
+            <option value="auto">Auto (selon target)</option>
+            <option value="dom">DOM + ES2020</option>
+            <option value="nodom">ES2020 (sans DOM)</option>
+            <option value="esnext">ESNext</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STRICT -->
+      <div class="opt-group">
+        <div class="opt-group-title">Vérifications strictes</div>
+
+        <div class="opt-row" id="row-strict" onmouseenter="showExplain('strict')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>strict</code></div>
+            <div class="opt-sub">Active tous les checks stricts (recommandé)</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-strict" checked onchange="handleStrict()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row auto-enabled" id="row-snc" onmouseenter="showExplain('strictNullChecks')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>strictNullChecks</code> <span class="auto-tag">auto via strict</span></div>
+            <div class="opt-sub">Distingue null / undefined des autres types</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-snc" checked onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row auto-enabled" id="row-nia" onmouseenter="showExplain('noImplicitAny')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>noImplicitAny</code> <span class="auto-tag">auto via strict</span></div>
+            <div class="opt-sub">Interdit les any implicites</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-nia" checked onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row" id="row-nuur" onmouseenter="showExplain('noUnusedLocals')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>noUnusedLocals</code></div>
+            <div class="opt-sub">Erreur si variable locale non utilisée</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-nuur" onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="opt-group">
+        <div class="opt-group-title">Entrée / Sortie</div>
+
+        <div class="opt-row" id="row-outdir" onmouseenter="showExplain('outDir')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>outDir</code></div>
+            <div class="opt-sub">Dossier de sortie des fichiers JS</div>
+          </div>
+          <input type="text" class="opt-input" id="opt-outdir" value="./dist" oninput="renderJSON()" />
+        </div>
+
+        <div class="opt-row" id="row-rootdir" onmouseenter="showExplain('rootDir')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>rootDir</code></div>
+            <div class="opt-sub">Dossier racine des sources TS</div>
+          </div>
+          <input type="text" class="opt-input" id="opt-rootdir" value="./src" oninput="renderJSON()" />
+        </div>
+
+        <div class="opt-row" id="row-decl" onmouseenter="showExplain('declaration')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>declaration</code></div>
+            <div class="opt-sub">Génère les fichiers .d.ts</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-decl" onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row" id="row-srcmap" onmouseenter="showExplain('sourceMap')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>sourceMap</code></div>
+            <div class="opt-sub">Génère les .js.map pour le debug</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-srcmap" checked onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- MODULES -->
+      <div class="opt-group">
+        <div class="opt-group-title">Interop & Modules</div>
+
+        <div class="opt-row" id="row-esmi" onmouseenter="showExplain('esModuleInterop')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>esModuleInterop</code></div>
+            <div class="opt-sub">Compatibilité import default pour CJS</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-esmi" checked onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row" id="row-resol" onmouseenter="showExplain('moduleResolution')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>moduleResolution</code></div>
+            <div class="opt-sub">Algorithme de résolution des modules</div>
+          </div>
+          <select class="opt-select" id="opt-resol" onchange="renderJSON()">
+            <option>node</option>
+            <option>bundler</option>
+            <option>node16</option>
+            <option>nodenext</option>
+          </select>
+        </div>
+
+        <div class="opt-row" id="row-paths" onmouseenter="showExplain('paths')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>paths</code> — alias @/</div>
+            <div class="opt-sub">Alias @/ → src/ pour les imports</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-paths" onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="opt-row" id="row-skiplib" onmouseenter="showExplain('skipLibCheck')" tabindex="0">
+          <div style="flex:1">
+            <div class="opt-label"><code>skipLibCheck</code></div>
+            <div class="opt-sub">Ignore les erreurs dans node_modules</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="opt-skiplib" onchange="renderJSON()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: JSON OUTPUT -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="dot"></div>
+      <h2>tsconfig.json — Prévisualisation</h2>
+    </div>
+    <div class="panel-body">
+      <div class="json-output" id="json-output"></div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPLANATION -->
+<div class="explain-panel">
+  <div style="font-size:0.8rem; color:var(--text2); margin-bottom: 8px;">
+    Survolez une option pour voir son explication
+  </div>
+  <div class="explain-card" id="explain-card">
+    <div class="ek" id="explain-key">—</div>
+    <div class="et" id="explain-text">Passez la souris sur une option du panneau gauche pour afficher son explication ici.</div>
+    <div class="ev" id="explain-vals"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// EXPLANATIONS
+// ============================================================
+const explanations = {
+  target: {
+    key: 'compilerOptions.target',
+    text: "Définit la version JavaScript cible dans laquelle le code TypeScript sera compilé. ES5 pour une compatibilité maximale, ESNext pour les dernières fonctionnalités. Choisissez selon l'environnement d'exécution (navigateur, Node.js).",
+    vals: ['ES5 — IE11+', 'ES2015 — Chrome 49+', 'ES2017 — async/await natif', 'ES2020 — nullish coalescing', 'ESNext — tout récent'],
+    rec: 'ES2020'
+  },
+  module: {
+    key: 'compilerOptions.module',
+    text: "Détermine le format des modules générés. CommonJS pour Node.js classique (require/module.exports). ESNext ou ES2020 pour les bundlers modernes (Vite, webpack). Node16 pour les projets Node avec ESM natif.",
+    vals: ['CommonJS — require()', 'ESNext — import/export', 'Node16 — ESM Node natif'],
+    rec: 'CommonJS (Node) ou ESNext (bundler)'
+  },
+  lib: {
+    key: 'compilerOptions.lib',
+    text: "Spécifie les bibliothèques de déclarations de types incluses automatiquement. Si vous ciblez les navigateurs, incluez 'dom'. Pour Node.js pur, excluez 'dom' pour éviter les types browser non disponibles.",
+    vals: ['DOM — Window, document, fetch', 'ES2020 — Promise, Array.flat...', 'ESNext — dernières features'],
+    rec: 'DOM + ES2020 pour apps web'
+  },
+  strict: {
+    key: 'compilerOptions.strict',
+    text: "Active un ensemble de vérifications strictes en une seule option : strictNullChecks, noImplicitAny, strictFunctionTypes, strictPropertyInitialization, etc. Fortement recommandé pour tous les nouveaux projets.",
+    vals: ['strictNullChecks', 'noImplicitAny', 'strictFunctionTypes', 'strictPropertyInitialization', 'alwaysStrict'],
+    rec: 'true — toujours activé'
+  },
+  strictNullChecks: {
+    key: 'compilerOptions.strictNullChecks',
+    text: "Quand activé, null et undefined ne sont plus assignables aux autres types. Vous devez gérer explicitement les valeurs nullables. Élimine une grande classe de bugs runtime.",
+    vals: ['string ≠ string | null', 'obj?.prop — optional chaining', 'val ?? default — nullish coalescing'],
+    rec: 'true (activé par strict)'
+  },
+  noImplicitAny: {
+    key: 'compilerOptions.noImplicitAny',
+    text: "Interdit les types any implicites. Si TypeScript ne peut pas inférer un type, vous devez l'annoter explicitement. Force à écrire un code plus typé et sûr.",
+    vals: ['function(x) {} → erreur', 'function(x: string) {} → OK'],
+    rec: 'true (activé par strict)'
+  },
+  noUnusedLocals: {
+    key: 'compilerOptions.noUnusedLocals',
+    text: "Génère une erreur pour les variables locales déclarées mais jamais utilisées. Aide à garder le code propre. Similaire à la règle ESLint no-unused-vars.",
+    vals: ['const x = 1; // ← erreur si jamais utilisé'],
+    rec: 'true pour les projets en prod'
+  },
+  outDir: {
+    key: 'compilerOptions.outDir',
+    text: "Spécifie le dossier de sortie pour les fichiers JavaScript compilés. Les fichiers .ts de src/ sont compilés vers dist/ en respectant la structure de dossiers.",
+    vals: ['./dist — standard', './build — alternatif', './out — alternatif'],
+    rec: './dist'
+  },
+  rootDir: {
+    key: 'compilerOptions.rootDir',
+    text: "Définit le dossier racine des fichiers source TypeScript. Permet à tsc de savoir quelle structure reproduire dans outDir. Doit contenir tous les fichiers .ts.",
+    vals: ['./src — standard', '. — racine du projet'],
+    rec: './src'
+  },
+  declaration: {
+    key: 'compilerOptions.declaration',
+    text: "Génère des fichiers .d.ts (fichiers de déclaration de types) en parallèle des fichiers .js. Indispensable pour les librairies publiées sur npm afin que les utilisateurs bénéficient de l'autocomplétion.",
+    vals: ['index.js + index.d.ts', 'Requis pour npm publish'],
+    rec: 'true pour les librairies'
+  },
+  sourceMap: {
+    key: 'compilerOptions.sourceMap',
+    text: "Génère des fichiers .js.map qui permettent au débogueur de faire correspondre le code JavaScript exécuté aux lignes TypeScript d'origine. Essentiel pour déboguer en dev.",
+    vals: ['index.js.map → index.ts', 'Chrome DevTools compatible'],
+    rec: 'true en développement'
+  },
+  esModuleInterop: {
+    key: 'compilerOptions.esModuleInterop',
+    text: "Permet d'utiliser import React from 'react' au lieu de import * as React from 'react' pour les modules CommonJS. Ajoute des helpers de compatibilité. Recommandé avec allowSyntheticDefaultImports.",
+    vals: ["import React from 'react' → OK", "import * as React — sans option"],
+    rec: 'true pour la plupart des projets'
+  },
+  moduleResolution: {
+    key: 'compilerOptions.moduleResolution',
+    text: "Algorithme utilisé pour résoudre les chemins des modules importés. 'node' simule Node.js. 'bundler' pour Vite/webpack. 'node16/nodenext' pour les projets Node.js avec ESM natif.",
+    vals: ['node — Node.js classique', 'bundler — Vite/webpack', 'node16 — Node ESM natif'],
+    rec: 'node ou bundler'
+  },
+  paths: {
+    key: 'compilerOptions.paths',
+    text: "Définit des alias de chemins pour simplifier les imports. @/* → src/* permet d'écrire import { api } from '@/services/api' au lieu de '../../../services/api'. Nécessite aussi baseUrl.",
+    vals: ["@/* → ['src/*']", "@components/* → ['src/components/*']"],
+    rec: 'Pratique dans les gros projets'
+  },
+  skipLibCheck: {
+    key: 'compilerOptions.skipLibCheck',
+    text: "Ignore les erreurs de types dans les fichiers .d.ts des dépendances (node_modules). Accélère la compilation et évite des erreurs dues à des librairies tierces mal typées.",
+    vals: ['Ignore node_modules/**/*.d.ts', 'Compile plus rapidement'],
+    rec: 'true pour la plupart des projets'
+  }
+};
+
+let currentFocus = null;
+
+function showExplain(key) {
+  const e = explanations[key];
+  if (!e) return;
+  document.getElementById('explain-key').textContent = e.key;
+  document.getElementById('explain-text').textContent = e.text;
+  const valsEl = document.getElementById('explain-vals');
+  valsEl.innerHTML = '';
+  if (e.vals) e.vals.forEach(v => {
+    const chip = document.createElement('span');
+    chip.className = 'ev-chip' + (v === e.rec ? '' : '');
+    chip.textContent = v;
+    valsEl.appendChild(chip);
+  });
+  if (e.rec) {
+    const rec = document.createElement('span');
+    rec.className = 'ev-chip rec';
+    rec.textContent = '✓ Recommandé : ' + e.rec;
+    valsEl.appendChild(rec);
+  }
+  document.getElementById('explain-card').classList.add('anim');
+  setTimeout(() => document.getElementById('explain-card').classList.remove('anim'), 300);
+}
+
+// ============================================================
+// STRICT HANDLER
+// ============================================================
+function handleStrict() {
+  const strict = document.getElementById('opt-strict').checked;
+  const sncRow = document.getElementById('row-snc');
+  const niaRow = document.getElementById('row-nia');
+  if (strict) {
+    sncRow.classList.add('auto-enabled');
+    niaRow.classList.add('auto-enabled');
+    document.getElementById('opt-snc').checked = true;
+    document.getElementById('opt-nia').checked = true;
+  } else {
+    sncRow.classList.remove('auto-enabled');
+    niaRow.classList.remove('auto-enabled');
+  }
+  renderJSON();
+}
+
+// ============================================================
+// JSON RENDERER
+// ============================================================
+function hl(text) {
+  return text
+    .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+    .replace(/: "([^"]*)"/g, ': <span class="json-str">"$1"</span>')
+    .replace(/: (true)/g, ': <span class="json-bool-true">$1</span>')
+    .replace(/: (false)/g, ': <span class="json-bool-false">$1</span>')
+    .replace(/(\/\/.+)/g, '<span class="json-comment">$1</span>')
+    .replace(/([{}\[\],])/g, '<span class="json-punc">$1</span>');
+}
+
+function renderJSON() {
+  const target = document.getElementById('opt-target').value;
+  const module_ = document.getElementById('opt-module').value;
+  const lib = document.getElementById('opt-lib').value;
+  const strict = document.getElementById('opt-strict').checked;
+  const snc = document.getElementById('opt-snc').checked;
+  const nia = document.getElementById('opt-nia').checked;
+  const nuur = document.getElementById('opt-nuur').checked;
+  const outdir = document.getElementById('opt-outdir').value.trim();
+  const rootdir = document.getElementById('opt-rootdir').value.trim();
+  const decl = document.getElementById('opt-decl').checked;
+  const srcmap = document.getElementById('opt-srcmap').checked;
+  const esmi = document.getElementById('opt-esmi').checked;
+  const resol = document.getElementById('opt-resol').value;
+  const paths = document.getElementById('opt-paths').checked;
+  const skiplib = document.getElementById('opt-skiplib').checked;
+
+  let obj = { compilerOptions: {} };
+  let co = obj.compilerOptions;
+
+  co.target = target;
+  co.module = module_;
+
+  if (lib === 'dom') co.lib = ["ES2020", "DOM", "DOM.Iterable"];
+  else if (lib === 'nodom') co.lib = ["ES2020"];
+  else if (lib === 'esnext') co.lib = ["ESNext", "DOM"];
+  // auto = omit
+
+  co.strict = strict;
+  if (!strict && snc) co.strictNullChecks = true;
+  if (!strict && nia) co.noImplicitAny = true;
+  if (nuur) co.noUnusedLocals = true;
+
+  co.moduleResolution = resol;
+  if (esmi) co.esModuleInterop = true;
+  if (skiplib) co.skipLibCheck = true;
+  if (decl) co.declaration = true;
+  if (srcmap) co.sourceMap = true;
+  if (outdir) co.outDir = outdir;
+  if (rootdir) co.rootDir = rootdir;
+  if (paths) {
+    co.baseUrl = ".";
+    co.paths = { "@/*": ["src/*"] };
+  }
+
+  // Build lines
+  let lines = ['{\n  "compilerOptions": {'];
+  const entries = Object.entries(co);
+  entries.forEach(([k, v], i) => {
+    const comma = i < entries.length - 1 ? ',' : '';
+    if (typeof v === 'boolean') lines.push(`    "${k}": ${v}${comma}`);
+    else if (typeof v === 'string') lines.push(`    "${k}": "${v}"${comma}`);
+    else if (Array.isArray(v)) {
+      if (v.length === 0) { lines.push(`    "${k}": []${comma}`); return; }
+      lines.push(`    "${k}": [`);
+      v.forEach((item, ii) => {
+        const ic = ii < v.length - 1 ? ',' : '';
+        lines.push(`      "${item}"${ic}`);
+      });
+      lines.push(`    ]${comma}`);
+    } else if (typeof v === 'object') {
+      lines.push(`    "${k}": {`);
+      const subEntries = Object.entries(v);
+      subEntries.forEach(([sk, sv], si) => {
+        const sc = si < subEntries.length - 1 ? ',' : '';
+        if (Array.isArray(sv)) {
+          lines.push(`      "${sk}": ["${sv.join('", "')}"]${sc}`);
+        } else {
+          lines.push(`      "${sk}": "${sv}"${sc}`);
+        }
+      });
+      lines.push(`    }${comma}`);
+    }
+  });
+
+  lines.push('  },');
+  lines.push('  "include": ["src/**/*"],');
+  lines.push('  "exclude": ["node_modules", "dist"]');
+  lines.push('}');
+
+  document.getElementById('json-output').innerHTML = hl(lines.join('\n'));
+}
+
+// ============================================================
+// PRESETS
+// ============================================================
+function applyPreset(name) {
+  const presets = {
+    node: {
+      target: 'ES2020', module: 'CommonJS', lib: 'nodom',
+      strict: true, nuur: false, outdir: './dist', rootdir: './src',
+      decl: false, srcmap: true, esmi: true, resol: 'node', paths: false, skiplib: true
+    },
+    react: {
+      target: 'ES2020', module: 'ESNext', lib: 'dom',
+      strict: true, nuur: true, outdir: '', rootdir: '',
+      decl: false, srcmap: false, esmi: true, resol: 'bundler', paths: true, skiplib: true
+    },
+    lib: {
+      target: 'ES2015', module: 'ES2020', lib: 'auto',
+      strict: true, nuur: true, outdir: './dist', rootdir: './src',
+      decl: true, srcmap: true, esmi: true, resol: 'node', paths: false, skiplib: false
+    },
+    reset: {
+      target: 'ES2020', module: 'CommonJS', lib: 'auto',
+      strict: true, nuur: false, outdir: './dist', rootdir: './src',
+      decl: false, srcmap: true, esmi: true, resol: 'node', paths: false, skiplib: false
+    }
+  };
+
+  const p = presets[name];
+  document.getElementById('opt-target').value = p.target;
+  document.getElementById('opt-module').value = p.module;
+  document.getElementById('opt-lib').value = p.lib;
+  document.getElementById('opt-strict').checked = p.strict;
+  document.getElementById('opt-snc').checked = p.strict;
+  document.getElementById('opt-nia').checked = p.strict;
+  document.getElementById('opt-nuur').checked = p.nuur;
+  document.getElementById('opt-outdir').value = p.outdir;
+  document.getElementById('opt-rootdir').value = p.rootdir;
+  document.getElementById('opt-decl').checked = p.decl;
+  document.getElementById('opt-srcmap').checked = p.srcmap;
+  document.getElementById('opt-esmi').checked = p.esmi;
+  document.getElementById('opt-resol').value = p.resol;
+  document.getElementById('opt-paths').checked = p.paths;
+  document.getElementById('opt-skiplib').checked = p.skiplib;
+  handleStrict();
+}
+
+// INIT
+renderJSON();
+</script>
+</body>
+</html>

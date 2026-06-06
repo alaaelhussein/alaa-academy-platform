@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' http://localhost:4000 https://api.alaaelhussein.fr; object-src 'none'; base-uri 'self';">
+  <title>D05 Mini-projet — Topologie Réseau Docker</title>
+  <link rel="stylesheet" href="../../shared.css">
+  <style>
+    body{background:#0a0e1a;color:#e6edf3;font-family:'Segoe UI',sans-serif;padding:2rem 1rem;}
+    .container{max-width:1000px;margin:0 auto;}
+    h1{font-size:1.5rem;font-weight:700;color:var(--docker);margin-bottom:0.3rem;}
+    .subtitle{color:#8b949e;font-size:0.87rem;margin-bottom:1.5rem;}
+    .back-link{display:inline-block;color:#8b949e;text-decoration:none;font-size:0.82rem;margin-bottom:1rem;}.back-link:hover{color:var(--docker);}
+    canvas{width:100%;border:1px solid rgba(36,150,237,0.15);border-radius:14px;background:#0d1117;display:block;}
+    .controls{display:flex;gap:0.8rem;margin-bottom:1rem;flex-wrap:wrap;}
+    .ctrl-btn{background:rgba(36,150,237,0.1);color:var(--docker);border:1px solid rgba(36,150,237,0.3);border-radius:8px;padding:0.4rem 0.9rem;font-size:0.81rem;font-weight:700;cursor:pointer;}
+    .ctrl-btn:hover{background:rgba(36,150,237,0.2);}
+    .ctrl-btn.danger{background:rgba(248,81,73,0.08);color:#f85149;border-color:rgba(248,81,73,0.25);}
+    .legend{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1rem;font-size:0.78rem;color:#8b949e;}
+    .legend-item{display:flex;align-items:center;gap:0.4rem;}
+    .legend-dot{width:12px;height:12px;border-radius:50%;}
+    .info-panel{background:rgba(22,27,34,0.8);border:1px solid rgba(36,150,237,0.15);border-radius:10px;padding:1rem;margin-top:1rem;font-size:0.83rem;}
+    .info-panel h3{font-size:0.88rem;font-weight:700;color:var(--docker);margin-bottom:0.5rem;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;}
+    @media(max-width:650px){.grid2{grid-template-columns:1fr;}}
+    select,input{background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:0.4rem 0.7rem;color:#e6edf3;font-size:0.82rem;}
+    select option{background:#0d1117;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../cours.html" class="back-link">← Retour au cours D05</a>
+  <h1>🌐 Topologie Réseau Docker</h1>
+  <p class="subtitle">Visualisez et simulez des réseaux Docker — ajoutez des conteneurs, créez des connexions.</p>
+
+  <div class="controls">
+    <button class="ctrl-btn" onclick="addNetwork()">+ Réseau</button>
+    <button class="ctrl-btn" onclick="addContainer()">+ Conteneur</button>
+    <button class="ctrl-btn" onclick="connectMode()">⊕ Connecter</button>
+    <button class="ctrl-btn" onclick="resetScene()">🔄 Exemple</button>
+    <button class="ctrl-btn danger" onclick="clearScene()">✕ Effacer</button>
+  </div>
+
+  <canvas id="topo" height="450"></canvas>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#2496ED"></div>Réseau bridge</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div>Conteneur running</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d29922"></div>Conteneur stopped</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a371f7"></div>Réseau host/overlay</div>
+  </div>
+
+  <div class="info-panel" id="info-panel">
+    <h3>Instructions</h3>
+    <p style="color:#8b949e">Cliquez sur "+ Réseau" ou "+ Conteneur" pour ajouter des éléments. Cliquez sur "⊕ Connecter" puis sur deux éléments pour les relier. Cliquez sur "🔄 Exemple" pour charger un scénario typique.</p>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('topo');
+const ctx=canvas.getContext('2d');
+let nodes=[],edges=[],connectStart=null,isConnecting=false,selected=null;
+const W=()=>canvas.offsetWidth,H=()=>canvas.height;
+
+function resize(){canvas.width=canvas.offsetWidth;}
+window.addEventListener('resize',()=>{resize();draw();});
+resize();
+
+const COLORS={bridge:'#2496ED',host:'#a371f7',overlay:'#a371f7',running:'#3fb950',stopped:'#d29922',none:'#484f58'};
+
+function addNetwork(){
+  const name=prompt('Nom du réseau:','app-net');if(!name)return;
+  const driver=prompt('Driver (bridge/host/overlay):','bridge')||'bridge';
+  nodes.push({id:'n'+Date.now(),type:'network',name,driver,x:50+Math.random()*(W()-100),y:50+Math.random()*(H()-100),r:36});
+  draw();
+}
+
+function addContainer(){
+  const name=prompt('Nom du conteneur:','api');if(!name)return;
+  const image=prompt('Image:','nginx:alpine')||'nginx:alpine';
+  nodes.push({id:'c'+Date.now(),type:'container',name,image,status:'running',x:50+Math.random()*(W()-100),y:50+Math.random()*(H()-100),r:24});
+  draw();
+}
+
+function connectMode(){isConnecting=!isConnecting;connectStart=null;document.querySelector('[onclick="connectMode()"]').style.background=isConnecting?'rgba(36,150,237,0.35)':'rgba(36,150,237,0.1)';}
+
+function resetScene(){
+  nodes=[];edges=[];
+  const cx=W()/2,cy=H()/2;
+  nodes.push({id:'frontend',type:'network',name:'frontend-net',driver:'bridge',x:cx-180,y:cy,r:40});
+  nodes.push({id:'backend',type:'network',name:'backend-net',driver:'bridge',x:cx+180,y:cy,r:40});
+  nodes.push({id:'nginx',type:'container',name:'nginx',image:'nginx:alpine',status:'running',x:cx-320,y:cy,r:28});
+  nodes.push({id:'api',type:'container',name:'api',image:'monapi:latest',status:'running',x:cx,y:cy,r:28});
+  nodes.push({id:'db',type:'container',name:'postgres',image:'postgres:15',status:'running',x:cx+320,y:cy,r:28});
+  edges.push({from:'nginx',to:'frontend'});
+  edges.push({from:'api',to:'frontend'});
+  edges.push({from:'api',to:'backend'});
+  edges.push({from:'db',to:'backend'});
+  draw();updateInfo({id:'frontend',type:'network',name:'frontend-net'});
+}
+
+function clearScene(){nodes=[];edges=[];draw();document.getElementById('info-panel').innerHTML='<h3 style="color:var(--docker)">Instructions</h3><p style="color:#8b949e">Ajoutez des réseaux et conteneurs...</p>';}
+
+function getNode(id){return nodes.find(n=>n.id===id);}
+
+function nodeAt(x,y){
+  const scale=canvas.width/canvas.offsetWidth;
+  const cx=x*scale,cy=y*scale;
+  for(let i=nodes.length-1;i>=0;i--){
+    const n=nodes[i];
+    if(Math.hypot(n.x-cx,n.y-cy)<n.r+5)return n;
+  }return null;
+}
+
+canvas.addEventListener('click',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const node=nodeAt(x,y);
+  if(!node)return;
+  if(isConnecting){
+    if(!connectStart){connectStart=node;}
+    else{
+      if(connectStart.id!==node.id&&!edges.find(e=>e.from===connectStart.id&&e.to===node.id)){
+        edges.push({from:connectStart.id,to:node.id});
+      }
+      connectStart=null;isConnecting=false;
+      document.querySelector('[onclick="connectMode()"]').style.background='rgba(36,150,237,0.1)';
+      draw();
+    }
+  } else {
+    selected=node;updateInfo(node);draw();
+  }
+});
+
+let drag=null,ox=0,oy=0;
+canvas.addEventListener('mousedown',e=>{
+  if(isConnecting)return;
+  const rect=canvas.getBoundingClientRect();
+  const node=nodeAt(e.clientX-rect.left,e.clientY-rect.top);
+  if(node){drag=node;const scale=canvas.width/canvas.offsetWidth;ox=(e.clientX-rect.left)*scale-node.x;oy=(e.clientY-rect.top)*scale-node.y;}
+});
+canvas.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const rect=canvas.getBoundingClientRect();
+  const scale=canvas.width/canvas.offsetWidth;
+  drag.x=(e.clientX-rect.left)*scale-ox;
+  drag.y=(e.clientY-rect.top)*scale-oy;
+  draw();
+});
+canvas.addEventListener('mouseup',()=>{drag=null;});
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  edges.forEach(e=>{
+    const a=getNode(e.from),b=getNode(e.to);if(!a||!b)return;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle='rgba(36,150,237,0.3)';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+  });
+
+  nodes.forEach(n=>{
+    const isNet=n.type==='network';
+    const color=isNet?(COLORS[n.driver]||'#2496ED'):(n.status==='running'?COLORS.running:COLORS.stopped);
+    const isSel=selected&&selected.id===n.id;
+    ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle=color+'22';ctx.fill();
+    ctx.strokeStyle=isSel?color:color+'88';ctx.lineWidth=isSel?2.5:1.5;ctx.stroke();
+    if(isSel){ctx.beginPath();ctx.arc(n.x,n.y,n.r+5,0,Math.PI*2);ctx.strokeStyle=color+'44';ctx.lineWidth=1;ctx.stroke();}
+    ctx.fillStyle='#e6edf3';ctx.font=isNet?'11px Segoe UI':'10px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(isNet?'🌐':'📦',n.x,n.y-5);
+    ctx.font='bold 11px Segoe UI';ctx.fillStyle='#c9d1d9';ctx.fillText(n.name,n.x,n.y+8);
+    if(isNet){ctx.font='10px Segoe UI';ctx.fillStyle=color;ctx.fillText(n.driver,n.x,n.y+20);}
+  });
+}
+
+function updateInfo(node){
+  if(!node){document.getElementById('info-panel').innerHTML='';return;}
+  const connected=edges.filter(e=>e.from===node.id||e.to===node.id).map(e=>{const other=getNode(e.from===node.id?e.to:e.from);return other?`<span style="background:rgba(36,150,237,0.1);color:#2496ED;border:1px solid rgba(36,150,237,0.25);border-radius:6px;padding:0.1rem 0.4rem;font-size:0.72rem;margin:0.2rem">${other.name}</span>`:''}).join('');
+  document.getElementById('info-panel').innerHTML=`
+    <h3 style="color:var(--docker)">${node.type==='network'?'🌐':'📦'} ${node.name}</h3>
+    <p style="color:#8b949e;font-size:0.8rem">Type: <b style="color:#e6edf3">${node.type}</b> ${node.driver?'· Driver: <b style="color:#e6edf3">'+node.driver+'</b>':''} ${node.image?'· Image: <b style="color:#e6edf3">'+node.image+'</b>':''} ${node.status?'· Status: <span style="color:'+(node.status==='running'?'#3fb950':'#d29922')+'">'+node.status+'</span>':''}</p>
+    ${connected?`<p style="color:#8b949e;font-size:0.8rem;margin-top:0.4rem">Connecté à: ${connected}</p>`:''}
+  `;
+}
+
+resetScene();
+</script>
+</body>
+</html>
